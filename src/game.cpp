@@ -386,14 +386,39 @@ void Game::resetRiver() {
     riverHasFerry = (currentLandmark == 1 || currentLandmark == 9);
     riverHasGuide = (currentLandmark == 12);
     guideClothingCost = rngInt(2) + 2;
-    switch (currentLandmark) {
-        case 1: riverWidth = rngRange(400, 800); riverDepth = rngRange(16, 40) / 10; break;
-        case 2: riverWidth = rngRange(400, 1000); riverDepth = rngRange(15, 50) / 10; break;
-        case 9: riverWidth = rngRange(600, 1200); riverDepth = rngRange(20, 60) / 10; break;
-        case 12: riverWidth = rngRange(1000, 2000); riverDepth = rngRange(20, 70) / 10; break;
-        default: riverWidth = 500; riverDepth = 3;
+    // 0x4420:0x0000 computes width/depth from the weather Real48 at DS:0x15ec
+    // and the four river table records at DS:0x32 (stride 10 bytes):
+    //   width = trunc(15 * weatherA + field[1])
+    //   depth10 = trunc((2 * weatherA + field[0]) * 10 + 0.5)
+    static const uint16_t kRiverTable[4][5] = {
+        {1, 600, 3, 0, 3},
+        {1, 220, 2, 1, 2},
+        {20, 400, 5, 2, 12},
+        {6, 1000, 7, 2, 9},
+    };
+    int ri = 0;
+    if (currentLandmark == 2) ri = 1;
+    else if (currentLandmark == 9) ri = 2;
+    else if (currentLandmark == 12) ri = 3;
+    else if (currentLandmark != 1) ri = -1;
+    if (ri >= 0) {
+        Real48 weatherA = real48FromBytes(rawWeatherA);
+        if (weatherA.isZero()) weatherA = Real48::fromInt(weather);
+        Real48 w = Real48::add(
+            Real48::mul(Real48::fromDouble(15.0), weatherA),
+            Real48::fromInt(kRiverTable[ri][1]));
+        riverWidth = w.toIntTrunc();
+        Real48 d = Real48::add(
+            Real48::mul(Real48::fromInt(2), weatherA),
+            Real48::fromInt(kRiverTable[ri][0]));
+        d = Real48::mul(d, Real48::fromDouble(10.0));
+        d = Real48::add(d, Real48::fromDouble(0.5));
+        riverDepth10 = d.toIntTrunc();
+        riverDepth = riverDepth10 / 10;
+    } else {
+        riverWidth = 500; riverDepth = 3; riverDepth10 = 30;
     }
-    riverDepth = std::max(2, riverDepth);
+    if (riverDepth10 < 0) riverDepth10 = 0;
 }
 
 void Game::startRiverIfNeeded() {

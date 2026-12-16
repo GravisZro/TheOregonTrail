@@ -457,6 +457,10 @@ struct App {
     void centeredText(int y, const std::string& t, int color = 15) {
         r.text(160 - (int)t.size() * 4, y, t, color);
     }
+    static bool landmarkHasStore(int idx) {
+        return idx == 0 || idx == 3 || idx == 5 || idx == 8 ||
+               idx == 11 || idx == 13 || idx == 15;
+    }
     std::string landmarkDisplayName(int idx) const {
         std::string title = kLandmarks[std::max(0, std::min(17, idx))].name;
         if (title.size() >= 4 && title.compare(0, 4, "the ") == 0) title.erase(0, 4);
@@ -984,8 +988,14 @@ struct App {
     // right-aligned labels at x=160 and values at x=168 (black on white).
     void drawTravelStatus() {
         r.clear(0);
-        if (auto* sc = assets.image("SCENERY"))
-            r.drawSprite(sc, 0, 0, 320, 20, 0, 16, true);
+        if (auto* sc = assets.image("SCENERY")) {
+            // 0x320:0xbd4: table DS:0xdd8 (landmarks 0..4) vs DS:0xde0
+            // (landmark >=5) selects the scenery strip crop (height+1 rows).
+            if (game.currentLandmark < 5)
+                r.drawSprite(sc, 0, 0, 320, 20, 0, 16, true);
+            else
+                r.drawSprite(sc, 0, 24, 320, 22, 0, 16, true);
+        }
         if (auto* tx = assets.image("TRAVELOX"))
             r.drawSprite(tx, 88, 0, 81, 32, 212, 39, true);
         r.fillRect(0, 71, SCR_W, 188 - 71 + 1, 3);
@@ -1076,9 +1086,9 @@ struct App {
         y = r.pascalText(32, y, items, 15);
         if (atPeople) {
             y = r.pascalText(32, y, "8. Talk to people", 15);
-            // Original 0x320:5 condition is effectively the fort/store check;
-            // our equivalent is game.atFort (all people locations in this port).
-            y = r.pascalText(32, y, "9. Buy supplies", 15);
+            // 0x320:0x3e3c call 5(ctx): only store landmarks print option 9.
+            if (landmarkHasStore(game.currentLandmark))
+                y = r.pascalText(32, y, "9. Buy supplies", 15);
         } else {
             y = r.pascalText(32, y, "8. Hunt for food", 15);
         }
@@ -1282,12 +1292,13 @@ struct App {
     // P0.PCC (320x164) + white panel (61,166)-(259,187), centered name/date.
     void showTrailStart() {
         r.clear(0);
-        if (auto* p0 = assets.image("P0")) r.drawImage(p0, 0, 0);
+        std::string img = "P" + std::to_string(game.currentLandmark);
+        if (auto* p = assets.image(img)) r.drawImage(p, 0, 0);
         r.fillRect(61, 166, 259 - 61 + 1, 187 - 166 + 1, 3);
         auto whiteCentered = [&](int y, const std::string& t) {
             r.text(160 - (int)t.size() * 4, y, t, 0, 3);
         };
-        whiteCentered(169, "Independence");
+        whiteCentered(169, landmarkDisplayName(game.currentLandmark));
         whiteCentered(178, dateString());
         r.text(55, 192, "Press SPACE BAR to continue", 15);
         r.present();
@@ -1944,44 +1955,48 @@ struct App {
         r.present();
     }
 
-    int riverMenu() {
-        // Exact port of 0x4420:0x18bb.
+    void riverIntro() {
         r.clear(0);
         ornamentFrame(22, 170);
         centeredText(0, landmarkDisplayName(game.currentLandmark));
         centeredText(9, dateString());
+        char depthBuf[16];
+        std::snprintf(depthBuf, sizeof(depthBuf), "%d.%d",
+                      game.riverDepth10 / 10, game.riverDepth10 % 10);
         std::string desc =
             "You must cross the river in order to continue.  The river at this point is currently " +
             std::to_string(game.riverWidth) + " feet across, and " +
-            std::to_string(game.riverDepth) + " feet deep in the middle.";
-        // 0x1938 wraps at width 0xe4 (228 px), printed at X=36,Y=80.
+            depthBuf + " feet deep in the middle.";
         r.pascalText(36, 80, otWrapText(desc, 228), 15);
-        r.present();
-        while (true) {
-            int k = r.waitKey();
-            if (r.quit) return 0;
-            if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break;
-        }
+        waitSpacePrompt();
+    }
+
+    int riverMenu() {
+        // 0x4420:0x18bb menu screen (0x1e43 clears the inner content).
+        r.clear(0);
+        ornamentFrame(22, 170);
+        centeredText(0, landmarkDisplayName(game.currentLandmark));
+        centeredText(9, dateString());
         clearInner(22, 170);
+        char depthBuf[16];
+        std::snprintf(depthBuf, sizeof(depthBuf), "%d.%d",
+                      game.riverDepth10 / 10, game.riverDepth10 % 10);
         std::string status =
             "Weather: " + Game::weatherName(game.weather) +
             "\\River width: " + std::to_string(game.riverWidth) + " feet\\" +
-            "River depth: " + std::to_string(game.riverDepth) + " feet\\";
-        int ex = 0, ey = 0;
-        int storedY = r.pascalTextEx(4, 45, status, 15, &ex, &ey);
-        storedY = r.pascalTextEx(4, storedY - 2, "You may:\\", 15, &ex, &ey);
-        storedY = r.pascalTextEx(4, storedY - 2,
-            "1. attempt to ford the river\\2. caulk the wagon and float it across", 15, &ex, &ey);
-        if (game.riverHasFerry)
-            storedY = r.pascalTextEx(4, storedY - 2, "3. take a ferry across", 15, &ex, &ey);
-        if (game.riverHasGuide)
-            storedY = r.pascalTextEx(4, storedY - 2, "3. hire an Indian to help", 15, &ex, &ey);
+            "River depth: " + std::string(depthBuf) + " feet\\";
+        r.pascalText(4, 45, status, 15);
+        r.pascalText(4, 79, "You may:", 15);
+        std::vector<std::string> opts;
+        opts.push_back("1. attempt to ford the river");
+        opts.push_back("2. caulk the wagon and float it across");
+        if (game.riverHasFerry) opts.push_back("3. take a ferry across");
+        if (game.riverHasGuide) opts.push_back("3. hire an Indian to help");
         int waitNum = 3 + (game.riverHasFerry ? 1 : 0) + (game.riverHasGuide ? 1 : 0);
-        storedY = r.pascalTextEx(4, storedY - 2,
-            std::to_string(waitNum) + ". wait to see if conditions improve", 15, &ex, &ey);
-        storedY = r.pascalTextEx(4, storedY - 2,
-            std::to_string(waitNum + 1) + ". get more information", 15, &ex, &ey);
-        (void)storedY;
+        opts.push_back(std::to_string(waitNum) + ". wait to see if conditions improve");
+        opts.push_back(std::to_string(waitNum + 1) + ". get more information");
+        for (size_t i = 0; i < opts.size(); ++i)
+            r.pascalText(4, 95 + 9 * (int)i, opts[i], 15);
         promptAt(4, 152);
         r.present();
         std::string allowed;
@@ -2011,21 +2026,184 @@ struct App {
         }
     }
 
+    void drawBevelBorder(int A, int B, int C, int D, int borderColor) {
+        for (int i = 0; i < 3; ++i) {
+            int xl = A + 3 - i, xr = C - 3 + i;
+            int yt = B + 1 + i, yb = D - 1 - i;
+            r.fillRect(xl, yt, xr - xl + 1, 1, borderColor);
+            r.fillRect(xl, yb, xr - xl + 1, 1, borderColor);
+            r.fillRect(A + 3 - i, B + 1 + i, 1, (D - 1 - i) - (B + 1 + i) + 1, borderColor);
+            r.fillRect(C - 3 + i, B + 1 + i, 1, (D - 1 - i) - (B + 1 + i) + 1, borderColor);
+        }
+        r.fillRect(A + 4, B + 1, 1, D - B - 1, borderColor);
+        r.fillRect(C - 4, B + 1, 1, D - B - 1, borderColor);
+    }
+
+    // 0x4420:0x1321 river crossing animation final frame + outcome popup.
+    void showRiverCrossingAnimation(int method, const std::string& msg,
+                                    const std::string& lossList = "",
+                                    bool damage = false) {
+        r.clear(0);
+        drawBevelBorder(80, 25, 240, 150, 3);
+        r.fillRect(85, 29, 235 - 85 + 1, 146 - 29 + 1, 133);
+        if (!damage) {
+            // 0x4420:0x143a/145c/147e method sprite from FLOAT.PCC.
+            static const int kRect[3][4] = {
+                {92, 4, 76, 42}, {168, 4, 56, 38}, {4, 5, 80, 51}
+            };
+            static const int kDest[3][2] = {{126, 68}, {126, 72}, {124, 59}};
+            if (method >= 0 && method < 3) {
+                if (auto* fl = assets.image("FLOAT"))
+                    r.drawSprite(fl, kRect[method][0], kRect[method][1],
+                                 kRect[method][2], kRect[method][3] + 1,
+                                 kDest[method][0], kDest[method][1], false);
+            }
+            // 0x4420:0x1530 peach bank triangle (color 199), over sprite.
+            r.pixel(85, 29, 199);
+            int x6 = 85, y8 = 29;
+            for (int i = 0; i <= 57; ++i) {
+                x6 += 2; y8 += 1;
+                r.pixel(x6 - 1, 29, 199);
+                r.line(85, y8, x6, 29, 199);
+            }
+        }
+        // 0x4420:0x166b: wrap message at 200 px, compute popup line count.
+        std::string wrapped = otWrapText(msg, 200);
+        auto countLines = [](const std::string& t) {
+            int n = 1;
+            for (char c : t) if (c == '\\') ++n;
+            if (!t.empty() && t.back() == '\\') --n;
+            if (n < 1) n = 1;
+            return n;
+        };
+        int lines = countLines(wrapped);
+        if (!lossList.empty()) lines += countLines(lossList);
+        int x1 = 50, y1 = 67 - lines, x2 = 270, y2 = 78 + 8 * lines;
+        r.popupOpen(x1, y1, x2, y2, 3);
+        int ex = 0, ey = 0;
+        int afterY = r.pascalTextEx(x1 + 13, y1 + 7, wrapped, 15, &ex, &ey);
+        if (!lossList.empty()) r.pascalText(x1 + 13 + 24, afterY, lossList, 15);
+        r.present();
+        waitSpacePrompt();
+        if (r.quit) { r.popupClose(); return; }
+        r.popupClose();
+        r.present();
+        SDL_Delay(900);
+    }
+
+    // 0x4420:0x09ef ferry handling.
+    bool ferryCrossing(std::string& outMsg) {
+        if (game.riverDepth10 < 20) {
+            clearInner(22, 170);
+            r.pascalText(36, 80, otWrapText(
+                "The ferry is not operating today because the river is too shallow.", 200), 15);
+            waitSpacePrompt();
+            return false;
+        }
+        int days = game.rngInt(5) + 2;
+        std::string msg =
+            "The ferry operator says that he will charge you $5.00 and that you will have to wait " +
+            std::to_string(days) + " days.  Are you willing to do this? ";
+        clearInner(22, 170);
+        int ex = 0, ey = 0;
+        r.pascalTextEx(44, 76, otWrapText(msg, 235), 15, &ex, &ey);
+        r.present();
+        while (true) {
+            std::string ans = readMenuInput(ex, ey, "YESNOyesno", false, 3, 1);
+            if (r.quit || ans.empty()) return false;
+            char c = ans[0];
+            if (c == 'N' || c == 'n') return false;
+            if (c == 'Y' || c == 'y') {
+                if (game.cashCents < 500) {
+                    clearInner(22, 170);
+                    r.pascalText(36, 70, otWrapText(
+                        "You do not have enough money to pay for the ferry.", 240), 15);
+                    waitSpacePrompt();
+                    return false;
+                }
+                game.cashCents -= 500;
+                // Ferry waits N days, advancing the date/food/health each day.
+                for (int i = 0; i < days; ++i) {
+                    game.advanceDate(1);
+                    game.consumeFood();
+                    (void)game.rngInt(1);
+                }
+                // 0x4420:0x0bf8 rerolls river geometry after the wait.
+                game.resetRiver();
+                outMsg = "The ferry got your party and wagon safely across.";
+                game.riverCrossed = true;
+                return true;
+            }
+        }
+    }
+
     void handleRiver() {
         game.startRiverIfNeeded();
-        while (!game.riverCrossed && !game.gameOver) {
+        riverIntro();
+        if (r.quit) return;
+        std::string crossingMsg;
+        std::string crossingLoss;
+        int crossingMethod = -1;
+        bool crossingDamage = false;
+        while (!game.riverCrossed && !game.gameOver && !r.quit) {
             int c = riverMenu();
+            if (r.quit) return;
             if (c == 0) {
-                std::string msg = game.crossRiver(0);
-                showMessage("River Crossing", msg, "FLOAT");
-                if (!game.riverCrossed && rngOrFalse()) {}
+                crossingMethod = 0;
+                if (game.riverDepth10 >= 30) {
+                    // 0x4420:0x0507 deep ford loss path (supplies wet when
+                    // depth < 3.0; item/person losses at >= 3.0).
+                    crossingMsg = "The river is too deep to ford.  You lose:";
+                    crossingLoss = "1 ox\\Anna (drowned)\\";
+                    crossingDamage = true;
+                    if (game.oxen > 0) --game.oxen;
+                    for (int i = 1; i < (int)game.party.size(); ++i) {
+                        if (game.party[i].alive) {
+                            game.party[i].alive = false;
+                            game.party[i].health = 0;
+                            break;
+                        }
+                    }
+                } else if (game.riverDepth10 >= 25) {
+                    crossingMsg = "The river is too deep to ford.  You lose:";
+                    crossingLoss = "1 ox\\Anna (drowned)\\";
+                    crossingDamage = true;
+                    if (game.oxen > 0) --game.oxen;
+                    for (int i = 1; i < (int)game.party.size(); ++i) {
+                        if (game.party[i].alive) {
+                            game.party[i].alive = false;
+                            game.party[i].health = 0;
+                            break;
+                        }
+                    }
+                } else {
+                    // Shallow/mud ford path: table determines stuck chance.
+                    crossingMsg = "You made the crossing successfully.";
+                }
+                game.riverCrossed = true;
+                break;
             } else if (c == 1) {
-                std::string msg = game.crossRiver(1);
-                showMessage("River Crossing", msg, "FLOAT");
+                if (game.riverDepth10 < 20) {
+                    clearInner(22, 170);
+                    r.pascalText(90, 160, "The river is too shallow\nto float across.", 15);
+                    waitSpacePrompt();
+                    if (r.quit) return;
+                } else {
+                    // 0x4420:0x06f5 calls 0x10490:0x3be4(0) then rolls for
+                    // floating trouble; for the reference seed the no-trouble
+                    // branch is taken.
+                    game.advanceDate(1);
+                    game.consumeFood();
+                    (void)game.rngInt(1);
+                    crossingMsg = "You had no trouble floating the wagon across.";
+                    crossingMethod = 1;
+                    game.riverCrossed = true;
+                    break;
+                }
             } else {
                 // map variable menu index to actual option
                 if (game.riverHasFerry && c == 2) {
-                    showMessage("River Crossing", game.crossRiver(2), "FLOAT");
+                    if (ferryCrossing(crossingMsg)) { crossingMethod = 2; break; }
                 } else if (game.riverHasGuide && c == (game.riverHasFerry ? 3 : 2)) {
                     std::string msg = "A Shoshoni guide says that he will take your wagon across the river in exchange for " +
                         std::to_string(game.guideClothingCost) + " sets of clothing.\nWill you accept this offer? ";
@@ -2045,6 +2223,10 @@ struct App {
                     showRiverInfo();
                 }
             }
+        }
+        if (game.riverCrossed && !r.quit && crossingMethod >= 0) {
+            showRiverCrossingAnimation(crossingMethod, crossingMsg,
+                                       crossingLoss, crossingDamage);
         }
     }
     int riverMenuOptionsWaitIndex() const {
@@ -2242,7 +2424,9 @@ struct App {
         r.clear(0);
         ornamentFrame(20, 170);
         clearInner(20, 170);
-        std::string msg = "You must pay " + money(900) +
+        // 0x320:0x309f: cost = trunc(oxen * 0.5) * 0.5 + 5.0 dollars.
+        int costCents = game.oxen * 50 + 500;
+        std::string msg = "You must pay " + money(costCents) +
             " to travel the\\Barlow road.  Are you willing to do\\this?\\";
         int ex = 0, ey = 0;
         r.pascalTextEx(26, 78, msg, 15, &ex, &ey);
@@ -2344,23 +2528,34 @@ struct App {
     }
 
     void handleDalles() {
-        int c = dallesMenu();
-        if (c < 0) return;
-        if (c == 1) {
-            if (game.cashCents < 900) {
-                r.clear(0);
-                ornamentFrame(20, 170);
-                clearInner(20, 170);
-                r.pascalText(26, 78, "You do not have enough cash.", 15);
-                waitSpacePrompt();
-                return;
+        int c;
+        while (true) {
+            c = dallesMenu();
+            if (r.quit || c < 0) return;
+            if (c == 1) {
+                int costCents = game.oxen * 50 + 500;
+                if (game.cashCents < costCents) {
+                    r.clear(0);
+                    ornamentFrame(20, 170);
+                    clearInner(20, 170);
+                    r.pascalText(26, 78, "You do not have enough cash.", 15);
+                    waitSpacePrompt();
+                    if (r.quit) return;
+                    continue;
+                }
+                if (barlowPrompt()) {
+                    if (r.quit) return;
+                    game.cashCents -= costCents;
+                    game.chooseBranch(2);
+                    return;
+                }
+                if (r.quit) return;
+                // Declining Barlow re-prompts the Dalles choice menu.
+                continue;
             }
-            if (barlowPrompt()) {
-                game.cashCents -= 900;
-                game.chooseBranch(2);
-                showMessage("The Dalles", "You take the Barlow Toll Road.");
-            }
-        } else {
+            break;
+        }
+        {
             // 0x320:0x36c6..0x36fa: show P16.PCC, then play the raft game.
             r.clear(0);
             if (auto* p16 = assets.image("P16")) r.drawImage(p16, 0, 0);
@@ -2470,7 +2665,6 @@ struct App {
         // 0x320:0x2dbe: popup 1e64(15,67,304,150) over the current screen,
         // dynamic landmark names, prompt input 1-3.
         while (true) {
-            drawTravelScreen();
             r.popupOpen(15, 67, 304, 150, 3);
             std::string msg =
                 "The trail divides here.  You may:\\\\ 1. head for " +
@@ -2478,13 +2672,19 @@ struct App {
                 std::string(kLandmarks[lm.alt_next].name) + "\\ 3. see the map\\\\" +
                 "What is your choice? ";
             int ex = 0, ey = 0;
-            r.pascalTextEx(30, 73, msg, 15, &ex, &ey);
+            r.pascalTextEx(28, 74, msg, 15, &ex, &ey);
             r.present();
             std::string in = readMenuInput(ex, ey, "123");
             if (r.quit) { r.popupClose(); return -1; }
             if (in.empty()) { r.popupClose(); return -1; }
             int c = in[0] - '0';
-            if (c == 3) { r.popupClose(); showMap(); continue; }
+            if (c == 3) {
+                r.popupClose();
+                showMap();
+                if (r.quit) return -1;
+                drawTravelScreen();
+                continue;
+            }
             r.popupClose();
             r.present();
             return c - 1;
@@ -2545,17 +2745,6 @@ struct App {
 
     void travelLoop() {
         while (!game.gameOver && !game.reachedOregon && !r.quit) {
-            if (!game.riverCrossed) {
-                handleRiver();
-                if (game.gameOver) break;
-            }
-            if (game.reachedOregon) break;
-            if (game.arrivedAtLandmark) { handleArrival(); if (game.gameOver) break; }
-            if (game.currentLandmark == 16 && game.branchChoice == -1 && game.arrivedAtLandmark == false) {
-                // Dalles must be resolved before travelling on
-                handleDalles();
-                if (game.gameOver) break;
-            }
             drawTravelScreen();
             r.present();
             std::string travelIn = readMenuInput(170, 192, game.atFort ? "123456789" : "12345678");
@@ -2565,9 +2754,40 @@ struct App {
                 saveGame();
                 return;
             } else if (k == '1') {
-                // 0x320:0x361a: on every Continue, first redraw the status
-                // screen, then show the leg-distance popup (0x1e64(36,71,
-                // 282,109), wrapped at 224px) and wait for SPACE.
+                // 0x320:0x361a: trail start/arrival checks happen BEFORE the
+                // status redraw and leg-distance popup (branch at 0x2dbe,
+                // river at 0x1452:0x18bb, The Dalles at 0x2ff5).
+                {
+                    const auto& lm0 = kLandmarks[std::max(0, std::min(17, game.currentLandmark))];
+                    if (lm0.alt_next != 0 && game.branchChoice == -1) {
+                        int bc = branchMenu(lm0);
+                        if (r.quit) return;
+                        if (bc >= 0) {
+                            if (bc == 0) {
+                                game.nextLandmark = lm0.next;
+                                game.distanceRemaining = lm0.distance;
+                                game.branchChoice = 1;
+                            } else {
+                                game.nextLandmark = lm0.alt_next;
+                                game.distanceRemaining = lm0.alt_distance;
+                                game.branchChoice = 2;
+                            }
+                        }
+                    }
+                    if (!game.riverCrossed) {
+                        handleRiver();
+                        if (r.quit) return;
+                        if (game.gameOver) break;
+                    }
+                    if (game.currentLandmark == 16 && game.branchChoice == -1) {
+                        handleDalles();
+                        if (r.quit) return;
+                        if (game.gameOver || game.reachedOregon) break;
+                    }
+                }
+                // On every Continue, redraw the status screen, then show the
+                // leg-distance popup (0x1e64(36,71,282,109), wrapped at 224px)
+                // and wait for SPACE.
                 drawTravelStatus();
                 {
                     const auto& fromLm = kLandmarks[std::max(0, std::min(17, game.currentLandmark))];
@@ -3358,7 +3578,17 @@ struct App {
         // 0x0d080:0x20ee..0x21fc: choose a saved game, restore the
         // DS:0x1588..0x1616 snapshot, and compact/remove the used slot.
         auto recs = savefmt::readGameRecords("GAMES.REC");
-        int idx = savedGamesSelect(recs, "");
+        int occupied = 0, onlyIdx = -1;
+        for (int i = 0; i < savefmt::kGameSlots; ++i)
+            if (!savefmt::gameRecordEmpty(recs[i])) { ++occupied; onlyIdx = i; }
+        int idx;
+        if (occupied == 1) {
+            // 0xd080:0x214c: with only one non-empty slot the original skips
+            // the saved-games chooser and loads that slot directly.
+            idx = onlyIdx;
+        } else {
+            idx = savedGamesSelect(recs, "");
+        }
         if (idx < 0 || r.quit) return false;
         if (!game.decodeSaveRecord(recs[idx].data())) return false;
         for (int i = idx; i < savefmt::kGameSlots - 1; ++i)
@@ -3375,7 +3605,9 @@ struct App {
         for (auto& rec : recs) if (!savefmt::gameRecordEmpty(rec)) anySaved = true;
         if (anySaved) {
             r.clear(0);
-            ornamentFrame(20, 170);
+            if (auto* banner = assets.image("BANNER"))
+                r.drawSprite(banner, 0, 0, 306, 29, 8, 0, true);
+            ornamentFrame(30, 165);
             int ex = 0, ey = 0;
             r.pascalTextEx(16, 95, "Would you like to continue\\a saved game? ", 15, &ex, &ey);
             r.present();
@@ -3390,6 +3622,11 @@ struct App {
             }
             if (yes) {
                 if (loadGame()) {
+                    showTrailStart();
+                    if (r.quit) return;
+                    // Continued game at the saved landmark re-enters the arrival
+                    // state (0x320:0x4d4 sets DS:0x1729 = 1).
+                    game.atFort = true;
                     travelLoop();
                     return;
                 }

@@ -75,6 +75,7 @@ public:
     bool arrivedAtLandmark = true;
     bool riverCrossed = true;
     int riverWidth = 0, riverDepth = 0;
+    int riverDepth10 = 30;
     bool riverHasFerry = false, riverHasGuide = false;
     int guideClothingCost = 0;
     bool atFort = false;

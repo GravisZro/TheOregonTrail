@@ -19,6 +19,8 @@
 #include <unordered_map>
 #include <vector>
 #include "app_runner.h"
+#include "game.h"
+#include "game_data.h"
 
 namespace fs = std::filesystem;
 
@@ -89,6 +91,9 @@ public:
         }
         if (uc_) { uc_close(uc_); uc_ = nullptr; }
         return frames_;
+    }
+    void addVirtualFile(const std::string& name, const std::vector<uint8_t>& data) {
+        vfs_[lower(name)] = data;
     }
     bool exhausted() const { return exhausted_; }
     bool reachedEnd() const { return done_ && !exhausted_; }
@@ -581,11 +586,11 @@ private:
     std::vector<std::vector<uint8_t>> frames_;
 };
 
-struct Palette {
+struct HostPalette {
     uint8_t rgb[256][3]{};
 };
 
-static bool loadPalette(const std::string& sourceDir, Palette& p) {
+static bool loadPalette(const std::string& sourceDir, HostPalette& p) {
     std::ifstream f(sourceDir + "/PAL.256", std::ios::binary);
     if (!f) return false;
     std::vector<uint8_t> b((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
@@ -598,6 +603,7 @@ struct Scenario {
     std::string name;
     uint32_t seed;
     std::vector<int> keys;
+    std::vector<uint8_t> gamesRec;
 };
 
 static std::vector<int> charKeys(const std::string& s) {
@@ -629,7 +635,7 @@ static std::vector<int> bankerSetupKeys() {
     return keys;
 }
 
-static bool compareFrames(const std::string& name, uint32_t seed, const Palette& pal,
+static bool compareFrames(const std::string& name, uint32_t seed, const HostPalette& pal,
                           const std::vector<std::vector<uint8_t>>& orig,
                           const std::vector<std::vector<uint8_t>>& rec) {
     size_t n = std::max(orig.size(), rec.size());
@@ -706,7 +712,7 @@ static bool compareFrames(const std::string& name, uint32_t seed, const Palette&
 int main(int argc, char** argv) {
     std::string sourceDir = argc >= 2 ? argv[1] : "original";
     std::string unpacked = argc >= 3 ? argv[2] : "re/oregon_unpacked.bin";
-    Palette pal;
+    HostPalette pal;
     if (!loadPalette(sourceDir, pal)) {
         std::fprintf(stderr, "cannot load PAL.256\n");
         return 2;
@@ -813,6 +819,23 @@ int main(int argc, char** argv) {
         keys.push_back(kKeyEnter);
         scenarios.push_back({"travel_store", 0x12345678u, keys});
     }
+    {
+        std::vector<int> keys = bankerSetupKeys();
+        for (unsigned char c : std::string("9")) keys.push_back(c);
+        keys.push_back(kKeyEnter);
+        keys.push_back('8'); keys.push_back(kKeyEnter);
+        keys.push_back('2'); keys.push_back(kKeyEnter); keys.push_back(kKeySpace);
+        scenarios.push_back({"travel_store_leave_supplies", 0x12345678u, keys});
+    }
+    {
+        std::vector<int> keys = bankerSetupKeys();
+        keys.push_back('9'); keys.push_back(kKeyEnter);
+        keys.push_back('7'); keys.push_back(kKeyEnter);
+        keys.push_back('1'); keys.push_back('0'); keys.push_back(kKeyEnter);
+        keys.push_back('8'); keys.push_back(kKeyEnter);
+        keys.push_back('2'); keys.push_back(kKeyEnter); keys.push_back(kKeySpace);
+        scenarios.push_back({"travel_store_buy_food", 0x12345678u, keys});
+    }
 
     {
         std::vector<int> keys = bankerSetupKeys();
@@ -867,6 +890,125 @@ int main(int argc, char** argv) {
         scenarios.push_back({"travel_rest_one_status", 0x12345678u, keys});
     }
 
+    // Continue-saved-game scenario at Independence (validates save load flow).
+    {
+        Game g;
+        g.newGame();
+        g.setOccupation(Occupation::Banker);
+        g.initParty({"Zeke", "Anna", "Mary", "Joey", "Beth"});
+        g.month = 2; g.day = 1; g.year = 1848;
+        g.oxen = 6; g.food = 500; g.clothing = 5; g.bullets = 100;
+        g.wheels = 1; g.axles = 1; g.tongues = 1; g.cashCents = 129000;
+        g.pace = 0; g.rations = 0; g.weather = 1;
+        g.currentLandmark = 0; g.nextLandmark = 1; g.distanceRemaining = 102;
+        g.totalMiles = 0; g.milesTraveled = 0;
+        std::vector<uint8_t> gr(40 * 143, 0);
+        g.encodeSaveRecord(gr.data());
+        std::vector<int> keys;
+        keys.push_back('1'); keys.push_back(kKeyEnter);
+        keys.push_back('Y'); keys.push_back(kKeyEnter);
+        keys.push_back(kKeySpace);
+        scenarios.push_back({"continue_independence", 0x12345678u, keys, gr});
+    }
+    // Continue-saved-game scenarios at selected landmarks.
+    auto makeSave = [](int cur, int next, int dist) {
+        Game g;
+        g.newGame();
+        g.setOccupation(Occupation::Banker);
+        g.initParty({"Zeke", "Anna", "Mary", "Joey", "Beth"});
+        g.month = 2; g.day = 5; g.year = 1848;
+        g.oxen = 6; g.food = 500; g.clothing = 5; g.bullets = 100;
+        g.wheels = 1; g.axles = 1; g.tongues = 1; g.cashCents = 129000;
+        g.pace = 0; g.rations = 0; g.weather = 1;
+        g.currentLandmark = cur; g.nextLandmark = next; g.distanceRemaining = dist;
+        g.totalMiles = 304; g.milesTraveled = 0;
+        std::vector<uint8_t> gr(40 * 143, 0);
+        g.encodeSaveRecord(gr.data());
+        return gr;
+    };
+    for (int lm = 1; lm <= 16; ++lm) {
+        auto gr = makeSave(lm, kLandmarks[lm].next, kLandmarks[lm].distance);
+        std::vector<int> keys = {'1', kKeyEnter, 'Y', kKeyEnter, kKeySpace};
+        char nm[64];
+        std::snprintf(nm, sizeof(nm), "continue_lm_%02d", lm);
+        scenarios.push_back({nm, 0x12345678u, keys, gr});
+    }
+    for (int lm : {1, 7, 16}) {
+        auto gr = makeSave(lm, kLandmarks[lm].next, kLandmarks[lm].distance);
+        std::vector<int> keys = {'1', kKeyEnter, 'Y', kKeyEnter, kKeySpace,
+                                 '1', kKeyEnter};
+        char nm[64];
+        std::snprintf(nm, sizeof(nm), "continue_lm_%02d_go", lm);
+        scenarios.push_back({nm, 0x12345678u, keys, gr});
+    }
+    {
+        auto gr = makeSave(1, kLandmarks[1].next, kLandmarks[1].distance);
+        std::vector<int> keys = {'1', kKeyEnter, 'Y', kKeyEnter, kKeySpace,
+                                 '1', kKeyEnter, kKeySpace};
+        scenarios.push_back({"continue_lm_01_rivermenu", 0x12345678u, keys, gr});
+        for (auto pr : std::vector<std::pair<const char*, int>>{
+                 {"ferry", '3'}, {"caulk", '2'}, {"ford", '1'},
+                 {"wait", '4'}, {"info", '5'}}) {
+            auto k2 = keys;
+            k2.push_back(pr.second); k2.push_back(kKeyEnter);
+            std::string nm = std::string("continue_lm_01_river_") + pr.first;
+            scenarios.push_back({nm, 0x12345678u, k2, gr});
+        }
+        {
+            auto k2 = keys; k2.push_back('3'); k2.push_back(kKeyEnter);
+            k2.push_back('N'); k2.push_back(kKeyEnter);
+            scenarios.push_back({"continue_lm_01_ferry_no", 0x12345678u, k2, gr});
+            auto k3 = k2; k3.push_back('Y'); k3.push_back(kKeyEnter);
+            scenarios.push_back({"continue_lm_01_ferry_yes", 0x12345678u, k3, gr});
+            auto k4 = keys; k4.push_back('3'); k4.push_back(kKeyEnter);
+            k4.push_back('Y'); k4.push_back(kKeyEnter);
+            scenarios.push_back({"continue_lm_01_ferry_accept", 0x12345678u, k4, gr});
+        }
+    }
+    // Branch choice popups at South Pass (7) and Blue Mountains (14).
+    for (int lm : {7, 14}) {
+        auto gr = makeSave(lm, kLandmarks[lm].next, kLandmarks[lm].distance);
+        std::vector<int> base = {'1', kKeyEnter, 'Y', kKeyEnter, kKeySpace,
+                                 '1', kKeyEnter};
+        for (int ch = 1; ch <= 2; ++ch) {
+            auto k = base; k.push_back((char)('0' + ch)); k.push_back(kKeyEnter);
+            char nm[64]; std::snprintf(nm, sizeof(nm), "branch_lm%02d_choice%d", lm, ch);
+            scenarios.push_back({nm, 0x12345678u, k, gr});
+            k.push_back(kKeySpace);
+            std::snprintf(nm, sizeof(nm), "branch_lm%02d_choice%d_motion", lm, ch);
+            scenarios.push_back({nm, 0x12345678u, k, gr});
+        }
+        {
+            auto k = base; k.push_back('3'); k.push_back(kKeyEnter);
+            char nm[64]; std::snprintf(nm, sizeof(nm), "branch_lm%02d_map", lm);
+            scenarios.push_back({nm, 0x12345678u, k, gr});
+        }
+    }
+    // Dalles choices (16): Barlow prompt, no/yes, insufficient cash, float.
+    {
+        auto gr = makeSave(16, 17, kLandmarks[16].distance);
+        std::vector<int> base = {'1', kKeyEnter, 'Y', kKeyEnter, kKeySpace,
+                                 '1', kKeyEnter};
+        {
+            auto k = base; k.push_back('2'); k.push_back(kKeyEnter);
+            scenarios.push_back({"dalles_barlow_prompt", 0x12345678u, k, gr});
+            auto k2 = k; k2.push_back('N'); k2.push_back(kKeyEnter);
+            scenarios.push_back({"dalles_barlow_no", 0x12345678u, k2, gr});
+            auto k3 = k; k3.push_back('Y'); k3.push_back(kKeyEnter);
+            scenarios.push_back({"dalles_barlow_yes", 0x12345678u, k3, gr});
+        }
+        {
+            auto k = base; k.push_back('1'); k.push_back(kKeyEnter);
+            scenarios.push_back({"dalles_float", 0x12345678u, k, gr});
+        }
+        {
+            auto k = base; k.push_back('2'); k.push_back(kKeyEnter);
+            k.push_back('Y'); k.push_back(kKeyEnter);
+            k.push_back(kKeySpace);
+            scenarios.push_back({"dalles_barlow_motion", 0x12345678u, k, gr});
+        }
+    }
+
     bool ok = true;
     for (const auto& sc : scenarios) {
         if (const char* want = std::getenv("OT_SCENARIO")) if (sc.name != want) continue;
@@ -875,7 +1017,12 @@ int main(int argc, char** argv) {
         std::error_code ec;
         fs::remove_all(workDir, ec);
         fs::create_directories(workDir, ec);
+        if (!sc.gamesRec.empty()) {
+            std::ofstream gf(workDir + "/GAMES.REC", std::ios::binary);
+            gf.write((const char*)sc.gamesRec.data(), sc.gamesRec.size());
+        }
         OriginalEmulator emu(sourceDir, unpacked, sc.seed, sc.keys);
+        if (!sc.gamesRec.empty()) emu.addVirtualFile("GAMES.REC", sc.gamesRec);
         auto origFrames = emu.run();
         auto recFrames = runReconstructionReplay(sc.keys, sc.seed, workDir);
         char label[256];
