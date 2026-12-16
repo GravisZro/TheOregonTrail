@@ -2,9 +2,12 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include <deque>
+#include <functional>
 #include "game.h"
 #include "game_data.h"
 #include "hunting.h"
+#include "raft.h"
 
 int main(int argc, char** argv) {
     if (argc >= 2 && std::strcmp(argv[1], "unit") == 0) {
@@ -123,6 +126,298 @@ int main(int argc, char** argv) {
             }
             check("hunt_spawn", sawAnimal);
             check("hunt_time", !sim.timeUp() || sim.elapsedTicks() >= 565);
+        }
+        {
+            // Raft reconstruction tables, scene setup, movement/steering, and
+            // obstacle spawn/update/removal.
+            using namespace raft;
+            auto noSpawn = [](int n) { return n > 0 ? n - 1 : 0; };
+            Game rg;
+            rg.initParty({"A","B","C","D","E"});
+            rg.soundOn = false;
+            Simulation sim;
+            sim.start(rg, noSpawn);
+            check("raft_objs_init",
+                  sim.object(0).x == 190 && sim.object(0).yb == 115 &&
+                  sim.object(0).xr == 225 && sim.object(0).yt == 89 &&
+                  sim.object(0).frame == 0 &&
+                  sim.object(7).frame == 12 && sim.object(7).x == 146 &&
+                  sim.object(7).yb == 199 && sim.object(7).xr == 171 &&
+                  sim.object(7).yt == 177 &&
+                  sim.object(8).frame == 13 && sim.object(8).x == 162 &&
+                  sim.object(8).yb == 199 && sim.object(8).xr == 195 &&
+                  sim.object(8).yt == 168);
+            auto initOps = sim.takeOps();
+            bool foundBg = false;
+            int initSprites = 0;
+            bool firstSpriteOk = false;
+            for (auto& op : initOps) {
+                if (op.type == Op::FillRect && op.x1 == 0 && op.y1 == 0 &&
+                    op.x2 == 319 && op.y2 == 199 && op.color == 133) foundBg = true;
+                if (op.type == Op::Sprite) {
+                    if (initSprites == 0 && op.sw == 20 && op.sh == 1 &&
+                        op.dx == 196 && op.dy == 111) firstSpriteOk = true;
+                    ++initSprites;
+                }
+            }
+            check("raft_init_ops", foundBg && initSprites == 10 && firstSpriteOk);
+
+            // Right keys clamp requested steer at +1 and reset the transition
+            // timer; the first odd timer frame moves by one step (+2x, +1y).
+            // target -1 -> 0 equals current 0, so timer is not reset.
+            sim.queueKey(0xcd);
+            sim.frameStep();
+            check("raft_steer_right1", sim.targetSteer() == 0 &&
+                  sim.steeringTimer() == -11 && sim.currentSteer() == 0);
+            sim.queueKey(0xcd);
+            sim.frameStep();
+            check("raft_steer_right2", sim.targetSteer() == 1 &&
+                  sim.steeringTimer() == 1);
+            sim.takeOps();
+            sim.frameStep(); // steeringTimer=1 odd -> movement delta=+1
+            check("raft_move_right", sim.object(0).x == 192 &&
+                  sim.object(0).yb == 116 && sim.object(0).xr == 227 &&
+                  sim.object(0).yt == 90);
+            sim.takeOps();
+            // Next frame timer=2 (even, <=6) does not move.
+            sim.frameStep();
+            check("raft_wait_even", sim.object(0).x == 192 && sim.object(0).yb == 116);
+
+            // Obstacle spawn: RNG sequence 0 for 4% gate, frame 0 -> 10,
+            // type 0 (left bank), y random 0 -> bottom 115; it immediately
+            // advances (+2x, -1y) on the spawn frame.
+            struct Ctrl {
+                std::function<int(int)> fn;
+                int operator()(int n) { return fn(n); }
+            };
+            Ctrl ctrl;
+            ctrl.fn = [&](int n) {
+                if (n == 1000) return 0;
+                if (n == 2) return 0;
+                if (n == 85) return 0;
+                return 0;
+            };
+            Game og;
+            og.initParty({"A"});
+            Simulation osim;
+            osim.start(og, [&](int n) { return ctrl(n); });
+            osim.takeOps();
+            osim.frameStep();
+            const Obj& obst = osim.object(5);
+            check("raft_spawn", obst.frame == 10 && obst.x == 2 && obst.xr == 22 &&
+                  obst.yb == 114 && obst.yt == 95);
+            bool sawObstacle = false;
+            for (auto& op : osim.takeOps())
+                if (op.type == Op::Sprite && op.sw == 20 && op.sh == 9 && op.dx == 2 && op.dy == 105)
+                    sawObstacle = true;
+            check("raft_spawn_sprite", sawObstacle);
+            // Disable further spawns; obstacle advances and eventually leaves
+            // through the top edge, zeroing its fields and filling bg.
+            ctrl.fn = [](int n) { return n > 0 ? n - 1 : 0; };
+            bool removed = false;
+            for (int i = 0; i < 120 && !removed; ++i) {
+                osim.frameStep();
+                auto ops = osim.takeOps();
+                if (osim.object(5).xr == 0 && osim.object(5).x == 0 &&
+                    osim.object(5).yb == 0 && osim.object(5).yt == 0) {
+                    for (auto& op : ops)
+                        if (op.type == Op::FillRect && op.color == 133) removed = true;
+                }
+            }
+            check("raft_obstacle_remove", removed);
+
+            // Sign activation every 600 frames and reset width 0x17 after it
+            // scrolls past x=317 (0x32fa reset, unlike initial 0x19).
+            Game sg;
+            sg.initParty({"A","B","C","D","E"});
+            sg.soundOn = false;
+            Simulation ssim;
+            ssim.start(sg, noSpawn);
+            ssim.takeOps();
+            for (int i = 0; i < 599; ++i) {
+                ssim.frameStep();
+                if (i % 50 == 49) ssim.takeOps();
+            }
+            check("raft_sign_before600", ssim.object(7).active == 0 &&
+                  ssim.object(7).x == 146);
+            ssim.frameStep(); // pre-increment f4 == 600 sets active
+            check("raft_sign_active600", ssim.object(7).active == 1);
+            ssim.takeOps();
+            bool resetSeen = false;
+            for (int i = 0; i < 90; ++i) {
+                ssim.frameStep();
+                auto ops = ssim.takeOps();
+                if (ssim.object(7).active == 0 && ssim.object(7).x == 146 &&
+                    ssim.object(7).xr == 169 && ssim.object(7).yt == 177) {
+                    for (auto& op : ops)
+                        if (op.type == Op::FillRect && op.color == 199 && op.x2 == 319)
+                            resetSeen = true;
+                    break;
+                }
+            }
+            check("raft_sign_reset", resetSeen);
+
+            // Damage: 0x2f03 rock probabilities (0.6/0.6/0.7) and resource
+            // mutation / exact message formatting.
+            {
+                Game dg;
+                dg.initParty({"A","B","C","D","E"});
+                dg.oxen = 10; dg.clothing = 4; dg.bullets = 50;
+                dg.wheels = 2; dg.axles = 2; dg.tongues = 2; dg.food = 100;
+                dg.soundOn = false;
+                std::deque<int> seq = {
+                    599, 600, 0, 999,                    // drown B..E
+                    100, 200, 300, 999, 999, 999, 999, 999, 999, 999, // oxen
+                    699, 2,                              // clothing lose 3
+                    700,                                 // bullets fail
+                    0, 1,                                // wheels lose 2
+                    700, 700,                            // axles/tongues fail
+                    699, 0                               // food lose 1
+                };
+                Simulation dsim;
+                dsim.start(dg, [&](int n) {
+                    if (seq.empty()) return n > 0 ? n - 1 : 0;
+                    int v = seq.front(); seq.pop_front(); return v;
+                });
+                dsim.takeOps();
+                std::deque<int> seq2 = seq;
+                // Re-start with the controlled sequence since start() consumes no RNG.
+                Game dg2 = dg;
+                Simulation dsim2;
+                dsim2.start(dg2, [&](int n) {
+                    if (seq2.empty()) return n > 0 ? n - 1 : 0;
+                    int v = seq2.front(); seq2.pop_front(); return v;
+                });
+                dsim2.takeOps();
+                Damage d = dsim2.debugDamage(2);
+                check("raft_rock_state",
+                      dg2.oxen == 7 && dg2.clothing == 1 && dg2.bullets == 50 &&
+                      dg2.wheels == 0 && dg2.axles == 2 && dg2.tongues == 2 &&
+                      dg2.food == 99 &&
+                      dg2.party[1].alive && !dg2.party[2].alive &&
+                      dg2.party[3].alive && !dg2.party[4].alive &&
+                      dg2.aliveCount() == 3);
+                check("raft_rock_message",
+                      d.mainText == "The raft has hit a rock.  You have lost:\\" &&
+                      d.lossList ==
+                        "E (drowned)\\C (drowned)\\3 oxen\\3 sets of clothing\\2 wagon wheels\\1 pound of food\\" &&
+                      !d.allDead && !d.destroyed && dsim2.lostCount() == 6);
+                auto dops = dsim2.takeOps();
+                check("raft_rock_delay", dops.size() == 1 &&
+                      dops[0].type == Op::Delay && dops[0].ms == 500);
+            }
+            {
+                // Shore thresholds 0.15 / 0.30 / 0.5 and singular labels.
+                Game dg;
+                dg.initParty({"A","B"});
+                dg.oxen = 2; dg.clothing = 1;
+                dg.soundOn = false;
+                std::deque<int> seq = {149, 299, 300, 499, 0};
+                Simulation dsim;
+                dsim.start(dg, [&](int n) {
+                    if (seq.empty()) return n > 0 ? n - 1 : 0;
+                    int v = seq.front(); seq.pop_front(); return v;
+                });
+                dsim.takeOps();
+                Damage d = dsim.debugDamage(9);
+                check("raft_shore_state",
+                      dg.oxen == 1 && dg.clothing == 0 &&
+                      !dg.party[1].alive && dg.aliveCount() == 1);
+                check("raft_shore_message",
+                      d.mainText == "The raft has hit the shore.  You have lost:\\" &&
+                      d.lossList == "B (drowned)\\1 ox\\1 set of clothing\\" &&
+                      !d.allDead);
+            }
+            {
+                // Missed landing 0.5 supplies threshold, and its forced empty
+                // loss list when nothing is lost.
+                Game dg;
+                dg.initParty({"A","B"});
+                dg.bullets = 10;
+                dg.soundOn = false;
+                std::deque<int> seq = {499, 9};
+                Simulation dsim;
+                dsim.start(dg, [&](int n) {
+                    if (seq.empty()) return n > 0 ? n - 1 : 0;
+                    int v = seq.front(); seq.pop_front(); return v;
+                });
+                dsim.takeOps();
+                Damage d = dsim.debugDamage(8);
+                check("raft_landing_loss",
+                      dg.bullets == 0 &&
+                      d.mainText == "The raft has missed the landing.  You have lost:\\" &&
+                      d.lossList == "10 bullets\\");
+                Game dg2;
+                dg2.initParty({"A","B"});
+                dg2.soundOn = false;
+                Simulation dsim2;
+                dsim2.start(dg2, noSpawn);
+                dsim2.takeOps();
+                Damage d2 = dsim2.debugDamage(8);
+                check("raft_landing_empty",
+                      d2.mainText == "The raft has missed the landing.  You have lost:\\" &&
+                      d2.lossList == "\\" && d2.lossLines.size() == 1 &&
+                      d2.lossLines[0].empty());
+                // No crash delay for missed landing.
+                check("raft_landing_no_delay", dsim2.takeOps().empty());
+            }
+            {
+                // Destroyed raft (>9 losses) overrides loss list, kills all.
+                Game dg;
+                dg.initParty({"A","B","C","D","E"});
+                dg.oxen = 5; dg.clothing = 2; dg.bullets = 2; dg.wheels = 2;
+                dg.axles = 2; dg.tongues = 2; dg.food = 5;
+                dg.soundOn = false;
+                Simulation dsim;
+                dsim.start(dg, [](int) { return 0; });
+                dsim.takeOps();
+                Damage d = dsim.debugDamage(2);
+                check("raft_destroyed",
+                      d.destroyed && d.allDead && dg.aliveCount() == 0 &&
+                      dg.gameOver && !dg.won &&
+                      d.mainText == "The raft has hit a rock.  The raft is destroyed; everything has been lost." &&
+                      d.lossList == "\\" && d.lossLines.empty() &&
+                      dsim.finished() && dsim.allDead());
+            }
+            {
+                // Drowning the lone leader sets all-dead via 0x2fcb(0).
+                Game dg;
+                dg.initParty({"A"});
+                dg.soundOn = false;
+                Simulation dsim;
+                dsim.start(dg, [](int) { return 0; });
+                dsim.takeOps();
+                Damage d = dsim.debugDamage(9);
+                check("raft_leader_drown",
+                      d.allDead && dg.aliveCount() == 0 && dg.gameOver &&
+                      d.lossList == "A (drowned)\\" && d.mainText.find("You have lost") != std::string::npos);
+            }
+            {
+                // Checkpoints: 2000 activates trail, 2015 opens landing window,
+                // 2100 misses landing; steering down inside the window lands.
+                Game lg;
+                lg.initParty({"A","B","C","D","E"});
+                lg.soundOn = false;
+                Simulation lsim;
+                lsim.start(lg, noSpawn);
+                lsim.takeOps();
+                bool landedOk = false;
+                for (int i = 0; i < 2400 && !lsim.finished(); ++i) {
+                    if (lsim.frameNumber() >= 2016 && lsim.object(0).yb <= 130 &&
+                        lsim.targetSteer() < 1) {
+                        lsim.queueKey(0xcd);
+                    }
+                    lsim.frameStep();
+                    auto ops = lsim.takeOps();
+                    (void)ops;
+                    if (lsim.landed()) { landedOk = true; break; }
+                }
+                check("raft_landing_success", landedOk && lsim.landed() &&
+                      lsim.finished() && !lsim.allDead() &&
+                      lg.aliveCount() == 5);
+                check("raft_land_time", lsim.frameNumber() >= 2015 &&
+                      lsim.frameNumber() <= 2200);
+            }
         }
         if (fails == 0) std::printf("all unit tests passed\n");
         return fails ? 1 : 0;

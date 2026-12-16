@@ -89,19 +89,19 @@ module_base	function_ip	image_offset	file	symbol	status	notes
 0x07ce0	0x27cf	0x00a4af	src/main.cpp	App::changeRations	reconstructed	change food rations menu
 0x07ce0	0x2950	0x00a630	src/main.cpp	App::restPrompt	reconstructed	stop to rest prompt
 0x07ce0	0x2a16	0x00a6f6	src/game.cpp	ot_rects_intersect	reconstructed	AABB intersection (parity tested)
-0x07ce0	0x2a83	0x00a763	src/main.cpp	App::drawTravelScreen	reconstructed	landmark/terrain drawing
-0x07ce0	0x2d9d	0x00aa7d	src/game.cpp	Game::travelOneDay	reconstructed	daily travel/mileage update
-0x07ce0	0x2f03	0x00abe3	src/main.cpp	App::handleDalles	reconstructed	raft collision/hit messages
-0x07ce0	0x31ec	0x00aecc	src/main.cpp	App::handleDalles	reconstructed	raft steering update
-0x07ce0	0x32fa	0x00afda	src/main.cpp	App::handleDalles	reconstructed	raft landing/outcome
-0x07ce0	0x3399	0x00b079	src/main.cpp	App::showSupplies	reconstructed	supplies list rendering
-0x07ce0	0x3554	0x00b234	src/game.cpp	Game::continueJourney	reconstructed	continue on trail/selected branch
-0x07ce0	0x3602	0x00b2e2	src/main.cpp	App::changePace	reconstructed	pace description text
-0x07ce0	0x38e6	0x00b5c6	src/game.cpp	Game::computeScore	reconstructed	score multiplier/occupation
-0x07ce0	0x3b21	0x00b801	src/main.cpp	App::handleVictory	reconstructed	final Oregon score summary
-0x07ce0	0x3d89	0x00ba69	src/game.cpp	Game::computeScore	reconstructed	resource score helper
-0x07ce0	0x3e78	0x00bb58	src/game.cpp	Game::computeScore	reconstructed	points for party/resources
-0x07ce0	0x412e	0x00be0e	src/main.cpp	App::handleDalles	reconstructed	Columbia River raft instructions/loop
+0x07ce0	0x2a83	0x00a763	src/raft.cpp	raft::Simulation::drawScene	reconstructed	draw FLOAT raft/wave strips and river banks
+0x07ce0	0x2d9d	0x00aa7d	src/raft.cpp	raft::Simulation::moveRaft	reconstructed	apply raft movement delta with /2 clamp
+0x07ce0	0x2f03	0x00abe3	src/raft.cpp	raft::Simulation::buildDamage	reconstructed	raft collision/hit messages and loss rolls
+0x07ce0	0x31ec	0x00aecc	src/raft.cpp	raft::Simulation::updateSpecial	reconstructed	update sign/trail sprite or sand bar
+0x07ce0	0x32fa	0x00afda	src/raft.cpp	raft::Simulation::updateSpecials	reconstructed	update 600-frame sign and landing trail
+0x07ce0	0x3399	0x00b079	src/raft.cpp	raft::collisionGeometry	reconstructed	raft/obstacle collision geometry (parity tested)
+0x07ce0	0x3554	0x00b234	src/raft.cpp	raft::Simulation::removeObstacle	reconstructed	erase obstacle rectangle and clear fields
+0x07ce0	0x3602	0x00b2e2	src/raft.cpp	raft::Simulation::updateObstacles	reconstructed	spawn/advance/collide obstacle slots 2..5
+0x07ce0	0x38e6	0x00b5c6	src/raft.cpp	raft::Simulation::start	reconstructed	capture/cleanup FLOAT frames 10..13 (direct PCC rects)
+0x07ce0	0x3b21	0x00b801	src/raft.cpp	raft::Simulation::start	reconstructed	raft setup: clear scene, object coords, state init
+0x07ce0	0x3d89	0x00ba69	src/raft.cpp	raft::Simulation::handleKey	reconstructed	raft steering key handling / timer reset
+0x07ce0	0x3e78	0x00bb58	src/raft.cpp	raft::Simulation::frameStep	reconstructed	raft main loop, checkpoints, landing/finish
+0x07ce0	0x412e	0x00be0e	src/main.cpp	App::handleDalles	reconstructed	raft instructions, FLOAT game, completion transition
 0x0c000	0x0000	0x00c000	src/main.cpp	App::management	reconstructed	management options menu
 0x0c000	0x0433	0x00c433	src/main.cpp	App::learnAboutTrail	reconstructed	how points are earned screen
 0x0c6b0	0x051b	0x00cbcb	src/main.cpp	App::learnAboutTrail	reconstructed	learn about the trail pages
@@ -190,17 +190,17 @@ module_base	function_ip	image_offset	file	symbol	status	notes
 0x10490	0x2db7	0x013247	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
 0x10490	0x2dfd	0x01328d	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
 0x10490	0x2e2a	0x0132ba	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
-0x10490	0x2e57	0x0132e7	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
+0x10490	0x2e57	0x0132e7	src/game.cpp	Game::aliveCount	equivalent	alive party count helper (0x15de slots)
 0x10490	0x2e9c	0x01332c	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
 0x10490	0x2ed5	0x013365	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
-0x10490	0x2f2d	0x0133bd	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
-0x10490	0x2fcb	0x01345b	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
-0x10490	0x30c8	0x013558	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
-0x10490	0x318d	0x01361d	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
-0x10490	0x3244	0x0136d4	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
-0x10490	0x3325	0x0137b5	src/main.cpp	App::handleDeath	equivalent	death/tombstone text helpers
-0x10490	0x3426	0x0138b6	src/main.cpp	App::handleDeath	equivalent	death/tombstone text helpers
-0x10490	0x358f	0x013a1f	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
+0x10490	0x2f2d	0x0133bd	src/raft.cpp	raft::Simulation::buildDamage	equivalent	crash animation/sound or 500 ms delay
+0x10490	0x2fcb	0x01345b	src/raft.cpp	raft::Simulation::drownParty	equivalent	remove/drown party member (swap last; 0=all dead)
+0x10490	0x30c8	0x013558	src/raft.cpp	raft::Simulation::loseSupplies	equivalent	load 7 raft-loss resources
+0x10490	0x318d	0x01361d	src/raft.cpp	raft::Simulation::loseSupplies	equivalent	store 7 raft-loss resources back
+0x10490	0x3244	0x0136d4	src/raft.cpp	raft::resourceLossLine	equivalent	format N resource loss line (parity tested)
+0x10490	0x3325	0x0137b5	src/raft.cpp	raft::Simulation::drownParty	equivalent	drown party members (0.6 rock / 0.15 shore)
+0x10490	0x3426	0x0138b6	src/raft.cpp	raft::Simulation::loseOxen	equivalent	lose oxen helper (0.6 rock / 0.3 shore)
+0x10490	0x358f	0x013a1f	src/raft.cpp	raft::Simulation::loseSupplies	equivalent	lose clothing/ammo/parts/food (0.7/0.5)
 0x10490	0x36de	0x013b6e	src/main.cpp	App::showSupplies	equivalent	status/supplies helper
 0x10490	0x37d5	0x013c65	src/main.cpp	App::showSupplies	equivalent	supplies panel rendering
 0x10490	0x3910	0x013da0	src/main.cpp	App::showSupplies	equivalent	status/supplies helper

@@ -30,6 +30,17 @@ port**.  This file records the honest status of each subsystem.
   lanes with spawn/despawn/bounce/facing/animation, walk/aim/fire/bullet
   collision, carcass/capacity/meat rewards, 565-tick (~31 s) timer, keypad and
   comma/period controls, and exact result-screen meat division/caps/messages.
+- **Columbia River raft mini-game** — direct port of `0x7ce0:0x2a83..0x412e`
+  into `src/raft.{h,cpp}`: FLOAT.PCC sprite/wave rect tables (`DS:0x522`,
+  `DS:0x592`, offsets `DS:0x5ba/0x5ce`), river-bank line/splash drawing,
+  steering input/timer (`0x3d89`, `0x3e78`), `0x2d9d` movement with `/2`
+  clamp, obstacle spawn/advance/collision/removal (`0x3602`, `0x3399`,
+  `0x3554`), 600-frame direction signs and 2000/2015/2100 trail/landing/
+  missed-landing checkpoints (`0x31ec`, `0x32fa`), rock/shore/missed-landing
+  damage rolls and resource/party losses (`0x2f03`, `0x10490:0x2e57..0x358f`),
+  exact popup text/layout/restore delays, and P16.PCC instruction overlays.
+  `0x3399` collision geometry, FLOAT tables, `0x3244` loss-line labels and
+  `0x1938` popup wrapping are parity-tested against the emulated original.
 - **Store prices/checkout rules** — prices ($40/yoke, 20¢/lb, $10/set, $2/box,
   $10/part), caps (20 oxen, 2000 lb food, 3 parts each) and bill accumulation
   followed by checkout validation are implemented from the original store text
@@ -48,8 +59,6 @@ port**.  This file records the honest status of each subsystem.
   differ from the binary.
 - **River crossings** — original river width/depth generation and ford/caulk/
   ferry/guide outcome rolls in `0x4420` are approximated.
-- **Rafting mini-game** — original raft course, steering/obstacle update and
-  outcome rolls are still simplified (hunting is fully ported above).
 - **Screen layout and rendering** — main menu and travel status/menu screens
   now use exact coordinates and strings transcribed from the disassembly
   (`re/NOTES.md` section 7): exact `BANNER.PCC` crops at (8,0)/(8,30)/(8,165),

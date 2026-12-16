@@ -136,19 +136,19 @@ def map_game():
         (0x27cf, "src/main.cpp", "App::changeRations", "change food rations menu"),
         (0x2950, "src/main.cpp", "App::restPrompt", "stop to rest prompt"),
         (0x2a16, "src/game.cpp", "ot_rects_intersect", "AABB intersection (parity tested)"),
-        (0x2a83, "src/main.cpp", "App::drawTravelScreen", "landmark/terrain drawing"),
-        (0x2d9d, "src/game.cpp", "Game::travelOneDay", "daily travel/mileage update"),
-        (0x2f03, "src/main.cpp", "App::handleDalles", "raft collision/hit messages"),
-        (0x31ec, "src/main.cpp", "App::handleDalles", "raft steering update"),
-        (0x32fa, "src/main.cpp", "App::handleDalles", "raft landing/outcome"),
-        (0x3399, "src/main.cpp", "App::showSupplies", "supplies list rendering"),
-        (0x3554, "src/game.cpp", "Game::continueJourney", "continue on trail/selected branch"),
-        (0x3602, "src/main.cpp", "App::changePace", "pace description text"),
-        (0x38e6, "src/game.cpp", "Game::computeScore", "score multiplier/occupation"),
-        (0x3b21, "src/main.cpp", "App::handleVictory", "final Oregon score summary"),
-        (0x3d89, "src/game.cpp", "Game::computeScore", "resource score helper"),
-        (0x3e78, "src/game.cpp", "Game::computeScore", "points for party/resources"),
-        (0x412e, "src/main.cpp", "App::handleDalles", "Columbia River raft instructions/loop"),
+        (0x2a83, "src/raft.cpp", "raft::Simulation::drawScene", "draw FLOAT raft/wave strips and river banks"),
+        (0x2d9d, "src/raft.cpp", "raft::Simulation::moveRaft", "apply raft movement delta with /2 clamp"),
+        (0x2f03, "src/raft.cpp", "raft::Simulation::buildDamage", "raft collision/hit messages and loss rolls"),
+        (0x31ec, "src/raft.cpp", "raft::Simulation::updateSpecial", "update sign/trail sprite or sand bar"),
+        (0x32fa, "src/raft.cpp", "raft::Simulation::updateSpecials", "update 600-frame sign and landing trail"),
+        (0x3399, "src/raft.cpp", "raft::collisionGeometry", "raft/obstacle collision geometry (parity tested)"),
+        (0x3554, "src/raft.cpp", "raft::Simulation::removeObstacle", "erase obstacle rectangle and clear fields"),
+        (0x3602, "src/raft.cpp", "raft::Simulation::updateObstacles", "spawn/advance/collide obstacle slots 2..5"),
+        (0x38e6, "src/raft.cpp", "raft::Simulation::start", "capture/cleanup FLOAT frames 10..13 (direct PCC rects)"),
+        (0x3b21, "src/raft.cpp", "raft::Simulation::start", "raft setup: clear scene, object coords, state init"),
+        (0x3d89, "src/raft.cpp", "raft::Simulation::handleKey", "raft steering key handling / timer reset"),
+        (0x3e78, "src/raft.cpp", "raft::Simulation::frameStep", "raft main loop, checkpoints, landing/finish"),
+        (0x412e, "src/main.cpp", "App::handleDalles", "raft instructions, FLOAT game, completion transition"),
     ]
     for ip, f, sym, note in pairs:
         add(M, 0x7ce0, ip, f, sym, note)
@@ -210,6 +210,24 @@ def map_library():
     def pick10490(ip, strs):
         s = " ".join(strs)
         low = s.lower()
+        if ip == 0x2e57:
+            return "src/game.cpp", "Game::aliveCount", "alive party count helper (0x15de slots)"
+        if ip == 0x2f2d:
+            return "src/raft.cpp", "raft::Simulation::buildDamage", "crash animation/sound or 500 ms delay"
+        if ip == 0x2fcb:
+            return "src/raft.cpp", "raft::Simulation::drownParty", "remove/drown party member (swap last; 0=all dead)"
+        if ip == 0x30c8:
+            return "src/raft.cpp", "raft::Simulation::loseSupplies", "load 7 raft-loss resources"
+        if ip == 0x318d:
+            return "src/raft.cpp", "raft::Simulation::loseSupplies", "store 7 raft-loss resources back"
+        if ip == 0x3244:
+            return "src/raft.cpp", "raft::resourceLossLine", "format N resource loss line (parity tested)"
+        if ip == 0x3325:
+            return "src/raft.cpp", "raft::Simulation::drownParty", "drown party members (0.6 rock / 0.15 shore)"
+        if ip == 0x3426:
+            return "src/raft.cpp", "raft::Simulation::loseOxen", "lose oxen helper (0.6 rock / 0.3 shore)"
+        if ip == 0x358f:
+            return "src/raft.cpp", "raft::Simulation::loseSupplies", "lose clothing/ammo/parts/food (0.7/0.5)"
         if "bit8x8" in low or "font" in low or "unloading" in low:
             return "src/asset_loader.cpp", "BitmapFont::decodeGft", "font file load/unload"
         if "games.rec" in low:

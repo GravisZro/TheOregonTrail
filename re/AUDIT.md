@@ -45,13 +45,13 @@ cd build && ctest --output-on-failure
 | `0x00320` | 46 | 46 | travel loop, landmark/branch/Dalles logic, daily events, travel status/menu, map, supplies, trade (`src/main.cpp`, `src/game.cpp`) |
 | `0x04420` | 9 | 9 | river crossing modes, ferry, guide, camp/wait, river menu (`src/game.cpp::Game::crossRiver`, `waitAtRiver`, `App::handleRiver`) |
 | `0x06060` | 22 | 22 | hunting module: animal bounds/hit/velocity/spawn/update/shoot/result (`src/hunting.cpp`, `ot_min`/`ot_max`/`ot_hunt_step`, `App::runHuntingGame`) |
-| `0x07ce0` | 25 | 25 | arrival/scoring, top ten, tombstone, store, trade dialogue, pace, rations, rest, raft outcomes (`src/game.cpp`, `src/main.cpp`) |
+| `0x07ce0` | 25 | 25 | arrival/scoring, top ten, tombstone, store, trade dialogue, pace, rations, rest, full raft engine (`src/raft.cpp`, `src/main.cpp`) |
 | `0x0c000` | 2 | 2 | management options and points/help screen (`App::management`, `App::learnAboutTrail`) |
 | `0x0c6b0` | 1 | 1 | learn-about-the-trail pages (`App::learnAboutTrail`) |
 | `0x0cdb0` | 1 | 1 | save game / GAMES.REC flow (`App::saveGame`) |
 | `0x0d080` | 17 | 17 | occupation, family names, month/advice, Matt's General Store purchase menus (`App::startNewTravel`, `App::openStore`, `App::inputText`) |
 | `0x0f340` | 7 | 7 | management options, erase tombstones/games, JOYCAL.REC, joystick toggle/calibration (`App::management`) |
-| `0x10490` | 82 | 0 | UI/text/file wrappers mapped to `Renderer`, `App`, `text_layout.cpp`, `asset_loader.cpp`, `re_runtime.cpp` (font load/unload, wrap, dialogs, top-ten/tombstone/supplies screens, save/load, disk errors) |
+| `0x10490` | 82 | 0 | UI/text/file wrappers mapped to `Renderer`, `App`, `text_layout.cpp`, `asset_loader.cpp`, `re_runtime.cpp`, `raft.cpp` (raft loss/damage helpers, font load/unload, wrap, dialogs, top-ten/tombstone/supplies screens, save/load, disk errors) |
 | `0x14c60` | 6 | 0 | image load/display and video-mode helpers -> `AssetStore::load`, `Renderer::drawImageRect`, `re_graphics::detectgraph`/`initgraph` |
 | `0x150c0` | 24 | 0 | Genus font library -> `BitmapFont::decodeGft`, `charWidth`, `glyphRow`, `otStringWidthPx`, `Renderer::text` |
 | `0x182e0` | 26 | 0 | PCX/image library -> `decodePcxAt`, `AssetStore`, `Renderer::drawImageRect`/`drawRaw` |

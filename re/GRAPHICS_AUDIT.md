@@ -46,16 +46,18 @@ parity test or direct resource comparison backs it.
 - Impact: map screen is visibly not the original; also loses 1-bit pattern and
   original landmark marker coordinates/strings.
 
-### G-03 — Raft sprite cuts/gameplay still approximate (hunting resolved)
-- Hunting now uses the original tables (`HUNTER` DS:0xda 24-frame table,
+### G-03 — Raft and hunting sprite cuts/gameplay resolved
+- Hunting uses the original tables (`HUNTER` DS:0xda 24-frame table,
   `ANIMALS` DS:0x1c2 48-frame table, `TERRAIN` DS:0x13a objects, DS:0x344 aim
   velocity, DS:0x382 muzzle offsets, DS:0x3a2 spawn/reward records) and opaque
   `0x3ea`-style blits, with exact strip clearing, hit/death frames, timers and
   collision/bounds checks; parity-tested against `0x6060:0x201/0x2c9/0xda4/0x131`.
-- The Dalles raft (`0x320:0x31df`) still uses a simplified `FLOAT` cell/raft
-  loop and guessed steering/obstacle behavior.
-- Impact: rafting sprites/timers/course remain approximate; hunting no longer
-  uses guessed frame cuts or gameplay approximations.
+- The Dalles raft (`0x7ce0:0x2a83..0x412e`, `src/raft.cpp`) uses the original
+  `FLOAT.PCC` frame rects (`DS:0x522` entries 0..13), wave offsets (`DS:0x5ba/
+  0x5ce`), splash crops (`DS:0x592`), opaque blits, bank lines, steering
+  timers, obstacle/collision geometry (`0x3399` parity-tested), 600-frame
+  direction sign, 2000/2015/2100 trail/landing checkpoints, and exact popup
+  text/layout/delays.  No guessed raft sprites or timings remain.
 
 ### G-04 — Per-screen image placement and event images remain approximate
 - Original event screens call `0x14c60:0x3ea` with `EVENTS.PCC` crops and
@@ -163,9 +165,10 @@ parity test or direct resource comparison backs it.
   it decodes and the wait loop counts INT 1Ch ticks; the 200 ms reveal is an
   invented visual timing (the 100-tick duration is faithful).
 - Travel loop delays 35 ms between days; rest advances days with 30 ms delays;
-  hunting uses 30 ms loops and 600 iterations; raft uses 25 ms loops and
-  hardcoded 250-iteration sign thresholds.  None are derived from original
-  timer/tick counts.
+  hunting uses 30 ms loops and 600 iterations.  The raft now uses the original
+  55 ms timer-tick pacing, `0x2d9d` 6 ms idle delays, 600-frame sign cycle and
+  2000 (trail), 2015 (landing window), 2100 (missed landing) checkpoints;
+  other travel/rest timings still use approximations.
 - `showMeccScreen` keypress handling and `showMessage` waits are simplified
   (Enter/Space/Esc accepted where original `0x10490:0x15a0` uses SPACE-terminated
   line input at `DS:0x664`).
@@ -175,7 +178,6 @@ parity test or direct resource comparison backs it.
 - arrival/landmark captions and map/branch popup,
 - supplies screen text layout,
 - trade/talk and event message panels,
-- hunting instructions/game/result sprites,
 - Top Ten list/credits layout,
 - victory/points/death/tombstone screens,
 - save/erase/joystick calibration dialogs.

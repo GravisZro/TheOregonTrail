@@ -17,6 +17,7 @@ add_library(ot_core STATIC
     src/re_runtime.cpp
     src/re_graphics.cpp
     src/hunting.cpp
+    src/raft.cpp
     src/asset_loader.cpp
     src/assets_data.cpp
     src/opl_emu.cpp

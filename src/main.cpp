@@ -13,6 +13,7 @@
 #include "sound.h"
 #include "text_layout.h"
 #include "hunting.h"
+#include "raft.h"
 
 static const int SCR_W = 320, SCR_H = 200;
 
@@ -367,7 +368,22 @@ struct App {
     // min/max length).  spaceLeaves models the store's terminator=0x20.
     // 0x10490:0x15a0 prompt + SPACE wait.
     void waitSpacePrompt() {
-        r.text(55, 191, "Press SPACE BAR to continue", 15);
+        // 0x10490:0x15a0 saves the bottom strip before drawing the prompt
+        // and restores it (0x2cfb:0xeec) after SPACE/ENTER.
+        const char* kPrompt = "Press SPACE BAR to continue";
+        int px = 55, py = 191;
+        int pw = (int)std::strlen(kPrompt) * 8 + 8, ph = 9;
+        std::vector<uint8_t> saved((size_t)pw * ph, 0);
+        for (int y = 0; y < ph; ++y) {
+            int sy = py + y;
+            if (sy < 0 || sy >= SCR_H) continue;
+            for (int x = 0; x < pw; ++x) {
+                int sx = px + x;
+                if (sx < 0 || sx >= SCR_W) continue;
+                saved[(size_t)y * pw + x] = r.fb[sy * SCR_W + sx];
+            }
+        }
+        r.text(px, py, kPrompt, 15);
         r.present();
         while (true) {
             int k = r.waitKey();
@@ -375,6 +391,16 @@ struct App {
             // Original 15a0 d95 allow-list is " \r": SPACE or ENTER.
             if (k == SDLK_SPACE || k == SDLK_RETURN) break;
         }
+        for (int y = 0; y < ph; ++y) {
+            int sy = py + y;
+            if (sy < 0 || sy >= SCR_H) continue;
+            for (int x = 0; x < pw; ++x) {
+                int sx = px + x;
+                if (sx < 0 || sx >= SCR_W) continue;
+                r.fb[sy * SCR_W + sx] = saved[(size_t)y * pw + x];
+            }
+        }
+        r.present();
     }
 
     std::string readMenuInput(int cursorX, int cursorY, const std::string& allowed,
@@ -1716,6 +1742,91 @@ struct App {
         }
     }
 
+    void showRaftDamage(const raft::Damage& d) {
+        // 0x7ce0:0x30e7..0x31e9: wrap the main message to 240 px, append the
+        // loss list ('\\'-separated), count newlines for the popup height.
+        std::string wrapped = otWrapText(d.mainText, 240);
+        std::string combined = wrapped + d.lossList;
+        int lineCount = 0;
+        for (char c : combined) if (c == '\\') ++lineCount;
+        if (lineCount == 0) lineCount = 1;
+        int y2 = 0x3d + 9 * lineCount;
+        r.popupOpen(30, 50, 290, y2, 3);
+        int ex = 0, ey = 57;
+        r.pascalTextEx(43, 57, wrapped, 15, &ex, &ey);
+        if (!d.lossList.empty()) r.pascalText(67, ey, d.lossList, 15);
+        r.present();
+        waitSpacePrompt();
+        if (r.quit) { r.popupClose(); return; }
+        r.popupClose();
+        r.present();
+        SDL_Delay(500);
+        if (d.allDead) {
+            r.popupOpen(62, 80, 258, 109, 3);
+            r.pascalText(75, 87, "Everyone in the party\\has died.", 15);
+            r.present();
+            waitSpacePrompt();
+            if (r.quit) { r.popupClose(); return; }
+            r.popupClose();
+            r.present();
+            SDL_Delay(500);
+        }
+    }
+
+    void applyRaftOps(const std::vector<raft::Op>& ops) {
+        for (const auto& op : ops) {
+            switch (op.type) {
+                case raft::Op::FillRect:
+                    r.fillRect(op.x1, op.y1, op.x2 - op.x1 + 1, op.y2 - op.y1 + 1, op.color);
+                    break;
+                case raft::Op::Line:
+                    r.line(op.x1, op.y1, op.x2, op.y2, op.color);
+                    break;
+                case raft::Op::Sprite:
+                    if (auto* img = assets.image("FLOAT"))
+                        r.drawSprite(img, op.sx, op.sy, op.sw, op.sh, op.dx, op.dy, false);
+                    break;
+                case raft::Op::Delay:
+                    SDL_Delay((Uint32)op.ms);
+                    break;
+                case raft::Op::Beep:
+                    if (game.soundOn) sound.playTone(op.freq, op.ms);
+                    break;
+                case raft::Op::DamageOp:
+                    showRaftDamage(op.damage);
+                    break;
+            }
+        }
+    }
+
+    void showRaftInstructions() {
+        auto restoreP16 = [&](int x1, int y1, int x2, int y2) {
+            if (auto* img = assets.image("P16")) {
+                int w = x2 - x1 + 1, h = y2 - y1 + 1;
+                r.drawSprite(img, x1, y1, w, h, x1, y1, false);
+            }
+        };
+        // 0x412e: save/clear (38,49)-(282,82), draw 3-line instructions, wait.
+        r.fillRect(38, 49, 282 - 38 + 1, 82 - 49 + 1, 0);
+        r.pascalText(44, 53,
+            "Use the arrow keys to guide\\your raft through the rushing\\waters of the Columbia River.", 15);
+        waitSpacePrompt();
+        if (r.quit) return;
+        restoreP16(38, 49, 282, 82);
+        r.present();
+        SDL_Delay(300);
+        // Second overlay: clear (34,49)-(284,92), wrap 240 px at (40,53), wait.
+        r.fillRect(34, 49, 284 - 34 + 1, 92 - 49 + 1, 0);
+        std::string s2 = otWrapText(
+            "After passing the third direction sign, land your raft at the trail to the Willamette Valley.", 240);
+        r.pascalText(40, 53, s2, 15);
+        waitSpacePrompt();
+        if (r.quit) return;
+        restoreP16(34, 49, 284, 92);
+        r.present();
+        SDL_Delay(600);
+    }
+
     void handleDalles() {
         int c = dallesMenu();
         if (c < 0) return;
@@ -1734,58 +1845,68 @@ struct App {
                 showMessage("The Dalles", "You take the Barlow Toll Road.");
             }
         } else {
-            showMessage("The Dalles", "Use the arrow keys to guide your raft through the rushing waters of the Columbia River. After passing the third direction sign, land your raft at the trail to the Willamette Valley.", "FLOAT");
-            // 0x7ce0:0x41ec / 0x4292 original intro timing delays.
+            // 0x320:0x36c6..0x36fa: show P16.PCC, then play the raft game.
+            r.clear(0);
+            if (auto* p16 = assets.image("P16")) r.drawImage(p16, 0, 0);
+            r.present();
+            showRaftInstructions();
             if (r.quit) return;
-            SDL_Delay(300);
-            SDL_Delay(600);
-            // Simple raft minigame
-            int x = 110; int sign = 0; int timer = 1000;
-            while (sign < 3 && timer > 0) {
-                r.clear(0);
-                if (auto* fl = assets.image("FLOAT")) {
-                    // Use one original raft sprite cell instead of stretching the sheet.
-                    int fw = fl->width / 3, fh = fl->height / 3;
-                    r.drawSprite(fl, 0, 0, fw, fh, x, 140, true);
-                } else {
-                    r.fillRect(x, 150, 20, 12, 12);
-                }
-                r.text(4, 4, "Guide the raft with LEFT/RIGHT - signs passed: " + std::to_string(sign), 15);
-                r.fillRect(game.rngRange(20, 290), 60 + (timer % 80), 8, 8, 8);
-                r.present();
+
+            // Flush key presses left over from instructions.
+            SDL_Event ev;
+            while (SDL_PollEvent(&ev)) {
+                if (ev.type == SDL_QUIT) { r.quit = true; return; }
+                if (ev.type == SDL_WINDOWEVENT) r.handleWindowEvent(ev);
+            }
+
+            raft::Simulation sim;
+            sim.start(game, [this](int n) { return game.rngInt(n); });
+            applyRaftOps(sim.takeOps());
+            r.present();
+            auto pump = [&]() {
                 SDL_Event e;
                 while (SDL_PollEvent(&e)) {
-                    if (e.type == SDL_WINDOWEVENT) { r.handleWindowEvent(e); continue; }
                     if (e.type == SDL_QUIT) { r.quit = true; break; }
+                    if (e.type == SDL_WINDOWEVENT) { r.handleWindowEvent(e); continue; }
                     if (e.type == SDL_KEYDOWN) {
-                        int k = e.key.keysym.sym;
-                        if (k == SDLK_LEFT) x -= 8;
-                        if (k == SDLK_RIGHT) x += 8;
-                        if (k == SDLK_RETURN || k == SDLK_ESCAPE) timer = 0;
+                        int code = mapHuntingKey(e.key.keysym.sym);
+                        if (code) sim.queueKey(code);
                     }
                 }
-                x = std::max(10, std::min(290, x));
-                --timer;
-                if (timer % 250 == 0) ++sign;
-                SDL_Delay(25);
+            };
+            uint64_t nextTick = SDL_GetTicks() + 55;
+            while (!sim.finished() && !r.quit) {
+                pump();
                 if (r.quit) break;
-            }
-            if (sign >= 3) {
-                game.chooseBranch(1);
-            } else {
-                // Original raft outcome strings 0x7ce0:0x2f29 / 0x2fa1 / 0x3017.
-                if (game.rngInt(3) == 0) {
-                    game.food = std::max(0, game.food - 50);
-                    showMessage("The Dalles", "The raft has hit a rock.  You have lost:\n  50 pounds of food.");
-                } else if (game.rngInt(2) == 0) {
-                    game.advanceDate(1);
-                    showMessage("The Dalles", "The raft has hit the shore.");
-                } else {
-                    game.advanceDate(1);
-                    showMessage("The Dalles", "The raft has missed the landing.");
+                sim.frameStep();
+                auto ops = sim.takeOps();
+                if (!ops.empty()) {
+                    applyRaftOps(ops);
+                    r.present();
                 }
-                game.chooseBranch(1);
+                if (sim.finished() || r.quit) break;
+                while (!r.quit && SDL_GetTicks() < nextTick) {
+                    pump();
+                    SDL_Delay(1);
+                }
+                nextTick += 55;
+                if (SDL_GetTicks() > nextTick + 110)
+                    nextTick = SDL_GetTicks() + 55;
             }
+            if (r.quit) return;
+            if (sim.allDead() || game.gameOver) return;
+            // 0x412e end: 1000 ms pause, clear, distance remaining=0 and
+            // arrival flag set for landmark 17 (Willamette Valley).
+            SDL_Delay(1000);
+            r.clear(0);
+            r.present();
+            game.nextLandmark = 17;
+            game.currentLandmark = 17;
+            game.distanceRemaining = 0;
+            game.arrivedAtLandmark = false;
+            game.reachedOregon = true;
+            game.won = game.aliveCount() > 0;
+            game.branchChoice = -1;
         }
     }
 
@@ -1913,10 +2034,11 @@ struct App {
                 if (game.gameOver) break;
             }
             if (game.reachedOregon) break;
-            if (game.arrivedAtLandmark) handleArrival();
+            if (game.arrivedAtLandmark) { handleArrival(); if (game.gameOver) break; }
             if (game.currentLandmark == 16 && game.branchChoice == -1 && game.arrivedAtLandmark == false) {
                 // Dalles must be resolved before travelling on
                 handleDalles();
+                if (game.gameOver) break;
             }
             drawTravelScreen();
             r.present();

@@ -18,6 +18,7 @@
 #include "game_data.h"
 #include "text_layout.h"
 #include "hunting.h"
+#include "raft.h"
 #include "asset_loader.h"
 #include "assets_data.h"
 #include <algorithm>
@@ -455,6 +456,89 @@ static bool test_hunting_turn_and_meat(Original& orig) {
     return true;
 }
 
+static bool test_raft_tables_and_collision(Original& orig) {
+    const uint8_t* ds = orig.image.data() + kDsImage;
+    for (int i = 0; i < 14; ++i) {
+        raft::FloatRect r;
+        if (!raft::mainRect(i, r)) return false;
+        const uint8_t* p = ds + 0x522 + i * 8;
+        int x = (int16_t)(p[0] | (p[1] << 8)), y = (int16_t)(p[2] | (p[3] << 8));
+        int w = (int16_t)(p[4] | (p[5] << 8)), h = (int16_t)(p[6] | (p[7] << 8));
+        if (r.x != x || r.y != y || r.w != w || r.h != h) {
+            std::fprintf(stderr, "raft main rect mismatch %d\n", i);
+            return false;
+        }
+    }
+    for (int i = 0; i < 5; ++i) {
+        raft::FloatRect r;
+        if (!raft::splashRect(i, r)) return false;
+        const uint8_t* p = ds + 0x592 + i * 8;
+        int x = (int16_t)(p[0] | (p[1] << 8)), y = (int16_t)(p[2] | (p[3] << 8));
+        int w = (int16_t)(p[4] | (p[5] << 8)), h = (int16_t)(p[6] | (p[7] << 8));
+        if (r.x != x || r.y != y || r.w != w || r.h != h) {
+            std::fprintf(stderr, "raft splash rect mismatch %d\n", i);
+            return false;
+        }
+    }
+    for (int i = 0; i < 10; ++i) {
+        int ox, oy;
+        if (!raft::waveOffset(i, ox, oy)) return false;
+        int x = (int16_t)(ds[0x5ba + i * 2] | (ds[0x5bb + i * 2] << 8));
+        int y = (int16_t)(ds[0x5ce + i * 2] | (ds[0x5cf + i * 2] << 8));
+        if (ox != x || oy != y) {
+            std::fprintf(stderr, "raft wave offset mismatch %d\n", i);
+            return false;
+        }
+    }
+
+    // Emulate 0x7ce0:0x3399 collision geometry against collisionGeometry().
+    const uint16_t P = 0x7000;
+    const uint32_t ssBase = kScratchSs * 16;
+    const uint16_t framePtr = 0x6500;
+    const uint16_t outFrontOff = 0x6600, outStateOff = 0x6602;
+    orig.write16(ssBase + framePtr + 4, P);
+    std::mt19937 rng(9876);
+    std::uniform_int_distribution<int> coord(-50, 400);
+    for (int iter = 0; iter < 300; ++iter) {
+        raft::Obj raftObj, obst;
+        raftObj.x = (int16_t)coord(rng); raftObj.yb = (int16_t)coord(rng);
+        raftObj.xr = raftObj.x + 35; raftObj.yt = raftObj.yb - 26;
+        obst.x = (int16_t)coord(rng); obst.yb = (int16_t)coord(rng);
+        obst.xr = obst.x + 20; obst.yt = obst.yb - 19;
+        // Write objects at P-0x64 (object0) and P-0x4e (object2).
+        auto writeObj = [&](uint32_t off, const raft::Obj& o) {
+            uint32_t a = ssBase + off;
+            orig.write16(a + 0, (uint16_t)o.x);
+            orig.write16(a + 2, (uint16_t)o.yb);
+            orig.write16(a + 4, (uint16_t)o.xr);
+            orig.write16(a + 6, (uint16_t)o.yt);
+            orig.write16(a + 8, (uint16_t)o.frame);
+            orig.write8(a + 10, o.active);
+        };
+        writeObj(P - 0x64, raftObj);
+        writeObj(P - 0x64 + 2 * 11, obst);
+        orig.write16(ssBase + outFrontOff, 0xaaaa);
+        orig.write16(ssBase + outStateOff, 0xbbbb);
+        orig.call(0x7ce0, 0x3399,
+            {kRetSentinel, framePtr, outFrontOff, (uint16_t)kScratchSs,
+             outStateOff, (uint16_t)kScratchSs, 2});
+        int origFront = (int16_t)orig.read16(ssBase + outFrontOff);
+        int origState = (int16_t)orig.read16(ssBase + outStateOff);
+        int cppFront = 0, cppState = 0;
+        raft::collisionGeometry(raftObj, obst, cppFront, cppState);
+        if (origFront != cppFront || origState != cppState) {
+            std::fprintf(stderr,
+                "raft collision mismatch iter=%d raft=(%d,%d,%d,%d) obst=(%d,%d,%d,%d) orig=(%d,%d) cpp=(%d,%d)\n",
+                iter, raftObj.x, raftObj.yb, raftObj.xr, raftObj.yt,
+                obst.x, obst.yb, obst.xr, obst.yt,
+                origFront, origState, cppFront, cppState);
+            return false;
+        }
+    }
+    std::printf("raft FLOAT tables and 0x3399 collision geometry: ok\n");
+    return true;
+}
+
 static bool test_landmarks(Original& orig) {
     const uint8_t* blob = orig.image.data() + kDsImage;
     for (int i = 0; i < 18; ++i) {
@@ -603,6 +687,90 @@ static std::string readPascal(Original& orig, uint16_t seg, uint16_t off) {
     std::string s(L, '\0');
     if (L) uc_mem_read(orig.uc_, seg * 16 + off + 1, &s[0], L);
     return s;
+}
+
+static bool test_raft_move_parity(Original& orig) {
+    // 0x7ce0:0x2d9d applies delta (with |delta|>1 divided by 2 via Real48
+    // truncation) to object 0 and redraws the scene (stubbed here).
+    const uint32_t patchOff = 0x7ce0 + 0x2a83;
+    uint8_t saved = orig.image[patchOff];
+    orig.patchImage(patchOff, {0xc3}); // ret
+    const uint16_t P = 0x7000;
+    const uint32_t ssBase = kScratchSs * 16;
+    const uint32_t objAddr = ssBase + P - 0x64;
+    bool ok = true;
+    for (int delta = -4; delta <= 4 && ok; ++delta) {
+        if (delta == 0) continue; // zero delta calls the 6 ms timer stub
+        int x = 100, yb = 80, xr = 135, yt = 54;
+        orig.write16(objAddr + 0, (uint16_t)x);
+        orig.write16(objAddr + 2, (uint16_t)yb);
+        orig.write16(objAddr + 4, (uint16_t)xr);
+        orig.write16(objAddr + 6, (uint16_t)yt);
+        orig.write16(objAddr + 8, 0);
+        orig.write8(objAddr + 10, 0);
+        orig.call(0x7ce0, 0x2d9d, {kRetSentinel, P, (uint16_t)delta});
+        int d = (std::abs(delta) > 1) ? (delta / 2) : delta;
+        int ox = (int16_t)orig.read16(objAddr + 0);
+        int oyb = (int16_t)orig.read16(objAddr + 2);
+        int oxr = (int16_t)orig.read16(objAddr + 4);
+        int oyt = (int16_t)orig.read16(objAddr + 6);
+        if (ox != x + 2 * d || oyb != yb + d || oxr != xr + 2 * d || oyt != yt + d) {
+            std::fprintf(stderr, "raft move mismatch delta=%d orig=(%d,%d,%d,%d) exp=(%d,%d,%d,%d)\n",
+                         delta, ox, oyb, oxr, oyt, x + 2 * d, yb + d, xr + 2 * d, yt + d);
+            ok = false;
+        }
+    }
+    orig.patchImage(patchOff, {saved});
+    if (ok) std::printf("raft 0x2d9d movement/delta clamp: ok\n");
+    return ok;
+}
+
+static bool test_raft_formatting_and_wrap(Original& orig) {
+    // 0x10490:0x3244 formats "<count> <singular/plural resource label>".
+    const uint16_t outSeg = 0x4000, outOff = 0x400;
+    for (int idx = 0; idx <= 6; ++idx) {
+        for (int count : {1, 2, 7}) {
+            orig.write8(outSeg * 16 + outOff, 0);
+            orig.call(0x10490, 0x3244,
+                {kRetSentinel, 0x2059, (uint16_t)count, (uint16_t)idx, outOff, outSeg});
+            std::string got = readPascal(orig, outSeg, outOff);
+            std::string cpp = raft::resourceLossLine(idx, count);
+            if (got != cpp) {
+                std::fprintf(stderr, "raft loss label mismatch idx=%d count=%d ORIG=[%s] CPP=[%s]\n",
+                             idx, count, got.c_str(), cpp.c_str());
+                return false;
+            }
+        }
+    }
+    // 0x10490:0x1938 wrapping of the exact raft popup messages.
+    std::vector<std::string> msgs = {
+        "The raft has hit a rock.",
+        "The raft has hit a rock.  You have lost:\\",
+        "The raft has hit the shore.  You have lost:\\",
+        "The raft has missed the landing.",
+        "The raft has missed the landing.  You have lost:\\",
+        "The raft has hit a rock.  The raft is destroyed; everything has been lost.",
+        "The raft has hit a rock.  The raft is destroyed; everything has been lost.\\",
+        "The raft has hit the shore.  The raft is destroyed; everything has been lost.",
+        "Use the arrow keys to guide\\your raft through the rushing\\waters of the Columbia River.",
+        "After passing the third direction sign, land your raft at the trail to the Willamette Valley."
+    };
+    const uint16_t strSeg = 0x4000, strOff = 0x100;
+    for (auto& msg : msgs) {
+        writePascal(orig, strSeg, strOff, msg);
+        orig.write8(outSeg * 16 + outOff, 0);
+        orig.call(0x10490, 0x1938,
+            {kRetSentinel, 0x2059, strOff, strSeg, 240, outOff, outSeg});
+        std::string got = readPascal(orig, outSeg, outOff);
+        std::string cpp = otWrapText(msg, 240);
+        if (got != cpp) {
+            std::fprintf(stderr, "raft wrap mismatch for '%s'\nORIG=[%s]\nCPP =[%s]\n",
+                         msg.c_str(), got.c_str(), cpp.c_str());
+            return false;
+        }
+    }
+    std::printf("raft 0x3244 loss labels and 0x1938 popup wrapping: ok\n");
+    return true;
 }
 
 static bool test_text_metrics(Original& orig) {
@@ -822,6 +990,9 @@ int main(int argc, char** argv) {
     ok = test_hunt_step(orig) && ok;
     ok = test_hunting_tables_and_helpers(orig) && ok;
     ok = test_hunting_turn_and_meat(orig) && ok;
+    ok = test_raft_tables_and_collision(orig) && ok;
+    ok = test_raft_move_parity(orig) && ok;
+    ok = test_raft_formatting_and_wrap(orig) && ok;
     ok = test_landmarks(orig) && ok;
     ok = test_font_decode(orig) && ok;
     ok = test_text_metrics(orig) && ok;
