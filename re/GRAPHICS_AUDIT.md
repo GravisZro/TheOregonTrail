@@ -237,3 +237,9 @@ generic text wrapping/panels and invented placement rather than transcribed
 - Hunting instructions now use TERRAIN.PCC (DS:0x1404) with original rects; hunting result uses SUPPLIES.PCC crop (67,51,79,41) at (139,20) with 240px wrapped text.
 - Management screens (erase Top Ten, erase tombstones, erase saved games, joystick toggle/calibrate), rest/branch/arrival/distance popups, victory, death/epitaph, talk, Top Ten/points pages, supplies/store prompts ported to original layouts.
 - Rest timing uses original 1000ms/650ms delays.
+- Added libunicorn pixel-parity event seed coverage (event_badwater plus
+  seeds 85/89/96/98/9a) for 110% arrival clamping, Real48 half-ox travel
+  speed, health-accumulator scaling, fire TRAVELOX crop/restore, popup-open
+  status refresh, and prompt-bar restore. Map presentation fills the 960x600
+  window with nearest-neighbor 640x200 scaling, and on-trail delays include
+  event/repair day-loss pacing.

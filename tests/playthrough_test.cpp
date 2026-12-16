@@ -1157,6 +1157,19 @@ int main(int argc, char** argv) {
                                  '2', kKeyEnter, 'Y', kKeyEnter, kKeySpace};
         for (int i = 0; i < 12; ++i) keys.push_back(kKeySpace);
         scenarios.push_back({"event_badwater", 0x12345678u, keys, gr});
+        // Additional PRNG seeds exercise the remaining event branches:
+        // health-accumulator scaling, the 110% arrival-distance clamp,
+        // fractional-ox speed, abandoned-wagon/thief prompt-bar restore,
+        // and the fire-wagon TRAVELOX overlay/restore path.
+        struct EventSeedCase { const char* name; uint32_t seed; };
+        for (const auto& ec : std::vector<EventSeedCase>{
+                 {"event_badwater_seed85", 0x12345685u},
+                 {"event_badwater_seed89", 0x12345689u},
+                 {"event_badwater_seed96", 0x12345696u},
+                 {"event_badwater_seed98", 0x12345698u},
+                 {"event_badwater_seed9a", 0x1234569au}}) {
+            scenarios.push_back({ec.name, ec.seed, keys, gr});
+        }
     }
     // Targeted event/victory scenarios exercising exact event handlers.
     {

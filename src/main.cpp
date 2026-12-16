@@ -78,8 +78,10 @@ struct Renderer {
     }
     std::vector<uint8_t> popupSaved;
     int popupX1 = 0, popupY1 = 0, popupX2 = -1, popupY2 = -1;
+    bool popupOpenState = false; // original DS:0x1578 popup-open flag
     // 0x10490:0x1e64 popup window: save region, clear it, draw border.
     void popupOpen(int x1, int y1, int x2, int y2, int borderColor = 3) {
+        popupOpenState = true;
         popupX1 = std::max(0, x1); popupY1 = std::max(0, y1);
         popupX2 = std::min(SCR_W - 1, x2); popupY2 = std::min(SCR_H - 1, y2);
         int w = popupX2 - popupX1 + 1, h = popupY2 - popupY1 + 1;
@@ -109,6 +111,7 @@ struct Renderer {
         fillRect(x, y, 1, h, c); fillRect(x + w - 1, y, 1, h, c);
     }
     void popupClose() {
+        popupOpenState = false;
         if (popupSaved.empty() || popupX2 < popupX1) return;
         resetClip();
         int w = popupX2 - popupX1 + 1, h = popupY2 - popupY1 + 1;
@@ -1112,8 +1115,12 @@ struct App {
     }
 
     void redrawTravelStatusLower() {
-        // 0x320:0x88e: refresh the weather-colored band and the white
-        // status panel while preserving the top scenery/animation pixels.
+        // 0x320:0x88e: if a popup is still open, refresh only right-hand
+        // values; otherwise refresh the weather band + status panel.
+        if (r.popupOpenState) {
+            updateTravelStatusValuesOnly();
+            return;
+        }
         r.trailDelay(50);
         int bandColor = currentStatusBandColor();
         r.fillRect(0, 71, SCR_W, 114 - 71 + 1, bandColor);
@@ -3092,6 +3099,11 @@ struct App {
         game.arrivedAtLandmark = false;
     }
 
+    void drawEnterPromptBar() {
+        r.fillRect(0, 115, SCR_W, 128 - 115, 0);
+        centeredText(117, "Press ENTER to size up the situation", 15);
+    }
+
     void eventPopupMessage(const std::string& msg, int yOffset = 0) {
         int half = ((int)msg.size() * 8 + 30) / 2;
         int x1 = 160 - half, x2 = 160 + half;
@@ -3180,6 +3192,18 @@ struct App {
     }
 
     // ---- 0x320 travel event helpers (ported handlers) ----
+    static std::string eventItemName(int idx, int amt) {
+        static const char* plural[7] = {
+            "oxen", "sets of clothing", "bullets", "wagon wheels",
+            "wagon axles", "wagon tongues", "pounds of food"
+        };
+        static const char* singular[7] = {
+            "ox", "set of clothing", "bullet", "wagon wheel",
+            "wagon axle", "wagon tongue", "pound of food"
+        };
+        int i = std::max(0, std::min(6, idx));
+        return std::to_string(amt) + " " + (amt == 1 ? singular[i] : plural[i]);
+    }
     int pickEventPartyMember() {
         int n = game.aliveCount();
         if (n <= 0) return -1;
@@ -3228,13 +3252,12 @@ struct App {
     }
 
     void eventFlashPopup(const std::string& msg) {
-        // 0x2059:0x3910 auto-sized centered popup (used by water/grass events
-        // which do not explicitly wait/close before the day redraw).
+        // 0x2059:0x3910 auto-sized centered popup.  Water/grass handlers call
+        // only 3910 (without the 36de/1ee3 close), so DS:0x1578 remains set
+        // and the next 88e status refresh takes the popup-open branch.
         int half = ((int)msg.size() * 8 + 30) / 2;
         r.popupOpen(160 - half, 71, 160 + half, 90, 3);
         centeredText(78, msg, 15);
-        r.present();
-        r.popupClose();
         r.present();
     }
 
@@ -3242,7 +3265,11 @@ struct App {
         // 0x320:0x1c72 -> 0x1711 with the original 0x320:0x1711 popup and
         // inline yes/no prompt.  This first portion covers the prompt screen;
         // answer handling follows in the same handler.
-        drawTravelStatus();
+        // 0x320:0x1711 begins by calling 80d([0x663]), which clears the
+        // bottom prompt bar to white, then blits the TRAVELOX broken-wagon
+        // crop DS:0xe70 at (212,36) over the existing travel screen.  Do not
+        // redraw the whole status screen here (preserves animation residue).
+        r.fillRect(0, 115, SCR_W, 128 - 115, 3);
         r.fillRect(212, 36, 81, 35, 0);
         if (auto* tx = assets.image("TRAVELOX"))
             r.drawSprite(tx, 0, 35, 81, 35, 212, 36, true);
@@ -3454,6 +3481,9 @@ struct App {
                             Real48 wb = real48FromBytes(game.rawWeatherB);
                             wb = Real48::add(wb, Real48::fromInt(8));
                             real48ToBytes(wb, game.rawWeatherB);
+                            // 0x320:0x1e92..0x1eb4: white weather band before
+                            // the blizzard popup/ccd update.
+                            r.fillRect(0, 71, SCR_W, 114 - 71 + 1, 3);
                             drawEventsCrop(1, 148, 0);
                             eventLoseDays("Severe blizzard", 1);
                             if (r.quit) return;
@@ -3499,16 +3529,21 @@ struct App {
                     } else {
                         Real48 rr2 = game.rngReal();
                         if (Real48::compare(rr2, r6(0x80,0,0,0,0,0)) < 0) {
-                            // 0x320:0x14cd ox death / injury.
-                            bool had = game.oxen > 0;
-                            if (had) --game.oxen;
-                            std::string msg = "One of the oxen " +
-                                std::string(had ? "has died." : "is injured.");
-                            if (had) {
-                                eventPopupMessage(msg);
+                            // 0x320:0x14cd: subtract 0.5 from Real48 oxen;
+                            // if it became integral the ox died, otherwise it
+                            // is injured (display rounds half-oxen up).
+                            double cur = game.oxen - (game.oxenHalfWounded ? 0.5 : 0.0);
+                            double nv = cur - 0.5;
+                            bool died = (nv == std::floor(nv));
+                            if (died) {
+                                game.oxen = std::max(0, (int)std::floor(nv + 0.5));
+                                game.oxenHalfWounded = false;
                             } else {
-                                eventPopupMessage(msg);
+                                game.oxenHalfWounded = true;
                             }
+                            std::string msg = "One of the oxen " +
+                                std::string(died ? "has died." : "is injured.");
+                            eventPopupMessage(msg);
                             if (r.quit) return;
                             if (game.oxen == 0) {
                                 eventTradeStop = true;
@@ -3596,23 +3631,23 @@ struct App {
                             int amt = game.rngInt(*pv) + 1;
                             if (amt > *pv) amt = *pv;
                             *pv -= amt;
-                            msg += "\\   " + std::to_string(amt);
-                            static const char* sing[6] = {
-                                " set of clothing", " bullet", " wagon wheel",
-                                " wagon axle", " wagon tongue", " pound of food"
-                            };
-                            static const char* plur[6] = {
-                                " sets of clothing", " bullets", " wagon wheels",
-                                " wagon axles", " wagon tongues", " pounds of food"
-                            };
-                            msg += (amt == 1 ? sing[i - 1] : plur[i - 1]);
+                            msg += "\\   " + eventItemName(i, amt);
                             ++losses;
                         }
                         (void)kNames;
                         if (losses > 0) {
                             // 0x320:0x132f custom multiline popup; 80d([663])
-                            // clears the ENTER prompt bar to white.
+                            // clears the ENTER prompt bar to white, then
+                            // 0x1341 blits the TRAVELOX fire crop
+                            // DS:0xe78 {88,37,88,31} at (212,39).
                             r.fillRect(0, 115, SCR_W, 128 - 115, 3);
+                            std::vector<uint8_t> savedFire((size_t)89 * 32);
+                            for (int yy = 0; yy < 32; ++yy)
+                                for (int xx = 0; xx < 89; ++xx)
+                                    savedFire[(size_t)yy * 89 + xx] =
+                                        r.fb[(size_t)(39 + yy) * SCR_W + (212 + xx)];
+                            if (auto* tx = assets.image("TRAVELOX"))
+                                r.drawSprite(tx, 88, 37, 88 + 1, 31 + 1, 212, 39, false);
                             int y2 = 82 + 9 * (2 + losses);
                             r.popupOpen(30, 71, 290, y2, 3);
                             r.pascalText(43, 78, msg, 15, 0);
@@ -3620,7 +3655,13 @@ struct App {
                             waitEventPrompt();
                             if (r.quit) { r.popupClose(); return; }
                             r.popupClose();
-                            drawTravelStatus();
+                            for (int yy = 0; yy < 32; ++yy)
+                                for (int xx = 0; xx < 89; ++xx)
+                                    r.fb[(size_t)(39 + yy) * SCR_W + (212 + xx)] =
+                                        savedFire[(size_t)yy * 89 + xx];
+                            // 0x320:0x13bd -> 0xbd4: repaint panel only
+                            // (0x88e status/band); top travel scenery stays.
+                            redrawTravelStatusLower();
                             r.present();
                         }
                     } else if (kind == 1) {
@@ -3638,10 +3679,6 @@ struct App {
                     Real48 rr = game.rngReal();
                     if (Real48::compare(rr, r6(0x80,0,0,0,0,0)) < 0) {
                         // 0x320:0x21a7 You find an abandoned wagon.
-                        static const char* kItemNames[7] = {
-                            "oxen", "sets of clothing", "bullets", "wagon wheels",
-                            "wagon axles", "wagon tongues", "pounds of food"
-                        };
                         std::string lines;
                         int found = 0;
                         for (int i = 1; i <= 5; ++i) {
@@ -3663,7 +3700,7 @@ struct App {
                             } else if (i == 2) {
                                 game.bullets += amt;
                             }
-                            lines += "\\   " + std::to_string(amt) + " " + kItemNames[i];
+                            lines += "\\   " + eventItemName(i, amt);
                             ++found;
                         }
                         std::string msg = "You find an abandoned wagon";
@@ -3682,10 +3719,6 @@ struct App {
                         r.present();
                     } else {
                         // 0x320:0x23fb A thief comes during the night.
-                        static const char* kItemNames[7] = {
-                            "oxen", "sets of clothing", "bullets", "wagon wheels",
-                            "wagon axles", "wagon tongues", "pounds of food"
-                        };
                         int choice = game.rngInt(4);
                         if (choice == 3) choice = 6;
                         int* ptrs[7] = {&game.oxen, &game.clothing, &game.bullets,
@@ -3699,7 +3732,7 @@ struct App {
                             int amt = game.rngInt(maxSteal) + 1;
                             if (amt > *pv) amt = *pv;
                             *pv -= amt;
-                            msg += std::to_string(amt) + " " + kItemNames[choice] + ".";
+                            msg += eventItemName(choice, amt) + ".";
                             // 0x320:0x23fb also draws EVENTS rect 0xea8 at
                             // (DS:2+0x56, DS:0-0x16) = (298,48); restored
                             // after the popup closes.
@@ -3821,6 +3854,12 @@ struct App {
                     int k = r.pollKeyNonBlocking();
                     if (r.quit) return;
                     if (k == SDLK_RETURN || k == SDLK_ESCAPE) break;
+                    // 0x320:0x385a: close any popup left open by e.g. the
+                    // water/grass event before processing the new day.
+                    if (r.popupOpenState) {
+                        r.popupClose();
+                        r.present();
+                    }
                     eventStopRequested = false;
                     processDailyEvents();
                     if (r.quit) return;
@@ -3833,9 +3872,25 @@ struct App {
                     game.dailyUpdate(1);
                     int moved = game.computeTravelDayMiles();
                     if (moved < 0) moved = 0;
+                    // 0x320:0x397f..0x39c9: if the remaining distance is
+                    // within 110% of today's move, the party covers the
+                    // whole remainder and arrives today.  The 1.1 factor is
+                    // the Real48 at 0x320:0x3997 (bytes 81 cd cc cc cc 0c).
+                    {
+                        Real48 c11;
+                        c11.b[0] = 0x81; c11.b[1] = 0xcd; c11.b[2] = 0xcc;
+                        c11.b[3] = 0xcc; c11.b[4] = 0xcc; c11.b[5] = 0x0c;
+                        Real48 reach = Real48::mul(Real48::fromInt(moved), c11);
+                        if (Real48::compare(Real48::fromInt(game.distanceRemaining), reach) <= 0)
+                            moved = game.distanceRemaining;
+                    }
                     if (moved > game.distanceRemaining) moved = game.distanceRemaining;
                     // 31df ox-team/landscape animation: rolls rngInt(50) and
                     // polls the keyboard on every step.
+                    // 0x320:0x39cc: if an event cleared the prompt bar via
+                    // 80d([0x663]), restore the normal ENTER prompt before
+                    // the day's animation.
+                    drawEnterPromptBar();
                     drawTravelAnimation(moved);
                     if (r.quit) return;
                     game.distanceRemaining -= moved;
@@ -3912,13 +3967,7 @@ struct App {
         // redrawn before the second SPACE prompt.
         int vals[8];
         {
-            static const int perHealth[4] = {200, 300, 400, 500};
-            int healthPts = 0;
-            for (auto& p : game.party) if (p.alive) {
-                int h = std::max(0, std::min(3, p.health));
-                healthPts += perHealth[h];
-            }
-            vals[0] = healthPts;
+            vals[0] = game.aliveCount() * (500 - 100 * game.healthIndex());
             vals[1] = 50;
             vals[2] = game.oxen * 4;
             vals[3] = game.spareParts() * 2;

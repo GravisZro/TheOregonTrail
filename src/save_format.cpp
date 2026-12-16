@@ -172,8 +172,8 @@ void Game::encodeSaveRecord(uint8_t out[143]) const {
     out[0x38] = (uint8_t)day;
     out[0x39] = (uint8_t)(month + 1);
     put16(out + 0x3a, (uint16_t)year);
-    // 0x15c4 oxen Real48 (rounded original value).
-    putReal(out + 0x3c, Real48::fromInt(oxen));
+    // 0x15c4 oxen Real48 (may carry a half-injury fraction from ox events).
+    putReal(out + 0x3c, Real48::fromDouble(oxen - (oxenHalfWounded ? 0.5 : 0.0)));
     // 0x15ca food word, 0x15cc clothing, 0x15cd bullets,
     // 0x15cf wheels, 0x15d0 axles, 0x15d1 tongues.
     put16(out + 0x42, (uint16_t)std::max(0, std::min(65535, food)));
@@ -265,7 +265,13 @@ bool Game::decodeSaveRecord(const uint8_t in[143]) {
     day = in[0x38];
     month = std::max(0, std::min(11, (int)in[0x39] - 1));
     year = get16(in + 0x3a);
-    oxen = std::max(0, getReal(in + 0x3c).toIntRound());
+    {
+        double ov = getReal(in + 0x3c).toDouble();
+        if (ov < 0) ov = 0;
+        oxen = (int)std::floor(ov + 0.5);
+        double frac = ov - std::floor(ov);
+        oxenHalfWounded = (frac >= 0.25 && frac <= 0.75);
+    }
     food = (int)get16(in + 0x42);
     clothing = in[0x44];
     bullets = (int)get16(in + 0x45);

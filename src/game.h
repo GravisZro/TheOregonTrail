@@ -52,6 +52,7 @@ public:
     // ----- resources -----
     int cashCents = 160000;
     int oxen = 0;
+    bool oxenHalfWounded = false; // Real48 oxen half injury state
     int food = 0;
     int clothing = 0;
     int bullets = 0;
@@ -114,6 +115,7 @@ public:
     // ----- helpers -----
     int aliveCount() const;
     int overallHealth() const; // 0..3
+    int healthIndex() const;   // original 0x15d8/35: 0 good..3 very poor
     std::string healthName() const;
     static std::string weatherName(int w);
     static std::string paceName(int p);

@@ -147,9 +147,14 @@ port**.  This file records the honest status of each subsystem.
   wagon/thief, and Bad Water/Very little water/Inadequate grass are ported.
   Pixel-perfect differential scenarios now cover Snow bound, abandoned-wagon
   empty popup, Heavy fog, illness offset popup, Severe blizzard, Impassable
-  trail, Bad Water, Broken wagon no-spare trade, and non-banker victory.
-  Remaining gaps: gravesite tombstone screen details, non-empty wagon/fire/
-  thief branches, thunderstorm visual flash/delay, and the remaining rare
+  trail, Bad Water (including additional PRNG seeds), Broken wagon no-spare
+  trade, non-banker victory, fractional-ox injury speed (`0x15c4` Real48
+  half-ox), fire event TRAVELOX overlay/restore and multiline popup,
+  abandoned-wagon/thief prompt-bar white/ENTER restore, popup-open status
+  refresh behavior (`DS:0x1578`), 110% arrival-distance clamp
+  (`0x320:0x397f..0x39c9`), and the daily health-accumulator add/halve branch.
+  Remaining gaps: gravesite tombstone screen details, non-empty fire/thief
+  edge branches, thunderstorm visual flash/delay, and the remaining rare
   event seeds/branches still need targeted differential coverage. Full
   ox-team animation flourishes (`0x31df`) also remain approximate.
 - **On-trail timing** — day-loop 300 ms pacing, ox-team animation 60 ms

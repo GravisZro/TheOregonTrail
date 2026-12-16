@@ -53,6 +53,7 @@ void Game::newGame() {
     leaderName.clear();
     month = 2; day = 1; year = 1848;
     oxen = food = clothing = bullets = wheels = axles = tongues = 0;
+    oxenHalfWounded = false;
     currentLandmark = 0;
     nextLandmark = kLandmarks[0].next;
     distanceRemaining = kLandmarks[0].distance;
@@ -150,7 +151,9 @@ static Real48 r6(uint8_t a, uint8_t b, uint8_t c, uint8_t d, uint8_t e, uint8_t 
 
 Real48 Game::baseMilesForDay() {
     // 0x320:0x0051
-    Real48 ox = Real48::fromInt(oxen);
+    // 0x320:0x0051 uses the Real48 oxen count at DS:0x15c4, including
+    // any half-ox loss from the injury event (stored as oxen - 0.5).
+    Real48 ox = Real48::fromDouble(oxen - (oxenHalfWounded ? 0.5 : 0.0));
     Real48 f = Real48::div(ox, Real48::fromInt(4));
     Real48 one = Real48::fromInt(1);
     if (Real48::compare(f, one) > 0) f = one;
@@ -264,9 +267,14 @@ void Game::dailyUpdate(int arg) {
     int bp6 = ((pace + 1) * 2) * arg +
               (weather172e > 5 ? 1 : 0) + (weather172e > 7 ? 1 : 0);
 
-    Real48 acc = Real48::mul(real48FromBytes(rawHealthAccum), c05);
+    // 0x10490:0x3ef4..0x3f64: if temp > 0.5 or starving, acc = acc + 0.8
+    // (the halved local computed before the branch is discarded); otherwise
+    // acc = acc * 0.5.
+    Real48 acc = real48FromBytes(rawHealthAccum);
     if (Real48::compare(temp, c05) > 0 || food == 0)
         acc = Real48::add(acc, c08);
+    else
+        acc = Real48::mul(acc, c05);
     real48ToBytes(acc, rawHealthAccum);
 
     hp = Real48::mul(hp, c09);
@@ -331,15 +339,19 @@ int Game::overallHealth() const {
     return std::max(0, std::min(3, v));
 }
 
-std::string Game::healthName() const {
+int Game::healthIndex() const {
     // 0x10490:0x2db7: trunc(rawHealthPenalty / 35) indexes the original table
     // good/fair/poor/very poor (0..3).
-    static const char* names[4] = {"good", "fair", "poor", "very poor"};
     Real48 hp = real48FromBytes(rawHealthPenalty);
     int idx = Real48::div(hp, Real48::fromInt(35)).toIntTrunc();
     if (idx < 0) idx = 0;
     if (idx > 3) idx = 3;
-    return names[idx];
+    return idx;
+}
+
+std::string Game::healthName() const {
+    static const char* names[4] = {"good", "fair", "poor", "very poor"};
+    return names[healthIndex()];
 }
 
 std::string Game::weatherName(int w) {
@@ -894,12 +906,8 @@ std::string Game::maybeEvent() {
 }
 
 int Game::computeScore() const {
-    static const int perHealth[4] = {200, 300, 400, 500}; // very poor..good
-    int points = 0;
-    for (auto& p : party) if (p.alive) {
-        int h = std::max(0, std::min(3, p.health));
-        points += perHealth[h];
-    }
+    // 0x7ce0:0x49a: party health points = alive * (500 - 100*healthIdx).
+    int points = aliveCount() * (500 - 100 * healthIndex());
     points += 50; // wagon
     points += oxen * 4;
     points += spareParts() * 2;
