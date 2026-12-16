@@ -451,6 +451,16 @@ struct App {
         }
     }
 
+    static bool validNameChar(char c) {
+        unsigned char u = (unsigned char)c;
+        return (u >= 'A' && u <= 'Z') || (u >= 'a' && u <= 'z') ||
+               c == ' ' || c == '\'' || c == '.' || c == '-';
+    }
+    static bool blankName(const std::string& s) {
+        for (char c : s) if (c != ' ') return false;
+        return true;
+    }
+
     // FAMILY.PCC name-entry screens (0xd080:0x4d0).  FAMILY.PCC is shown
     // at (0,0); the bottom panel is cleared with 155e(0,119,319,199), prompts
     // use the original 0x1855 positions and the name is edited at the saved
@@ -486,7 +496,7 @@ struct App {
                 else if (k == SDLK_ESCAPE) { SDL_StopTextInput(); return initial; }
             } else {
                 for (char c : add) {
-                    if (c >= 32 && c < 127 && (int)s.size() < maxLen) s.push_back(c);
+                    if (validNameChar(c) && (int)s.size() < maxLen) s.push_back(c);
                 }
             }
         }
@@ -496,7 +506,11 @@ struct App {
     // entered one by one with the cursor moving down the numbered list
     // (X=25, Y=144+9*slot, max 10 chars per slot).
     std::string inputOtherNames(const std::string& leader) {
-        static const char* defaults[4] = {"Anna", "Mary", "Joey", "Beth"};
+        // Exact 0xd080:0x4d0 default-name table at DS:0x5fa (6-byte stride).
+        static const char* defaultNames[10] = {
+            "Zeke", "Jed", "Anna", "Mary", "Joey", "Beth", "John", "Sara", "Henry", "Emily"
+        };
+        bool used[10] = {};
         std::vector<std::string> names(4);
         int slot = 0;
         std::string s;
@@ -525,13 +539,30 @@ struct App {
             if (!gotText) {
                 if (k == SDLK_BACKSPACE) { if (!s.empty()) s.pop_back(); }
                 else if (k == SDLK_RETURN) {
-                    names[slot] = s.empty() ? defaults[slot] : s;
+                    if (!blankName(s)) {
+                        names[slot] = s;
+                        s.clear();
+                        ++slot;
+                        continue;
+                    }
+                    // Empty/space-only entry triggers the original random
+                    // default fill for this and all remaining slots.
                     s.clear();
-                    ++slot;
+                    for (int i = slot; i < 4; ++i) {
+                        int idx = 0;
+                        for (int tries = 0; tries < 100; ++tries) {
+                            idx = game.rngInt(10);
+                            if (!used[idx]) break;
+                        }
+                        used[idx] = true;
+                        names[i] = defaultNames[idx];
+                    }
+                    slot = 4;
+                    break;
                 } else if (k == SDLK_ESCAPE) { SDL_StopTextInput(); return ""; }
             } else {
                 for (char c : add) {
-                    if (c >= 32 && c < 127 && (int)s.size() < 10) s.push_back(c);
+                    if (validNameChar(c) && (int)s.size() < 10) s.push_back(c);
                 }
             }
         }
@@ -1648,11 +1679,14 @@ struct App {
         if (occ < 0 || r.quit) return;
         game.setOccupation((Occupation)occ);
         // Names (0xd080:0x4d0 FAMILY.PCC screens)
-        std::string leader = inputOnFamily(
-            "What is the first name of the\\wagon leader? ",
-            34, 119, 146, 128, 10, "");
-        if (r.quit) return;
-        if (leader.empty()) leader = "Zeke";
+        std::string leader;
+        do {
+            leader = inputOnFamily(
+                "What is the first name of the\\wagon leader? ",
+                34, 119, 146, 128, 10, "");
+            if (r.quit) return;
+            if (blankName(leader)) leader.clear();
+        } while (leader.empty());
         std::string others = inputOtherNames(leader);
         if (r.quit) return;
         if (others.empty()) others = "Anna, Mary, Joey, Beth";
