@@ -1364,11 +1364,14 @@ struct App {
             int days = in[0] - '0';
             for (int i = 0; i < days; ++i) {
                 game.advanceDate(1);
+                // 0x320:0xced/0xd0c original inter-day timing: 1000 ms and
+                // 650 ms delays around the status/date redraw.
+                SDL_Delay(1000);
                 r.resetClip();
                 r.fillRect(0, 9, SCR_W, 11, 0);
                 centeredText(9, dateString());
                 r.present();
-                SDL_Delay(30);
+                SDL_Delay(650);
             }
         }
         r.popupClose();
