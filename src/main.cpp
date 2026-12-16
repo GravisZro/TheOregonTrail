@@ -1797,23 +1797,111 @@ struct App {
         showMessage("Here lies", name + "\n" + epi, "SCENERY");
     }
 
-    void showTopTen(bool original) {
+    void showTopTen(bool original, bool fromMain = false) {
+        // Exact port of 0x10490:0x2a47 and 0x0c000:0x433.
         std::vector<HighScore> list = original ? assets.defaultHighScores() : game.highScores;
         std::sort(list.begin(), list.end(), [](const HighScore& a, const HighScore& b) { return a.score > b.score; });
         r.clear(0);
-        if (auto* img = assets.image("BANNER")) r.drawImageRect(img, 0, 5, 0, 5, 320, 63);
-        r.panel(10, 60, 300, 130, 0, 15);
-        r.text(20, 64, original ? "Original Top Ten list" : "Current Top Ten list", 14);
-        r.text(20, 78, "  Name            Points    Rating", 15);
-        for (int i = 0; i < 10 && i < (int)list.size(); ++i) {
-            char buf[80];
-            std::string rating = game.ratingForScore(list[i].score);
-            snprintf(buf, sizeof(buf), "%-2d %-15.15s %6d   %s", i + 1, list[i].name.c_str(), list[i].score, rating.c_str());
-            r.text(20, 90 + i * 9, buf, 15);
+        // 0x1ceb0:0x16a1 horizontal frame lines at y=0 and y=20.
+        r.fillRect(0, 0, SCR_W, 1, 1);
+        r.fillRect(0, 20, SCR_W, 1, 1);
+        int startY;
+        if (fromMain) {
+            centeredText(7, "The Oregon Top Ten", 15);
+            startY = 48; // 2a47 arg 9: 58-9-1
+        } else {
+            centeredText(8, original ? "Original Top Ten list" : "Current Top Ten list", 15);
+            startY = 52; // 2a47 arg 5: 58-5-1
         }
-        r.text(20, 178, "Press SPACE BAR to continue", 8);
+        // Header printed by 2a47 at X=0,Y=31.
+        r.pascalText(0, 31, "  Name            Points    Rating\\\\", 15);
+        for (int i = 0; i < 10; ++i) {
+            int y = startY + i * 9;
+            if (i < (int)list.size()) r.text(8, y, list[i].name, 15);
+        }
+        for (int i = 0; i < 10; ++i) {
+            int y = startY + i * 9;
+            if (i >= (int)list.size()) continue;
+            char scoreBuf[32];
+            snprintf(scoreBuf, sizeof(scoreBuf), "%5d", (int)list[i].score);
+            std::string line = scoreBuf;
+            std::string rating = game.ratingForScore(list[i].score);
+            if (!rating.empty()) line += "   " + rating;
+            r.text(144, y, line, 15);
+        }
+        if (!fromMain) {
+            r.present();
+            while (true) {
+                int k = r.waitKey();
+                if (r.quit) return;
+                if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break;
+            }
+            return;
+        }
+        // 0x0c000:0x4b3: ask whether to show how points are earned.
+        int ex = 0, ey = 0;
+        int qy = 138;
+        r.pascalTextEx(36, qy, "Would you like to see how\\points are earned? ", 15, &ex, &ey);
         r.present();
-        while (true) { int k = r.waitKey(); if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break; }
+        std::string ans;
+        while (true) {
+            ans = readMenuInput(ex, ey, "YESNOyesno", false, 3, 1);
+            if (r.quit || ans.empty()) return;
+            char c0 = ans[0];
+            if (c0 == 'Y' || c0 == 'y') break;
+            if (c0 == 'N' || c0 == 'n') return;
+            r.fillRect(ex, ey, 33, 8, 0);
+            r.present();
+        }
+        // Page 1: On Arriving in Oregon (0x0c000:0x4f8..0x5ad)
+        r.clear(0);
+        r.fillRect(0, 0, SCR_W, 1, 1);
+        r.fillRect(0, 20, SCR_W, 1, 1);
+        centeredText(7, "On Arriving in Oregon", 15);
+        int py = r.pascalText(30, 20,
+            "Your most important resource is the\\people you have with you.  You\\"
+            "receive points for each member of\\your party who arrives safely; you\\"
+            "receive more points if they arrive\\in good health!\\", 15);
+        int colY = py + 4;
+        centeredText(colY, "Health of", 15);
+        centeredText(colY, "Party", 15);
+        r.text(76, colY, "Health of", 15);
+        r.text(210, colY, "Points per", 15);
+        r.text(76, colY + 9, "Party", 15);
+        r.text(210, colY + 9, "Person", 15);
+        r.pascalText(40, colY + 30, "good\\fair\\poor\\very poor", 15);
+        r.pascalText(198, colY + 30, "500\\400\\300\\200", 15);
+        r.present();
+        while (true) { int k = r.waitKey(); if (r.quit) return; if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break; }
+        // Page 2: resources points (0x0c000:0x5d0..0x63f)
+        r.clear(0);
+        r.fillRect(0, 0, SCR_W, 1, 1);
+        r.fillRect(0, 20, SCR_W, 1, 1);
+        py = r.pascalText(30, 20,
+            "The resources you arrive with will\\help you get started in the new\\"
+            "land.  You receive points for each\\item you bring safely to Oregon.\\", 15);
+        colY = py + 4;
+        r.text(78, colY, "Resources of", 15);
+        r.text(230, colY, "Points per", 15);
+        r.text(78, colY + 9, "Party", 15);
+        r.text(230, colY + 9, "Item", 15);
+        r.pascalText(28, colY + 30,
+            "wagon\\ox\\spare wagon part\\set of clothing\\bullets (each 50)\\"
+            "food (each 25 pounds)\\cash (each 5 dollars)", 15);
+        r.pascalText(222, colY + 30, "50\\ 4\\ 2\\ 2\\ 1\\ 1\\ 1", 15);
+        r.present();
+        while (true) { int k = r.waitKey(); if (r.quit) return; if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break; }
+        // Page 3: occupation multiplier (0x0c000:0x661..0x698)
+        r.clear(0);
+        r.fillRect(0, 0, SCR_W, 1, 1);
+        r.fillRect(0, 20, SCR_W, 1, 1);
+        r.pascalText(36, 64,
+            "You receive points for your\\occupation in the new land.\\"
+            "Because more farmers and\\carpenters were needed than\\bankers, you receive double\\"
+            "points upon arriving in Oregon\\as a carpenter, and triple\\"
+            "points for arriving as a farmer.\\", 15);
+        r.present();
+        while (true) { int k = r.waitKey(); if (r.quit) return; if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break; }
     }
 
     int managementMenu() {
@@ -2124,7 +2212,7 @@ struct App {
             if (c < 0 || c == 5) break;
             if (c == 0) startNewTravel();
             else if (c == 1) learnAboutTrail();
-            else if (c == 2) showTopTen(false);
+            else if (c == 2) showTopTen(false, true);
             else if (c == 3) { game.soundOn = !game.soundOn; sound.setEnabled(game.soundOn); }
             else if (c == 4) management();
         }

@@ -623,9 +623,12 @@ int Game::computeScore() const {
 }
 
 std::string Game::ratingForScore(int score) const {
-    if (score >= 4000) return "Trail guide";
-    if (score >= 2000) return "Adventurer";
-    return "Greenhorn";
+    // Exact thresholds from 0x10490:0x2b22..0x2bc0.
+    if (score < 0) return "";
+    if (score <= 2999) return "Greenhorn";
+    if (score <= 5999) return "Adventurer";
+    if (score <= 30000) return "Trail guide";
+    return "";
 }
 
 void Game::resetTopTen(const std::vector<HighScore>& defaults) {
