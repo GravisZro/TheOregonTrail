@@ -81,6 +81,16 @@ public:
 
     std::vector<RenderOp> takeOps() { return std::move(ops_); }
 
+    // Test-only accessors used by Unicorn parity tests.
+    Entity& debugEntity(int i) { return entities_[i]; }
+    Target& debugTarget(int lane) { return targets_[lane]; }
+    void debugSetRng(Rng rng) { rng_ = std::move(rng); }
+    uint8_t debugFlag(int lane) const { return flags_[lane]; }
+    void debugSetFlag(int lane, uint8_t v) { flags_[lane] = v; }
+    int debugPeriod(int lane) const { return period_[lane]; }
+    int debugActive(int lane) const { return active_[lane]; }
+    int debugTargetStep(int lane) { return targetStep(lane); }
+
 private:
     void clearOps() {}
     void emit(RenderOp::Type t, int a = 0, int b = 0, int c = 0, int d = 0, int e = 0) {

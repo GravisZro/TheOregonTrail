@@ -442,8 +442,15 @@ int Simulation::moveEntity(int entityIndex, Target& desc, int arg) {
     Entity temp = ent;
     temp.x = (int16_t)newX;
     temp.y = (int16_t)newY;
+    // 0x6060:0x881 temporarily moves the entity state into scratch slot 17
+    // (clearing its live slot state) so collision scanning does not test the
+    // mover against its own old rectangle.
+    uint8_t savedState = ent.state;
+    temp.state = savedState;
+    ent.state = 0;
     int hit = 0;
     int res = checkCollision(17, temp, &hit);
+    ent.state = savedState;
     if (res != 0) return res;
 
     int old_x = old.x, old_y = old.y;

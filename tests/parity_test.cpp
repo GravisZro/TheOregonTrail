@@ -460,6 +460,162 @@ static bool test_hunting_turn_and_meat(Original& orig) {
     return true;
 }
 
+static bool test_hunting_animal_movement(Original& orig) {
+    // Stub draw-only facilities so targetStep/moveEntity can run headlessly.
+    orig.patchImage(0x06060 + 0x842, {0xc2, 0x0a, 0x00}); // 842 clearRect -> ret 10
+    orig.patchImage(0x14c60 + 0x3ea, {0xca, 0x0c, 0x00}); // sprite blit -> retf 12
+    const uint16_t P = 0x7000;
+    const uint32_t ssBase = kScratchSs * 16;
+    auto entOff = [&](int i) { return ssBase + P - 0xfa + i * 9; };
+    auto descOff = [&](int lane) { return ssBase + P - 0x5b + lane * 0x0b; };
+    auto writeEnt = [&](int i, const hunting::Simulation::Entity& e) {
+        uint32_t o = entOff(i);
+        orig.write8(o + 0, e.state);
+        orig.write16(o + 1, (uint16_t)e.x);
+        orig.write16(o + 3, (uint16_t)e.y);
+        orig.write16(o + 5, (uint16_t)e.w);
+        orig.write16(o + 7, (uint16_t)e.h);
+    };
+    auto writeDesc = [&](int lane, const hunting::Simulation::Target& t) {
+        uint32_t o = descOff(lane);
+        orig.write8(o + 0, t.entity);
+        orig.write16(o + 1, (uint16_t)t.frameBase);
+        orig.write8(o + 3, t.subframe);
+        orig.write8(o + 4, (uint8_t)t.facing);
+        orig.write16(o + 5, (uint16_t)t.vx);
+        orig.write16(o + 7, (uint16_t)t.vy);
+        orig.write16(o + 9, (uint16_t)t.meat);
+    };
+    auto readEnt = [&](int i) {
+        hunting::Simulation::Entity e;
+        uint32_t o = entOff(i);
+        e.state = orig.read8s(o + 0);
+        e.x = (int16_t)orig.read16(o + 1);
+        e.y = (int16_t)orig.read16(o + 3);
+        e.w = (int16_t)orig.read16(o + 5);
+        e.h = (int16_t)orig.read16(o + 7);
+        return e;
+    };
+    auto readDesc = [&](int lane) {
+        hunting::Simulation::Target t;
+        uint32_t o = descOff(lane);
+        t.entity = orig.read8s(o + 0);
+        t.frameBase = (int16_t)orig.read16(o + 1);
+        t.subframe = orig.read8s(o + 3);
+        t.facing = orig.read8s(o + 4);
+        t.vx = (int16_t)orig.read16(o + 5);
+        t.vy = (int16_t)orig.read16(o + 7);
+        t.meat = (int16_t)orig.read16(o + 9);
+        return t;
+    };
+    struct Case {
+        const char* name;
+        hunting::Simulation::Entity self, obst;
+        hunting::Simulation::Target t;
+        int lane;
+        uint8_t flag;
+        uint32_t seed;
+    };
+    std::vector<Case> cases;
+    {
+        Case c{};
+        c.name = "move_even";
+        c.self = {3, 100, 50, 16, 10};
+        c.obst = {0, 0, 0, 0, 0};
+        c.t = {1, 4, 0, 2, 4, 1, 50};
+        c.lane = 1; c.flag = 1; c.seed = 0x12345678;
+        cases.push_back(c);
+        c.name = "move_odd_round";
+        c.self = {3, 101, 50, 16, 10};
+        c.t = {1, 4, 0, -2, -4, 2, 50};
+        cases.push_back(c);
+        c.name = "col_bounce";
+        c.self = {3, 100, 50, 16, 10};
+        c.obst = {2, 112, 50, 20, 10};
+        c.t = {1, 4, 0, 2, 4, 0, 50};
+        cases.push_back(c);
+        c.name = "lane2_move";
+        c.self = {3, 30, 40, 20, 10};
+        c.obst = {0, 0, 0, 0, 0};
+        c.t = {2, 8, 2, 2, -4, -1, 80};
+        c.lane = 2; c.flag = 1; c.seed = 0x12345678;
+        cases.push_back(c);
+    }
+    std::mt19937 mrng(9911);
+    std::uniform_int_distribution<int> mx(20, 200), my(10, 150);
+    std::uniform_int_distribution<int> mw(8, 32), mh(8, 22);
+    std::uniform_int_distribution<int> mvx(-1, 1), mvy(-2, 2);
+    std::uniform_int_distribution<int> mfacing(-4, 3), msub(0, 2), mfb(0, 12);
+    auto ri = [&](int lo, int hi) { return lo + (int)(mrng() % (uint32_t)(hi - lo + 1)); };
+    for (int iter = 0; iter < 100; ++iter) {
+        Case c{};
+        c.name = "random";
+        int lane = ri(1, 2);
+        int ex = mx(mrng), ey = my(mrng), ew = mw(mrng), eh = mh(mrng);
+        int vx = (ri(0, 2) - 1) * 4;
+        int vy = ri(-2, 2);
+        c.self = {3, (int16_t)ex, (int16_t)ey, (int16_t)ew, (int16_t)eh};
+        c.t = {(uint8_t)lane, (int16_t)ri(0, 12), (uint8_t)ri(0, 2),
+               (int8_t)ri(-4, 3), (int16_t)vx, (int16_t)vy, (int16_t)ri(0, 2000)};
+        int newX = ex + vx; if ((newX & 1) && vx != 0) ++newX;
+        if (ri(0, 1)) {
+            c.obst = {2, (int16_t)(newX + ri(-ew + 1, ew - 1)),
+                      (int16_t)(ey + vy + ri(-eh + 1, eh - 1)),
+                      (int16_t)ew, (int16_t)eh};
+        } else {
+            c.obst = {0, 0, 0, 0, 0};
+        }
+        c.lane = lane;
+        c.flag = (uint8_t)ri(0, 1);
+        c.seed = (uint32_t)mrng();
+        cases.push_back(c);
+    }
+    for (auto& c : cases) {
+        for (int i = 0; i < 18; ++i) writeEnt(i, hunting::Simulation::Entity{});
+        writeEnt(c.lane, c.self);
+        if (c.obst.state) writeEnt(2, c.obst);
+        writeDesc(c.lane, c.t);
+        // Clear any snapshot byte used by moveEntity.
+        orig.write8(ssBase + P - 0x61, 0);
+        orig.write8(ssBase + P - 8 + c.lane, c.flag);
+        orig.write16(ssBase + P - 0x30 + 2 * c.lane, 6);
+        orig.write16(kImageLinear + kDsImage + 0x13fa, (uint16_t)(c.seed & 0xffff));
+        orig.write16(kImageLinear + kDsImage + 0x13fc, (uint16_t)(c.seed >> 16));
+
+        orig.call(0x6060, 0x10b2, {kRetSentinel, P, (uint16_t)c.lane});
+
+        auto oe = readEnt(c.lane);
+        auto ot = readDesc(c.lane);
+        uint8_t oflag = orig.read8s(ssBase + P - 8 + c.lane);
+        int operiod = (int16_t)orig.read16(ssBase + P - 0x30 + 2 * c.lane);
+
+        hunting::Simulation sim;
+        uint32_t seed = c.seed;
+        sim.debugSetRng([&](int n) { return ot_random_int(seed, n); });
+        sim.debugEntity(c.lane) = c.self;
+        if (c.obst.state) sim.debugEntity(2) = c.obst;
+        sim.debugTarget(c.lane) = c.t;
+        sim.debugSetFlag(c.lane, c.flag);
+        sim.debugTargetStep(c.lane);
+        const auto& ce = sim.debugEntity(c.lane);
+        const auto& ct = sim.debugTarget(c.lane);
+        uint8_t cflag = sim.debugFlag(c.lane);
+        int cperiod = sim.debugPeriod(c.lane);
+        if (oe.state != ce.state || oe.x != ce.x || oe.y != ce.y ||
+            ot.frameBase != ct.frameBase || ot.subframe != ct.subframe ||
+            ot.facing != ct.facing || ot.vx != ct.vx || ot.vy != ct.vy ||
+            ot.meat != ct.meat || oflag != cflag || operiod != cperiod) {
+            std::fprintf(stderr,
+                "hunting movement mismatch %s: orig ent=(%d,%d,%d) desc=(%d,%d,%d,%d,%d,%d) flag=%d per=%d; cpp ent=(%d,%d,%d) desc=(%d,%d,%d,%d,%d,%d) flag=%d per=%d\n",
+                c.name, oe.state, oe.x, oe.y, ot.frameBase, ot.subframe, ot.facing, ot.vx, ot.vy, ot.meat, oflag, operiod,
+                ce.state, ce.x, ce.y, ct.frameBase, ct.subframe, ct.facing, ct.vx, ct.vy, ct.meat, cflag, cperiod);
+            return false;
+        }
+    }
+    std::printf("hunting animal targetStep/movement: ok (%zu cases)\n", cases.size());
+    return true;
+}
+
 static std::vector<std::pair<int, uint32_t>> realRegs(const Real48& r, bool second = false) {
     auto w = [&](int i) -> uint16_t { return (uint16_t)(r.b[i] | (r.b[i + 1] << 8)); };
     int axr = second ? UC_X86_REG_CX : UC_X86_REG_AX;
@@ -1192,6 +1348,7 @@ int main(int argc, char** argv) {
     ok = test_hunt_step(orig) && ok;
     ok = test_hunting_tables_and_helpers(orig) && ok;
     ok = test_hunting_turn_and_meat(orig) && ok;
+    ok = test_hunting_animal_movement(orig) && ok;
     ok = test_real48_parity(orig) && ok;
     ok = test_prng_parity(orig) && ok;
     ok = test_money_format(orig) && ok;
