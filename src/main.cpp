@@ -4,10 +4,12 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <deque>
 #include <fstream>
 #include <sstream>
 #include <string>
 #include <vector>
+#include <unistd.h>
 #include "asset_loader.h"
 #include "game.h"
 #include "game_data.h"
@@ -18,6 +20,7 @@
 #include "fort_store.h"
 #include "save_format.h"
 #include "assets_data.h"
+#include "app_runner.h"
 
 static const int SCR_W = 320, SCR_H = 200;
 
@@ -30,11 +33,16 @@ struct Renderer {
     const Palette* pal = nullptr;
     const BitmapFont* font = nullptr;
     bool quit = false;
+    bool headless = false;
+    std::deque<int> replayKeys;
+    std::vector<std::vector<uint8_t>> replayFrames;
+    bool replayExhausted = false;
     int clipX1 = 0, clipY1 = 0, clipX2 = SCR_W - 1, clipY2 = SCR_H - 1;
 
     bool init(const Palette* p, const BitmapFont* f) {
         pal = p;
         font = f;
+        if (headless) return true;
         // Use the default OS SIGINT/SIGTERM behavior so Ctrl+C at the
         // command line always terminates immediately.
         SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
@@ -46,6 +54,7 @@ struct Renderer {
         return tex != nullptr;
     }
     void shutdown() {
+        if (headless) return;
         if (tex) SDL_DestroyTexture(tex);
         if (ren) SDL_DestroyRenderer(ren);
         if (win) SDL_DestroyWindow(win);
@@ -64,11 +73,20 @@ struct Renderer {
                 popupSaved[(size_t)y * w + x] = fb[(popupY1 + y) * SCR_W + (popupX1 + x)];
         resetClip();
         fillRect(popupX1, popupY1, w, h, 0);
-        // 0x10490:0x1c5f draws a 3-px beveled frame around the popup.
-        setClip(popupX1, popupY1, popupX2, popupY2);
-        rRect(popupX1, popupY1, w, h, borderColor);
-        rRect(popupX1 + 1, popupY1 + 1, w - 2, h - 2, borderColor);
-        resetClip();
+        // Exact 0x10490:0x1c5f three-pass beveled border inside the rect:
+        // stepped horizontal corners plus 3-px angled sides and two inner
+        // vertical edge bars at x1+4 / x2-4.
+        int A = popupX1, B = popupY1, C = popupX2, D = popupY2;
+        for (int i = 0; i < 3; ++i) {
+            int xl = A + 3 - i, xr = C - 3 + i;
+            int yt = B + 1 + i, yb = D - 1 - i;
+            fillRect(xl, yt, xr - xl + 1, 1, borderColor);
+            fillRect(xl, yb, xr - xl + 1, 1, borderColor);
+            fillRect(A + 3 - i, B + 1 + i, 1, (D - 1 - i) - (B + 1 + i) + 1, borderColor);
+            fillRect(C - 3 + i, B + 1 + i, 1, (D - 1 - i) - (B + 1 + i) + 1, borderColor);
+        }
+        fillRect(A + 4, B + 1, 1, D - B - 1, borderColor);
+        fillRect(C - 4, B + 1, 1, D - B - 1, borderColor);
     }
     void rRect(int x, int y, int w, int h, int c) {
         fillRect(x, y, w, 1, c); fillRect(x, y + h - 1, w, 1, c);
@@ -238,6 +256,7 @@ struct Renderer {
         return y;
     }
     void present() {
+        if (headless) return;
         for (int i = 0; i < SCR_W * SCR_H; ++i) {
             uint8_t c = fb[i];
             rgba[i] = 0xff000000u | ((uint32_t)pal->rgb[c][0] << 16) |
@@ -252,6 +271,7 @@ struct Renderer {
 
     // Repaint the current framebuffer when the window is restored/exposed.
     void handleWindowEvent(const SDL_Event& e) {
+        if (headless) return;
         if (e.type == SDL_WINDOWEVENT) {
             if (e.window.event == SDL_WINDOWEVENT_EXPOSED ||
                 e.window.event == SDL_WINDOWEVENT_SHOWN ||
@@ -265,6 +285,7 @@ struct Renderer {
     // Discard stale keyboard/text events (especially the Enter that accepted
     // the previous input) before starting a fresh text-entry screen.
     void flushInputEvents() {
+        if (headless) return;
         SDL_PumpEvents();
         SDL_FlushEvent(SDL_TEXTINPUT);
         SDL_FlushEvent(SDL_KEYDOWN);
@@ -275,6 +296,27 @@ struct Renderer {
 
     int waitKey(bool* gotText = nullptr, std::string* textOut = nullptr) {
         const bool textMode = gotText && textOut;
+        if (headless) {
+            replayFrames.emplace_back(fb, fb + SCR_W * SCR_H);
+            if (replayKeys.empty()) {
+                replayExhausted = true;
+                quit = true;
+                if (textMode) *gotText = false;
+                return SDLK_ESCAPE;
+            }
+            int k = replayKeys.front();
+            replayKeys.pop_front();
+            if (textMode) {
+                if (k >= 32 && k < 127) {
+                    *gotText = true;
+                    *textOut = std::string(1, (char)k);
+                    return 0;
+                }
+                *gotText = false;
+                return k;
+            }
+            return k;
+        }
         SDL_Event e;
         while (true) {
             if (quit) return SDLK_ESCAPE;
@@ -445,7 +487,13 @@ struct App {
             }
             if (k == SDLK_ESCAPE) return "";
             if (k == SDLK_RETURN) {
-                if ((int)s.size() >= minLen && (int)s.size() <= maxLen) return s;
+                if ((int)s.size() >= minLen && (int)s.size() <= maxLen) {
+                    // Original line input removes the trailing cursor cell
+                    // when Enter commits (leaving the typed text visible).
+                    r.fillRect(cursorX + (int)s.size() * 8, cursorY, 8, 8, 0);
+                    r.present();
+                    return s;
+                }
                 continue;
             }
             if (spaceLeaves && k == SDLK_SPACE) return " ";
@@ -962,11 +1010,11 @@ struct App {
             // 0x14c60:0x3ea crops from supplies.pcc using the DS:0xd.. rects.
             struct Crop { int sx, sy, w, h, dx, dy; };
             static const Crop crops[5] = {
-                {0,   0, 53, 32, 10,  28},
-                {59,  0, 45, 44, 24,  76},
-                {109, 0, 71, 49, 30, 131},
-                {0,  49, 60, 36, 130, 114},
-                {67, 51, 79, 41, 210, 129}
+                {0,   0, 54, 33, 10,  28},
+                {59,  0, 46, 45, 24,  76},
+                {109, 0, 72, 50, 30, 131},
+                {0,  49, 61, 37, 130, 114},
+                {67, 51, 80, 42, 210, 129}
             };
             for (auto& c : crops)
                 r.drawSprite(sup, c.sx, c.sy, c.w, c.h, c.dx, c.dy, true);
@@ -986,18 +1034,14 @@ struct App {
         };
         for (int i = 0; i < 7; ++i) {
             char buf[32];
-            snprintf(buf, sizeof(buf), "%8d", vals[i]);
+            snprintf(buf, sizeof(buf), "%4d", vals[i]);
             r.text(222, 30 + i * 9, buf, 15);
         }
         std::string m = money(game.cashCents);
         if (m.size() > 8) m = m.substr(0, 8);
         r.text(212 + (8 - (int)m.size()) * 8, 30 + 7 * 9, m, 15);
         r.present();
-        while (true) {
-            int k = r.waitKey();
-            if (r.quit) return;
-            if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break;
-        }
+        waitSpacePrompt();
     }
 
     void showMap() {
@@ -1044,7 +1088,7 @@ struct App {
         // the right-hand menu area x=75..319.
         r.clear(0);
         if (auto* img = assets.image("SUPPLIES")) {
-            r.drawSprite(img, 200, 0, 48, 109, 0, 52, true);
+            r.drawSprite(img, 200, 0, 48, 110, 0, 52, true);
         }
         r.fillRect(75, 0, SCR_W - 75, SCR_H, 0);
     }
@@ -1075,7 +1119,7 @@ struct App {
         if (r.quit) return;
         r.clear(0);
         if (auto* sup = assets.image("SUPPLIES"))
-            r.drawSprite(sup, 200, 0, 48, 109, 0, 52, true);
+            r.drawSprite(sup, 200, 0, 48, 110, 0, 52, true);
         r.pascalText(36, 20,
             "Hello, I'm Matt.  So you're going\\to Oregon!  I can fix you up with\\what you need:", 15);
         r.pascalText(83, 80,
@@ -1100,7 +1144,7 @@ struct App {
                            int cropX = 0, int cropY = 0) {
         r.clear(0);
         if (auto* sup = assets.image("SUPPLIES"))
-            r.drawSprite(sup, 200, 0, 48, 109, 0, 52, true);
+            r.drawSprite(sup, 200, 0, 48, 110, 0, 52, true);
         r.fillRect(75, 0, SCR_W - 75, SCR_H, 0);
         if (crop) {
             if (auto* sup = assets.image("SUPPLIES"))
@@ -1147,6 +1191,26 @@ struct App {
         if (r.quit || in.empty()) return 5;
         if (in[0] == ' ') return 5;
         return in[0] - '1';
+    }
+
+    // Initial Independence scene shown before the first travel menu:
+    // P0.PCC (320x164) + white panel (61,166)-(259,187), centered name/date.
+    void showTrailStart() {
+        r.clear(0);
+        if (auto* p0 = assets.image("P0")) r.drawImage(p0, 0, 0);
+        r.fillRect(61, 166, 259 - 61 + 1, 187 - 166 + 1, 3);
+        auto whiteCentered = [&](int y, const std::string& t) {
+            r.text(160 - (int)t.size() * 4, y, t, 0, 3);
+        };
+        whiteCentered(169, "Independence");
+        whiteCentered(178, dateString());
+        r.text(55, 192, "Press SPACE BAR to continue", 15);
+        r.present();
+        while (true) {
+            int k = r.waitKey();
+            if (r.quit) return;
+            if (k == SDLK_SPACE || k == SDLK_RETURN) break;
+        }
     }
 
     void storeFinishMessage() {
@@ -1228,7 +1292,7 @@ struct App {
             int billSoFar = totalBill;
             if (c == 0) {
                 // 0xd080:0xf5b oxen dialog.
-                static const int crop[4] = {109, 0, 71, 49};
+                static const int crop[4] = {109, 0, 72, 50};
                 while (true) {
                     drawStoreItemBase(billSoFar, crop, 163, 131);
                     int ex = 0, ey = 0;
@@ -1244,7 +1308,7 @@ struct App {
             } else if (c == 1) {
                 // 0xd080:0x1122 food dialog; values >2000 show the notice
                 // screen and re-prompt without accepting the amount.
-                static const int crop[4] = {0, 0, 53, 32};
+                static const int crop[4] = {0, 0, 54, 33};
                 while (true) {
                     drawStoreItemBase(billSoFar, crop, 160, 148);
                     int ex = 0, ey = 0;
@@ -1273,7 +1337,7 @@ struct App {
                 }
             } else if (c == 2) {
                 // 0xd080:0x12f0 clothing dialog.
-                static const int crop[4] = {0, 49, 60, 36};
+                static const int crop[4] = {0, 49, 61, 37};
                 drawStoreItemBase(billSoFar, crop, 160, 145);
                 int ex = 0, ey = 0;
                 r.pascalTextEx(85, 41,
@@ -1285,7 +1349,7 @@ struct App {
                 p.clothing = sets;
             } else if (c == 3) {
                 // 0xd080:0x13e7 ammunition dialog.
-                static const int crop[4] = {67, 51, 79, 41};
+                static const int crop[4] = {67, 51, 80, 42};
                 drawStoreItemBase(billSoFar, crop, 160, 139);
                 int ex = 0, ey = 0;
                 r.pascalTextEx(85, 59,
@@ -1299,7 +1363,7 @@ struct App {
                 // 0xd080:0x16ad/0x14be spare parts dialog. Price list is
                 // printed with label and price columns; each part quantity
                 // prompt appears at (85,112), and quantities >3 re-prompt.
-                static const int crop[4] = {59, 0, 45, 44};
+                static const int crop[4] = {59, 0, 46, 45};
                 drawStoreItemBase(billSoFar, crop, 160, 134);
                 r.pascalText(85, 40,
                     "It's a good idea to have a\\few spare parts for your\\wagon.  Here are the prices:\\", 15);
@@ -1640,15 +1704,16 @@ struct App {
     }
 
     void restPrompt() {
-        // 0x7ce0:0x2950: 1e64 popup(55,64,264,93) over the travel screen,
+        // 0x7ce0:0x2950: 1e64 popup(55,64,264,93) over the current travel
+        // screen (without a full redraw, preserving the typed choice),
         // prompt at the saved text cursor, 1-digit 0-9 input, calendar update
         // redrawing the date strip, then 1ee3 restores the popup background.
-        drawTravelScreen();
         r.popupOpen(55, 64, 264, 93, 3);
+        // 1e64 leaves the text cursor at (x1+13, y1+7) = (68,71).
         int ex = 0, ey = 0;
-        r.pascalTextEx(60, 68, "How many days would you\\like to rest? ", 15, &ex, &ey);
+        r.pascalTextEx(68, 71, "How many days would you\\like to rest? ", 15, &ex, &ey);
         r.present();
-        std::string in = readMenuInput(60 + 14 * 8, 68 + 9, "0123456789");
+        std::string in = readMenuInput(68 + 14 * 8, 71 + 9, "0123456789");
         if (r.quit) { r.popupClose(); return; }
         if (!in.empty()) {
             int days = in[0] - '0';
@@ -2539,14 +2604,23 @@ struct App {
 
     void showTopTen(bool original, bool fromMain = false) {
         // Exact port of 0x10490:0x2a47 and 0x0c000:0x433.
-        std::vector<HighScore> list = original ? assets.defaultHighScores() : game.highScores;
-        std::sort(list.begin(), list.end(), [](const HighScore& a, const HighScore& b) { return a.score > b.score; });
+        static const HighScore kOriginalTopTen[10] = {
+            {"Stephen Meek", 7650}, {"Celinda Hines", 5694}, {"Andrew Sublette", 4138},
+            {"David Hastings", 2945}, {"Ezra Meeker", 2052}, {"William Vaughn", 1401},
+            {"Mary Bartlett", 937}, {"William Wiggins", 615}, {"Charles Hopper", 396},
+            {"Elijah White", 250}
+        };
+        std::vector<HighScore> list;
+        if (original) list.assign(std::begin(kOriginalTopTen), std::end(kOriginalTopTen));
+        else list = game.highScores;
+        if (!original)
+            std::sort(list.begin(), list.end(), [](const HighScore& a, const HighScore& b) { return a.score > b.score; });
         r.clear(0);
-        // 0x1ceb0:0x16a1 horizontal frame lines at y=0 and y=20.
-        r.fillRect(0, 0, SCR_W, 1, 1);
-        r.fillRect(0, 20, SCR_W, 1, 1);
         int startY;
         if (fromMain) {
+            // 0x1ceb0:0x16a1 horizontal frame lines at y=0 and y=20.
+            r.fillRect(0, 0, SCR_W, 1, 1);
+            r.fillRect(0, 20, SCR_W, 1, 1);
             centeredText(7, "The Oregon Top Ten", 15);
             startY = 48; // 2a47 arg 9: 58-9-1
         } else {
@@ -2573,10 +2647,19 @@ struct App {
             waitSpacePrompt();
             return;
         }
-        // 0x0c000:0x4b3: ask whether to show how points are earned.
+        // 0x0c000:0x49a..0x4b3: 1c5f bevel box (29,153)-(253,180), text
+        // cursor left at (41,159), then the yes/no question.
+        for (int i = 0; i < 3; ++i) {
+            int x1 = 31 - i, x2 = 251 + i, y1 = 153 + i, y2 = 180 - i;
+            r.fillRect(x1, y1, x2 - x1 + 1, 1, 3);
+            r.fillRect(x1, y2, x2 - x1 + 1, 1, 3);
+            r.fillRect(x1, y1, 1, y2 - y1 + 1, 3);
+            r.fillRect(x2, y1, 1, y2 - y1 + 1, 3);
+        }
+        r.fillRect(32, 153, 1, 28, 3);
+        r.fillRect(250, 153, 1, 28, 3);
         int ex = 0, ey = 0;
-        int qy = 138;
-        r.pascalTextEx(36, qy, "Would you like to see how\\points are earned? ", 15, &ex, &ey);
+        r.pascalTextEx(41, 159, "Would you like to see how\\points are earned? ", 15, &ex, &ey);
         r.present();
         std::string ans;
         while (true) {
@@ -2820,9 +2903,28 @@ struct App {
         if (r.quit) return;
     }
 
+    // 0x00000:0x26f..0x2f4 sound toggle message screen.
+    void soundToggleScreen() {
+        game.soundOn = !game.soundOn;
+        sound.setEnabled(game.soundOn);
+        clearInner(30, 165);
+        std::string msg = std::string("The sound is now turned ") +
+                          (game.soundOn ? "on." : "off.");
+        int y = r.pascalText(36, 80, msg, 15);
+        r.pascalText(36, y + 9,
+            "You may turn the sound on or\\off during the program by\\pressing Control-S.", 15);
+        r.present();
+        waitSpacePrompt();
+        if (r.quit) return;
+        clearInner(30, 165);
+    }
+
     void management() {
         while (true) {
             int c = managementMenu();
+            // 0xf340:0x109f clears the screen after reading the choice and
+            // before dispatching any management operation.
+            r.clear(0);
             if (c == 8) return;
             if (c == 1) showTopTen(false);
             else if (c == 2) showTopTen(true);
@@ -2836,18 +2938,18 @@ struct App {
                 // 0xf340:0xd54 joystick toggle screen: clear content below the
                 // header line, print message at (10,75), wait SPACE.
                 joystickOn = !joystickOn;
+                // 0xf340:0xd54: clear (0,23)-(319,199) and show the exact
+                // message (the on/off and use/ignore wording is inverted
+                // relative to the menu flag in the original binary).
                 r.fillRect(0, 23, SCR_W, SCR_H - 23, 0);
                 std::string msg = std::string("The joystick is now turned ") +
-                    (joystickOn ? "on." : "off.") +
-                    "\\The computer will " + (joystickOn ? "use" : "ignore") +
+                    (joystickOn ? "off." : "on.") +
+                    "\\\\The computer will " + (joystickOn ? "ignore" : "use") +
                     " input from\\your joystick during hunting and \\floating games.";
                 r.pascalText(10, 75, msg, 15);
                 r.present();
-                while (true) {
-                    int k = r.waitKey();
-                    if (r.quit) return;
-                    if (k == SDLK_SPACE) break;
-                }
+                waitSpacePrompt();
+                if (r.quit) return;
             } else if (c == 7) {
                 calibrateJoystickScreen();
             }
@@ -3096,17 +3198,36 @@ struct App {
         if (r.quit) return;
         storeFinishMessage();
         if (r.quit) return;
+        showTrailStart();
+        if (r.quit) return;
         game.currentLandmark = 0;
         game.nextLandmark = kLandmarks[0].next;
         game.distanceRemaining = kLandmarks[0].distance;
         game.totalMiles = 0;
         game.milesTraveled = 0;
         game.arrivedAtLandmark = false;
-        game.atFort = false;
+        // Arrival/zone setup at the jumping-off point (0x320:0x4d4): the
+        // displayed weather is derived from the departure month and zone via
+        // the original DS:0xb2f table ((value-40)/20, truncated), and
+        // Independence is a people/store landmark (DS:0x1729=1).
+        static const uint8_t kWeatherTemps[5][24] = {
+            {0,59,43,63,44,73,56,86,63,95,78,105,78,110,69,108,70,100,72,89,60,75,49,64},
+            {45,53,35,58,35,66,40,79,51,89,60,99,63,105,57,103,52,93,46,81,40,67,35,57},
+            {35,53,35,57,35,62,39,72,46,82,51,92,43,101,40,99,36,88,39,77,39,63,37,56},
+            {35,49,35,54,37,62,42,73,53,82,55,91,43,99,38,97,35,87,41,76,44,61,38,51},
+            {36,60,45,66,43,72,43,80,42,88,42,95,39,104,33,102,33,93,36,82,40,70,43,62}
+        };
+        int baseWeather = monthSel + 2; // DS:0x15c1 (March -> 3)
+        int temp = kWeatherTemps[0][baseWeather * 2 - 1];
+        game.weather = (temp - 40) / 20;
+        if (game.weather < 0) game.weather = 0;
+        if (game.weather > 9) game.weather = 9;
+        game.atFort = true;
         travelLoop();
     }
 
     void showMeccScreen() {
+        if (r.headless) return;
         // Original startup decodes/displays LOGO.256 via pcxLib (the decode
         // completes without an invented frame delay) and then waits in the
         // 0x10490:0x418c loop for 100 INT 1Ch ticks or a key press.
@@ -3155,6 +3276,43 @@ struct App {
         return in[0] - '1';
     }
 
+    int runReplay(const std::vector<int>& keys, uint32_t seedValue, std::vector<std::vector<uint8_t>>* framesOut = nullptr) {
+        r.headless = true;
+        r.replayKeys.assign(keys.begin(), keys.end());
+        r.replayFrames.clear();
+        r.replayExhausted = false;
+        if (!assets.load()) return 1;
+        if (!r.init(&assets.palette(), &assets.font())) return 1;
+        game.setSeed(seedValue);
+        game.newGame();
+        game.highScores = savefmt::readHighScores(assets.defaultHighScores(), "HISCORES.REC");
+        std::sort(game.highScores.begin(), game.highScores.end(),
+                  [](const HighScore& a, const HighScore& b) { return a.score > b.score; });
+        if (game.highScores.size() > 10) game.highScores.resize(10);
+        {
+            std::ifstream tf("TOMB.REC", std::ios::binary);
+            if (tf.good()) tombRecords_ = savefmt::readTombstoneRecords("TOMB.REC");
+            else {
+                for (int i = 0; i < 2; ++i)
+                    std::memcpy(tombRecords_[i].data(), asset_tomb_rec + i * 55, 55);
+            }
+            syncTombstonesFromRecords();
+        }
+        joystickOn = savefmt::readJoycal("JOYCAL.REC")[8] != 0;
+        sound.setEnabled(false);
+        while (!r.quit) {
+            int c = mainMenu();
+            if (c < 0 || c == 5) break;
+            if (c == 0) startNewTravel();
+            else if (c == 1) learnAboutTrail();
+            else if (c == 2) showTopTen(false, true);
+            else if (c == 3) soundToggleScreen();
+            else if (c == 4) management();
+        }
+        if (framesOut) *framesOut = r.replayFrames;
+        return 0;
+    }
+
     int run() {
         if (!assets.load()) { fprintf(stderr, "Failed to load assets\n"); return 1; }
         if (!r.init(&assets.palette(), &assets.font())) { fprintf(stderr, "SDL init failed: %s\n", SDL_GetError()); return 1; }
@@ -3184,7 +3342,7 @@ struct App {
             if (c == 0) startNewTravel();
             else if (c == 1) learnAboutTrail();
             else if (c == 2) showTopTen(false, true);
-            else if (c == 3) { game.soundOn = !game.soundOn; sound.setEnabled(game.soundOn); }
+            else if (c == 3) soundToggleScreen();
             else if (c == 4) management();
         }
         sound.shutdown();
@@ -3193,8 +3351,26 @@ struct App {
     }
 };
 
-int main(int argc, char** argv) {
-    (void)argc; (void)argv;
+
+
+int runOregonTrailApp() {
     App app;
     return app.run();
+}
+
+std::vector<std::vector<uint8_t>> runReconstructionReplay(
+    const std::vector<int>& keys, uint32_t seed, const std::string& workDir) {
+    std::string oldDir;
+    if (!workDir.empty()) {
+        char buf[4096];
+        if (getcwd(buf, sizeof(buf))) oldDir = buf;
+        if (chdir(workDir.c_str()) != 0) return {};
+    }
+    App app;
+    std::vector<std::vector<uint8_t>> frames;
+    app.runReplay(keys, seed, &frames);
+    if (!workDir.empty() && !oldDir.empty()) {
+        if (chdir(oldDir.c_str()) != 0) {}
+    }
+    return frames;
 }

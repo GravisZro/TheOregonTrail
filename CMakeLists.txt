@@ -28,14 +28,19 @@ add_library(ot_core STATIC
 )
 target_include_directories(ot_core PUBLIC src src/nuked)
 
-add_executable(oregontrail
+add_library(ot_app STATIC
     src/main.cpp
     src/sound.cpp
 )
-target_include_directories(oregontrail PRIVATE src src/nuked ${SDL2_INCLUDE_DIRS})
-target_link_libraries(oregontrail PRIVATE ot_core ${SDL2_LIBRARIES})
-target_link_directories(oregontrail PRIVATE ${SDL2_LIBRARY_DIRS})
-target_compile_options(oregontrail PRIVATE ${SDL2_CFLAGS_OTHER})
+target_include_directories(ot_app PUBLIC src src/nuked ${SDL2_INCLUDE_DIRS})
+target_link_libraries(ot_app PUBLIC ot_core ${SDL2_LIBRARIES})
+target_link_directories(ot_app PUBLIC ${SDL2_LIBRARY_DIRS})
+target_compile_options(ot_app PUBLIC ${SDL2_CFLAGS_OTHER})
+
+add_executable(oregontrail
+    src/main_entry.cpp
+)
+target_link_libraries(oregontrail PRIVATE ot_app)
 
 # Core unit tests and C++ parity tests using libunicorn directly.
 add_executable(ot_probe tests/probe.cpp)
@@ -49,7 +54,12 @@ target_link_libraries(ot_parity PRIVATE ot_core ${UNICORN_LIBRARY})
 
 enable_testing()
 add_executable(ot_audit tests/audit_test.cpp)
+add_executable(playthrough_test tests/playthrough_test.cpp)
+target_include_directories(playthrough_test PRIVATE ${UNICORN_INCLUDE_DIR})
+target_link_libraries(playthrough_test PRIVATE ot_app ${UNICORN_LIBRARY})
 add_test(NAME original_comparison
          COMMAND $<TARGET_FILE:ot_parity> ${CMAKE_SOURCE_DIR}/re/oregon_unpacked.bin)
 add_test(NAME core_unit_tests COMMAND $<TARGET_FILE:ot_probe> unit)
 add_test(NAME assembly_audit COMMAND $<TARGET_FILE:ot_audit> ${CMAKE_SOURCE_DIR})
+add_test(NAME unicorn_playthrough_validation
+         COMMAND $<TARGET_FILE:playthrough_test> ${CMAKE_SOURCE_DIR}/original ${CMAKE_SOURCE_DIR}/re/oregon_unpacked.bin)

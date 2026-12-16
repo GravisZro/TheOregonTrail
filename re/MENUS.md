@@ -26,7 +26,7 @@ Decoration helpers shared by many screens:
 | Screen / menu | Original code & decorations | Original layout (strings/coords) | Status in this port |
 |---|---|---|---|
 | Startup MECC logo | `0x10490:0x45ce`, `0x418c`, `0x182e0:0x12b1`, `LOGO.256` | PCX reveal scanlines, 100 INT 1Ch ticks or key | Implemented earlier (verified) |
-| Main menu | `0x00000:0x134`, `0x10490:0x2be1`; `BANNER.PCC` crops `(0,0,306,29)` at (8,0), `(0,36,306,19)` at (8,30)/(8,165) | Text at (36,63), sound state (164,108), rest/prompt from Y=117, cursor (204,144) | **Exact** |
+| Main menu (incl. sound toggle page) | `0x00000:0x134`, `0x10490:0x2be1`; `BANNER.PCC` crops `(0,0,306,29)` at (8,0), `(0,36,306,19)` at (8,30)/(8,165) | Text at (36,63), sound state (164,108), rest/prompt from Y=117, cursor (204,144) | **Exact** |
 | Main menu → Learn about the trail | `0xc6b0:0x51b`; keeps main BANNER/ornament backdrop | Pages at `0x1582+0x12/0x1c` (X=36), centered Control-S/Esc headings, credits Y=70..160 | **Implemented from original strings/coords** (pages 1-4 + info/credits) |
 | Occupation selection | `0xd080:0x1f2`; `1df2(0,170)` ornaments; `FAMILY` not here | String (36,37) + dynamic “Find out the differences…”; prompt (36, finalY); advice overlay `0xd080:0x2dc` at (36,34) | **Exact** |
 | Wagon leader name | `0xd080:0x4d0`; `FAMILY.PCC` at (0,0), `155e(0,119,319,199)` clears bottom, input box clear via `155e` | Prompt (34,119), typed name cursor at end of line 2, allow list `"A-Za-z '.-"` max 10 | **FAMILY image + prompt/input positions implemented** |
@@ -54,7 +54,7 @@ Decoration helpers shared by many screens:
 | Trail divides branch menu | `0x320:0x2dbe`; popup window `0x10490:0x1e64(15,67,304,150)` saves background, clears/borders box; text from `[157a]/[157c]` | `"The trail divides here.  You may:\\\\ 1. head for <next>\\ 2. head for <alt>\\ 3. see the map\\\\"` + prompt | Approximate (ornament fallback, correct strings) |
 | Arrival / “look around?” | `0x320:0x3a6`; question via yes/no; landmark image `P<n>.PCC` | Prompt `"You are now at <name>.  Would you like to look around? "`; image screen with “Press SPACE BAR to continue” | Approximate (image shown, text layout approximate) |
 | Landmark distance message | `0x320:0x655`; `1df2(0,170)` ornaments | “Your party is now past … The next landmark is … away.” | Approximate |
-| Supplies screen | `0x320:0x3a82`, `0x10490:0x37d5`; `SUPPLIES.PCC` | Five sprite crops `DS:0xdd0/dc8/db0/db8/dc0` at exact positions; centered `Your Supplies` at (160,10); labels X=90 Y=30..93; values X=222 | **Exact implementation** |
+| Supplies screen | `0x320:0x3a82`, `0x10490:0x37d5`; `SUPPLIES.PCC` | Five sprite crops `DS:0xdd0/dc8/db0/db8/dc0` at exact positions; centered `Your Supplies` at (160,10); labels X=90 Y=30..93; values X=222 width-4; money right-aligned X=212; SPACE prompt at (55,191) | **Exact** |
 | Map screen | `0x320:0x2d16`; `MAP.PCX` | Full-screen MAP.PCX full geometry with visited route overlay and SPACE prompt | **Implemented** |
 | Trade / talk | `0x7ce0:0x11c3`/`0x17eb`; `DIALOGS.REC` C array | Dialogue speaker/text at (12,?); trade yes/no at (36,?) | Approximate (uses raw DIALOGS.REC at runtime) |
 | Hunting instructions / game / result | `0x6060:0x3bf`/`0x5ae`/`0x1480`/`0x1968`; `TERRAIN.PCC`, `ANIMALS.PCC`, `HUNTER.PCC` | Exact instructions text/crops, terrain/hunter/animal frame tables, random placement, lanes/spawns/bounce, walk/aim/fire/bullet collision, carcass/obstacles, 565-tick timer, result crop + 240px wrap + meat halving/caps | **Exact** |

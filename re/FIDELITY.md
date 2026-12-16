@@ -73,6 +73,23 @@ port**.  This file records the honest status of each subsystem.
   the fort store.  Price formatting parity-tested against `0x20a40:0x107c` and
   store rules covered by unit tests.
 
+
+- **Unicorn full-app playthrough validation** — `tests/playthrough_test.cpp`
+  (CTest `unicon_playthrough_validation`) runs the original unpacked 16-bit
+  image in Unicorn and the SDL reconstruction headlessly with the identical
+  scripted key sequence and PRNG seed, capturing the 320x200 framebuffer at
+  every blocking key wait and comparing all pixels in RGB through PAL.256.
+  The suite currently validates pixel-perfect: main menu + Learn about the
+  trail pages + sound toggle screen, Oregon Top Ten layout/prompt, Management
+  Options (current/original Top Ten, joystick toggle), complete banker setup
+  (occupation, five family names, month, Matt's store intro/items/spare parts,
+  final message), initial Independence arrival scene, first travel menu with
+  its derived weather/zone state, Check supplies, Change pace, Change food
+  rations, Stop to rest popup (exact 3-px beveled frame), and the fort/store
+  entry screen.  The harness models DOS file I/O, conventional-memory
+  allocate/free, timer loops, VGA mode calls, and redirects the original
+  blocking landscape/music wait to the scripted key stream.
+
 ## Still approximate (requires further instruction-level porting)
 
 - **Original numeric model in gameplay** — the Real48 arithmetic library is
@@ -80,6 +97,11 @@ port**.  This file records the honest status of each subsystem.
   gameplay simulation still uses simplified event probabilities, daily travel/
   health/weather updates and river outcome rolls instead of the full original
   Real48 sequences and global variable layout.
+- **Full-route playthrough simulation** — the current playthrough suite stops
+  at the first travel menu; complete route/location playthroughs (landmark
+  travel days, random events, river outcomes, Dalles/raft, hunting/trade/talk,
+  victory/death/Top Ten insertion, and every branch) require the exact gameplay
+  state port below and are not yet validated end-to-end.
 - **Daily travel & events** — original event threshold construction at
   `0x320:0x27f3` and event handlers/effects are not transcribed instruction by
   instruction; probabilities, duration/health decrements and supplies losses
