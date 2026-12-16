@@ -148,6 +148,29 @@ static Real48 r6(uint8_t a, uint8_t b, uint8_t c, uint8_t d, uint8_t e, uint8_t 
     return r;
 }
 
+Real48 Game::baseMilesForDay() {
+    // 0x320:0x0051
+    Real48 ox = Real48::fromInt(oxen);
+    Real48 f = Real48::div(ox, Real48::fromInt(4));
+    Real48 one = Real48::fromInt(1);
+    if (Real48::compare(f, one) > 0) f = one;
+    Real48 paceR = Real48::fromInt(pace + 2);
+    Real48 land = Real48::fromInt(kLandmarks[std::max(0, std::min(17, currentLandmark))].field0);
+    return Real48::div(Real48::mul(Real48::mul(paceR, land), f), Real48::fromInt(2));
+}
+
+int Game::computeTravelDayMiles() {
+    // 0x320:0x38d4
+    const Real48 one = Real48::fromInt(1);
+    Real48 rain = Real48::sub(one, Real48::div(real48FromBytes(rawWeatherB), Real48::fromInt(40)));
+    if (Real48::compare(rain, Real48::zero()) < 0) rain = Real48::zero();
+    Real48 c01;
+    c01.b[0]=0x7d; c01.b[1]=0xcd; c01.b[2]=0xcc; c01.b[3]=0xcc; c01.b[4]=0xcc; c01.b[5]=0x4c;
+    Real48 ill = Real48::sub(one, Real48::mul(Real48::fromInt(weather172a), c01));
+    Real48 m = Real48::mul(Real48::mul(baseMilesForDay(), ill), rain);
+    return m.toIntTrunc();
+}
+
 void Game::dailyUpdate(int arg) {
     // Exact port of 0x10490:0x3be4 (calendar, illness, weather, food,
     // health penalty and weather Real48 state updates).
@@ -189,7 +212,6 @@ void Game::dailyUpdate(int arg) {
     Real48 hp = real48FromBytes(rawHealthPenalty);
     if (Real48::compare(hp, c139) > 0) hp = c139;
 
-    weather172b = 0; // 0x172a (active illness count) is recomputed below
     int activeIll = 0;
     for (int i = 0; i < 5; ++i) {
         if (rawIllness[i] > 0 && rawIllness[i] < 0xff) {
@@ -198,7 +220,8 @@ void Game::dailyUpdate(int arg) {
             if (rawIllnessDays[i] < 1) rawIllness[i] = 0;
         }
     }
-    int activeIllCount = activeIll; // stored to 0x172a
+    int activeIllCount = activeIll;
+    weather172a = activeIllCount;
 
     Real48 r1 = rngReal();
     if (Real48::compare(r1, c05) < 0) {
@@ -522,7 +545,6 @@ void Game::resetRiver() {
     // (river index 3), asking rng(2)+2 sets of clothing (0x4420:0x0e3b).
     riverHasFerry = (currentLandmark == 1 || currentLandmark == 9);
     riverHasGuide = (currentLandmark == 12);
-    guideClothingCost = rngInt(2) + 2;
     // 0x4420:0x0000 computes width/depth from the weather Real48 at DS:0x15ec
     // and the four river table records at DS:0x32 (stride 10 bytes):
     //   width = trunc(15 * weatherA + field[1])

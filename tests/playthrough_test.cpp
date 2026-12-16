@@ -1032,6 +1032,8 @@ int main(int argc, char** argv) {
             k.push_back('Y'); k.push_back(kKeyEnter);
             k.push_back(kKeySpace);
             scenarios.push_back({"dalles_barlow_motion", 0x12345678u, k, gr});
+            k.push_back(kKeySpace);
+            scenarios.push_back({"dalles_barlow_after", 0x12345678u, k, gr});
         }
     }
 

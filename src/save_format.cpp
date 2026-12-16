@@ -295,6 +295,7 @@ bool Game::decodeSaveRecord(const uint8_t in[143]) {
     if (weather < 0) weather = 0;
     if (weather > 9) weather = 9;
     weatherZone = zone;
+    weather172a = 0;
     weather172e = weather;
     weather1730 = weather;
     weather1732 = 0;

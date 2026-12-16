@@ -96,6 +96,7 @@ public:
     uint8_t rawIllness[5]{};
     uint8_t rawIllnessDays[5]{};
     int weatherZone = 0;
+    int weather172a = 0;
     int weather172e = 1;
     int weather1730 = 1;
     int weather1732 = 0;
@@ -136,6 +137,8 @@ public:
     // ----- calendar / travel -----
     void advanceDate(int days);
     void dailyUpdate(int arg);
+    Real48 baseMilesForDay();
+    int computeTravelDayMiles();
     void consumeFood();
     void updateHealthDaily();
     void rollWeather();

@@ -411,6 +411,36 @@ struct Renderer {
             }
         }
     }
+    int pollKeyNonBlocking() {
+        if (headless) {
+            if (replayKeys.empty()) {
+                if (cgaMode) {
+                    std::vector<uint8_t> frame(640 * 200);
+                    for (size_t i = 0; i < frame.size(); ++i) frame[i] = cgaFb[i] ? 15 : 0;
+                    replayFrames.push_back(std::move(frame));
+                } else {
+                    replayFrames.emplace_back(fb, fb + SCR_W * SCR_H);
+                }
+                replayExhausted = true;
+                quit = true;
+            }
+            return 0;
+        }
+        SDL_Event e;
+        while (SDL_PollEvent(&e)) {
+            if (e.type == SDL_QUIT) { quit = true; return SDLK_ESCAPE; }
+            if (e.type == SDL_WINDOWEVENT) { handleWindowEvent(e); continue; }
+            if (e.type == SDL_KEYDOWN) {
+                int k = (int)e.key.keysym.sym;
+                if (k == SDLK_ESCAPE) return SDLK_ESCAPE;
+                if (k == SDLK_RETURN || k == SDLK_KP_ENTER) return SDLK_RETURN;
+                if (k == SDLK_SPACE) return SDLK_SPACE;
+                return k;
+            }
+        }
+        return 0;
+    }
+
 };
 
 struct App {
@@ -986,6 +1016,17 @@ struct App {
     // 0x320:0x0bd4 / 0x088e travel status screen used after "Continue on
     // trail": scenery strip + TRAVELOX wagon, white panel (0,71)-(319,188),
     // right-aligned labels at x=160 and values at x=168 (black on white).
+    int currentStatusBandColor() const {
+        Real48 wa = real48FromBytes(game.rawWeatherA);
+        Real48 wb = real48FromBytes(game.rawWeatherB);
+        Real48 one = Real48::fromInt(1);
+        Real48 c02; c02.b[0]=0x7e; c02.b[1]=0xcd; c02.b[2]=0xcc;
+        c02.b[3]=0xcc; c02.b[4]=0xcc; c02.b[5]=0x4c;
+        if (Real48::compare(wb, one) < 0)
+            return (Real48::compare(wa, c02) <= 0) ? 196 : 106;
+        return 3;
+    }
+
     void drawTravelStatus() {
         r.clear(0);
         if (auto* sc = assets.image("SCENERY")) {
@@ -998,18 +1039,7 @@ struct App {
         }
         if (auto* tx = assets.image("TRAVELOX"))
             r.drawSprite(tx, 88, 0, 81, 32, 212, 39, true);
-        // 0x320:0x88e upper status band color.
-        int bandColor = 3;
-        {
-            Real48 wa = real48FromBytes(game.rawWeatherA);
-            Real48 wb = real48FromBytes(game.rawWeatherB);
-            Real48 one; one.b[0] = 0x81; one.b[1] = one.b[2] = one.b[3] = one.b[4] = one.b[5] = 0;
-            Real48 c02; c02.b[0] = 0x7e; c02.b[1] = 0xcd; c02.b[2] = 0xcc;
-            c02.b[3] = 0xcc; c02.b[4] = 0xcc; c02.b[5] = 0x4c;
-            if (Real48::compare(wb, one) < 0) {
-                bandColor = (Real48::compare(wa, c02) <= 0) ? 196 : 106;
-            }
-        }
+        int bandColor = currentStatusBandColor();
         r.fillRect(0, 71, SCR_W, 114 - 71 + 1, bandColor);
         r.fillRect(0, 115, SCR_W, 188 - 115 + 1, 3);
         const char* labels[6] = {
@@ -2885,6 +2915,91 @@ struct App {
         game.arrivedAtLandmark = false;
     }
 
+    void eventPopupMessage(const std::string& msg) {
+        int half = ((int)msg.size() * 8 + 30) / 2;
+        int x1 = 160 - half, x2 = 160 + half;
+        r.popupOpen(x1, 71, x2, 90, 3);
+        centeredText(78, msg, 15);
+        r.present();
+        // 0x10490:0x36de event prompt draws at (55,192) (one pixel lower
+        // than the 15a0 continuation prompt at 191).
+        const int px1 = 1, py1 = 190, px2 = 318, py2 = 198;
+        const int pw = px2 - px1 + 1, ph = py2 - py1 + 1;
+        std::vector<uint8_t> saved((size_t)pw * ph);
+        for (int yy = 0; yy < ph; ++yy)
+            for (int xx = 0; xx < pw; ++xx)
+                saved[(size_t)yy * pw + xx] = r.fb[(size_t)(py1 + yy) * SCR_W + (px1 + xx)];
+        r.fillRect(px1, py1, pw, ph, 0);
+        r.text(55, 192, "Press SPACE BAR to continue", 15);
+        r.present();
+        while (true) {
+            int k = r.waitKey();
+            if (r.quit) { r.popupClose(); return; }
+            if (k == SDLK_SPACE || k == SDLK_RETURN) break;
+        }
+        for (int yy = 0; yy < ph; ++yy)
+            for (int xx = 0; xx < pw; ++xx)
+                r.fb[(size_t)(py1 + yy) * SCR_W + (px1 + xx)] = saved[(size_t)yy * pw + xx];
+        if (r.quit) { r.popupClose(); return; }
+        r.popupClose();
+        r.present();
+    }
+
+    void processDailyEvents() {
+        auto r6 = [](uint8_t a, uint8_t b, uint8_t c, uint8_t d, uint8_t e, uint8_t f) {
+            Real48 v; v.b[0]=a;v.b[1]=b;v.b[2]=c;v.b[3]=d;v.b[4]=e;v.b[5]=f; return v;
+        };
+        const Real48 one = Real48::fromInt(1);
+        const Real48 zero = Real48::zero();
+        Real48 th[15];
+        for (int i = 0; i < 15; ++i) th[i] = zero;
+        Real48 wA = real48FromBytes(game.rawWeatherA);
+        Real48 wB = real48FromBytes(game.rawWeatherB);
+        // 0x320:0x27f3 dynamic thresholds + 0x320:0x4d4/0xd080 constants.
+        th[0] = (Real48::compare(wB, r6(0x85,0x00,0x00,0x00,0x00,0x70)) > 0) ? one : zero; // >30.0
+        th[1] = r6(0x79,0x37,0x89,0x41,0x60,0x65); // 0.007
+        {
+            Real48 hp = real48FromBytes(game.rawHealthPenalty);
+            Real48 mul = Real48::mul(hp, r6(0x8b,0x00,0x00,0x00,0x80,0x3b)); // *1500
+            th[3] = Real48::add(mul, r6(0x7a,0x71,0x3d,0x0a,0xd7,0x23)); // +0.01
+        }
+        th[4] = zero; // previous-landmark-same-state event (requires DS:1745)
+        th[5] = (game.food == 0) ? r6(0x7c,0xcd,0xcc,0xcc,0xcc,0x4c) : zero; // 0.05
+        if (game.weather172e > 7) th[6] = one;
+        else if (game.weather1730 < 2) th[6] = r6(0x7e,0x9a,0x99,0x99,0x99,0x19);
+        th[7] = r6(0x7c,0x29,0x5c,0x8f,0xc2,0x75); // 0.06
+        int zone = game.weatherZone;
+        th[8] = (zone > 2) ? r6(0x7d,0xc3,0xf5,0x28,0x5c,0x0f) // 0.07
+                           : r6(0x7c,0x71,0x3d,0x0a,0xd7,0x23); // 0.04
+        th[9] = r6(0x7b,0x71,0x3d,0x0a,0xd7,0x23); // 0.02
+        th[10] = (zone > 2) ? r6(0x7c,0xcd,0xcc,0xcc,0xcc,0x4c) : zero; // 0.05
+        int m1 = game.month + 1;
+        th[11] = (m1 > 4 && m1 < 10) ? r6(0x7c,0x71,0x3d,0x0a,0xd7,0x23) : zero; // 0.04
+        th[12] = r6(0x7a,0x71,0x3d,0x0a,0xd7,0x23); // 0.01
+        th[13] = r6(0x7b,0x71,0x3d,0x0a,0xd7,0x23); // 0.02
+        th[14] = (Real48::compare(wA, r6(0x7d,0xcd,0xcc,0xcc,0xcc,0x4c)) < 0) ? r6(0x80,0,0,0,0,0) : zero;
+        for (int idx = 0; idx < 15 && !r.quit; ++idx) {
+            Real48 rv = game.rngReal();
+            if (Real48::compare(rv, th[idx]) < 0) {
+                // Only the weather events used by validated routes are ported
+                // so far; other handlers will be added as their scenarios are
+                // transcribed.
+                if (idx == 7) {
+                    // 0x320:0x1cdf Heavy fog / Hail storm.
+                    if (game.currentLandmark > 11 && game.weather1730 < 5) {
+                        Real48 rr = game.rngReal();
+                        eventPopupMessage("Heavy fog");
+                        (void)rr;
+                        if (r.quit) return;
+                    } else if (game.currentLandmark < 11 && game.weather1730 > 4) {
+                        eventPopupMessage("Hail storm");
+                        if (r.quit) return;
+                    }
+                }
+            }
+        }
+    }
+
     void travelLoop() {
         while (!game.gameOver && !game.reachedOregon && !r.quit) {
             drawTravelScreen();
@@ -2958,30 +3073,61 @@ struct App {
                     r.waitKey();
                     return;
                 }
-                // Continue on trail: travel day by day until event/landmark.
-                bool stop = false;
-                int guard = 0;
-                while (!stop && !game.gameOver && !game.reachedOregon && guard++ < 200) {
-                    bool arrived = game.travelOneDay();
-                    if (!game.pendingMessages.empty()) {
-                        while (!game.pendingMessages.empty()) {
-                            std::string m = game.pendingMessages.front();
-                            game.pendingMessages.erase(game.pendingMessages.begin());
-                            if (m.rfind("From ", 0) == 0) {
-                                distancePopup(m);
-                            } else {
-                                drawStatus(); r.present();
-                                showMessage("Trail", m);
-                            }
-                        }
-                        stop = true;
+                // 0x320:0x3812 day loop: nonblocking key poll -> events ->
+                // daily update -> movement -> animation -> 88e status.
+                while (!game.gameOver && !game.reachedOregon && !r.quit) {
+                    int k = r.pollKeyNonBlocking();
+                    if (r.quit) return;
+                    if (k == SDLK_RETURN || k == SDLK_ESCAPE) break;
+                    processDailyEvents();
+                    if (r.quit) return;
+                    game.dailyUpdate(1);
+                    int moved = game.computeTravelDayMiles();
+                    if (moved < 0) moved = 0;
+                    if (moved > game.distanceRemaining) moved = game.distanceRemaining;
+                    // 31df ox-team animation: each iteration rolls rngInt(50)
+                    // then polls the keyboard; an exhausted script captures the
+                    // pre-redraw animation frame.
+                    int animIterations = 2 * game.oxen;
+                    for (int ai = 0; ai < animIterations; ++ai) {
+                        (void)game.rngInt(50);
+                        (void)r.pollKeyNonBlocking();
+                        if (r.quit) return;
                     }
-                    if (arrived) { stop = true; break; }
-                    if (!game.riverCrossed) { stop = true; break; }
-                    if (game.arrivedAtLandmark) { stop = true; break; }
-                    // update display while traveling
-                    drawTravelScreen(); r.present();
-                    SDL_Delay(35);
+                    game.distanceRemaining -= moved;
+                    game.totalMiles += moved;
+                    game.milesTraveled += moved;
+                    drawTravelStatus();
+                    r.fillRect(0, 115, SCR_W, 127 - 115 + 1, 0);
+                    centeredText(117, "Press ENTER to size up the situation", 15);
+                    r.present();
+                    if (game.distanceRemaining <= 0) break;
+                }
+                if (game.distanceRemaining <= 0) {
+                    if (!game.arrivedAtLandmark && game.currentLandmark < 17) {
+                        int prev = game.currentLandmark;
+                        game.currentLandmark = game.nextLandmark;
+                        if (game.currentLandmark >= 17) {
+                            game.currentLandmark = 17;
+                            game.reachedOregon = true;
+                            game.won = game.aliveCount() > 0;
+                        } else {
+                            const auto& lm = kLandmarks[game.currentLandmark];
+                            game.nextLandmark = lm.next;
+                            game.distanceRemaining = lm.distance;
+                            game.milesTraveled = 0;
+                            game.arrivedAtLandmark = true;
+                            if (game.currentLandmark == 1 || game.currentLandmark == 2 ||
+                                game.currentLandmark == 9 || game.currentLandmark == 12) {
+                                game.resetRiver();
+                                game.riverCrossed = false;
+                            }
+                            game.atFort = (game.currentLandmark == 3 || game.currentLandmark == 5 ||
+                                           game.currentLandmark == 8 || game.currentLandmark == 11 ||
+                                           game.currentLandmark == 13 || game.currentLandmark == 15);
+                        }
+                        (void)prev;
+                    }
                 }
             } else if (k == '2') showSupplies();
             else if (k == '3') showMap();
@@ -3764,6 +3910,8 @@ struct App {
             }
             if (yes) {
                 if (loadGame()) {
+                    // 0x320:0x4d4 travel setup rolls rngInt(3) into talk cycle.
+                    talkCycle = game.rngInt(3);
                     showTrailStart();
                     if (r.quit) return;
                     // Continued game at the saved landmark re-enters the arrival
@@ -3844,6 +3992,7 @@ struct App {
         if (game.weather < 0) game.weather = 0;
         if (game.weather > 9) game.weather = 9;
         game.weatherZone = 0;
+        game.weather172a = 0;
         game.weather172e = game.weather;
         game.weather1730 = game.weather;
         game.weather1732 = 0;

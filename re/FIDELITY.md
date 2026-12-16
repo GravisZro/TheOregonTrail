@@ -106,7 +106,11 @@ port**.  This file records the honest status of each subsystem.
   updates (3-day and 7-day rest runs validate calendar rollover, weather index
   changes, Real48 weather state, food consumption and health penalty updates
   from the exact `0x10490:0x3be4` port, plus new-game `0xd080:0x1f7c`
-  Real48 weather-state initialization). The harness models DOS file
+  Real48 weather-state initialization), and initial travel-day loop mechanics
+  (`0x320:0x3812/0x27f3` threshold construction/dispatch, movement formula
+  `0x320:0x51/0x38d4`, animation RNG polling, `0x88e` weather-colored status
+  band and event prompt layout, including the Heavy fog event popup and
+  post-event pre-redraw capture). The harness models DOS file
   I/O (including TB-cache invalidation when BGI drivers are overlaid),
   conventional-memory allocate/free, timer loops, VGA/CGA mode calls, and
   redirects original blocking waits to the scripted key stream while keeping
@@ -125,11 +129,12 @@ port**.  This file records the honest status of each subsystem.
   victory/death/Top Ten insertion, and every branch) require the exact gameplay
   state port below and are not yet validated end-to-end.
 - **Daily travel & events** — calendar/illness/weather/food/health-penalty
-  daily update `0x10490:0x3be4` is now transcribed and validated through
-  multi-day rest status screens; the travel-day key/animation loop
-  (`0x320:0x361a/0x31df/0x88e`), event threshold construction at `0x320:0x27f3`
-  and the 15 event handlers/effects are not yet transcribed instruction by
-  instruction.
+  daily update `0x10490:0x3be4`, the travel-day nonblocking loop skeleton
+  (`0x320:0x361a`), movement calculation (`0x51`/`0x38d4`), event threshold
+  construction/dispatch (`0x27f3`), weather-colored status band (`0x88e`) and
+  the Heavy fog event are transcribed/validated. The remaining 14 event
+  handlers (starting with Broken wagon wheel at `0x320:0x1711`) and full
+  ox-team animation (`0x31df`) still need instruction-level porting.
 - **River crossings** — river geometry (Real48 weather-driven width/depth),
   intro/menu/info/wait screens, ford Real48 threshold rolls and loss helpers,
   float no-trouble outcome, ferry offer/decline/accept, guide offer/decline/
