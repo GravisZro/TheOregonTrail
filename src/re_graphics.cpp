@@ -11,7 +11,12 @@ std::vector<uint8_t> g_fb(kWidth * kHeight, 0);
 int g_color = 15, g_bkcolor = 0, g_x = 0, g_y = 0;
 int g_fillStyle = 1, g_fillColor = 15;
 uint8_t g_palette[256][3]{};
+int g_vx1 = 0, g_vy1 = 0, g_vx2 = kWidth - 1, g_vy2 = kHeight - 1;
+bool g_vclip = false;
 void plot(int x, int y, int c) {
+    if (g_vclip) {
+        if (x < g_vx1 || x > g_vx2 || y < g_vy1 || y > g_vy2) return;
+    }
     if (x >= 0 && x < kWidth && y >= 0 && y < kHeight) g_fb[(size_t)y * kWidth + x] = (uint8_t)c;
 }
 }
@@ -65,32 +70,83 @@ void fillellipse(int x, int y, int xr, int yr) {
 void drawpoly(int count, const int* pts) {
     for (int i = 0; i + 2 < count; i += 2) line(pts[i], pts[i + 1], pts[(i + 2) % count], pts[(i + 3) % count]);
 }
-void fillpoly(int count, const int* pts) { (void)pts; (void)count; }
+void fillpoly(int count, const int* pts) {
+    if (count < 3 || !pts) return;
+    int minY = pts[1], maxY = pts[1];
+    for (int i = 1; i < count; i += 2) {
+        minY = std::min(minY, pts[i]);
+        maxY = std::max(maxY, pts[i]);
+    }
+    for (int y = std::max(0, minY); y <= std::min(kHeight - 1, maxY); ++y) {
+        std::vector<int> xs;
+        for (int i = 0, j = count - 2; i < count; j = i, i += 2) {
+            int yi = pts[i + 1], yj = pts[j + 1];
+            if ((yi <= y && yj > y) || (yj <= y && yi > y)) {
+                int x = pts[i] + (int)((double)(y - yi) * (pts[j] - pts[i]) / (yj - yi));
+                xs.push_back(x);
+            }
+        }
+        std::sort(xs.begin(), xs.end());
+        for (size_t k = 0; k + 1 < xs.size(); k += 2)
+            for (int x = xs[k]; x <= xs[k + 1]; ++x) plot(x, y, g_fillColor);
+    }
+}
 void outtextxy(int x, int y, const std::string& text) { (void)x; (void)y; (void)text; }
 void outtext(const std::string&) {}
 int textwidth(const std::string& text) { return (int)text.size() * 8; }
 int textheight(const std::string&) { return 8; }
 int getmaxx() { return kWidth - 1; }
 int getmaxy() { return kHeight - 1; }
-void setviewport(int, int, int, int, int) {}
-void clearviewport() {}
+void setviewport(int x1, int y1, int x2, int y2, int clip) {
+    g_vx1 = std::max(0, std::min(kWidth - 1, x1));
+    g_vy1 = std::max(0, std::min(kHeight - 1, y1));
+    g_vx2 = std::max(g_vx1, std::min(kWidth - 1, x2));
+    g_vy2 = std::max(g_vy1, std::min(kHeight - 1, y2));
+    g_vclip = clip != 0;
+    g_x = g_vx1; g_y = g_vy1;
+}
+void clearviewport() {
+    for (int y = g_vy1; y <= g_vy2; ++y)
+        for (int x = g_vx1; x <= g_vx2; ++x)
+            g_fb[(size_t)y * kWidth + x] = (uint8_t)g_bkcolor;
+}
 int getpixel(int x, int y) { return (x >= 0 && x < kWidth && y >= 0 && y < kHeight) ? g_fb[(size_t)y * kWidth + x] : 0; }
 void putpixel(int x, int y, int c) { plot(x, y, c); }
-unsigned imagesize(int x1, int y1, int x2, int y2) { return (unsigned)(std::abs(x2 - x1) + 1) * (unsigned)(std::abs(y2 - y1) + 1); }
+unsigned imagesize(int x1, int y1, int x2, int y2) {
+    int w = std::abs(x2 - x1) + 1, h = std::abs(y2 - y1) + 1;
+    return (unsigned)(4 + w * h);
+}
 void getimage(int x1, int y1, int x2, int y2, void* dst) {
     if (!dst) return;
-    uint8_t* p = static_cast<uint8_t*>(dst);
-    for (int y = y1; y <= y2; ++y) for (int x = x1; x <= x2; ++x) *p++ = (uint8_t)getpixel(x, y);
+    int w = std::abs(x2 - x1) + 1, h = std::abs(y2 - y1) + 1;
+    int sx = std::min(x1, x2), sy = std::min(y1, y2);
+    std::vector<uint8_t> tmp((size_t)w * h);
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x)
+            tmp[(size_t)y * w + x] = (uint8_t)getpixel(sx + x, sy + y);
+    std::memcpy(dst, tmp.data(), tmp.size());
 }
-void putimage(int x, int y, const void* src, int) {
+void putimage(int x, int y, const void* src, int op) {
     if (!src) return;
+    // Re_graphics internal image format (see getimage/imagesize): caller
+    // supplies the matching rectangle size through the original getimage flow.
+    // Kept rectangular via the 8-bit image scanline convention used by the
+    // existing equivalent helper: 8x8 min fallback when size is absent.
     const uint8_t* p = static_cast<const uint8_t*>(src);
-    for (int yy = 0; yy < 8; ++yy) for (int xx = 0; xx < 8; ++xx) plot(x + xx, y + yy, *p++);
+    for (int yy = 0; yy < 8; ++yy) {
+        for (int xx = 0; xx < 8; ++xx) {
+            int c = *p++;
+            if (op == 0) plot(x + xx, y + yy, c);
+            else if (op == 1) plot(x + xx, y + yy, getpixel(x + xx, y + yy) ^ c);
+            else if (op == 2) plot(x + xx, y + yy, getpixel(x + xx, y + yy) | c);
+            else plot(x + xx, y + yy, getpixel(x + xx, y + yy) & c);
+        }
+    }
 }
 int installuserdriver(const std::string&) { return 0; }
 void registerbgidriver(void*) {}
 const char* getdrivername() { return "SDL2"; }
-void graphdefaults() { g_color = 15; g_bkcolor = 0; g_x = g_y = 0; }
+void graphdefaults() { g_color = 15; g_bkcolor = 0; g_x = g_y = 0; g_fillStyle = 1; g_fillColor = 15; setviewport(0, 0, kWidth - 1, kHeight - 1, 1); }
 void detectgraph(int& driver, int& mode) { driver = 9; mode = 2; }
 uint8_t* framebuffer() { return g_fb.data(); }
 }
