@@ -185,41 +185,52 @@ struct Renderer {
         SDL_RenderCopy(ren, tex, nullptr, nullptr);
         SDL_RenderPresent(ren);
     }
+    static bool isEnterKey(SDL_Keycode k) { return k == SDLK_RETURN || k == SDLK_KP_ENTER; }
+
     int waitKey(bool* gotText = nullptr, std::string* textOut = nullptr) {
+        const bool textMode = gotText && textOut;
         SDL_Event e;
         while (true) {
-            while (SDL_PollEvent(&e)) {
+            if (textMode) {
+                // Text input mode: let SDL generate SDL_TEXTINPUT for printable
+                // characters and only act on editing/control keys here.
+                if (!SDL_WaitEvent(&e)) continue;
                 if (e.type == SDL_QUIT) { quit = true; return SDLK_ESCAPE; }
+                if (e.type == SDL_TEXTINPUT) {
+                    std::string t = e.text.text;
+                    bool newline = (t.find('\r') != std::string::npos || t.find('\n') != std::string::npos);
+                    if (newline) {
+                        t.erase(std::remove_if(t.begin(), t.end(),
+                            [](unsigned char c) { return c == '\r' || c == '\n'; }), t.end());
+                        if (!t.empty()) *textOut += t;
+                        *gotText = false;
+                        return SDLK_RETURN;
+                    }
+                    if (!t.empty()) {
+                        *textOut += t;
+                        *gotText = true;
+                        return 0;
+                    }
+                    continue;
+                }
                 if (e.type == SDL_KEYDOWN) {
                     SDL_Keycode k = e.key.keysym.sym;
                     if (k == SDLK_F12) { quit = true; return SDLK_ESCAPE; }
-                    if (gotText) *gotText = false;
-                    return (int)k;
-                }
-                if (gotText && *gotText && e.type == SDL_TEXTINPUT && textOut) {
-                    *textOut += e.text.text;
-                    return 0;
-                }
-            }
-            if (gotText && *gotText && textOut) {
-                // poll text events with a tiny wait
-                if (SDL_WaitEventTimeout(&e, 10)) {
-                    if (e.type == SDL_QUIT) { quit = true; return SDLK_ESCAPE; }
-                    if (e.type == SDL_TEXTINPUT) { *textOut += e.text.text; return 0; }
-                    if (e.type == SDL_KEYDOWN) {
-                        SDL_Keycode k = e.key.keysym.sym;
-                        if (k == SDLK_BACKSPACE) return SDLK_BACKSPACE;
-                        if (k == SDLK_RETURN || k == SDLK_KP_ENTER) return SDLK_RETURN;
-                        if (k == SDLK_ESCAPE) return SDLK_ESCAPE;
-                    }
+                    if (k == SDLK_BACKSPACE) { *gotText = false; return SDLK_BACKSPACE; }
+                    if (isEnterKey(k)) { *gotText = false; return SDLK_RETURN; }
+                    if (k == SDLK_ESCAPE) { *gotText = false; return SDLK_ESCAPE; }
+                    // Ignore other keydowns so the matching SDL_TEXTINPUT
+                    // event is not skipped or dropped.
                 }
             } else {
-                SDL_WaitEvent(&e);
-                if (e.type == SDL_QUIT) { quit = true; return SDLK_ESCAPE; }
-                if (e.type == SDL_KEYDOWN) {
-                    SDL_Keycode k = e.key.keysym.sym;
-                    if (k == SDLK_F12) { quit = true; return SDLK_ESCAPE; }
-                    return (int)k;
+                if (SDL_WaitEvent(&e)) {
+                    if (e.type == SDL_QUIT) { quit = true; return SDLK_ESCAPE; }
+                    if (e.type == SDL_KEYDOWN) {
+                        SDL_Keycode k = e.key.keysym.sym;
+                        if (k == SDLK_F12) { quit = true; return SDLK_ESCAPE; }
+                        if (isEnterKey(k)) return SDLK_RETURN;
+                        return (int)k;
+                    }
                 }
             }
         }
@@ -339,6 +350,7 @@ struct App {
         const int maxChars = 38;
         auto titleLines = wrapDisplayLines(title, maxChars);
         auto promptLines = wrapDisplayLines(prompt, maxChars);
+        SDL_StartTextInput();
         while (true) {
             r.clear(0);
             int y = 6;
@@ -350,9 +362,10 @@ struct App {
             bool gotText = true; std::string add;
             int k = r.waitKey(&gotText, &add);
             if (!gotText) {
-                if (k == SDLK_BACKSPACE && !s.empty()) s.pop_back();
-                else if (k == SDLK_RETURN) return s;
-                else if (k == SDLK_ESCAPE) return initial;
+                if (k == SDLK_BACKSPACE) { if (!s.empty()) s.pop_back(); }
+                else if (k == SDLK_RETURN) { SDL_StopTextInput(); return s; }
+                else if (k == SDLK_ESCAPE) { SDL_StopTextInput(); return initial; }
+                else if (r.quit) { SDL_StopTextInput(); return initial; }
             } else {
                 for (char c : add) {
                     if (c >= 32 && c < 127 && (int)s.size() < maxLen) s.push_back(c);
