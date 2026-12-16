@@ -1552,7 +1552,20 @@ struct App {
         if (r.quit) return;
         int meat = runHuntingGame();
         std::string msg = game.addFoodFromHunt(meat);
-        showMessage("Hunting", msg, "ANIMALS");
+        // 0x6060:0x1bc0 result screen: clear, draw supplies.pcc crop
+        // DS:0xdc0 (67,51,79,41) at (180-41,20), wrap result to 240 px at
+        // X=36,Y=50, wait for key.
+        r.clear(0);
+        if (auto* sup = assets.image("SUPPLIES"))
+            r.drawSprite(sup, 67, 51, 79, 41, 139, 20, true);
+        r.pascalText(36, 50, otWrapText(msg, 240), 15);
+        r.text(36, 188, "Press SPACE BAR to continue", 8);
+        r.present();
+        while (true) {
+            int k = r.waitKey();
+            if (r.quit) return;
+            if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break;
+        }
     }
 
     int dallesMenu() {
