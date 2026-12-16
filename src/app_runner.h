@@ -1,10 +1,23 @@
 #pragma once
 #include <cstdint>
+#include <map>
+#include <set>
 #include <string>
 #include <vector>
 
 // Runs the reconstruction headlessly with a scripted SDL-keycode sequence and
 // captures the framebuffer at every keyboard wait.  Used by the Unicorn
 // playthrough parity harness.
+// Optional deterministic input/capture script for the Columbia River raft
+// mini-game.  Keys are keyed by the original raft frame counter (f4) at the
+// start of a frame, with raw x86 key codes (0xcb left, 0xcd right, etc.).
+// Captures lists frame counters whose pre-frame framebuffer is captured.
+struct ReplayRaftScript {
+    std::map<int, int> keys;
+    std::set<int> captures;
+    bool stopAtRaftEnd = false;
+};
+
 std::vector<std::vector<uint8_t>> runReconstructionReplay(
-    const std::vector<int>& keys, uint32_t seed, const std::string& workDir);
+    const std::vector<int>& keys, uint32_t seed, const std::string& workDir,
+    const ReplayRaftScript* raftScript = nullptr);

@@ -3,6 +3,7 @@
 #include <functional>
 #include <string>
 #include <vector>
+#include "real48.h"
 
 struct Game;
 
@@ -45,6 +46,7 @@ struct Op {
     int color = 0;
     int sx = 0, sy = 0, sw = 0, sh = 0;
     int dx = 0, dy = 0;
+    int keyColor = -1;
     int ms = 0;
     int freq = 0;
     Damage damage;
@@ -55,8 +57,9 @@ struct Op {
 class Simulation {
 public:
     using Rng = std::function<int(int)>;
+    using RngReal = std::function<Real48()>;
 
-    void start(Game& game, Rng rng);
+    void start(Game& game, Rng rng, RngReal rngReal = {});
     void queueKey(int keyCode);
     void frameStep();
 
@@ -77,7 +80,7 @@ public:
 private:
     void emitFill(int x1, int y1, int x2, int y2, int color);
     void emitLine(int x1, int y1, int x2, int y2, int color);
-    void emitSprite(const FloatRect& r, int dx, int dy);
+    void emitSprite(const FloatRect& r, int dx, int dy, int keyColor = -1, bool expand = true);
     void drawScene();
     void moveRaft(int delta);
     bool rectsOverlap(const Obj& a, const Obj& b) const;
@@ -88,14 +91,15 @@ private:
     void updateSpecials();
     void handleKey(int key);
     Damage buildDamage(int code);
-    void drownParty(int thresholdPer1000);
-    void loseOxen(int thresholdPer1000);
-    void loseSupplies(int thresholdPer1000);
+    void drownParty(const Real48& threshold);
+    void loseOxen(const Real48& threshold);
+    void loseSupplies(const Real48& threshold);
     void killAllParty();
-    int randFrac1000() { return rng_(1000); }
+    void removePartySlot(int idx);
 
     Game* game_ = nullptr;
     Rng rng_;
+    RngReal rngReal_;
     std::vector<int> aliveOrder_;
     std::vector<int> keyQueue_;
     std::vector<Op> ops_;

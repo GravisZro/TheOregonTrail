@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <sstream>
+#include <cstring>
 
 namespace raft {
 
@@ -87,16 +88,24 @@ void Simulation::emitLine(int x1, int y1, int x2, int y2, int color) {
     op.x1 = x1; op.y1 = y1; op.x2 = x2; op.y2 = y2; op.color = color;
     ops_.push_back(op);
 }
-void Simulation::emitSprite(const FloatRect& r, int dx, int dy) {
+void Simulation::emitSprite(const FloatRect& r, int dx, int dy, int keyColor, bool expand) {
     Op op; op.type = Op::Sprite;
-    op.sx = r.x; op.sy = r.y; op.sw = r.w; op.sh = r.h;
+    op.sx = r.x; op.sy = r.y;
+    // 0x24d6:0x3ea passes destX+rect.w / destY+rect.h to the blit and treats
+    // the rectangle corners as inclusive, so directly-blitted wave sprites are
+    // one pixel wider and taller than the stored table extents.  The four
+    // pre-extracted special sprites keep the stored extents.
+    op.sw = r.w + (expand ? 1 : 0); op.sh = r.h + 1;
     op.dx = dx; op.dy = dy;
+    op.keyColor = keyColor;
     ops_.push_back(op);
 }
 
-void Simulation::start(Game& game, Rng rng) {
+void Simulation::start(Game& game, Rng rng, RngReal rngReal) {
     game_ = &game;
     rng_ = std::move(rng);
+    if (rngReal) rngReal_ = std::move(rngReal);
+    else rngReal_ = []() { return Real48::fromInt(1); };
     ops_.clear();
     keyQueue_.clear();
     for (int i = 0; i < 9; ++i) objs_[i] = Obj{};
@@ -111,6 +120,17 @@ void Simulation::start(Game& game, Rng rng) {
 
     // 0x3b21 initialization.
     emitFill(0, 0, 319, 199, bgColor_);
+    // 0x7ce0:0x3c16/0x3c24 fill the two river-bank triangles with lineColor
+    // using the 3-point arrays at DS:0x5ee and DS:0x5e2.
+    for (int y = 0; y <= 95; ++y) {
+        int xr = 190 - 2 * y;
+        if (xr < 0) xr = 0;
+        emitFill(0, y, xr, y, lineColor_);
+    }
+    for (int y = 89; y <= 199; ++y) {
+        int xl = (y <= 198) ? (318 - 2 * (y - 89)) : 99;
+        emitFill(xl, y, 319, y, lineColor_);
+    }
     for (int i = 2; i <= 5; ++i) objs_[i] = Obj{};
     p66_ = 0x64;
     p68_ = 0x59;
@@ -272,8 +292,10 @@ void Simulation::updateObstacles() {
     for (int i = 2; i <= 5; ++i) {
         if (objs_[i].xr == 0) freeSlot = i;
     }
-    int r = randFrac1000();
-    if (r < 40 && freeSlot > 0) {
+    static const uint8_t kRaw004[6] = {0x7c,0x71,0x3d,0x0a,0xd7,0x23};
+    Real48 gate = rngReal_();
+    Real48 c04; std::memcpy(c04.b, kRaw004, 6);
+    if (Real48::compare(gate, c04) < 0 && freeSlot > 0) {
         while (true) {
             int frame = rng_(2) + 10;
             int type = rng_(2);
@@ -316,7 +338,7 @@ void Simulation::updateObstacles() {
         collision(i, outFront, outState);
         FloatRect r2;
         int frame = (o.frame == 10) ? 10 : 11;
-        if (mainRect(frame, r2)) emitSprite(r2, o.x, o.yb - r2.h);
+        if (mainRect(frame, r2)) emitSprite(r2, o.x, o.yb - r2.h, -1, false);
         if (outState > 0 && outFront == 0) drawScene();
         if (outState == 2) {
             Damage d = buildDamage(i);
@@ -336,7 +358,7 @@ void Simulation::updateSpecial(int idx) {
         return;
     }
     FloatRect r;
-    if (mainRect(o.frame, r)) emitSprite(r, o.x, o.yb - r.h);
+    if (mainRect(o.frame, r)) emitSprite(r, o.x, o.yb - r.h, -1, false);
     o.x += 2;
     o.xr += 2;
     o.yt -= 1;
@@ -368,70 +390,96 @@ void Simulation::killAllParty() {
         game_->party[i].alive = false;
         game_->party[i].health = 0;
     }
-    aliveOrder_.clear();
     allDead_ = true;
 }
 
-void Simulation::drownParty(int thresholdPer1000) {
-    int n = (int)aliveOrder_.size();
+void Simulation::removePartySlot(int idx) {
+    // 0x10490:0x2fcb: drowning the leader sets the all-dead flag; otherwise
+    // move the last active party member into the vacated slot and mark the
+    // trailing slot dead.
+    if (idx == 0 && game_->aliveCount() <= 1) {
+        if (!game_->party.empty()) {
+            game_->party[0].alive = false;
+            game_->party[0].health = 0;
+        }
+        allDead_ = true;
+        game_->gameOver = true;
+        game_->won = false;
+        game_->deathMessage = "Everyone in the party\\has died.";
+        return;
+    }
+    int last = -1;
+    for (int i = (int)game_->party.size() - 1; i >= 0; --i)
+        if (game_->party[i].alive) { last = i; break; }
+    if (last < 0) return;
+    if (idx == 0) { allDead_ = true; }
+    if (idx == last) {
+        game_->party[last].alive = false;
+        game_->party[last].health = 0;
+        return;
+    }
+    Person moved = game_->party[last];
+    moved.alive = true;
+    game_->party[idx] = moved;
+    game_->party[last].alive = false;
+    game_->party[last].health = 0;
+}
+
+void Simulation::drownParty(const Real48& threshold) {
+    static const uint8_t zeroBytes[6] = {0,0,0,0,0,0};
+    Real48 zero; std::memcpy(zero.b, zeroBytes, 6);
+    int n = game_->aliveCount();
     if (n <= 0) return;
     int start = (n > 1) ? 1 : 0;
+    Real48 th = threshold;
     for (int idx = n - 1; idx >= start; --idx) {
-        if (idx >= (int)aliveOrder_.size()) continue;
-        if (randFrac1000() < thresholdPer1000) {
-            int orig = aliveOrder_[idx];
-            std::string name = game_->party[orig].name;
-            game_->party[orig].alive = false;
-            game_->party[orig].health = 0;
-            // local loss list add
-            // buildDamage reads/sets line; we use member field
-            // append via temporary stored below
-            // (declared in buildDamage)
-            // handled in buildDamage using a member? We'll append directly in buildDamage
-            // by storing pending lines in a member vector
-            // Simple hack: add to pendingDamageLines_
+        // 0x10490:0x3325 compares random_real() against the loss probability
+        // for each party slot from the last active slot down to slot 1 (or
+        // slot 0 when only the leader remains).
+        Real48 rv = rngReal_();
+        if (Real48::compare(rv, th) < 0) {
+            std::string name;
+            if (idx >= 0 && idx < (int)game_->party.size())
+                name = game_->party[idx].name;
             pendingLines_.push_back(name + " (drowned)\\");
-            if (idx == 0) {
-                aliveOrder_.clear();
-                allDead_ = true;
-            } else {
-                int last = aliveOrder_.back();
-                aliveOrder_[idx] = last;
-                aliveOrder_.pop_back();
-            }
+            removePartySlot(idx);
             ++lostCount_;
-            if (lostCount_ > 10) {
-                // original zeros comparison threshold; effect no further matches
-                thresholdPer1000 = 0;
+            if (lostCount_ > 9) {
+                th = zero;
             }
         }
     }
-    if (aliveOrder_.empty()) allDead_ = true;
 }
 
-void Simulation::loseOxen(int thresholdPer1000) {
+void Simulation::loseOxen(const Real48& threshold) {
+    // 0x10490:0x3426: round current oxen, roll once per ox, lose one per hit.
     int n = game_->oxen;
     int lost = 0;
     for (int i = 1; i <= n; ++i) {
-        if (randFrac1000() < thresholdPer1000) ++lost;
+        Real48 rv = rngReal_();
+        if (Real48::compare(rv, threshold) < 0) ++lost;
     }
     if (lost > 0) {
         if (lost == 1) pendingLines_.push_back("1 ox\\");
-        else if (lost >= 2 && lost <= 20) pendingLines_.push_back(std::to_string(lost) + " oxen\\");
+        else if (lost >= 2 && lost <= 20)
+            pendingLines_.push_back(std::to_string(lost) + " oxen\\");
         ++lostCount_;
         game_->oxen = std::max(0, game_->oxen - lost);
     }
 }
 
-void Simulation::loseSupplies(int thresholdPer1000) {
+void Simulation::loseSupplies(const Real48& threshold) {
     int* fields[7] = {
         &game_->oxen, &game_->clothing, &game_->bullets, &game_->wheels,
         &game_->axles, &game_->tongues, &game_->food
     };
+    // 0x10490:0x358f loops supply items 1..6 (clothing..food), rolling one
+    // random_real for each non-zero item and one random_int for the amount.
     for (int idx = 1; idx <= 6; ++idx) {
         int val = *fields[idx];
         if (val <= 0) continue;
-        if (randFrac1000() < thresholdPer1000) {
+        Real48 rv = rngReal_();
+        if (Real48::compare(rv, threshold) < 0) {
             int lost = rng_(val) + 1;
             *fields[idx] = val - lost;
             pendingLines_.push_back(resourceLossLine(idx, lost) + "\\");
@@ -444,29 +492,45 @@ Damage Simulation::buildDamage(int code) {
     Damage d;
     d.code = code;
     pendingLines_.clear();
-    // 0x2f03 calls 0x10490:0x2f2d for every outcome except missed landing.
+    auto rb = [](uint8_t a, uint8_t b, uint8_t c, uint8_t d0,
+                 uint8_t e, uint8_t f) {
+        Real48 r; r.b[0]=a; r.b[1]=b; r.b[2]=c; r.b[3]=d0; r.b[4]=e; r.b[5]=f;
+        return r;
+    };
+    // 0x7ce0:0x2f03 calls 0x10490:0x2f2d for every outcome except missed
+    // landing (crash animation/sound, or a 500 ms pause when sound is off).
     if (code != 8) {
         if (!game_->soundOn) {
             Op delay; delay.type = Op::Delay; delay.ms = 500; ops_.push_back(delay);
         } else {
-            // Crash animation/sfx (0xfbd/0x1161): a short three-part burst.
+            // 0x10490:0x2f2d plays three crash-sound bursts through
+            // 0x10490:0x1161.  Each burst makes 4 random_int calls per outer
+            // loop iteration (n = |freq2 - freq1|); those calls advance the
+            // shared game PRNG even though only sound timing is affected.
+            auto burst = [&](int outer, int n) {
+                for (int i = 0; i <= outer; ++i)
+                    for (int j = 0; j < 4; ++j) (void)rng_(n);
+            };
+            burst(0x2bc, 0x898 - 0xc8);
+            burst(0x7d0, 0x2710 - 0x7d0);
+            burst(0x3e8, 0x4e20 - 0xbb8);
             Op b1; b1.type = Op::Beep; b1.freq = 700; b1.ms = 60; ops_.push_back(b1);
             Op b2; b2.type = Op::Beep; b2.freq = 4000; b2.ms = 60; ops_.push_back(b2);
             Op b3; b3.type = Op::Beep; b3.freq = 8000; b3.ms = 60; ops_.push_back(b3);
         }
     }
     if (code >= 2 && code <= 5) {
-        // 0.6 / 0.6 / 0.7 from the Real48 constants at 0x2f43..0x2f7c.
-        drownParty(600);
-        loseOxen(600);
-        loseSupplies(700);
+        // 0.6 / 0.6 / 0.7 Real48 thresholds.
+        drownParty(rb(0x80,0x9a,0x99,0x99,0x99,0x19));
+        loseOxen(rb(0x80,0x9a,0x99,0x99,0x99,0x19));
+        loseSupplies(rb(0x80,0x33,0x33,0x33,0x33,0x33));
     } else if (code == 9) {
         // 0.15 / 0.30 / 0.5 from 0x2fbb..0x2fee.
-        drownParty(150);
-        loseOxen(300);
-        loseSupplies(500);
+        drownParty(rb(0x7e,0x9a,0x99,0x99,0x99,0x19));
+        loseOxen(rb(0x7f,0x9a,0x99,0x99,0x99,0x19));
+        loseSupplies(rb(0x80,0x00,0x00,0x00,0x00,0x00));
     } else if (code == 8) {
-        loseSupplies(500);
+        loseSupplies(rb(0x80,0x00,0x00,0x00,0x00,0x00));
     }
 
     std::string intro;
@@ -489,16 +553,12 @@ Damage Simulation::buildDamage(int code) {
         game_->won = false;
         game_->deathMessage = "Everyone in the party\\has died.";
     } else {
-        // 0x304f: missed landing with no losses forces a single '\\' in the
-        // loss buffer, which is non-empty and therefore also appends the
-        // "  You have lost:\\" heading.
         if (code == 8 && d.lossList.empty()) {
             d.lossList = "\\";
             d.lossLines.push_back("");
         }
         if (!d.lossList.empty()) d.mainText = intro + "  You have lost:\\";
         else d.mainText = intro;
-        if (aliveOrder_.empty()) allDead_ = true;
         d.allDead = allDead_;
         if (allDead_) {
             game_->gameOver = true;

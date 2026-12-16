@@ -6,6 +6,8 @@
 #include <cstring>
 #include <deque>
 #include <fstream>
+#include <map>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -37,6 +39,10 @@ struct Renderer {
     std::deque<int> replayKeys;
     std::vector<std::vector<uint8_t>> replayFrames;
     bool replayExhausted = false;
+    bool replayRaft = false;
+    bool replayRaftStopAtEnd = false;
+    std::map<int, int> replayRaftKeys;
+    std::set<int> replayRaftCaptures;
     int clipX1 = 0, clipY1 = 0, clipX2 = SCR_W - 1, clipY2 = SCR_H - 1;
     // Original map screen uses BGI CGAHI 640x200 2-color mode.  cgaFb holds
     // one byte (0/1) per pixel for that mode; normal screens use fb.
@@ -191,6 +197,10 @@ struct Renderer {
     }
     void drawSprite(const IndexedImage* img, int sx0, int sy0, int sw, int sh,
                     int dx, int dy, bool transparent = true) {
+        drawSpriteKey(img, sx0, sy0, sw, sh, dx, dy, transparent ? 0 : -1);
+    }
+    void drawSpriteKey(const IndexedImage* img, int sx0, int sy0, int sw, int sh,
+                       int dx, int dy, int keyColor) {
         if (!img) return;
         for (int y = 0; y < sh; ++y) {
             int sy = sy0 + y, ty = dy + y;
@@ -199,7 +209,7 @@ struct Renderer {
                 int sx = sx0 + x, tx = dx + x;
                 if (sx < 0 || sx >= img->width || tx < clipX1 || tx > clipX2) continue;
                 uint8_t c = img->pixels[(size_t)sy * img->width + sx];
-                if (transparent && c == 0) continue;
+                if (keyColor >= 0 && c == keyColor) continue;
                 fb[ty * SCR_W + tx] = c;
             }
         }
@@ -2656,7 +2666,8 @@ struct App {
                     break;
                 case raft::Op::Sprite:
                     if (auto* img = assets.image("FLOAT"))
-                        r.drawSprite(img, op.sx, op.sy, op.sw, op.sh, op.dx, op.dy, false);
+                        r.drawSpriteKey(img, op.sx, op.sy, op.sw, op.sh,
+                                        op.dx, op.dy, op.keyColor);
                     break;
                 case raft::Op::Delay:
                     SDL_Delay((Uint32)op.ms);
@@ -2743,9 +2754,30 @@ struct App {
             }
 
             raft::Simulation sim;
-            sim.start(game, [this](int n) { return game.rngInt(n); });
+            sim.start(game, [this](int n) { return game.rngInt(n); }, [this]() { return game.rngReal(); });
             applyRaftOps(sim.takeOps());
             r.present();
+            if (r.replayRaft) {
+                auto captureRaftFrame = [&]() {
+                    if (r.replayRaftCaptures.count(sim.frameNumber()))
+                        r.replayFrames.emplace_back(r.fb, r.fb + SCR_W * SCR_H);
+                };
+                captureRaftFrame();
+                while (!sim.finished() && !r.quit) {
+                    auto kit = r.replayRaftKeys.find(sim.frameNumber());
+                    if (kit != r.replayRaftKeys.end()) sim.queueKey(kit->second);
+                    sim.frameStep();
+                    auto ops = sim.takeOps();
+                    if (!ops.empty()) {
+                        applyRaftOps(ops);
+                        r.present();
+                    }
+                    if (r.quit) break;
+                    // An all-dead/destroyed outcome aborts the original raft
+                    // loop before the next 0x3e82 frame-header capture.
+                    if (!sim.allDead() && !game.gameOver) captureRaftFrame();
+                }
+            } else {
             auto pump = [&]() {
                 SDL_Event e;
                 while (SDL_PollEvent(&e)) {
@@ -2776,7 +2808,9 @@ struct App {
                 if (SDL_GetTicks() > nextTick + 110)
                     nextTick = SDL_GetTicks() + 55;
             }
+            }
             if (r.quit) return;
+            if (r.replayRaft && r.replayRaftStopAtEnd) { r.quit = true; return; }
             if (sim.allDead() || game.gameOver) return;
             // 0x412e end: 1000 ms pause, clear, distance remaining=0 and
             // arrival flag set for landmark 17 (Willamette Valley).
@@ -4065,11 +4099,21 @@ struct App {
         return in[0] - '1';
     }
 
-    int runReplay(const std::vector<int>& keys, uint32_t seedValue, std::vector<std::vector<uint8_t>>* framesOut = nullptr) {
+    int runReplay(const std::vector<int>& keys, uint32_t seedValue, std::vector<std::vector<uint8_t>>* framesOut = nullptr,
+                  const ReplayRaftScript* raftScript = nullptr) {
         r.headless = true;
         r.replayKeys.assign(keys.begin(), keys.end());
         r.replayFrames.clear();
         r.replayExhausted = false;
+        r.replayRaft = raftScript != nullptr;
+        r.replayRaftStopAtEnd = false;
+        r.replayRaftKeys.clear();
+        r.replayRaftCaptures.clear();
+        if (raftScript) {
+            r.replayRaftKeys = raftScript->keys;
+            r.replayRaftCaptures = raftScript->captures;
+            r.replayRaftStopAtEnd = raftScript->stopAtRaftEnd;
+        }
         if (!assets.load()) return 1;
         if (!r.init(&assets.palette(), &assets.font())) return 1;
         game.setSeed(seedValue);
@@ -4148,7 +4192,8 @@ int runOregonTrailApp() {
 }
 
 std::vector<std::vector<uint8_t>> runReconstructionReplay(
-    const std::vector<int>& keys, uint32_t seed, const std::string& workDir) {
+    const std::vector<int>& keys, uint32_t seed, const std::string& workDir,
+    const ReplayRaftScript* raftScript) {
     std::string oldDir;
     if (!workDir.empty()) {
         char buf[4096];
@@ -4157,7 +4202,7 @@ std::vector<std::vector<uint8_t>> runReconstructionReplay(
     }
     App app;
     std::vector<std::vector<uint8_t>> frames;
-    app.runReplay(keys, seed, &frames);
+    app.runReplay(keys, seed, &frames, raftScript);
     if (!workDir.empty() && !oldDir.empty()) {
         if (chdir(oldDir.c_str()) != 0) {}
     }

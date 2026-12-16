@@ -220,7 +220,7 @@ int main(int argc, char** argv) {
                 if (op.type == Op::FillRect && op.x1 == 0 && op.y1 == 0 &&
                     op.x2 == 319 && op.y2 == 199 && op.color == 133) foundBg = true;
                 if (op.type == Op::Sprite) {
-                    if (initSprites == 0 && op.sw == 20 && op.sh == 1 &&
+                    if (initSprites == 0 && op.sw == 21 && op.sh == 2 &&
                         op.dx == 196 && op.dy == 111) firstSpriteOk = true;
                     ++initSprites;
                 }
@@ -251,21 +251,12 @@ int main(int argc, char** argv) {
             // Obstacle spawn: RNG sequence 0 for 4% gate, frame 0 -> 10,
             // type 0 (left bank), y random 0 -> bottom 115; it immediately
             // advances (+2x, -1y) on the spawn frame.
-            struct Ctrl {
-                std::function<int(int)> fn;
-                int operator()(int n) { return fn(n); }
-            };
-            Ctrl ctrl;
-            ctrl.fn = [&](int n) {
-                if (n == 1000) return 0;
-                if (n == 2) return 0;
-                if (n == 85) return 0;
-                return 0;
-            };
+            bool spawnAllowed = true;
             Game og;
             og.initParty({"A"});
             Simulation osim;
-            osim.start(og, [&](int n) { return ctrl(n); });
+            osim.start(og, [](int) { return 0; },
+                       [&]() { return Real48::fromInt(spawnAllowed ? 0 : 1); });
             osim.takeOps();
             osim.frameStep();
             const Obj& obst = osim.object(5);
@@ -273,12 +264,12 @@ int main(int argc, char** argv) {
                   obst.yb == 114 && obst.yt == 95);
             bool sawObstacle = false;
             for (auto& op : osim.takeOps())
-                if (op.type == Op::Sprite && op.sw == 20 && op.sh == 9 && op.dx == 2 && op.dy == 105)
+                if (op.type == Op::Sprite && op.sw == 20 && op.sh == 10 && op.dx == 2 && op.dy == 105)
                     sawObstacle = true;
             check("raft_spawn_sprite", sawObstacle);
             // Disable further spawns; obstacle advances and eventually leaves
             // through the top edge, zeroing its fields and filling bg.
-            ctrl.fn = [](int n) { return n > 0 ? n - 1 : 0; };
+            spawnAllowed = false;
             bool removed = false;
             for (int i = 0; i < 120 && !removed; ++i) {
                 osim.frameStep();
@@ -322,46 +313,40 @@ int main(int argc, char** argv) {
             }
             check("raft_sign_reset", resetSeen);
 
-            // Damage: 0x2f03 rock probabilities (0.6/0.6/0.7) and resource
-            // mutation / exact message formatting.
+            // Damage: 0x2f03 rock probabilities (0.6/0.6/0.7) using the
+            // original Real48 random draws and resource mutation/messages.
             {
                 Game dg;
                 dg.initParty({"A","B","C","D","E"});
                 dg.oxen = 10; dg.clothing = 4; dg.bullets = 50;
                 dg.wheels = 2; dg.axles = 2; dg.tongues = 2; dg.food = 100;
                 dg.soundOn = false;
-                std::deque<int> seq = {
-                    599, 600, 0, 999,                    // drown B..E
-                    100, 200, 300, 999, 999, 999, 999, 999, 999, 999, // oxen
-                    699, 2,                              // clothing lose 3
-                    700,                                 // bullets fail
-                    0, 1,                                // wheels lose 2
-                    700, 700,                            // axles/tongues fail
-                    699, 0                               // food lose 1
+                std::deque<double> rq = {
+                    0.5, 0.7, 0.5, 0.7,                           // E, D, C, B
+                    0.1, 0.1, 0.1, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, // oxen: 3 lost
+                    0.1, 0.8, 0.1, 0.8, 0.8, 0.1                 // supplies
                 };
-                Simulation dsim;
-                dsim.start(dg, [&](int n) {
-                    if (seq.empty()) return n > 0 ? n - 1 : 0;
-                    int v = seq.front(); seq.pop_front(); return v;
-                });
-                dsim.takeOps();
-                std::deque<int> seq2 = seq;
-                // Re-start with the controlled sequence since start() consumes no RNG.
-                Game dg2 = dg;
+                std::deque<int> iq = {2, 1, 0}; // clothing 3, wheels 2, food 1
                 Simulation dsim2;
-                dsim2.start(dg2, [&](int n) {
-                    if (seq2.empty()) return n > 0 ? n - 1 : 0;
-                    int v = seq2.front(); seq2.pop_front(); return v;
-                });
+                dsim2.start(dg,
+                    [&](int n) {
+                        if (iq.empty()) return n > 0 ? n - 1 : 0;
+                        int v = iq.front(); iq.pop_front(); return v;
+                    },
+                    [&]() -> Real48 {
+                        if (rq.empty()) return Real48::fromInt(1);
+                        double v = rq.front(); rq.pop_front();
+                        return Real48::fromDouble(v);
+                    });
                 dsim2.takeOps();
                 Damage d = dsim2.debugDamage(2);
                 check("raft_rock_state",
-                      dg2.oxen == 7 && dg2.clothing == 1 && dg2.bullets == 50 &&
-                      dg2.wheels == 0 && dg2.axles == 2 && dg2.tongues == 2 &&
-                      dg2.food == 99 &&
-                      dg2.party[1].alive && !dg2.party[2].alive &&
-                      dg2.party[3].alive && !dg2.party[4].alive &&
-                      dg2.aliveCount() == 3);
+                      dg.oxen == 7 && dg.clothing == 1 && dg.bullets == 50 &&
+                      dg.wheels == 0 && dg.axles == 2 && dg.tongues == 2 &&
+                      dg.food == 99 &&
+                      dg.party[1].alive && dg.party[2].alive &&
+                      dg.party[2].name == "D" && !dg.party[3].alive &&
+                      !dg.party[4].alive && dg.aliveCount() == 3);
                 check("raft_rock_message",
                       d.mainText == "The raft has hit a rock.  You have lost:\\" &&
                       d.lossList ==
@@ -377,12 +362,19 @@ int main(int argc, char** argv) {
                 dg.initParty({"A","B"});
                 dg.oxen = 2; dg.clothing = 1;
                 dg.soundOn = false;
-                std::deque<int> seq = {149, 299, 300, 499, 0};
+                std::deque<double> rq = {0.1, 0.1, 0.7, 0.1};
+                std::deque<int> iq = {0};
                 Simulation dsim;
-                dsim.start(dg, [&](int n) {
-                    if (seq.empty()) return n > 0 ? n - 1 : 0;
-                    int v = seq.front(); seq.pop_front(); return v;
-                });
+                dsim.start(dg,
+                    [&](int n) {
+                        if (iq.empty()) return n > 0 ? n - 1 : 0;
+                        int v = iq.front(); iq.pop_front(); return v;
+                    },
+                    [&]() -> Real48 {
+                        if (rq.empty()) return Real48::fromInt(1);
+                        double v = rq.front(); rq.pop_front();
+                        return Real48::fromDouble(v);
+                    });
                 dsim.takeOps();
                 Damage d = dsim.debugDamage(9);
                 check("raft_shore_state",
@@ -400,12 +392,19 @@ int main(int argc, char** argv) {
                 dg.initParty({"A","B"});
                 dg.bullets = 10;
                 dg.soundOn = false;
-                std::deque<int> seq = {499, 9};
+                std::deque<double> rq = {0.1};
+                std::deque<int> iq = {9};
                 Simulation dsim;
-                dsim.start(dg, [&](int n) {
-                    if (seq.empty()) return n > 0 ? n - 1 : 0;
-                    int v = seq.front(); seq.pop_front(); return v;
-                });
+                dsim.start(dg,
+                    [&](int n) {
+                        if (iq.empty()) return n > 0 ? n - 1 : 0;
+                        int v = iq.front(); iq.pop_front(); return v;
+                    },
+                    [&]() -> Real48 {
+                        if (rq.empty()) return Real48::fromInt(1);
+                        double v = rq.front(); rq.pop_front();
+                        return Real48::fromDouble(v);
+                    });
                 dsim.takeOps();
                 Damage d = dsim.debugDamage(8);
                 check("raft_landing_loss",
@@ -434,7 +433,8 @@ int main(int argc, char** argv) {
                 dg.axles = 2; dg.tongues = 2; dg.food = 5;
                 dg.soundOn = false;
                 Simulation dsim;
-                dsim.start(dg, [](int) { return 0; });
+                dsim.start(dg, [](int) { return 0; },
+                           []() { return Real48::fromInt(0); });
                 dsim.takeOps();
                 Damage d = dsim.debugDamage(2);
                 check("raft_destroyed",
@@ -450,7 +450,8 @@ int main(int argc, char** argv) {
                 dg.initParty({"A"});
                 dg.soundOn = false;
                 Simulation dsim;
-                dsim.start(dg, [](int) { return 0; });
+                dsim.start(dg, [](int) { return 0; },
+                           []() { return Real48::fromDouble(0.1); });
                 dsim.takeOps();
                 Damage d = dsim.debugDamage(9);
                 check("raft_leader_drown",

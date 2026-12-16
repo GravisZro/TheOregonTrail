@@ -15,6 +15,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <set>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -95,6 +96,12 @@ public:
     void addVirtualFile(const std::string& name, const std::vector<uint8_t>& data) {
         vfs_[lower(name)] = data;
     }
+    void setRaftScript(const std::map<int, int>& keys, const std::set<int>& captures,
+                       bool stopAtRaftEnd = false) {
+        raftKeys_ = keys;
+        raftCaptures_ = captures;
+        raftStopAtEnd_ = stopAtRaftEnd;
+    }
     bool exhausted() const { return exhausted_; }
     bool reachedEnd() const { return done_ && !exhausted_; }
 
@@ -112,6 +119,37 @@ private:
         uint8_t t = self->rd8(0x46c);
         self->wr8(0x46c, (uint8_t)(t + 1));
         (void)uc;
+    }
+    static void raftStopCb(uc_engine* uc, uint64_t addr, uint32_t size, void* user) {
+        (void)addr; (void)size;
+        OriginalEmulator* self = static_cast<OriginalEmulator*>(user);
+        if (self->raftStopAtEnd_) {
+            self->done_ = true;
+            self->exhausted_ = true;
+            uc_emu_stop(uc);
+        }
+    }
+    static void raftFrameCb(uc_engine* uc, uint64_t addr, uint32_t size, void* user) {
+        (void)uc; (void)addr; (void)size;
+        OriginalEmulator* self = static_cast<OriginalEmulator*>(user);
+        uint16_t ss = self->reg16(UC_X86_REG_SS), bp = self->reg16(UC_X86_REG_BP);
+        uint16_t P = self->rd16((uint32_t)ss * 16 + bp + 4);
+        int f4 = (int)self->rd16((uint32_t)ss * 16 + (uint16_t)(P - 0xf4));
+        self->raftFrame_ = f4;
+        self->raftKeyOffered_ = false;
+        self->raftKeyUsed_ = false;
+        auto kit = self->raftKeys_.find(f4);
+        if (kit != self->raftKeys_.end()) {
+            self->raftKeyPending_ = true;
+            self->raftKeyCode_ = kit->second;
+        } else {
+            self->raftKeyPending_ = false;
+        }
+        if (self->raftCaptures_.count(f4)) {
+            std::vector<uint8_t> frame;
+            self->captureFramebuffer(frame);
+            self->frames_.push_back(std::move(frame));
+        }
     }
 
     void buildSourceMap() {
@@ -245,6 +283,14 @@ private:
         for (uint32_t off : kTimerLoops)
             uc_hook_add(uc_, &hookTime_, UC_HOOK_CODE, (void*)timerCb, this,
                         (uint64_t)kImageLinear + off, (uint64_t)kImageLinear + off);
+        // Raft loop body (0x7ce0:0x3e82): fires once per simulation frame
+        // before input polling/updates, with f4 at [P-0xf4].
+        uc_hook_add(uc_, &hookRaft_, UC_HOOK_CODE, (void*)raftFrameCb, this,
+                    (uint64_t)kImageLinear + 0x7ce0 + 0x3e82,
+                    (uint64_t)kImageLinear + 0x7ce0 + 0x3e82);
+        uc_hook_add(uc_, &hookRaft_, UC_HOOK_CODE, (void*)raftStopCb, this,
+                    (uint64_t)kImageLinear + 0x7ce0 + 0x4316,
+                    (uint64_t)kImageLinear + 0x7ce0 + 0x4316);
         uc_hook_add(uc_, &hookBiosTick_, UC_HOOK_CODE, (void*)biosTickCb, this,
                     (uint64_t)0x30520 + 0x71, (uint64_t)0x30520 + 0x71);
         return true;
@@ -472,6 +518,24 @@ private:
                     rd16(sb + 2), rd16(sb),
                     rd16(sb + 4), rd16(sb + 6), rd16(sb + 8), rd16(sb + 10), rd16(sb + 12), rd16(sb + 14));
             }
+            if ((ah == 0x00 || ah == 0x10) && raftKeyPending_ && raftKeyOffered_) {
+                // Follow-up read from runtime 0x30c after our AH=01 reported
+                // available input for the current raft frame.  Consume the
+                // timed raft key without treating it as a blocking wait.
+                raftKeyOffered_ = false;
+                raftKeyUsed_ = true;
+                setReg(UC_X86_REG_AX, (uint16_t)raftKeyCode_);
+                break;
+            }
+            if ((ah == 0x01 || ah == 0x11) && raftKeyPending_ && !raftKeyUsed_) {
+                // Raft polls the keyboard non-blockingly every frame.  Report
+                // the frame-scripted key as available; the following AH=00
+                // returns the actual key without capturing a wait frame.
+                raftKeyOffered_ = true;
+                setReg(UC_X86_REG_AX, 0);
+                setZF(false);
+                break;
+            }
             if ((ah == 0x01 || ah == 0x11) && pollCount_++ < 100) {
                 // MECC startup logo: 100 timer-tick iterations that poll kbhit
                 // but should not consume a scripted key.
@@ -577,7 +641,15 @@ private:
     std::map<uint16_t, uint16_t> freeBlocks_;
     std::map<uint16_t, uint16_t> allocations_;
     uc_engine* uc_ = nullptr;
-    uc_hook hookIntr_ = 0, hookTime_ = 0, hookBiosTick_ = 0;
+    uc_hook hookIntr_ = 0, hookTime_ = 0, hookBiosTick_ = 0, hookRaft_ = 0;
+    std::map<int, int> raftKeys_;
+    std::set<int> raftCaptures_;
+    bool raftStopAtEnd_ = false;
+    int raftFrame_ = 0;
+    bool raftKeyPending_ = false;
+    bool raftKeyOffered_ = false;
+    bool raftKeyUsed_ = false;
+    int raftKeyCode_ = 0;
     std::map<std::string, std::string> sourceFiles_;
     std::unordered_map<std::string, std::vector<uint8_t>> vfs_;
     std::unordered_map<int, VirtualFile> handles_;
@@ -604,6 +676,9 @@ struct Scenario {
     uint32_t seed;
     std::vector<int> keys;
     std::vector<uint8_t> gamesRec;
+    std::map<int, int> raftKeys;
+    std::set<int> raftCaptures;
+    bool raftStopAtEnd = false;
 };
 
 static std::vector<int> charKeys(const std::string& s) {
@@ -1037,6 +1112,138 @@ int main(int argc, char** argv) {
         }
     }
 
+    // Columbia River raft mini-game: complete successful landing (raw
+    // frame-timed steering script, every rendered raft frame captured) and
+    // failure with no steering (shore/rock collisions drown the whole party).
+    {
+        auto gr = makeSave(16, 17, kLandmarks[16].distance);
+        std::vector<int> base = {'1', kKeyEnter, 'Y', kKeyEnter, kKeySpace,
+                                 '1', kKeyEnter, '1', kKeyEnter,
+                                 kKeySpace, kKeySpace};
+        // Schedule from exhaustive state-space search on identical state/seed.
+        // Keys are written as original frame f4 = search_step + 1.
+        static const int kSuccessKeys[][2] = {
+            {4,203},{33,205},{39,203},{44,205},{49,203},{58,205},
+            {66,203},{72,205},{73,205},{80,203},{85,203},{92,205},
+            {93,205},{94,205},{100,205},{101,203},{108,205},{111,205},
+            {112,203},{116,205},{122,205},{124,203},{125,203},{126,205},
+            {134,205},{136,203},{137,203},{144,205},{145,205},{149,205},
+            {155,205},{159,205},{166,203},{167,203},{168,205},{169,203},
+            {170,203},{175,203},{180,203},{187,205},{188,205},{189,203},
+            {190,203},{191,205},{194,205},{199,203},{203,205},{210,203},
+            {211,203},{214,205},{215,205},{216,203},{218,205},{219,203},
+            {220,203},{221,203},{224,205},{225,205},{226,203},{229,203},
+            {235,203},{237,203},{246,205},{247,205},{248,205},{254,203},
+            {255,205},{259,203},{263,205},{264,205},{270,203},{271,205},
+            {272,205},{279,203},{280,203},{283,203},{287,205},{291,203},
+            {297,203},{299,205},{302,205},{304,203},{305,203},{307,205},
+            {308,203},{315,205},{316,205},{317,203},{318,205},{323,203},
+            {324,203},{325,205},{328,205},{333,203},{337,205},{343,205},
+            {350,203},{351,203},{353,203},{359,203},{364,205},{367,205},
+            {368,203},{372,205},{373,203},{374,203},{377,203},{384,205},
+            {385,205},{389,205},{393,203},{396,203},{397,205},{398,205},
+            {399,205},{404,203},{405,203},{406,205},{408,205},{415,203},
+            {416,203},{419,203},{423,205},{427,205},{428,203},{432,205},
+            {433,203},{434,203},{438,203},{445,205},{446,205},{447,203},
+            {448,205},{454,203},{456,203},{457,205},{463,205},{470,203},
+            {471,203},{472,203},{474,203},{479,205},{480,205},{481,203},
+            {483,205},{484,203},{488,205},{489,203},{490,203},{492,203},
+            {494,203},{501,205},{502,205},{508,203},{512,205},{517,203},
+            {524,205},{527,203},{532,205},{537,205},{542,203},{547,203},
+            {554,205},{555,203},{556,205},{557,205},{559,205},{562,205},
+            {569,203},{570,203},{571,203},{577,203},{578,205},{579,205},
+            {580,203},{583,203},{592,205},{593,205},{594,205},{601,203},
+            {602,203},{607,203},{613,203},{617,205},{621,205},{622,203},
+            {623,203},{626,203},{633,205},{634,205},{635,205},{641,205},
+            {645,205},{647,205},{652,203},{656,205},{657,205},{662,205},
+            {669,203},{670,203},{671,203},{674,203},{679,203},{685,203},
+            {689,205},{690,203},{695,205},{696,203},{697,205},{702,203},
+            {704,203},{706,205},{707,205},{708,203},{711,203},{718,205},
+            {719,205},{720,203},{721,205},{722,205},{727,205},{731,203},
+            {735,205},{737,205},{744,203},{745,203},{747,205},{752,203},
+            {755,205},{756,203},{759,203},{768,205},{771,205},{772,205},
+            {776,205},{782,203},{784,203},{785,205},{786,205},{793,203},
+            {794,203},{795,203},{801,203},{812,205},{813,205},{815,205},
+            {822,203},{823,203},{826,205},{829,205},{830,203},{835,203},
+            {840,205},{845,203},{846,203},{850,203},{855,205},{856,205},
+            {857,203},{859,205},{860,203},{861,203},{862,203},{865,203},
+            {872,205},{873,205},{876,203},{883,205},{893,203},{896,203},
+            {897,203},{901,203},{905,203},{911,203},{914,203},{920,203},
+            {925,203},{932,205},{933,205},{934,205},{946,203},{947,205},
+            {948,203},{954,205},{957,203},{963,205},{968,203},{969,205},
+            {970,203},{971,205},{972,203},{973,203},{980,205},{981,205},
+            {982,205},{988,205},{993,203},{994,205},{995,205},{1001,203},
+            {1002,205},{1003,205},{1008,205},{1014,203},{1015,205},{1018,205},
+            {1023,205},{1029,203},{1030,205},{1032,205},{1042,203},{1043,205},
+            {1044,203},{1045,203},{1051,203},{1053,203},{1059,203},{1065,203},
+            {1068,203},{1071,203},{1074,203},{1081,205},{1082,205},{1094,203},
+            {1095,203},{1098,203},{1104,203},{1108,203},{1109,203},{1114,203},
+            {1121,205},{1122,205},{1123,205},{1129,203},{1130,205},{1136,203},
+            {1137,205},{1138,205},{1144,203},{1145,205},{1147,205},{1157,203},
+            {1158,205},{1159,203},{1160,203},{1166,203},{1168,205},{1169,203},
+            {1170,203},{1176,203},{1182,203},{1184,203},{1190,203},{1192,203},
+            {1198,203},{1201,203},{1203,203},{1209,203},{1212,203},{1217,203},
+            {1223,203},{1226,203},{1233,205},{1234,205},{1236,205},{1247,203},
+            {1248,203},{1250,203},{1257,205},{1258,205},{1264,203},{1265,205},
+            {1266,205},{1271,205},{1278,203},{1279,203},{1285,203},{1286,205},
+            {1287,203},{1290,203},{1299,205},{1300,203},{1301,205},{1303,205},
+            {1314,203},{1315,203},{1321,203},{1322,205},{1325,205},{1326,203},
+            {1329,205},{1331,203},{1332,203},{1333,203},{1334,203},{1341,205},
+            {1342,205},{1345,205},{1352,203},{1353,203},{1359,203},{1360,203},
+            {1368,205},{1369,205},{1372,205},{1374,205},{1379,203},{1381,205},
+            {1384,203},{1388,203},{1394,205},{1395,205},{1398,205},{1402,205},
+            {1405,205},{1411,203},{1412,205},{1418,205},{1424,203},{1425,205},
+            {1431,203},{1432,205},{1435,205},{1442,203},{1443,203},{1449,203},
+            {1452,203},{1454,203},{1460,203},{1466,203},{1467,203},{1470,203},
+            {1476,203},{1479,203},{1482,203},{1486,203},{1492,203},{1493,203},
+            {1503,205},{1504,203},{1506,205},{1507,205},{1508,205},{1515,203},
+            {1516,203},{1520,203},{1527,205},{1528,205},{1529,205},{1530,205},
+            {1537,203},{1538,203},{1540,203},{1546,203},{1549,205},{1550,203},
+            {1555,203},{1561,203},{1562,203},{1565,203},{1571,203},{1574,203},
+            {1580,203},{1581,203},{1587,203},{1588,203},{1598,205},{1599,203},
+            {1603,205},{1604,205},{1614,203},{1620,205},{1626,203},{1629,205},
+            {1637,203},{1638,203},{1640,205},{1646,205},{1655,203},{1656,203},
+            {1663,205},{1664,205},{1666,203},{1667,203},{1668,205},{1676,203},
+            {1678,205},{1679,205},{1682,203},{1687,205},{1689,203},{1690,203},
+            {1693,205},{1726,203},{1728,205},{1729,205},{1732,205},{1733,203},
+            {1739,203},{1740,205},{1768,203},{1769,205},{1777,205},{1779,203},
+            {1780,203},{1783,205},{1797,205},{1798,205},{1799,203},{1803,203},
+            {1804,205},{1817,205},{1819,203},{1820,203},{1823,205},{1829,203},
+            {1830,205},{1881,203},{1882,205},{1887,203},{1888,205},{1893,203},
+            {1895,205},{1896,205},{1898,205},{1899,203},{1912,205},{1914,203},
+            {1915,203},{1921,205},{1922,205},{1926,205},{1927,203},{1928,205},
+            {1930,203},{1931,203},{1934,203},{1935,205},{1938,203},{1940,205},
+            {1941,205},{1944,203},{1948,203},{1949,205},{1967,203},{1969,205},
+            {1970,205},{1973,203},{1977,205},{1979,205},{1984,203},{1985,205},
+            {1988,203},{1991,203},{1992,205},{2001,203},{2002,205},{2008,203},
+            {2010,205},{2011,205}
+        };
+        Scenario success;
+        success.name = "raft_success";
+        success.seed = 0x12345678u;
+        success.keys = base;
+        success.keys.push_back(kKeySpace); // keeps key-poll loop live until raft end
+        success.raftStopAtEnd = true;
+        success.gamesRec = gr;
+        for (auto& kv : kSuccessKeys) {
+            success.raftKeys[kv[0]] = kv[1];
+            success.raftCaptures.insert(kv[0]);
+        }
+        for (int f = 1; f <= 2019; ++f) success.raftCaptures.insert(f);
+        scenarios.push_back(std::move(success));
+
+        Scenario failure;
+        failure.name = "raft_failure";
+        failure.seed = 0x12345678u;
+        failure.keys = base;
+        // 8 collision popups (last one is the all-dead pair) plus the first
+        // game-over prompt.
+        for (int i = 0; i < 9; ++i) failure.keys.push_back(kKeySpace);
+        failure.gamesRec = gr;
+        failure.raftStopAtEnd = true;
+        for (int f = 1; f <= 200; ++f) failure.raftCaptures.insert(f);
+        scenarios.push_back(std::move(failure));
+    }
     {
         auto gr = makeSave(17, 17, 0);
         std::vector<int> keys = {'1', kKeyEnter, 'Y', kKeyEnter, kKeySpace};
@@ -1101,8 +1308,17 @@ int main(int argc, char** argv) {
         }
         OriginalEmulator emu(sourceDir, unpacked, sc.seed, sc.keys);
         if (!sc.gamesRec.empty()) emu.addVirtualFile("GAMES.REC", sc.gamesRec);
+        bool hasRaftScript = !sc.raftKeys.empty() || !sc.raftCaptures.empty();
+        if (hasRaftScript) emu.setRaftScript(sc.raftKeys, sc.raftCaptures, sc.raftStopAtEnd);
         auto origFrames = emu.run();
-        auto recFrames = runReconstructionReplay(sc.keys, sc.seed, workDir);
+        ReplayRaftScript raftScript;
+        if (hasRaftScript) {
+            raftScript.keys = sc.raftKeys;
+            raftScript.captures = sc.raftCaptures;
+            raftScript.stopAtRaftEnd = sc.raftStopAtEnd;
+        }
+        auto recFrames = runReconstructionReplay(
+            sc.keys, sc.seed, workDir, hasRaftScript ? &raftScript : nullptr);
         char label[256];
         std::snprintf(label, sizeof(label), "%s", sc.name.c_str());
         if (!compareFrames(label, sc.seed, pal, origFrames, recFrames)) ok = false;
