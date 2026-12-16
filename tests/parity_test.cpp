@@ -1,4 +1,5 @@
 // Parity tests: compare the reconstructed C++ helpers with the original
+#include <cmath>
 // 16-bit OREGON.EXE routines executed by libunicorn.
 //
 // The unpacked image (re/oregon_unpacked.bin) is loaded at linear 0x10100
@@ -916,6 +917,32 @@ static bool test_raft_formatting_and_wrap(Original& orig) {
     return true;
 }
 
+static bool test_money_format(Original& orig) {
+    const uint16_t outSeg = 0x4000, outOff = 0x300;
+    std::vector<double> values = {0.0, 0.5, 5.0, 9.0, 12.34, 40.0, 105.0, 1234.56, 1600.0};
+    for (double v : values) {
+        for (int flag : {0, 1}) {
+            Real48 r = Real48::fromDouble(v);
+            uint16_t lo = (uint16_t)(r.b[0] | (r.b[1] << 8));
+            uint16_t mi = (uint16_t)(r.b[2] | (r.b[3] << 8));
+            uint16_t hi = (uint16_t)(r.b[4] | (r.b[5] << 8));
+            writePascal(orig, outSeg, outOff, "");
+            orig.call(0x10490, 0x2ccc,
+                {kRetSentinel, 0x2059, (uint16_t)flag, lo, mi, hi, outOff, outSeg});
+            std::string got = readPascal(orig, outSeg, outOff);
+            int cents = (int)std::llround(v * 100.0);
+            std::string cpp = otFormatMoneyCents(cents, flag != 0);
+            if (got != cpp) {
+                std::fprintf(stderr, "money format mismatch v=%g flag=%d ORIG=[%s] CPP=[%s]\n",
+                             v, flag, got.c_str(), cpp.c_str());
+                return false;
+            }
+        }
+    }
+    std::printf("money formatter 0x2ccc: ok (%zu values)\n", values.size());
+    return true;
+}
+
 static bool test_text_metrics(Original& orig) {
     const uint16_t strSeg = 0x4000, strOff = 0x100;
     std::vector<std::string> samples = {
@@ -1135,6 +1162,7 @@ int main(int argc, char** argv) {
     ok = test_hunting_turn_and_meat(orig) && ok;
     ok = test_real48_parity(orig) && ok;
     ok = test_prng_parity(orig) && ok;
+    ok = test_money_format(orig) && ok;
     ok = test_raft_tables_and_collision(orig) && ok;
     ok = test_raft_move_parity(orig) && ok;
     ok = test_raft_formatting_and_wrap(orig) && ok;

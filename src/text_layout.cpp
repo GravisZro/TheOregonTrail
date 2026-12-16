@@ -1,5 +1,6 @@
 #include "text_layout.h"
 #include <algorithm>
+#include <sstream>
 
 int otStringWidthPx(const std::string& text) {
     return (int)text.size() * 8;
@@ -118,4 +119,16 @@ std::vector<PascalTextLine> otPascalLines(const std::string& input, int x, int y
     if (endX) *endX = lx;
     if (endY) *endY = ly;
     return lines;
+}
+
+std::string otFormatMoneyCents(int cents, bool padded) {
+    // 0x10490:0x2ccc formats Real dollars with two decimals, strips leading
+    // spaces and prepends "$".  Flag 1 pads the result to 8 characters.
+    if (cents < 0) cents = 0;
+    std::stringstream ss;
+    ss << "$" << (cents / 100) << "."
+       << (cents % 100 < 10 ? "0" : "") << (cents % 100);
+    std::string out = ss.str();
+    if (padded && out.size() < 8) out = std::string(8 - out.size(), ' ') + out;
+    return out;
 }

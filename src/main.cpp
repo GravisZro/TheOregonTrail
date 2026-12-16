@@ -871,10 +871,7 @@ struct App {
     }
 
     static std::string money(int cents) {
-        std::stringstream ss;
-        if (cents % 100 == 0) ss << "$" << (cents / 100);
-        else ss << "$" << (cents / 100) << "." << (cents % 100 < 10 ? "0" : "") << (cents % 100);
-        return ss.str();
+        return otFormatMoneyCents(cents, false);
     }
 
     void drawStatus() {
@@ -1057,14 +1054,16 @@ struct App {
         waitSpacePrompt();
     }
 
+    static std::string storeMoney(int cents, bool padded = false) {
+        return otFormatMoneyCents(cents, padded);
+    }
+
     // Exact 0xd080:0xcff store introduction screens before the main store.
     void storeIntro() {
-        const int ex0 = 0;
-        (void)ex0;
         r.clear(0);
         ornamentFrame(20, 170);
         std::string intro1 = "Before leaving Independence you should buy equipment and supplies.  You have " +
-            money(game.cashCents) + " in cash, but you don't have to spend it all now.";
+            storeMoney(game.cashCents) + " in cash, but you don't have to spend it all now.";
         int ex = 0, ey = 0;
         r.pascalTextEx(30, 82, otWrapText(intro1, 260), 15, &ex, &ey);
         waitSpacePrompt();
@@ -1086,55 +1085,83 @@ struct App {
         r.pascalText(83, 64,
             "- plenty of food for the\\  trip\\\\- ammunition for your\\  rifles\\\\- spare parts for your\\  wagon", 15);
         waitSpacePrompt();
+        if (r.quit) return;
+        // 0xd080:0xe54/0xe69 clears the right/lower panel and top band
+        // before entering the main store screen.
+        r.fillRect(75, 47, SCR_W - 75, 191 - 47 + 1, 0);
+        r.fillRect(0, 0, SCR_W, 48, 0);
     }
-    // Store item prompt screen (0xd080:0xf5b/0x1122/0x12f0/0x13e7): the
-    // SUPPLIES backdrop with prompt printed at X=85 and the allowed line
-    // input editor at the end of the prompt text.
-    int storePrompt(const std::vector<std::string>& parts, int startY,
-                    const std::string& allowed, int maxLen, int minLen = 1,
-                    const int* crop = nullptr, int cropX = 0, int cropY = 0) {
-        storeBackdrop();
+
+    // Shared item-dialog background: title header, red separator line
+    // (BGI bar x=75..319 y=25..27, fill color 40 in VGA), optional SUPPLIES
+    // illustration crop at its original coordinates, and "Bill so far:".
+    void drawStoreItemBase(int billSoFarCents, const int* crop = nullptr,
+                           int cropX = 0, int cropY = 0) {
+        r.clear(0);
+        if (auto* sup = assets.image("SUPPLIES"))
+            r.drawSprite(sup, 200, 0, 48, 109, 0, 52, true);
+        r.fillRect(75, 0, SCR_W - 75, SCR_H, 0);
         if (crop) {
             if (auto* sup = assets.image("SUPPLIES"))
                 r.drawSprite(sup, crop[0], crop[1], crop[2], crop[3], cropX, cropY, true);
         }
-        int y = startY;
-        int ex = 85, ey = startY;
-        for (size_t i = 0; i < parts.size(); ++i) {
-            y = r.pascalTextEx(85, (i == 0 ? startY : y), parts[i], 15, &ex, &ey);
-        }
-        r.present();
-        std::string in = readMenuInput(ex, ey, allowed, false, maxLen, minLen);
+        r.pascalText(99, 6, "Matt's General Store\\Independence, Missouri\\", 15);
+        r.fillRect(75, 0, SCR_W - 75, 3, 40);
+        r.fillRect(75, 25, SCR_W - 75, 3, 40);
+        r.text(85, 191, "Bill so far: " + storeMoney(billSoFarCents), 15);
+    }
+
+    int storeReadQuantity(int ex, int ey, const std::string& allowed, int maxLen) {
+        std::string in = readMenuInput(ex, ey, allowed, false, maxLen, 1);
         if (r.quit || in.empty()) return -1;
         return std::atoi(in.c_str());
     }
 
-    int storeMenu(int oxen, int food, int clothing, int bullets, int billCents) {
-        // Exact port of the main store screen layout at 0xd080:0x1938.
+    int storeMenu(int oxen, int food, int clothing, int bullets, int billCents,
+                  const int catBills[5], const std::string& actionVerb) {
+        // Exact 0xd080:0x1938 main store layout.
         storeBackdrop();
-        r.fillRect(75, 43, SCR_W - 75, 3, 15);
-        r.fillRect(75, 98, SCR_W - 75, 3, 15);
-        int ex = 0, ey = 0;
-        int y = r.pascalTextEx(99, 6, "Matt's General Store\\Independence, Missouri\\", 15, &ex, &ey);
-        std::string date = dateString() + "\\";
-        y = r.pascalTextEx(175, 33, date, 15, &ex, &ey);
-        y = r.pascalTextEx(85, y,
-            "1. Oxen\\2. Food\\3. Clothing\\4. Ammunition\\5. Spare parts", 15, &ex, &ey);
+        r.fillRect(75, 0, SCR_W - 75, 3, 40);
+        r.fillRect(75, 43, SCR_W - 75, 3, 40);
+        r.fillRect(75, 98, SCR_W - 75, 3, 40);
+        r.pascalText(99, 6, "Matt's General Store\\Independence, Missouri\\", 15);
+        r.pascalText(175, 33, dateString() + "\\", 15);
+        r.pascalText(85, 51,
+            "1. Oxen\\2. Food\\3. Clothing\\4. Ammunition\\5. Spare parts", 15);
+        for (int i = 0; i < 5; ++i)
+            r.text(225, 51 + i * 9, storeMoney(catBills[i], true), 15);
+        std::string labels = "      Total bill:" + std::string(3, '\\') + "Amount you have:";
+        std::string amounts = storeMoney(billCents, true) + std::string(3, '\\') +
+                              storeMoney(game.cashCents, true);
+        r.pascalText(85, 105, labels, 15);
+        r.pascalText(225, 105, amounts, 15);
+        std::string prompt = std::string(1, '\\') + "Which item would you\\like to " +
+                             actionVerb + std::string(2, '\\') +
+                             "Press SPACE BAR to\\leave store";
+        r.pascalText(93, 142, prompt, 15);
         (void)oxen; (void)food; (void)clothing; (void)bullets;
-        std::string totals = "Total bill: $" + std::to_string(std::max(0, billCents) / 100) + "\\";
-        y = r.pascalTextEx(85, y, totals, 15, &ex, &ey);
-        int promptY = y;
-        y = r.pascalTextEx(85, y,
-            "Which item would you\\like to buy?\\Press SPACE BAR to\\leave store", 15, &ex, &ey);
-        (void)y;
-        // Cursor after "like to buy? " on the second line (0x1b5f..0x1b97).
         r.present();
-        std::string in = readMenuInput(85 + 12 * 8, promptY + 9, "12345", true);
-        if (r.quit || in.empty() || in[0] == ' ') return 5;
+        int cursorX = (!actionVerb.empty() && actionVerb[0] == 'b') ? 197 : 221;
+        std::string in = readMenuInput(cursorX, 160, "12345", true, 1, 1);
+        if (r.quit || in.empty()) return 5;
+        if (in[0] == ' ') return 5;
         return in[0] - '1';
     }
 
+    void storeFinishMessage() {
+        storeBackdrop();
+        r.pascalText(85, 64,
+            "Well then, you're ready\\to start.  Good luck!\\You have a long and\\difficult journey ahead\\of you.", 15);
+        waitSpacePrompt();
+    }
+
     void openStore(bool initial) {
+        if (initial) {
+            // 0xd080:0x1e78 resets the supply globals and pending bills
+            // before entering the main store loop.
+            game.oxen = game.food = game.clothing = game.bullets = 0;
+            game.wheels = game.axles = game.tongues = 0;
+        }
         struct Pending {
             int oxen = 0, food = 0, clothing = 0, bullets = 0;
             int wheels = 0, axles = 0, tongues = 0;
@@ -1142,101 +1169,171 @@ struct App {
         Pending p{game.oxen, game.food, game.clothing, game.bullets,
                   game.wheels, game.axles, game.tongues};
         const Pending start = p;
-        auto costOf = [](const Pending& q) -> int {
-            // Prices from the original store text (in cents):
-            // oxen $40 per yoke of two, food 20c/lb, clothing $10/set,
-            // ammunition $2 per 20-bullet box, spare parts $10 each.
-            return (q.oxen / 2) * 4000 + q.food * 20 + q.clothing * 1000 +
-                   (q.bullets / 20) * 200 +
-                   (q.wheels + q.axles + q.tongues) * 1000;
+        auto catCost = [](const Pending& q, int item) -> int {
+            switch (item) {
+                case 0: return (q.oxen / 2) * 4000;
+                case 1: return q.food * 20;
+                case 2: return q.clothing * 1000;
+                case 3: return (q.bullets / 20) * 200;
+                case 4: return (q.wheels + q.axles + q.tongues) * 1000;
+            }
+            return 0;
         };
-        auto deltaBill = [&]() { return costOf(p) - costOf(start); };
+        auto deltaBill = [&]() {
+            int total = 0;
+            for (int i = 0; i < 5; ++i)
+                total += std::max(0, catCost(p, i) - catCost(start, i));
+            return total;
+        };
+        std::string actionVerb = "buy?";
         while (true) {
-            int bill = deltaBill();
-            int c = storeMenu(p.oxen, p.food, p.clothing, p.bullets, bill);
-            if (c < 0) return;
+            int totalBill = deltaBill();
+            int catBills[5];
+            for (int i = 0; i < 5; ++i)
+                catBills[i] = std::max(0, catCost(p, i) - catCost(start, i));
+            int c = storeMenu(p.oxen, p.food, p.clothing, p.bullets, totalBill,
+                              catBills, actionVerb);
+            if (r.quit) return;
             if (c == 5) {
-                if (bill > game.cashCents) {
-                    // Original checkout message when the accumulated bill exceeds cash.
-                    int total = costOf(p) - costOf(start);
-                    int owed = game.cashCents + total;
-                    (void)owed;
-                    storeNotice("Okay, that comes to a total\\of " + money(std::max(0, total)) +
-                        ".  But I see that\\you only have " + money(game.cashCents) +
-                        ".\\We'd better go over the\\list again.", 130);
-                    continue;
+                // Checkout / validation flow from 0x1938:0x1bb9..0x1dfd.
+                bool hadError = false;
+                if (initial && catBills[0] == 0) {
+                    r.fillRect(75, 130, SCR_W - 75, SCR_H - 130, 0);
+                    r.pascalText(85, 130, "Don't forget, you'll need\\oxen to pull your wagon.", 15);
+                    r.present();
+                    waitSpacePrompt();
+                    if (r.quit) return;
+                    hadError = true;
                 }
-                if (initial && p.oxen < 2) {
-                    storeNotice("Don't forget, you'll need\\oxen to pull your wagon.", 130);
-                    continue;
+                if (totalBill > game.cashCents) {
+                    actionVerb = "change?";
+                    r.fillRect(75, 130, SCR_W - 75, SCR_H - 130, 0);
+                    std::string msg = "Okay, that comes to a total\\of " +
+                        storeMoney(totalBill) + ".  But I see that\\you only have " +
+                        storeMoney(game.cashCents) + ".\\We'd better go over the\\list again.";
+                    r.pascalText(85, 130, msg, 15);
+                    r.present();
+                    waitSpacePrompt();
+                    if (r.quit) return;
+                    hadError = true;
                 }
-                // Commit the pending quantities and bill only on successful checkout.
+                if (hadError) continue;
                 game.oxen = p.oxen; game.food = p.food; game.clothing = p.clothing;
                 game.bullets = p.bullets; game.wheels = p.wheels; game.axles = p.axles;
                 game.tongues = p.tongues;
-                game.cashCents -= std::max(0, bill);
+                game.cashCents -= std::max(0, totalBill);
                 return;
             }
+            int billSoFar = totalBill;
             if (c == 0) {
-                // 0xd080:0xf5b
-                int yokes = storePrompt({
-                    "There are 2 oxen in a yoke;\\I recommend at least 3 yoke.\\I charge $40 a yoke.\\\\How many yoke do you\\want? "
-                }, 59, "123456789", 1, 1,
-                    new int[4]{109,0,71,49}, 163, 131);
-                if (yokes < 0) return;
-                p.oxen = yokes * 2;
+                // 0xd080:0xf5b oxen dialog.
+                static const int crop[4] = {109, 0, 71, 49};
+                while (true) {
+                    drawStoreItemBase(billSoFar, crop, 163, 131);
+                    int ex = 0, ey = 0;
+                    r.pascalTextEx(85, 59,
+                        "There are 2 oxen in a yoke;\\I recommend at least 3 yoke.\\I charge $40 a yoke.\\\\How many yoke do you\\want? ",
+                        15, &ex, &ey);
+                    r.present();
+                    int yokes = storeReadQuantity(ex, ey, "123456789", 1);
+                    if (yokes < 0) return;
+                    p.oxen = yokes * 2;
+                    break;
+                }
             } else if (c == 1) {
-                // 0xd080:0x1122
-                int lbs = storePrompt({
-                    "I recommend you take at\\least 200 pounds of food\\for each person in your\\family.  I see that you have\\5 people in all.  You'll need\\flour, sugar, bacon, and\\coffee.  My price is 20\\cents a pound.",
-                    "\\How many pounds of food do\\you want? "
-                }, 38, "0123456789", 4, 1,
-                    new int[4]{0,0,53,32}, 160, 148);
-                if (lbs < 0) return;
-                if (lbs > 2000) { storeNotice("Your wagon may only carry\\2000 pounds of food.", 59); lbs = 2000; }
-                p.food = lbs;
+                // 0xd080:0x1122 food dialog; values >2000 show the notice
+                // screen and re-prompt without accepting the amount.
+                static const int crop[4] = {0, 0, 53, 32};
+                while (true) {
+                    drawStoreItemBase(billSoFar, crop, 160, 148);
+                    int ex = 0, ey = 0;
+                    int y = r.pascalTextEx(85, 38,
+                        "I recommend you take at\\least 200 pounds of food\\for each person in your\\family.  I see that you have\\5 people in all.  You'll need\\flour, sugar, bacon, and\\coffee.  My price is 20\\cents a pound.",
+                        15, &ex, &ey);
+                    r.pascalTextEx(85, y, "\\How many pounds of food do\\you want? ",
+                                   15, &ex, &ey);
+                    r.present();
+                    int lbs = storeReadQuantity(ex, ey, "0123456789", 4);
+                    if (lbs < 0) return;
+                    if (lbs > 2000) {
+                        r.fillRect(85, 38, SCR_W - 85, 137 - 38 + 1, 0);
+                        r.pascalText(85, 59,
+                            "Your wagon may only carry\\2000 pounds of food.", 15);
+                        r.present();
+                        waitSpacePrompt();
+                        if (r.quit) return;
+                        r.fillRect(85, 35, SCR_W - 85, 137 - 35 + 1, 0);
+                        r.text(85, 191, "Bill so far: " + storeMoney(billSoFar), 15);
+                        r.present();
+                        continue;
+                    }
+                    p.food = lbs;
+                    break;
+                }
             } else if (c == 2) {
-                // 0xd080:0x12f0
-                int sets = storePrompt({
-                    "You'll need warm clothing in\\the mountains.  I recommend\\taking at least 2 sets of\\clothes per person.  Each\\set is $10.00.\\\\How many sets of clothes do\\you want? "
-                }, 41, "0123456789", 2, 1,
-                    new int[4]{0,49,60,36}, 160, 145);
+                // 0xd080:0x12f0 clothing dialog.
+                static const int crop[4] = {0, 49, 60, 36};
+                drawStoreItemBase(billSoFar, crop, 160, 145);
+                int ex = 0, ey = 0;
+                r.pascalTextEx(85, 41,
+                    "You'll need warm clothing in\\the mountains.  I recommend\\taking at least 2 sets of\\clothes per person.  Each\\set is $10.00.\\\\How many sets of clothes do\\you want? ",
+                    15, &ex, &ey);
+                r.present();
+                int sets = storeReadQuantity(ex, ey, "0123456789", 2);
                 if (sets < 0) return;
                 p.clothing = sets;
             } else if (c == 3) {
-                // 0xd080:0x13e7
-                int boxes = storePrompt({
-                    "I sell ammunition in boxes\\of 20 bullets.  Each box\\costs $2.00.\\\\How many boxes do you\\want? "
-                }, 59, "0123456789", 2, 1,
-                    new int[4]{67,51,79,41}, 160, 139);
+                // 0xd080:0x13e7 ammunition dialog.
+                static const int crop[4] = {67, 51, 79, 41};
+                drawStoreItemBase(billSoFar, crop, 160, 139);
+                int ex = 0, ey = 0;
+                r.pascalTextEx(85, 59,
+                    "I sell ammunition in boxes\\of 20 bullets.  Each box\\costs $2.00.\\\\How many boxes do you\\want? ",
+                    15, &ex, &ey);
+                r.present();
+                int boxes = storeReadQuantity(ex, ey, "0123456789", 2);
                 if (boxes < 0) return;
                 p.bullets = boxes * 20;
             } else if (c == 4) {
-                // 0xd080:0x16ad: prices screen then three quantity prompts.
-                storeBackdrop();
-                if (auto* sup = assets.image("SUPPLIES"))
-                    r.drawSprite(sup, 59, 0, 45, 44, 160, 134, true);
-                int ex = 85, ey = 40;
-                int y = r.pascalTextEx(85, 40,
-                    "It's a good idea to have a\\few spare parts for your\\wagon.  Here are the prices:\\", 15, &ex, &ey);
-                y = r.pascalTextEx(85, y, "  wagon wheel  - $10 each\\", 15, &ex, &ey);
-                y = r.pascalTextEx(85, y, "  wagon axle   - $10 each\\", 15, &ex, &ey);
-                y = r.pascalTextEx(85, y, "  wagon tongue - $10 each", 15, &ex, &ey);
+                // 0xd080:0x16ad/0x14be spare parts dialog. Price list is
+                // printed with label and price columns; each part quantity
+                // prompt appears at (85,112), and quantities >3 re-prompt.
+                static const int crop[4] = {59, 0, 45, 44};
+                drawStoreItemBase(billSoFar, crop, 160, 134);
+                r.pascalText(85, 40,
+                    "It's a good idea to have a\\few spare parts for your\\wagon.  Here are the prices:\\", 15);
+                r.pascalText(85, 76, "  wagon wheel  ", 15);
+                r.pascalText(85, 85, "  wagon axle\\  wagon tongue\\", 15);
+                r.pascalText(205, 76, "- $10 each\\- $10 each\\- $10 each\\", 15);
                 r.present();
-                waitSpacePrompt();
-        if (r.quit) return;
                 int* stock[3] = {&p.wheels, &p.axles, &p.tongues};
                 const char* names[3] = {"wheels", "axles", "tongues"};
-                static const int partCrops[3][4] = {
-                    {59,0,45,44},{109,0,71,49},{0,49,60,36}
-                };
                 for (int i = 0; i < 3; ++i) {
-                    int qty = storePrompt({std::string("How many wagon ") + names[i] + "? "},
-                                          38, "0123456789", 1, 1,
-                                          partCrops[i], 160, 134);
-                    if (qty < 0) return;
-                    if (qty > 3) { storeNotice(std::string("Your wagon may only carry 3\\wagon ") + names[i] + ".", 59); qty = 3; }
-                    *stock[i] = qty;
+                    while (true) {
+                        r.fillRect(85, 112, SCR_W - 85, 18, 0);
+                        std::string prompt = std::string("How many wagon ") + names[i] + "? ";
+                        int ex = 0, ey = 0;
+                        r.pascalTextEx(85, 112, prompt, 15, &ex, &ey);
+                        r.present();
+                        int qty = storeReadQuantity(ex, ey, "0123456789", 1);
+                        if (qty < 0) return;
+                        if (qty > 3) {
+                            r.fillRect(85, 112, SCR_W - 85, 18, 0);
+                            r.pascalText(85, 112,
+                                std::string("Your wagon may only carry 3\\wagon ") + names[i] + ".", 15);
+                            r.present();
+                            waitSpacePrompt();
+                            if (r.quit) return;
+                            r.text(85, 191, "Bill so far: " + storeMoney(billSoFar), 15);
+                            r.fillRect(85, 112, SCR_W - 85, 18, 0);
+                            r.present();
+                            continue;
+                        }
+                        r.fillRect(85, 112, SCR_W - 85, 18, 0);
+                        r.present();
+                        *stock[i] = qty;
+                        break;
+                    }
                 }
             }
         }
@@ -2896,7 +2993,9 @@ struct App {
         storeIntro();
         if (r.quit) return;
         openStore(true);
-        showMessage("Matt's General Store", "Well then, you're ready to start.  Good luck!\nYou have a long and difficult journey ahead of you.", "TRAVELOX");
+        if (r.quit) return;
+        storeFinishMessage();
+        if (r.quit) return;
         game.currentLandmark = 0;
         game.nextLandmark = kLandmarks[0].next;
         game.distanceRemaining = kLandmarks[0].distance;

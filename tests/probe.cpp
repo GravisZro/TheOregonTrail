@@ -10,6 +10,7 @@
 #include "raft.h"
 #include "real48.h"
 #include "save_format.h"
+#include "text_layout.h"
 #include <fstream>
 
 int main(int argc, char** argv) {
@@ -18,6 +19,16 @@ int main(int argc, char** argv) {
         auto check = [&](const char* name, bool ok) {
             if (!ok) { std::printf("FAIL %s\n", name); ++fails; }
         };
+        check("money_format", otFormatMoneyCents(0) == "$0.00" &&
+              otFormatMoneyCents(5) == "$0.05" &&
+              otFormatMoneyCents(40) == "$0.40" &&
+              otFormatMoneyCents(4000) == "$40.00" &&
+              otFormatMoneyCents(160000) == "$1600.00" &&
+              otFormatMoneyCents(123456) == "$1234.56");
+        check("money_pad", otFormatMoneyCents(0, true) == "   $0.00" &&
+              otFormatMoneyCents(5000, true) == "  $50.00" &&
+              otFormatMoneyCents(10500, true) == " $105.00" &&
+              otFormatMoneyCents(160000, true) == "$1600.00");
         check("min", ot_min(3, 5) == 3 && ot_min(5, 3) == 3 && ot_min(2, 2) == 2);
         check("max", ot_max(3, 5) == 5 && ot_max(5, 3) == 5 && ot_max(2, 2) == 2);
         Rect a{0, 5, 10, 3}, b{2, 8, 10, 5};

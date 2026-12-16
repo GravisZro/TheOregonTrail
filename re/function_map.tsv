@@ -110,19 +110,19 @@ module_base	function_ip	image_offset	file	symbol	status	notes
 0x0d080	0x032e	0x00d3ae	src/main.cpp	App::inputText	reconstructed	validated name input
 0x0d080	0x04d0	0x00d550	src/main.cpp	App::startNewTravel	reconstructed	family/party names screen
 0x0d080	0x0a4f	0x00dacf	src/main.cpp	App::startNewTravel	reconstructed	month choice/advice
-0x0d080	0x0cff	0x00dd7f	src/main.cpp	App::startNewTravel	reconstructed	intro / Matt's General Store intro
-0x0d080	0x0e90	0x00df10	src/main.cpp	App::openStore	reconstructed	bill so far display
-0x0d080	0x0f5b	0x00dfdb	src/main.cpp	App::openStore	reconstructed	buy oxen prompt
-0x0d080	0x1122	0x00e1a2	src/main.cpp	App::openStore	reconstructed	buy food prompt
-0x0d080	0x12f0	0x00e370	src/main.cpp	App::openStore	reconstructed	buy clothing prompt
-0x0d080	0x13e7	0x00e467	src/main.cpp	App::openStore	reconstructed	buy ammunition prompt
-0x0d080	0x14be	0x00e53e	src/main.cpp	App::openStore	reconstructed	spare wagon parts prompt
-0x0d080	0x16ad	0x00e72d	src/main.cpp	App::openStore	reconstructed	spare parts price menu
-0x0d080	0x1938	0x00e9b8	src/main.cpp	App::startNewTravel	reconstructed	confirm purchase/continue prompt
-0x0d080	0x1e78	0x00eef8	src/main.cpp	App::openStore	reconstructed	store main menu
-0x0d080	0x1f7c	0x00effc	src/main.cpp	App::startNewTravel	reconstructed	store validation/checkout
-0x0d080	0x20ee	0x00f16e	src/main.cpp	App::openStore	reconstructed	store item description helper
-0x0d080	0x2217	0x00f297	src/main.cpp	App::startNewTravel	reconstructed	saved game/start journey
+0x0d080	0x0cff	0x00dd7f	src/main.cpp	App::storeIntro	reconstructed	Matt's General Store intro screens/portrait/lists
+0x0d080	0x0e90	0x00df10	src/main.cpp	App::openStore	reconstructed	Bill so far display at (85,191)
+0x0d080	0x0f5b	0x00dfdb	src/main.cpp	App::openStore	reconstructed	buy oxen prompt/crop/bill/global
+0x0d080	0x1122	0x00e1a2	src/main.cpp	App::openStore	reconstructed	buy food prompt/crop/2000lb re-prompt/bill/global
+0x0d080	0x12f0	0x00e370	src/main.cpp	App::openStore	reconstructed	buy clothing prompt/crop/bill/global
+0x0d080	0x13e7	0x00e467	src/main.cpp	App::openStore	reconstructed	buy ammunition prompt/crop/bill/global
+0x0d080	0x14be	0x00e53e	src/main.cpp	App::openStore	reconstructed	spare wagon part prompt/3-part re-prompt/bill
+0x0d080	0x16ad	0x00e72d	src/main.cpp	App::openStore	reconstructed	spare parts dialog/crops/price list/globals
+0x0d080	0x1938	0x00e9b8	src/main.cpp	App::openStore	reconstructed	main store layout/prices/totals/prompt/checkout loop
+0x0d080	0x1e78	0x00eef8	src/main.cpp	App::openStore	reconstructed	store session wrapper/reset/portrait/final message
+0x0d080	0x1f7c	0x00effc	src/main.cpp	App::startNewTravel	reconstructed	new-game setup: occupation/family/month/store/init
+0x0d080	0x20ee	0x00f16e	src/main.cpp	App::startNewTravel	reconstructed	continue saved game prompt and GAMES.REC load
+0x0d080	0x2217	0x00f297	src/main.cpp	App::startNewTravel	reconstructed	saved game/start journey continuation
 0x0f340	0x009b	0x00f3db	src/main.cpp	App::management	reconstructed	management menu dispatcher
 0x0f340	0x0264	0x00f5a4	src/main.cpp	App::management	reconstructed	erase tombstone messages
 0x0f340	0x04b3	0x00f7f3	src/main.cpp	App::management	reconstructed	erase saved games
@@ -164,14 +164,14 @@ module_base	function_ip	image_offset	file	symbol	status	notes
 0x10490	0x15a0	0x011a30	src/main.cpp	App::inputText	equivalent	line input/menu helper
 0x10490	0x165c	0x011aec	src/main.cpp	App::inputText	equivalent	line input/menu helper
 0x10490	0x180b	0x011c9b	src/main.cpp	App::inputText	equivalent	line input/menu helper
-0x10490	0x1855	0x011ce5	src/text_layout.cpp	otWrapText	equivalent	text print with line breaks
+0x10490	0x1855	0x011ce5	src/main.cpp	Renderer::pascalTextEx	equivalent	text print with 9px backslash line breaks
 0x10490	0x1938	0x011dc8	src/text_layout.cpp	otWrapText	equivalent	word wrap routine (parity tested)
 0x10490	0x1b3c	0x011fcc	src/main.cpp	App::inputText	equivalent	line input/menu helper
 0x10490	0x1bb3	0x012043	src/main.cpp	App::yesNo	equivalent	YES/NO prompt input
 0x10490	0x1c5f	0x0120ef	src/main.cpp	App::showMessage	equivalent	dialog/text panel helpers
 0x10490	0x1d7e	0x01220e	src/main.cpp	App::showMessage	equivalent	dialog/text panel helpers
-0x10490	0x1df2	0x012282	src/main.cpp	App::showMessage	equivalent	dialog/text panel helpers
-0x10490	0x1e43	0x0122d3	src/main.cpp	App::showMessage	equivalent	dialog/text panel helpers
+0x10490	0x1df2	0x012282	src/main.cpp	App::ornamentFrame	equivalent	ornament strip frame setup
+0x10490	0x1e43	0x0122d3	src/main.cpp	App::clearInner	equivalent	clear ornament-frame interior viewport
 0x10490	0x1e64	0x0122f4	src/main.cpp	App::showMessage	equivalent	dialog/text panel helpers
 0x10490	0x1ee3	0x012373	src/main.cpp	App::showMessage	equivalent	dialog/text panel helpers
 0x10490	0x1f1b	0x0123ab	src/main.cpp	App::showMessage	equivalent	dialog/text panel helpers
@@ -184,8 +184,8 @@ module_base	function_ip	image_offset	file	symbol	status	notes
 0x10490	0x274e	0x012bde	src/main.cpp	App::handleDeath	equivalent	display tombstone record (name/epitaph)
 0x10490	0x2a47	0x012ed7	src/main.cpp	App::showTopTen	equivalent	top-ten/tombstone display
 0x10490	0x2be1	0x013071	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
-0x10490	0x2c1e	0x0130ae	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
-0x10490	0x2ccc	0x01315c	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
+0x10490	0x2c1e	0x0130ae	src/main.cpp	App::dateString	equivalent	store/travel date formatter
+0x10490	0x2ccc	0x01315c	src/text_layout.cpp	otFormatMoneyCents	equivalent	money formatter $D.CC (parity tested)
 0x10490	0x2d8b	0x01321b	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
 0x10490	0x2db7	0x013247	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
 0x10490	0x2dfd	0x01328d	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper

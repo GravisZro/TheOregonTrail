@@ -34,9 +34,10 @@ Decoration helpers shared by many screens:
 | “Are these names correct?” | `0xd080:0x4d0` at 0x6ff; `155e(0,189,319,199)` clears bottom | Prompt `(0,192)`, Y/N via `0x1bb3`, change-name list at (1,144) | Approximate (uses generic yes/no + text) |
 | Month to leave | `0xd080:0xa4f`; `1df2(0,181)` ornaments | Prompt text (36,34), list + prompt from stored Y (items Y=88..133, prompt Y=160) | **Exact** |
 | Month advice | `0xd080:0xaee`; `1df2(0,170)` ornaments | Heading (36,37), body from saved cursor | **Exact strings/coords** |
-| Store introduction | `0xd080:0xcff`; `1df2(20,170)` ornaments, `SUPPLIES.PCC` loaded `0x14c60:0x321`, displayed via `0x14c60:0x3ea` | Intro wrapped text at X=36; “Hello, I'm Matt…” screen with image at top and bullet lists at X=83/Y=20,80,64 etc | Approximate (text only, image not used on intro) |
-| Matt's General Store main | `0xd080:0x1938`; `SUPPLIES.PCC` left strip preserved, `155e(75,0,319,199)` clears right area, two `bar(75,43,319,45)` / `bar(75,98,319,100)` separators | Title (99,6), date (175,33), items 1-5 at X=85 Y=51..87, totals/prompt below, SPACE leaves | **Implemented layout + SUPPLIES image** (numeric subflows approximate) |
-| Store item purchase prompts | `0xd080:0xf5b/0x1122/0x12f0/0x13e7/0x14be/0x16ad` | SUPPLIES backdrop, exact prompt strings at X=85, Y=38/41/59, original allowed digit ranges/lengths (`1-9` max 1, `0-9` max 4/2/1), limit messages | **Implemented exact prompts and input constraints** |
+| Store introduction | `0xd080:0xcff`; `1df2(20,170)` ornaments, `1e43` inner clear, `SUPPLIES.PCC` crop (200,0,48,109) at (0,52) | Screen 1 wrap 260px at (30,82) with `$D.CC` cash (0x2ccc flag 0); screen 2 wrap 270px at (24,90); screen 3 Matt greeting at (36,20), list 1 at (83,80), clear (75,66)-(319,191) and list 2 at (83,64), then `155e` clears (75,47)-(319,191) and (0,0)-(319,47) | **Exact** |
+| Matt's General Store main | `0xd080:0x1938`; `SUPPLIES.PCC` left portrait preserved, `155e(75,0,319,199)` clears right area, color-40 bars `(75,0)-(319,2)`, `(75,43)-(319,45)`, `(75,98)-(319,100)` | Title (99,6), date (175,33), items 1-5 at X=85 Y=51..87 with padded `$D.CC` prices at X=225, `Total bill` / `Amount you have` labels at (85,105), amounts at (225,105), wrapped prompt at (93,142), input cursor (197,160) for `buy?` / (221,160) for `change?`, SPACE leaves; oxen-missing and insufficient-cash clears/messages at (85,130) before redraw | **Exact** |
+| Store item purchase prompts | `0xd080:0xf5b/0x1122/0x12f0/0x13e7/0x14be/0x16ad`; overlay keeps top title/bar and redraws `Bill so far` at (85,191) | Exact SUPPLIES crops (oxen 163,131; food 160,148; clothing 160,145; ammo 160,139; parts 160,134), exact prompt strings/coordinates, allowed ranges/lengths (`1-9` max 1, `0-9` max 4/2/1), food >2000 and parts >3 clear/error/wait/Bill-so-far/correct rect then re-ask/clear with original messages | **Exact** |
+| Store session wrapper/final screen | `0xd080:0x1e78`; resets supplies/pending bills, clears right area then prints final message at (85,64) | `"Well then, you're ready\\to start.  Good luck!\\You have a long and\\difficult journey ahead\\of you."` over portrait backdrop, SPACE wait | **Exact** |
 | Spare parts submenu | `0xd080:0x16ad` | Prices for wagon wheel/axle/tongue at $10 each; three sequential “How many wagon …” digit prompts, max 3 each | **Implemented exact flow** |
 | Checkout / over-budget / insufficient oxen | `0xd080:0x1938` at 0x1be2/0x1c57 | Clear inner region and print messages with ornament backdrop, wait key | Approximate text |
 | Management Options | `0xf340:0xfad`; centered title/version, line Y=22, heading Y=27, menu X=26 from Y=53, joystick state end of line 6 | Items 1-8, prompt (26,152) | **Exact** |
@@ -68,6 +69,6 @@ Decoration helpers shared by many screens:
 
 Screens marked **Approximate** still use generic text-input/dialog helpers and
 do not yet reproduce every original coordinate, background image overlay,
-keyboard prompt or sub-dialog.  In particular store item dialogs, yes/no confirmations, branch popup, arrival
+keyboard prompt or sub-dialog.  In particular yes/no confirmations, branch popup, arrival
 image captions, supplies/map/hunting screens and Top Ten tables still need the
 same instruction-level transcription applied to the exact screens above.

@@ -160,19 +160,19 @@ def map_game():
         (0x032e, "App::inputText", "validated name input"),
         (0x04d0, "App::startNewTravel", "family/party names screen"),
         (0x0a4f, "App::startNewTravel", "month choice/advice"),
-        (0x0cff, "App::startNewTravel", "intro / Matt's General Store intro"),
-        (0x0e90, "App::openStore", "bill so far display"),
-        (0x0f5b, "App::openStore", "buy oxen prompt"),
-        (0x1122, "App::openStore", "buy food prompt"),
-        (0x12f0, "App::openStore", "buy clothing prompt"),
-        (0x13e7, "App::openStore", "buy ammunition prompt"),
-        (0x14be, "App::openStore", "spare wagon parts prompt"),
-        (0x16ad, "App::openStore", "spare parts price menu"),
-        (0x1938, "App::startNewTravel", "confirm purchase/continue prompt"),
-        (0x1e78, "App::openStore", "store main menu"),
-        (0x1f7c, "App::startNewTravel", "store validation/checkout"),
-        (0x20ee, "App::openStore", "store item description helper"),
-        (0x2217, "App::startNewTravel", "saved game/start journey"),
+        (0x0cff, "App::storeIntro", "Matt's General Store intro screens/portrait/lists"),
+        (0x0e90, "App::openStore", "Bill so far display at (85,191)"),
+        (0x0f5b, "App::openStore", "buy oxen prompt/crop/bill/global"),
+        (0x1122, "App::openStore", "buy food prompt/crop/2000lb re-prompt/bill/global"),
+        (0x12f0, "App::openStore", "buy clothing prompt/crop/bill/global"),
+        (0x13e7, "App::openStore", "buy ammunition prompt/crop/bill/global"),
+        (0x14be, "App::openStore", "spare wagon part prompt/3-part re-prompt/bill"),
+        (0x16ad, "App::openStore", "spare parts dialog/crops/price list/globals"),
+        (0x1938, "App::openStore", "main store layout/prices/totals/prompt/checkout loop"),
+        (0x1e78, "App::openStore", "store session wrapper/reset/portrait/final message"),
+        (0x1f7c, "App::startNewTravel", "new-game setup: occupation/family/month/store/init"),
+        (0x20ee, "App::startNewTravel", "continue saved game prompt and GAMES.REC load"),
+        (0x2217, "App::startNewTravel", "saved game/start journey continuation"),
     ]
     for ip, sym, note in pairs:
         add(M, 0xd080, ip, "src/main.cpp", sym, note)
@@ -283,12 +283,20 @@ def map_library():
             return "src/main.cpp", "Renderer::textWrapped", "text output/window wrapper"
         if 0x1160 <= ip < 0x1c00:
             if ip == 0x1855:
-                return "src/text_layout.cpp", "otWrapText", "text print with line breaks"
+                return "src/main.cpp", "Renderer::pascalTextEx", "text print with 9px backslash line breaks"
             if ip == 0x1938:
                 return "src/text_layout.cpp", "otWrapText", "word wrap routine (parity tested)"
             if ip == 0x1bb3:
                 return "src/main.cpp", "App::yesNo", "yes/no input parser"
             return "src/main.cpp", "App::inputText", "line input/menu helper"
+        if ip == 0x2c1e:
+            return "src/main.cpp", "App::dateString", "store/travel date formatter"
+        if ip == 0x2ccc:
+            return "src/text_layout.cpp", "otFormatMoneyCents", "money formatter $D.CC (parity tested)"
+        if ip == 0x1df2:
+            return "src/main.cpp", "App::ornamentFrame", "ornament strip frame setup"
+        if ip == 0x1e43:
+            return "src/main.cpp", "App::clearInner", "clear ornament-frame interior viewport"
         if 0x1c00 <= ip < 0x2700:
             return "src/main.cpp", "App::showMessage", "dialog/text panel helpers"
         if 0x2700 <= ip < 0x3600:

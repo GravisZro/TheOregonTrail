@@ -55,10 +55,14 @@ port**.  This file records the honest status of each subsystem.
   exact popup text/layout/restore delays, and P16.PCC instruction overlays.
   `0x3399` collision geometry, FLOAT tables, `0x3244` loss-line labels and
   `0x1938` popup wrapping are parity-tested against the emulated original.
-- **Store prices/checkout rules** — prices ($40/yoke, 20¢/lb, $10/set, $2/box,
-  $10/part), caps (20 oxen, 2000 lb food, 3 parts each) and bill accumulation
-  followed by checkout validation are implemented from the original store text
-  and code.
+- **Matt's General Store dialogs** — `0xd080` intro/session wrapper/main store
+  and all five item dialogs are transcribed from the original: exact SUPPLIES
+  crops and portrait, color-40 separator bars, two-decimal `$D.CC` money
+  formatter (`0x10490:0x2ccc`, parity-tested with flag-0/flag-1 width-8
+  padding), per-item price/total columns at X=225, exact prompt/error strings
+  and coordinates, food >2000 and spare-parts >3 clear/waits/re-ask flows,
+  `Bill so far`, dynamic input cursor, and checkout validation for oxen and
+  cash before deduction.
 
 ## Still approximate (requires further instruction-level porting)
 
