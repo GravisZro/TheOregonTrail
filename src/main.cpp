@@ -1171,7 +1171,8 @@ struct App {
                 y = r.pascalTextEx(85, y, "  wagon axle   - $10 each\\", 15, &ex, &ey);
                 y = r.pascalTextEx(85, y, "  wagon tongue - $10 each", 15, &ex, &ey);
                 r.present();
-                while (true) { int k = r.waitKey(); if (r.quit) return; if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break; }
+                waitSpacePrompt();
+        if (r.quit) return;
                 int* stock[3] = {&p.wheels, &p.axles, &p.tongues};
                 const char* names[3] = {"wheels", "axles", "tongues"};
                 static const int partCrops[3][4] = {
@@ -2174,7 +2175,8 @@ struct App {
         r.pascalText(40, colY + 30, "good\\fair\\poor\\very poor", 15);
         r.pascalText(198, colY + 30, "500\\400\\300\\200", 15);
         r.present();
-        while (true) { int k = r.waitKey(); if (r.quit) return; if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break; }
+        waitSpacePrompt();
+        if (r.quit) return;
         // Page 2: resources points (0x0c000:0x5d0..0x63f)
         r.clear(0);
         r.fillRect(0, 0, SCR_W, 1, 1);
@@ -2192,7 +2194,8 @@ struct App {
             "food (each 25 pounds)\\cash (each 5 dollars)", 15);
         r.pascalText(222, colY + 30, "50\\ 4\\ 2\\ 2\\ 1\\ 1\\ 1", 15);
         r.present();
-        while (true) { int k = r.waitKey(); if (r.quit) return; if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break; }
+        waitSpacePrompt();
+        if (r.quit) return;
         // Page 3: occupation multiplier (0x0c000:0x661..0x698)
         r.clear(0);
         r.fillRect(0, 0, SCR_W, 1, 1);
@@ -2203,7 +2206,8 @@ struct App {
             "points upon arriving in Oregon\\as a carpenter, and triple\\"
             "points for arriving as a farmer.\\", 15);
         r.present();
-        while (true) { int k = r.waitKey(); if (r.quit) return; if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break; }
+        waitSpacePrompt();
+        if (r.quit) return;
     }
 
     int managementMenu() {
@@ -2365,13 +2369,15 @@ struct App {
             r.text(36, 90, "Removing saved games...", 15);
             r.present();
             std::remove("ot_save.dat");
-            while (true) { int k = r.waitKey(); if (r.quit) return; if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break; }
+            waitSpacePrompt();
+        if (r.quit) return;
         } else {
             r.clear(0);
             r.text(36, 90, "One moment please...", 15);
             r.present();
             std::remove("ot_save.dat");
-            while (true) { int k = r.waitKey(); if (r.quit) return; if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break; }
+            waitSpacePrompt();
+        if (r.quit) return;
         }
     }
 
@@ -2420,12 +2426,8 @@ struct App {
             }
         };
         auto waitPage = [&]() -> bool {
-            r.present();
-            while (true) {
-                int k = r.waitKey();
-                if (r.quit) return false;
-                if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) return true;
-            }
+            waitSpacePrompt();
+            return !r.quit;
         };
         const int base = 49;
         const char* pages[] = {
