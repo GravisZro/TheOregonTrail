@@ -68,9 +68,9 @@ bool decodePcxAt(const uint8_t* data, size_t len, size_t offset,
         return false;
     }
     if (endOffset) {
-        size_t e = pos;
-        if (e + 769 <= len && data[e] == 0x0c) e += 769;
-        *endOffset = e;
+        // In pcxLib PCL archives the RLE data is followed by the archive's
+        // metadata block (0x0c 0x01 <name> ...), not a 768-byte PCX palette.
+        *endOffset = pos;
     }
     return true;
 }
@@ -121,8 +121,13 @@ void AssetStore::parsePcl() {
         if (name.empty()) name = "IMG" + std::to_string(idx);
         images_[name].push_back(std::move(img));
         ++idx;
-        prev = off + 128; // metadata/palette lies between data end and next header
-        pos = end > off + 128 ? end - 1 : off + 1;
+        // The metadata block (0x0c 0x01 <name> ...) sits immediately after
+        // this image's RLE data and names the next image in the archive.
+        prev = end;
+        pos = end > off + 128 ? end : off + 1;
+        if (pos == off + 128) ++pos;
+        // Avoid rescanning the same header if malformed.
+        if (pos == off) ++pos;
     }
 }
 
