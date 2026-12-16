@@ -1562,9 +1562,11 @@ struct App {
         r.pascalText(120, 33,
             "To start or stop walking\\\\\\\\\\\\To point the rifle\\\\(novice hunters)\\\\\\\\\\\\\\\\"
             "To point the rifle\\\\(expert hunters)\\\\\\\\\\\\\\\\To fire the rifle", 15);
-        if (auto* hn = assets.image("HUNTER")) {
-            r.drawSprite(hn, 144, 1, 56, 48, 28, 89, true);
-            r.drawSprite(hn, 144, 63, 36, 14, 39, 59, true);
+        // 0x6060:0x3bf uses the loaded terrain.pcc image (DS:0x1404), not
+        // HUNTER.PCC, with rects DS:0x1b2 and DS:0x1ba.
+        if (auto* terrain = assets.image("TERRAIN")) {
+            r.drawSprite(terrain, 144, 1, 56, 48, 28, 89, true);
+            r.drawSprite(terrain, 144, 63, 36, 14, 39, 59, true);
         }
         r.present();
         while (true) {
