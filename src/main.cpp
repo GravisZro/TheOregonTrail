@@ -1885,19 +1885,92 @@ struct App {
         }
     }
 
+    static bool validEpitaphChar(char c) {
+        unsigned char u = (unsigned char)c;
+        if ((u >= '0' && u <= '9') || (u >= 'A' && u <= 'Z') ||
+            (u >= 'a' && u <= 'z') || c == ' ' || c == ',' || c == '!' ||
+            c == '?' || c == '$' || c == '@' || c == '#' || c == '%' ||
+            c == '^' || c == '&' || c == '*' || c == '(' || c == ')' ||
+            c == '"' || c == '\'' || c == '.' || c == '-') return true;
+        return false;
+    }
+
+    bool readTextFieldAt(int x, int y, int maxLen,
+                         bool (*valid)(char), std::string& out) {
+        std::string s;
+        r.flushInputEvents();
+        SDL_StartTextInput();
+        while (true) {
+            if (r.quit) { SDL_StopTextInput(); return false; }
+            r.fillRect(x, y, maxLen * 8 + 9, 8, 0);
+            r.text(x, y, s + "_", 15);
+            r.present();
+            bool gotText = true; std::string add;
+            int k = r.waitKey(&gotText, &add);
+            if (r.quit) { SDL_StopTextInput(); return false; }
+            if (!gotText) {
+                if (k == SDLK_BACKSPACE) { if (!s.empty()) s.pop_back(); }
+                else if (k == SDLK_RETURN) { SDL_StopTextInput(); out = s; return true; }
+                else if (k == SDLK_ESCAPE) { SDL_StopTextInput(); out.clear(); return true; }
+            } else {
+                for (char c : add)
+                    if (valid(c) && (int)s.size() < maxLen) s.push_back(c);
+            }
+        }
+    }
+
     void handleDeath() {
-        std::string msg = game.deathMessage.empty() ? "All of the people in your party have died." : game.deathMessage;
-        showMessage("Death", msg);
+        // 0x7ce0:0xf37: bottom-strip prompts at Y=173/175, epitaph allow-list
+        // 0-9A-Za-z ,!?$@#%^&*()"'.- max 39 chars, empty allowed, Y/N loop.
         std::string name = game.party.empty() ? "Traveler" : game.party[0].name;
         std::string epi;
-        if (yesNo("Epitaph", "Would you like to write an epitaph?")) {
-            epi = inputText("Epitaph", "What would you like on the tombstone?", "", 40);
+        r.clear(0);
+        r.fillRect(0, 170, SCR_W, 30, 0);
+        int ex = 0, ey = 0;
+        r.pascalTextEx(0, 175, "Would you like to write\\an epitaph? ", 15, &ex, &ey);
+        r.present();
+        while (true) {
+            std::string ans = readMenuInput(ex, ey, "YESNOyesno", false, 3, 1);
+            if (r.quit || ans.empty()) return;
+            char c = ans[0];
+            if (c == 'Y' || c == 'y') break;
+            if (c == 'N' || c == 'n') {
+                Tombstone t; t.name = name; t.epitaph = "";
+                if (game.tombstones.size() < 2) game.tombstones.push_back(t);
+                else game.tombstones[game.rngInt(2)] = t;
+                showMessage("Here lies", name);
+                return;
+            }
+            r.fillRect(ex, ey, 33, 8, 0);
+            r.present();
         }
-        if (epi.empty()) epi = "Gone to Oregon.";
+        while (true) {
+            r.fillRect(0, 170, SCR_W, 30, 0);
+            int pex = 0, pey = 0;
+            r.pascalTextEx(0, 173, "What would you like on the\\tombstone?\\", 15, &pex, &pey);
+            r.present();
+            std::string e;
+            if (!readTextFieldAt(pex, pey, 39, validEpitaphChar, e)) return;
+            epi = e;
+            r.fillRect(0, 170, SCR_W, 30, 0);
+            int cex = 0, cey = 0;
+            r.pascalTextEx(0, 175, "Would you like to make\\changes? ", 15, &cex, &cey);
+            r.present();
+            bool changes = true;
+            while (true) {
+                std::string ch = readMenuInput(cex, cey, "YESNOyesno", false, 3, 1);
+                if (r.quit || ch.empty()) return;
+                char c = ch[0];
+                if (c == 'Y' || c == 'y') { changes = true; break; }
+                if (c == 'N' || c == 'n') { changes = false; break; }
+                r.fillRect(cex, cey, 33, 8, 0); r.present();
+            }
+            if (!changes) break;
+        }
         Tombstone t; t.name = name; t.epitaph = epi;
         if (game.tombstones.size() < 2) game.tombstones.push_back(t);
         else game.tombstones[game.rngInt(2)] = t;
-        showMessage("Here lies", name + "\n" + epi, "SCENERY");
+        showMessage("Here lies", name + (epi.empty() ? "" : "\n" + epi));
     }
 
     void showTopTen(bool original, bool fromMain = false) {
