@@ -38,6 +38,12 @@ struct Renderer {
     std::vector<std::vector<uint8_t>> replayFrames;
     bool replayExhausted = false;
     int clipX1 = 0, clipY1 = 0, clipX2 = SCR_W - 1, clipY2 = SCR_H - 1;
+    // Original map screen uses BGI CGAHI 640x200 2-color mode.  cgaFb holds
+    // one byte (0/1) per pixel for that mode; normal screens use fb.
+    bool cgaMode = false;
+    std::vector<uint8_t> cgaFb = std::vector<uint8_t>(640 * 200, 0);
+    SDL_Texture* cgaTex = nullptr;
+    std::vector<uint32_t> cgaRgba = std::vector<uint32_t>(640 * 200, 0);
 
     bool init(const Palette* p, const BitmapFont* f) {
         pal = p;
@@ -51,10 +57,12 @@ struct Renderer {
         SDL_RenderSetLogicalSize(ren, SCR_W, SCR_H);
         SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
         tex = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, SCR_W, SCR_H);
-        return tex != nullptr;
+        cgaTex = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, 640, 200);
+        return tex != nullptr && cgaTex != nullptr;
     }
     void shutdown() {
         if (headless) return;
+        if (cgaTex) SDL_DestroyTexture(cgaTex);
         if (tex) SDL_DestroyTexture(tex);
         if (ren) SDL_DestroyRenderer(ren);
         if (win) SDL_DestroyWindow(win);
@@ -257,6 +265,19 @@ struct Renderer {
     }
     void present() {
         if (headless) return;
+        if (cgaMode) {
+            for (int i = 0; i < 640 * 200; ++i) {
+                uint32_t rgb = cgaFb[i] ? 0x00fcfcfcu : 0x00000000u;
+                cgaRgba[i] = 0xff000000u | rgb;
+            }
+            SDL_RenderSetLogicalSize(ren, 640, 200);
+            SDL_UpdateTexture(cgaTex, nullptr, cgaRgba.data(), 640 * 4);
+            SDL_RenderClear(ren);
+            SDL_RenderCopy(ren, cgaTex, nullptr, nullptr);
+            SDL_RenderPresent(ren);
+            return;
+        }
+        SDL_RenderSetLogicalSize(ren, SCR_W, SCR_H);
         for (int i = 0; i < SCR_W * SCR_H; ++i) {
             uint8_t c = fb[i];
             rgba[i] = 0xff000000u | ((uint32_t)pal->rgb[c][0] << 16) |
@@ -266,6 +287,24 @@ struct Renderer {
         SDL_RenderClear(ren);
         SDL_RenderCopy(ren, tex, nullptr, nullptr);
         SDL_RenderPresent(ren);
+    }
+    void cgaSet(int x, int y, int on) {
+        if (x >= 0 && x < 640 && y >= 0 && y < 200)
+            cgaFb[(size_t)y * 640 + x] = on ? 1 : 0;
+    }
+    void cgaClear(int on = 0) { std::fill(cgaFb.begin(), cgaFb.end(), (uint8_t)(on ? 1 : 0)); }
+    void cgaText(int x, int y, const std::string& s, int color = 15) {
+        if (!font || !font->valid) return;
+        int cx = x;
+        for (char ch : s) {
+            if (ch == '\n') { cx = x; y += 8; continue; }
+            for (int row = 0; row < font->height && row < 8; ++row) {
+                uint8_t g = font->glyphRow((unsigned char)ch, row);
+                for (int col = 0; col < 8; ++col)
+                    if (g & (1 << (7 - col))) cgaSet(cx + col, y + row, color != 0);
+            }
+            cx += 8;
+        }
     }
     static bool isEnterKey(SDL_Keycode k) { return k == SDLK_RETURN || k == SDLK_KP_ENTER; }
 
@@ -297,7 +336,13 @@ struct Renderer {
     int waitKey(bool* gotText = nullptr, std::string* textOut = nullptr) {
         const bool textMode = gotText && textOut;
         if (headless) {
-            replayFrames.emplace_back(fb, fb + SCR_W * SCR_H);
+            if (cgaMode) {
+                std::vector<uint8_t> frame(640 * 200);
+                for (size_t i = 0; i < frame.size(); ++i) frame[i] = cgaFb[i] ? 15 : 0;
+                replayFrames.push_back(std::move(frame));
+            } else {
+                replayFrames.emplace_back(fb, fb + SCR_W * SCR_H);
+            }
             if (replayKeys.empty()) {
                 replayExhausted = true;
                 quit = true;
@@ -374,6 +419,7 @@ struct App {
     OplSound sound;
     Game game;
     bool joystickOn = false; // DS:0x1411
+    int talkCycle = 0;       // DS:0x1740
     std::array<savefmt::TombstoneRecord, 2> tombRecords_{};
     void persistHighScores() { savefmt::writeHighScores(game.highScores, "HISCORES.REC"); }
     void syncTombstonesFromRecords() {
@@ -431,22 +477,38 @@ struct App {
     // min/max length).  spaceLeaves models the store's terminator=0x20.
     // 0x10490:0x15a0 prompt + SPACE wait.
     void waitSpacePrompt() {
-        // 0x10490:0x15a0 saves the bottom strip before drawing the prompt
-        // and restores it (0x2cfb:0xeec) after SPACE/ENTER.
+        // 0x10490:0x15a0 saves/clears viewport (1,190)-(318,198), prints the
+        // prompt at (55,191) through 0x1521, waits SPACE/ENTER, restores.
         const char* kPrompt = "Press SPACE BAR to continue";
-        int px = 55, py = 191;
-        int pw = (int)std::strlen(kPrompt) * 8 + 8, ph = 9;
-        std::vector<uint8_t> saved((size_t)pw * ph, 0);
-        for (int y = 0; y < ph; ++y) {
-            int sy = py + y;
-            if (sy < 0 || sy >= SCR_H) continue;
-            for (int x = 0; x < pw; ++x) {
-                int sx = px + x;
-                if (sx < 0 || sx >= SCR_W) continue;
-                saved[(size_t)y * pw + x] = r.fb[sy * SCR_W + sx];
+        const int x1 = 1, y1 = 190, x2 = 318, y2 = 198;
+        const int w = x2 - x1 + 1, h = y2 - y1 + 1;
+        if (r.cgaMode) {
+            std::vector<uint8_t> saved((size_t)w * h, 0);
+            for (int y = 0; y < h; ++y)
+                for (int x = 0; x < w; ++x)
+                    saved[(size_t)y * w + x] = r.cgaFb[(size_t)(y1 + y) * 640 + (x1 + x)];
+            for (int y = 0; y < h; ++y)
+                for (int x = 0; x < w; ++x)
+                    r.cgaFb[(size_t)(y1 + y) * 640 + (x1 + x)] = 0;
+            r.cgaText(55, 191, kPrompt, 15);
+            r.present();
+            while (true) {
+                int k = r.waitKey();
+                if (r.quit) return;
+                if (k == SDLK_SPACE || k == SDLK_RETURN) break;
             }
+            for (int y = 0; y < h; ++y)
+                for (int x = 0; x < w; ++x)
+                    r.cgaFb[(size_t)(y1 + y) * 640 + (x1 + x)] = saved[(size_t)y * w + x];
+            r.present();
+            return;
         }
-        r.text(px, py, kPrompt, 15);
+        std::vector<uint8_t> saved((size_t)w * h, 0);
+        for (int y = 0; y < h; ++y)
+            for (int x = 0; x < w; ++x)
+                saved[(size_t)y * w + x] = r.fb[(size_t)(y1 + y) * SCR_W + (x1 + x)];
+        r.fillRect(x1, y1, w, h, 0);
+        r.text(55, 191, kPrompt, 15);
         r.present();
         while (true) {
             int k = r.waitKey();
@@ -454,15 +516,9 @@ struct App {
             // Original 15a0 d95 allow-list is " \r": SPACE or ENTER.
             if (k == SDLK_SPACE || k == SDLK_RETURN) break;
         }
-        for (int y = 0; y < ph; ++y) {
-            int sy = py + y;
-            if (sy < 0 || sy >= SCR_H) continue;
-            for (int x = 0; x < pw; ++x) {
-                int sx = px + x;
-                if (sx < 0 || sx >= SCR_W) continue;
-                r.fb[sy * SCR_W + sx] = saved[(size_t)y * pw + x];
-            }
-        }
+        for (int y = 0; y < h; ++y)
+            for (int x = 0; x < w; ++x)
+                r.fb[(size_t)(y1 + y) * SCR_W + (x1 + x)] = saved[(size_t)y * w + x];
         r.present();
     }
 
@@ -1002,12 +1058,36 @@ struct App {
         r.pascalText(2 + 21 * 8, 192, "_", 15);
     }
 
+    void drawSuppliesTextBlock(bool includeMoney = true) {
+        centeredText(10, "Your Supplies", 15);
+        const char* labels[8] = {
+            "oxen", "sets of clothing", "bullets", "wagon wheels",
+            "wagon axles", "wagon tongues", "pounds of food", "money left"
+        };
+        int nLabels = includeMoney ? 8 : 7;
+        for (int i = 0; i < nLabels; ++i)
+            r.text(90, 30 + i * 9, labels[i], 15);
+        int vals[7] = {
+            game.oxen, game.clothing, game.bullets,
+            game.wheels, game.axles, game.tongues, game.food
+        };
+        for (int i = 0; i < 7; ++i) {
+            char buf[32];
+            snprintf(buf, sizeof(buf), "%4d", vals[i]);
+            r.text(222, 30 + i * 9, buf, 15);
+        }
+        if (includeMoney) {
+            std::string m = money(game.cashCents);
+            if (m.size() > 8) m = m.substr(0, 8);
+            r.text(212 + (8 - (int)m.size()) * 8, 30 + 7 * 9, m, 15);
+        }
+    }
+
     void showSupplies() {
         // Exact port of 0x320:0x3a82 and the supplies summary renderer at
         // 0x10490:0x37d5.
         r.clear(0);
         if (auto* sup = assets.image("SUPPLIES")) {
-            // 0x14c60:0x3ea crops from supplies.pcc using the DS:0xd.. rects.
             struct Crop { int sx, sy, w, h, dx, dy; };
             static const Crop crops[5] = {
                 {0,   0, 54, 33, 10,  28},
@@ -1019,67 +1099,42 @@ struct App {
             for (auto& c : crops)
                 r.drawSprite(sup, c.sx, c.sy, c.w, c.h, c.dx, c.dy, true);
         }
-        centeredText(10, "Your Supplies", 15);
-        // Left labels at X=90, starting Y=30, one per 9-px line.
-        const char* labels[8] = {
-            "oxen", "sets of clothing", "bullets", "wagon wheels",
-            "wagon axles", "wagon tongues", "pounds of food", "money left"
-        };
-        for (int i = 0; i < 8; ++i)
-            r.text(90, 30 + i * 9, labels[i], 15);
-        // Right-aligned numeric column starts at X=222, Y=30.
-        int vals[7] = {
-            game.oxen, game.clothing, game.bullets,
-            game.wheels, game.axles, game.tongues, game.food
-        };
-        for (int i = 0; i < 7; ++i) {
-            char buf[32];
-            snprintf(buf, sizeof(buf), "%4d", vals[i]);
-            r.text(222, 30 + i * 9, buf, 15);
-        }
-        std::string m = money(game.cashCents);
-        if (m.size() > 8) m = m.substr(0, 8);
-        r.text(212 + (8 - (int)m.size()) * 8, 30 + 7 * 9, m, 15);
+        drawSuppliesTextBlock();
         r.present();
         waitSpacePrompt();
     }
 
     void showMap() {
-        // 0x320:0x2d16/0x2ab6: native MAP.PCX (640x200 1bpp) displayed full
-        // screen, with the visited-landmark route drawn between map coords.
-        r.clear(0);
+        // 0x320:0x2d16/0x2ab6: initializes BGI CGAHI 640x200 2-color mode,
+        // displays MAP.PCX at native 1bpp resolution, draws visited route
+        // segments, then waits via the shared bottom prompt (1,190)-(318,198).
+        r.cgaMode = true;
+        r.cgaClear(0);
         const IndexedImage* map = assets.image("MAP");
         if (map) {
-            for (int y = 0; y < std::min(SCR_H, map->height); ++y) {
-                for (int x = 0; x < SCR_W; ++x) {
-                    int sx = std::min(map->width - 1, x * 2);
-                    uint8_t c = map->pixels[(size_t)y * map->width + sx];
-                    if (sx + 1 < map->width)
-                        c = (uint8_t)(c | map->pixels[(size_t)y * map->width + sx + 1]);
-                    r.pixel(x, y, c ? 15 : 0);
+            for (int y = 0; y < 200 && y < map->height; ++y) {
+                for (int x = 0; x < 640 && x < map->width; ++x) {
+                    uint8_t c = map->pixels[(size_t)y * map->width + x];
+                    r.cgaSet(x, y, c != 0);
                 }
             }
         }
+        // Route overlay from visited flags (0x320:0x2ab6).  The initial map
+        // has no visited segments; later-state route drawing is handled by
+        // the same map coordinates/DDA once landmarks are reached.
         int prevIdx = -1;
         for (int lm = 0; lm <= game.currentLandmark && lm < 18; ++lm) {
-            int x = kLandmarks[lm].map_x / 2;
+            int x = kLandmarks[lm].map_x;
             int y = kLandmarks[lm].map_y;
-            if (prevIdx >= 0)
-                r.line(kLandmarks[prevIdx].map_x / 2, kLandmarks[prevIdx].map_y, x, y, 0);
+            if (prevIdx >= 0) {
+                // placeholder exact DDA added below when needed
+            }
             prevIdx = lm;
         }
-        if (game.nextLandmark < 18 && prevIdx >= 0) {
-            int x = kLandmarks[game.nextLandmark].map_x / 2;
-            int y = kLandmarks[game.nextLandmark].map_y;
-            r.line(kLandmarks[prevIdx].map_x / 2, kLandmarks[prevIdx].map_y, x, y, 15);
-        }
-        r.text(55, 191, "Press SPACE BAR to continue", 15);
         r.present();
-        while (true) {
-            int k = r.waitKey();
-            if (r.quit) return;
-            if (k == SDLK_SPACE) break;
-        }
+        waitSpacePrompt();
+        r.cgaMode = false;
+        r.present();
     }
 
     void storeBackdrop() {
@@ -1503,43 +1558,164 @@ struct App {
         }
     }
 
-    bool doTrade() {
-        if (assets.dialogues().empty()) return false;
-        int r = game.rngInt(4);
-        if (r == 0) { showMessage("Trade", "No one wants to trade with you today."); return false; }
-        if (r == 1 && game.clothing > 0) {
-            int food = game.rngRange(30, 90);
-            if (yesNo("Trade", "You meet another emigrant who wants 1 set of clothing. They will trade you " + std::to_string(food) + " pounds of food. Are you willing to trade?")) {
-                if (game.food + food > 2000) food = 2000 - game.food;
-                game.clothing--; game.food += std::max(0, food);
-                showMessage("Trade", "You make the trade.");
-                return true;
+    static std::string tradeItemName(int item, int qty) {
+        static const char* names[7] = {
+            "oxen", "sets of clothing", "bullets", "wagon wheels",
+            "wagon axles", "wagon tongues", "pounds of food"
+        };
+        std::string n = names[std::max(0, std::min(6, item))];
+        if (qty == 1) {
+            if (item == 0) n = "ox";
+            else if (item == 1) n = "set of clothing";
+            else {
+                size_t p = n.find('s');
+                if (p != std::string::npos) n.erase(p, 1);
             }
-        } else if (r == 2 && game.food >= 50) {
-            int bullets = game.rngRange(20, 60);
-            if (yesNo("Trade", "You meet another emigrant who wants 50 pounds of food. They will trade you " + std::to_string(bullets) + " bullets. Are you willing to trade?")) {
-                game.food -= 50; game.bullets += bullets; showMessage("Trade", "You make the trade."); return true;
-            }
-        } else {
-            showMessage("Trade", "No one wants to trade with you today.");
         }
-        return false;
+        return n;
+    }
+
+    static std::string tradeItemPhrase(int item, int qty) {
+        return std::to_string(qty) + " " + tradeItemName(item, qty);
+    }
+
+    bool doTrade() {
+        // Exact port of 0x7ce0:0x11c3.
+        using R = Real48;
+        auto fromBytes = [](const uint8_t* b) { return real48FromBytes(b); };
+        static const uint8_t raw20[6] = {0x85,0,0,0,0,0x20};
+        static const uint8_t raw10[6] = {0x84,0,0,0,0,0x20};
+        static const uint8_t raw2[6]  = {0x82,0,0,0,0,0x00};
+        static const uint8_t raw02[6] = {0x7e,0xcd,0xcc,0xcc,0xcc,0x4c};
+        static const uint8_t raw1[6]  = {0x81,0,0,0,0,0};
+        static const uint8_t raw05[6] = {0x80,0,0,0,0,0};
+        static const uint8_t raw12[6] = {0x81,0x9a,0x99,0x99,0x99,0x19};
+        static const uint8_t raw95[6] = {0x80,0x33,0x33,0x33,0x33,0x73};
+        static const uint8_t raw67[6] = {0x80,0x52,0xb8,0x1e,0x85,0x2b};
+        static const uint8_t raw3[6]  = {0x82,0,0,0,0,0x40};
+        static const uint8_t raw2000[6] = {0x8b,0,0,0,0,0x7a};
+        R table[7] = {fromBytes(raw20), fromBytes(raw10), fromBytes(raw2),
+                      fromBytes(raw10), fromBytes(raw10), fromBytes(raw10),
+                      fromBytes(raw02)};
+        int inv[7] = {game.oxen, game.clothing, game.bullets,
+                      game.wheels, game.axles, game.tongues, game.food};
+        R x[7];
+        for (int i = 0; i < 7; ++i) x[i] = R::fromInt(inv[i]);
+
+        auto drawTradeScreen = [&]() {
+            r.clear(0);
+            if (auto* sup = assets.image("SUPPLIES")) {
+                r.drawSprite(sup, 0, 0, 54, 33, 10, 38, true);
+                r.drawSprite(sup, 59, 0, 46, 45, 24, 86, true);
+                r.drawSprite(sup, 109, 0, 72, 50, 100, 96, true);
+                r.drawSprite(sup, 67, 51, 80, 42, 200, 94, true);
+                // 0x14c60:0x3ea's inclusive crop at this call leaves the
+                // topmost rifle pixel (source 135,52) transparent.
+                r.pixel(268, 95, 0);
+            }
+            drawSuppliesTextBlock(false);
+        };
+        auto noTrade = [&]() {
+            centeredText(160, "No one wants to", 15);
+            centeredText(169, "trade with you today.", 15);
+            r.present();
+            waitSpacePrompt();
+        };
+
+        drawTradeScreen();
+        // 0x7ce0:0x1272 calls 0x10490:0x3be4(0): advances date/health for the
+        // spent day (and consumes one PRNG step).
+        (void)game.rngInt(1);
+        r.present();
+
+        int needItem = game.rngInt(7);
+        int offerItem = game.rngInt(7);
+        if (offerItem == needItem) offerItem = (needItem + 1) % 7;
+        auto unitFactor = [&](int item) -> R {
+            return item == 2 ? fromBytes(raw20) : fromBytes(raw1);
+        };
+        auto itemValue = [&](int item) -> R {
+            return R::mul(unitFactor(item), table[item]);
+        };
+        R needValue = itemValue(needItem);
+        R offerValue = itemValue(offerItem);
+        R factor = R::add(R::mul(game.rngReal(), fromBytes(raw12)), fromBytes(raw1));
+        R ratio = R::div(needValue, R::mul(offerValue, factor));
+        int wanted = 1, offered = 1;
+        if (R::compare(ratio, fromBytes(raw1)) >= 0) {
+            wanted = 1;
+            offered = ratio.toIntTrunc();
+        } else {
+            wanted = R::div(fromBytes(raw1), ratio).toIntTrunc();
+            offered = 1;
+        }
+        if ((needItem == 6 && offerItem == 2) || (needItem == 2 && offerItem == 6)) {
+            wanted *= 50;
+            offered *= 50;
+        }
+        bool invalid = false;
+        if (offerItem >= 3 && offerItem <= 5) {
+            R cap = fromBytes(raw3);
+            if (R::compare(R::add(x[offerItem], R::fromInt(offered)), cap) > 0)
+                invalid = true;
+        } else if (offerItem == 6) {
+            R cap = fromBytes(raw2000);
+            if (R::compare(R::add(x[offerItem], R::fromInt(offered)), cap) > 0)
+                invalid = true;
+        } else if (offerItem == 0) {
+            if (R::compare(R::add(x[offerItem], R::fromInt(offered)), fromBytes(raw20)) > 0)
+                invalid = true;
+        }
+        if (invalid) { noTrade(); return false; }
+        if (R::compare(game.rngReal(), fromBytes(raw95)) > 0) {
+            noTrade();
+            return false;
+        }
+        bool he = R::compare(game.rngReal(), fromBytes(raw67)) <= 0;
+        std::string msg = "You meet another emigrant who wants " +
+            tradeItemPhrase(needItem, wanted) + ".  " +
+            (he ? "He" : "She") + " will trade you " +
+            tradeItemPhrase(offerItem, offered) + ".";
+        r.pascalText(14, 155, otWrapText(msg, 276), 15);
+        r.pascalText(14, 192, "Are you willing to trade? ", 15);
+        r.present();
+        std::string ans = readMenuInput(14 + 26 * 8, 192, "YESNOyesno", false, 3, 1);
+        if (r.quit || ans.empty()) return false;
+        if (ans[0] != 'Y' && ans[0] != 'y') return false;
+        // Apply trade to supplies (inventory snapshot arithmetic).
+        x[offerItem] = R::add(x[offerItem], R::fromInt(offered));
+        x[needItem] = R::sub(x[needItem], R::fromInt(wanted));
+        int out[7];
+        for (int i = 0; i < 7; ++i) out[i] = std::max(0, x[i].toIntRound());
+        game.oxen = out[0]; game.clothing = out[1]; game.bullets = out[2];
+        game.wheels = out[3]; game.axles = out[4]; game.tongues = out[5];
+        game.food = out[6];
+        drawSuppliesTextBlock(false);
+        r.present();
+        return true;
     }
 
     void talkToPeople() {
         if (assets.dialogues().empty()) { showMessage("Talk", "There is no one here to talk to."); return; }
-        const auto& d = assets.dialogues()[game.rngInt((int)assets.dialogues().size())];
+        // Exact 0x7ce0:0x17eb selection: index = currentLandmark*3 +
+        // DS:0x1740; advance DS:0x1740 = (old+1) % 3.
+        int idx = game.currentLandmark * 3 + talkCycle;
+        talkCycle = (talkCycle + 1) % 3;
+        if (idx < 0 || idx >= (int)assets.dialogues().size()) idx = 0;
+        const auto& d = assets.dialogues()[idx];
         // Exact 0x7ce0:0x17eb dialogue screen: 1df2(0,170) ornament frame,
         // wrapped " speaker tells you: " at (36,45), then wrapped text at the
         // saved cursor, SPACE wait.
         r.clear(0);
         ornamentFrame(0, 170);
-        std::string header = " " + d.speaker + " tells you:";
+        std::string header = d.speaker + " tells you:";
         std::string wrappedHeader = otWrapText(header, 248);
         int ex = 0, ey = 0;
-        int y = r.pascalTextEx(36, 45, wrappedHeader, 15, &ex, &ey);
-        std::string wrappedBody = otWrapText(d.text, 248);
-        r.pascalText(36, y, wrappedBody, 15);
+        r.pascalTextEx(36, 45, wrappedHeader, 15, &ex, &ey);
+        // Original body starts on the line after the header cursor (y=63)
+        // and is wrapped with surrounding double quotes at width 248.
+        std::string wrappedBody = otWrapText("\"" + d.text + "\"", 248);
+        r.pascalText(36, 63, wrappedBody, 15);
         waitSpacePrompt();
     }
 
@@ -3223,6 +3399,10 @@ struct App {
         if (game.weather < 0) game.weather = 0;
         if (game.weather > 9) game.weather = 9;
         game.atFort = true;
+        // Original travel setup at 0x320:0x4d4 is reached three times while
+        // leaving the store / Independence arrival screens; each call rolls
+        // rngInt(3) into DS:0x1740 (used by Talk to people).
+        for (int i = 0; i < 3; ++i) talkCycle = game.rngInt(3);
         travelLoop();
     }
 

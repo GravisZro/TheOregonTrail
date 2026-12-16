@@ -47,6 +47,27 @@ public:
         buildSourceMap();
     }
 
+    void captureFramebuffer(std::vector<uint8_t>& frame) {
+        if (videoMode_ == 6) {
+            // CGA 640x200 2-color mode: two 8KB banks at B800:0000 / 2000.
+            std::vector<uint8_t> raw(0x4000);
+            uc_mem_read(uc_, 0xB8000, raw.data(), raw.size());
+            frame.assign((size_t)640 * 200, 0);
+            for (int y = 0; y < 200; ++y) {
+                int base = (y & 1) ? 0x2000 : 0;
+                int row = y >> 1;
+                for (int x = 0; x < 640; ++x) {
+                    uint8_t b = raw[base + row * 80 + (x >> 3)];
+                    bool bit = (b >> (7 - (x & 7))) & 1;
+                    frame[(size_t)y * 640 + x] = bit ? 15 : 0;
+                }
+            }
+        } else {
+            frame.assign((size_t)kScrW * kScrH, 0);
+            uc_mem_read(uc_, 0xA0000, frame.data(), frame.size());
+        }
+    }
+
     std::vector<std::vector<uint8_t>> run() {
         if (!init()) return frames_;
         uint64_t maxIns = 250000000ULL; if (const char* m = std::getenv("OT_MAXINS")) maxIns = std::strtoull(m, nullptr, 0);
@@ -247,7 +268,18 @@ private:
                 setCF(false); setReg(UC_X86_REG_AX, 3);
                 setReg(UC_X86_REG_BX, 0); setReg(UC_X86_REG_CX, 0);
             } else if (ah == 0x2c) {
-                setCF(false); setReg(UC_X86_REG_CX, 0x1234); setReg(UC_X86_REG_DX, 0x5678);
+                setCF(false);
+                // Runtime randomize() stores CX:DX into DS:13fa/13fc.
+                // Preserve the harness seed on the first call, then echo the
+                // current PRNG state so a later randomize cannot desync it.
+                if (!timeSeeded_) {
+                    setReg(UC_X86_REG_CX, (uint16_t)(seed_ & 0xffff));
+                    setReg(UC_X86_REG_DX, (uint16_t)(seed_ >> 16));
+                    timeSeeded_ = true;
+                } else {
+                    setReg(UC_X86_REG_CX, rd16(kDsLinear + 0x13fa));
+                    setReg(UC_X86_REG_DX, rd16(kDsLinear + 0x13fc));
+                }
             } else if (ah == 0x2a) {
                 setCF(false); setReg(UC_X86_REG_CX, 1990); setReg(UC_X86_REG_DX, 0x0101);
             } else if (ah == 0x3d) {
@@ -290,8 +322,14 @@ private:
                 } else {
                     VirtualFile& vf = it->second;
                     size_t n = std::min<size_t>(cx, vf.data.size() > vf.pos ? vf.data.size() - vf.pos : 0);
-                    if (n) uc_mem_write(uc_, (uint32_t)reg16(UC_X86_REG_DS) * 16 + dx,
-                                        vf.data.data() + vf.pos, n);
+                    uint32_t dst = (uint32_t)reg16(UC_X86_REG_DS) * 16 + dx;
+                    if (n) {
+                        uc_mem_write(uc_, dst, vf.data.data() + vf.pos, n);
+                        // Driver overlays (e.g. CGA.BGI after VGA256.BGI) are
+                        // loaded into previously executed memory; flush stale
+                        // translated blocks so the new code is decoded.
+                        uc_ctl_remove_cache(uc_, dst, dst + (uint32_t)n);
+                    }
                     vf.pos += n;
                     setCF(false); setReg(UC_X86_REG_AX, (uint16_t)n);
                 }
@@ -460,9 +498,14 @@ private:
                 // fall through to capture final frame and stop
             }
             if (ah == 0x00 || ah == 0x10 || ah == 0x01 || ah == 0x11) {
-                if (std::getenv("OT_DEBUG")) std::fprintf(stderr, "keywait frame=%zu keyidx=%zu\n", frames_.size()+1, keyIndex_);
-                std::vector<uint8_t> frame(kScrW * kScrH);
-                uc_mem_read(uc_, 0xA0000, frame.data(), frame.size());
+                if (std::getenv("OT_DEBUG")) {
+                    uint32_t sd = (uint32_t)rd16(kDsLinear + 0x13fa) | ((uint32_t)rd16(kDsLinear + 0x13fc) << 16);
+                    std::fprintf(stderr, "keywait frame=%zu keyidx=%zu mode=%d seed=%08x g1740=%u g15ea=%u\n",
+                        frames_.size()+1, keyIndex_, videoMode_, sd,
+                        rd16(kDsLinear + 0x1740), rd16(kDsLinear + 0x15ea));
+                }
+                std::vector<uint8_t> frame;
+                captureFramebuffer(frame);
                 frames_.push_back(std::move(frame));
                 if (!seedApplied_) {
                     wr16(kDsLinear + 0x13fa, (uint16_t)(seed_ & 0xffff));
@@ -492,8 +535,8 @@ private:
             break;
         }
         case 0x60: {
-            std::vector<uint8_t> frame(kScrW * kScrH);
-            uc_mem_read(uc_, 0xA0000, frame.data(), frame.size());
+            std::vector<uint8_t> frame;
+            captureFramebuffer(frame);
             frames_.push_back(std::move(frame));
             if (!seedApplied_) {
                 wr16(kDsLinear + 0x13fa, (uint16_t)(seed_ & 0xffff));
@@ -529,6 +572,7 @@ private:
     std::vector<int> keys_;
     size_t keyIndex_ = 0;
     bool seedApplied_ = false;
+    bool timeSeeded_ = false;
     bool exhausted_ = false;
     bool done_ = false;
     unsigned pollCount_ = 0;
@@ -614,14 +658,19 @@ static bool compareFrames(const std::string& name, uint32_t seed, const Palette&
             std::fprintf(stderr, "[%s] frame %zu missing in reconstruction\n", name.c_str(), fi);
             ok = false; continue;
         }
-        if (orig[fi].size() != (size_t)kScrW * kScrH || rec[fi].size() != (size_t)kScrW * kScrH) {
+        if (orig[fi].size() != rec[fi].size()) {
+            std::fprintf(stderr, "[%s] frame %zu size mismatch: original=%zu reconstruction=%zu\n",
+                         name.c_str(), fi, orig[fi].size(), rec[fi].size());
             ok = false; continue;
         }
+        int fw = orig[fi].size() == (size_t)640 * 200 ? 640 : kScrW;
+        int fh = orig[fi].size() == (size_t)640 * 200 ? 200 : kScrH;
+        if (orig[fi].size() != (size_t)fw * fh) { ok = false; continue; }
         size_t diff = 0;
         int fx = -1, fy = -1, oc = 0, rc = 0;
-        for (int y = 0; y < kScrH; ++y) {
-            for (int x = 0; x < kScrW; ++x) {
-                size_t idx = (size_t)y * kScrW + x;
+        for (int y = 0; y < fh; ++y) {
+            for (int x = 0; x < fw; ++x) {
+                size_t idx = (size_t)y * fw + x;
                 uint8_t a = orig[fi][idx], b = rec[fi][idx];
                 if (std::memcmp(pal.rgb[a], pal.rgb[b], 3) != 0) {
                     if (diff == 0) { fx = x; fy = y; oc = a; rc = b; }
@@ -773,6 +822,22 @@ int main(int argc, char** argv) {
         for (unsigned char c : std::string("9")) keys.push_back(c);
         keys.push_back(kKeyEnter);
         scenarios.push_back({"travel_store", 0x12345678u, keys});
+    }
+
+    {
+        std::vector<int> keys = bankerSetupKeys();
+        keys.push_back('3'); keys.push_back(kKeyEnter); keys.push_back(kKeySpace);
+        scenarios.push_back({"travel_map", 0x12345678u, keys});
+    }
+    {
+        std::vector<int> keys = bankerSetupKeys();
+        keys.push_back('8'); keys.push_back(kKeyEnter);
+        scenarios.push_back({"travel_talk", 0x12345678u, keys});
+    }
+    {
+        std::vector<int> keys = bankerSetupKeys();
+        keys.push_back('7'); keys.push_back(kKeyEnter);
+        scenarios.push_back({"travel_trade", 0x12345678u, keys});
     }
 
     bool ok = true;
