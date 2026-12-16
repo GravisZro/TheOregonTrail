@@ -1260,10 +1260,26 @@ struct App {
     }
 
     void restPrompt() {
-        int days = numberInput("Stop to rest", "How many days would you like to rest? (0-9)");
-        if (days > 0) {
-            game.restDays(std::min(days, 9));
-            showMessage("Rest", "You camp for " + std::to_string(days) + " day(s).");
+        // 0x7ce0:0x2950: popup window over the travel screen, prompt
+        // "How many days would you like to rest? " and a 1-digit 0-9 input,
+        // advancing the calendar day by day while the popup is open.
+        drawTravelScreen();
+        r.panel(55, 64, 210, 30, 0, 15);
+        int ex = 0, ey = 0;
+        int storedY = r.pascalTextEx(60, 68,
+            "How many days would you\\like to rest? ", 15, &ex, &ey);
+        (void)storedY;
+        r.present();
+        std::string in = readMenuInput(60 + 14 * 8, 68 + 9, "0123456789");
+        if (r.quit || in.empty()) return;
+        int days = in[0] - '0';
+        for (int i = 0; i < days; ++i) {
+            game.advanceDate(1);
+            r.clear(0);
+            ornamentFrame(20, 170);
+            centeredText(9, dateString());
+            r.present();
+            SDL_Delay(30);
         }
     }
 
