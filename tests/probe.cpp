@@ -27,8 +27,17 @@ int main(int argc, char** argv) {
         check("date", g.month == 0 && g.day == 1 && g.year == 1849);
         AssetStore assets;
         check("assets", assets.load() && assets.image("TRAVELOX") && assets.image("P0") && assets.defaultHighScores().size() == 10);
+        check("pcl_all", assets.image("FAMILY") && assets.image("HUNTER") && assets.image("EVENTS") &&
+                         assets.image("FLOAT") && assets.image("SCENERY") && assets.image("MAP") &&
+                         assets.image("P1") && assets.image("P7") && assets.image("P17"));
+        check("records", assets.dialogues().size() == 51 && assets.tombstones().size() == 2);
         check("mecc_logo", assets.logo().size() == 320u * 200u && assets.palette().rgb[15][0] == 255);
         check("font", assets.font().valid && assets.font().glyphRow('A', 0) == 0x38 && assets.font().charWidth('A') == 8);
+        check("ratings", g.ratingForScore(2999) == "Greenhorn" && g.ratingForScore(3000) == "Adventurer" &&
+                        g.ratingForScore(5999) == "Adventurer" && g.ratingForScore(6000) == "Trail guide" &&
+                        g.ratingForScore(30000) == "Trail guide" && g.ratingForScore(30001).empty());
+        check("weather", Game::weatherName(0) == "very cold" && Game::weatherName(5) == "very hot" &&
+                         Game::weatherName(9) == "very snowy");
         if (fails == 0) std::printf("all unit tests passed\n");
         return fails ? 1 : 0;
     }

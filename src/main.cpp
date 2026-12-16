@@ -395,7 +395,8 @@ struct App {
         while (true) {
             int k = r.waitKey();
             if (r.quit) return;
-            if (k == SDLK_SPACE) break;
+            // Original 15a0 d95 allow-list is " \r": SPACE or ENTER.
+            if (k == SDLK_SPACE || k == SDLK_RETURN) break;
         }
     }
 
@@ -556,7 +557,7 @@ struct App {
         while (true) {
             int k = r.waitKey();
             if (r.quit) return;
-            if (k == SDLK_SPACE) break;
+            if (k == SDLK_SPACE || k == SDLK_RETURN) break;
         }
     }
 
