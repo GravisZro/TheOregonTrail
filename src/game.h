@@ -87,6 +87,7 @@ public:
     std::string deathMessage;
     uint32_t seed = 0x12345678;
     bool soundOn = true;
+    bool roughTrail = false;
     bool debugTravel = false;
     // Original saved-state / map state bytes (DS:0x15f8..0x1616).
     uint8_t mapVisited[18]{};

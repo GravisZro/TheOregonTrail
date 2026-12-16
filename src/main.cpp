@@ -1072,6 +1072,80 @@ struct App {
         }
     }
 
+    void redrawTravelStatusLower() {
+        // 0x320:0x88e: refresh the weather-colored band and the white
+        // status panel while preserving the top scenery/animation pixels.
+        int bandColor = currentStatusBandColor();
+        r.fillRect(0, 71, SCR_W, 114 - 71 + 1, bandColor);
+        r.fillRect(0, 128, SCR_W, 188 - 128 + 1, 3);
+        const char* labels[6] = {
+            "Date:", "Weather:", "Health:", "Food:",
+            "Next landmark:", "Miles traveled:"
+        };
+        std::string values[6] = {
+            dateString(),
+            Game::weatherName(game.weather),
+            game.healthName(),
+            std::to_string(game.food) + " pounds",
+            std::to_string(game.distanceRemaining) + " miles",
+            std::to_string(game.totalMiles) + " miles"
+        };
+        for (int i = 0; i < 6; ++i) {
+            int y = 132 + i * 9;
+            int lx = 160 - (int)std::strlen(labels[i]) * 8;
+            r.text(lx, y, labels[i], 0, 3);
+            r.text(168, y, values[i], 0, 3);
+        }
+    }
+
+    void drawTravelAnimation(int moved) {
+        // 0x320:0x31df ox-team/landscape scroll animation.  Draw the
+        // inclusive 3ea crops and consume/use the original per-step RNG.
+        static const int kFirst[18] = {170,10,10,8,9,6,12,13,3,10,14,7,10,5,15,4,16,11};
+        static const int kSecond[18] = {170,0,0,6,9,7,18,19,10,0,16,8,0,8,18,8,11,14};
+        static const int kRegionRects[17][4] = {
+            {0,0,53,32},{0,0,319,19},{0,24,319,21},{0,51,56,22},
+            {60,53,48,17},{112,53,48,20},{160,53,52,19},{216,51,80,21},
+            {0,82,48,19},{51,84,28,20},{84,83,64,21},{162,85,60,17},
+            {0,114,40,13},{52,116,44,13},{110,110,44,15},{164,112,54,13},
+            {220,108,84,20}
+        };
+        static const int kOxRects[3][4] = {
+            {88,0,80,31},{0,0,80,31},{176,0,80,31}
+        };
+        int next = std::max(0, std::min(17, game.nextLandmark));
+        int region = kFirst[next];
+        if (region < 0 || region > 16) region = 0;
+        const int* srect = kRegionRects[region];
+        int panelY = 70 - kSecond[next] - srect[3];
+        int phase = game.roughTrail ? 1 : 0;
+        int bonus = (game.currentLandmark > 5) ? 5 : 0;
+        for (int i = 0; i <= moved; ++i) {
+            int panelX = 212 - 8 - srect[2] - 2 * game.distanceRemaining + 2 * i;
+            if (panelX >= 0) {
+                if (auto* sc = assets.image("SCENERY"))
+                    r.drawSprite(sc, srect[0], srect[1], srect[2] + 1, srect[3] + 1,
+                                 panelX, panelY, false);
+            }
+            int frame = i % 3;
+            const int* orect = kOxRects[frame];
+            if (auto* tx = assets.image("TRAVELOX"))
+                r.drawSprite(tx, orect[0], orect[1], orect[2] + 1, orect[3] + 1,
+                             212, 39, false);
+            r.line(244, 39, 260, 39, 0);
+            int threshold = 1 + ((i < moved) ? (phase * 38 + bonus) : 0);
+            int roll = game.rngInt(50);
+            if (roll < threshold && i < moved) {
+                // Dust/sound flourishes; leave the visual fast path for now.
+            }
+            (void)r.pollKeyNonBlocking();
+            if (r.quit) return;
+        }
+        // 0x320:0x34da: restore the static ox frame after the loop.
+        if (auto* tx = assets.image("TRAVELOX"))
+            r.drawSprite(tx, 88, 0, 81, 32, 212, 39, false);
+    }
+
     void drawStatus() {
         // 0x320:0xbd4 status screen: scenery/background cleared, white panel
         // bar(0,115,319,188), centered labels at Y=132+9*i and values at X=168.
@@ -2979,6 +3053,167 @@ struct App {
         r.present();
     }
 
+    void waitEventPrompt() {
+        // 0x10490:0x36de event SPACE prompt at (55,192), with the bottom
+        // strip saved/cleared/restored around the blocking wait.
+        const int px1 = 1, py1 = 190, px2 = 318, py2 = 198;
+        const int pw = px2 - px1 + 1, ph = py2 - py1 + 1;
+        std::vector<uint8_t> saved((size_t)pw * ph);
+        for (int yy = 0; yy < ph; ++yy)
+            for (int xx = 0; xx < pw; ++xx)
+                saved[(size_t)yy * pw + xx] = r.fb[(size_t)(py1 + yy) * SCR_W + (px1 + xx)];
+        r.fillRect(px1, py1, pw, ph, 0);
+        r.text(55, 192, "Press SPACE BAR to continue", 15);
+        r.present();
+        while (true) {
+            int k = r.waitKey();
+            if (r.quit) break;
+            if (k == SDLK_SPACE || k == SDLK_RETURN) break;
+        }
+        for (int yy = 0; yy < ph; ++yy)
+            for (int xx = 0; xx < pw; ++xx)
+                r.fb[(size_t)(py1 + yy) * SCR_W + (px1 + xx)] = saved[(size_t)yy * pw + xx];
+        r.present();
+    }
+
+    void eventLoseDays(const std::string& msg, int maxDays) {
+        // 0x320:0xd35: auto-sized centered popup "<msg>.  Lose N day[s]."
+        // followed by ccd(P, N) day updates and the event SPACE prompt.
+        int days = game.rngInt(maxDays) + 1;
+        std::string full = msg + ".  Lose " + std::to_string(days) +
+            " day" + (days > 1 ? "s" : "") + ".";
+        for (int i = 0; i < days; ++i) game.dailyUpdate(0);
+        redrawTravelStatusLower();
+        r.fillRect(0, 115, SCR_W, 128 - 115, 0);
+        centeredText(117, "Press ENTER to size up the situation", 15);
+        int half = ((int)full.size() * 8 + 30) / 2;
+        r.popupOpen(160 - half, 71, 160 + half, 90, 3);
+        centeredText(78, full, 15);
+        r.present();
+        waitEventPrompt();
+        if (r.quit) { r.popupClose(); return; }
+        r.popupClose();
+        r.present();
+    }
+
+    // ---- 0x320 travel event helpers (ported handlers) ----
+    int pickEventPartyMember() {
+        int n = game.aliveCount();
+        if (n <= 0) return -1;
+        int idx = game.rngInt(n);
+        for (int guard = 0; guard < 10; ++guard) {
+            if (idx >= n - 1) idx = 0;
+            else ++idx;
+            if (idx < (int)game.party.size() && game.party[idx].alive) break;
+        }
+        if (idx == 0 && n > 1) return 1;
+        return idx;
+    }
+
+    void drawEventsCrop(int which, int dx, int dy) {
+        // DS rect table 0xe80/0xe88/0xe90/0xe98/0xea0/0xea8 for events.pcc.
+        static const int kRects[6][4] = {
+            {0,0,28,18}, {80,2,36,16}, {36,0,36,16},
+            {124,3,40,17}, {172,3,40,17}, {224,3,16,22}
+        };
+        if (which < 0 || which > 5) return;
+        if (auto* ev = assets.image("EVENTS")) {
+            const int* rc = kRects[which];
+            r.drawSprite(ev, rc[0], rc[1], rc[2] + 1, rc[3] + 1, dx, dy, false);
+        }
+    }
+
+    void eventFlashPopup(const std::string& msg) {
+        // 0x2059:0x3910 auto-sized centered popup (used by water/grass events
+        // which do not explicitly wait/close before the day redraw).
+        int half = ((int)msg.size() * 8 + 30) / 2;
+        r.popupOpen(160 - half, 71, 160 + half, 90, 3);
+        centeredText(78, msg, 15);
+        r.present();
+        r.popupClose();
+        r.present();
+    }
+
+    void handleBrokenWagonEvent() {
+        // 0x320:0x1c72 -> 0x1711 with the original 0x320:0x1711 popup and
+        // inline yes/no prompt.  This first portion covers the prompt screen;
+        // answer handling follows in the same handler.
+        drawTravelStatus();
+        r.fillRect(212, 36, 81, 35, 0);
+        if (auto* tx = assets.image("TRAVELOX"))
+            r.drawSprite(tx, 0, 35, 81, 35, 212, 36, true);
+        const char* partNames[3] = {"wheel", "axle", "tongue"};
+        int part = game.rngInt(3);
+        std::string partName = partNames[std::max(0, std::min(2, part))];
+        std::string msg = "Broken wagon " + partName +
+            ".  Would you like to try to repair it? ";
+        r.popupOpen(8, 72, 311, 110, 3);
+        int ex = 21, ey = 79;
+        r.pascalTextEx(21, 79, otWrapText(msg, 280), 15, &ex, &ey);
+        r.present();
+        std::string ans = readMenuInput(ex, ey, "YESNOyesno", false, 3, 1);
+        if (r.quit || ans.empty()) { r.popupClose(); return; }
+        bool yes = (ans[0] == 'Y' || ans[0] == 'y');
+        bool repaired = Real48::compare(game.rngReal(), Real48::fromDouble(0.5)) < 0;
+        auto refreshPopup = [&](const std::string& text) {
+            r.fillRect(13, 76, 307 - 13, 107 - 76, 0);
+            int tx = 21, ty = 79;
+            r.pascalTextEx(21, 79, otWrapText(text, 280), 15, &tx, &ty);
+            r.present();
+        };
+        if (yes && repaired) {
+            refreshPopup("You were able to repair the wagon " + partName + ".");
+            // 0x320:0x191f calls 0x80d with mode [0x662]: restore the black
+            // ENTER-prompt strip while the popup remains open.
+            r.fillRect(0, 115, SCR_W, 128 - 115, 0);
+            centeredText(117, "Press ENTER to size up the situation", 15);
+            r.present();
+            waitEventPrompt();
+            if (r.quit) { r.popupClose(); return; }
+            r.popupClose();
+            r.present();
+            // 0x320:0x1af6 calls 0xccd(P, 1): spend one repair day.
+            game.dailyUpdate(0);
+            drawTravelStatus();
+            r.present();
+            return;
+        }
+        // Non-successful repair paths: build the replacement message.
+        std::string prefix = (!repaired) ? "were unable to" : "did not";
+        std::string rep = "You " + prefix + " repair the broken wagon " +
+            partName + ".  You must replace it with a spare part.";
+        refreshPopup(rep);
+        bool needTrade = false;
+        std::string aPart = (part == 0) ? "a wheel" : (part == 1 ? "an axle" : "a tongue");
+        if (part == 0) {
+            if (game.wheels > 0) --game.wheels;
+            else needTrade = true;
+        } else if (part == 1) {
+            if (game.axles > 0) --game.axles;
+            else needTrade = true;
+        } else {
+            if (game.tongues > 0) --game.tongues;
+            else needTrade = true;
+        }
+        if (!needTrade) {
+            waitEventPrompt();
+            if (r.quit) { r.popupClose(); return; }
+        } else {
+            waitSpacePrompt();
+            if (r.quit) { r.popupClose(); return; }
+            std::string tradeMsg = "Since you don't have a spare " + aPart +
+                ", you must trade for one.";
+            refreshPopup(tradeMsg);
+            waitSpacePrompt();
+            if (r.quit) { r.popupClose(); return; }
+        }
+        r.popupClose();
+        r.present();
+        game.dailyUpdate(0);
+        drawTravelStatus();
+        r.present();
+    }
+
     void processDailyEvents() {
         auto r6 = [](uint8_t a, uint8_t b, uint8_t c, uint8_t d, uint8_t e, uint8_t f) {
             Real48 v; v.b[0]=a;v.b[1]=b;v.b[2]=c;v.b[3]=d;v.b[4]=e;v.b[5]=f; return v;
@@ -2994,8 +3229,8 @@ struct App {
         th[1] = r6(0x79,0x37,0x89,0x41,0x60,0x65); // 0.007
         {
             Real48 hp = real48FromBytes(game.rawHealthPenalty);
-            Real48 mul = Real48::mul(hp, r6(0x8b,0x00,0x00,0x00,0x80,0x3b)); // *1500
-            th[3] = Real48::add(mul, r6(0x7a,0x71,0x3d,0x0a,0xd7,0x23)); // +0.01
+            Real48 div = Real48::div(hp, r6(0x8b,0x00,0x00,0x00,0x80,0x3b)); // /1500
+            th[3] = Real48::add(div, r6(0x7a,0x71,0x3d,0x0a,0xd7,0x23)); // +0.01
         }
         th[4] = zero; // previous-landmark-same-state event (requires DS:1745)
         th[5] = (game.food == 0) ? r6(0x7c,0xcd,0xcc,0xcc,0xcc,0x4c) : zero; // 0.05
@@ -3011,23 +3246,356 @@ struct App {
         th[11] = (m1 > 4 && m1 < 10) ? r6(0x7c,0x71,0x3d,0x0a,0xd7,0x23) : zero; // 0.04
         th[12] = r6(0x7a,0x71,0x3d,0x0a,0xd7,0x23); // 0.01
         th[13] = r6(0x7b,0x71,0x3d,0x0a,0xd7,0x23); // 0.02
-        th[14] = (Real48::compare(wA, r6(0x7d,0xcd,0xcc,0xcc,0xcc,0x4c)) < 0) ? r6(0x80,0,0,0,0,0) : zero;
+        th[14] = (Real48::compare(wA, r6(0x7d,0xcd,0xcc,0xcc,0xcc,0x4c)) < 0) ? r6(0x80,0,0,0,0,0) : zero; // rawWeatherA < 0.1 -> 0.5
         for (int idx = 0; idx < 15 && !r.quit; ++idx) {
             Real48 rv = game.rngReal();
             if (Real48::compare(rv, th[idx]) < 0) {
-                // Only the weather events used by validated routes are ported
-                // so far; other handlers will be added as their scenarios are
-                // transcribed.
-                if (idx == 7) {
+                if (idx == 0) {
+                    // 0x320:0xe77 Snow bound.
+                    drawEventsCrop(2, 145, 49);
+                    eventLoseDays("Snow bound", 10);
+                    if (r.quit) return;
+                    r.fillRect(145, 49, 181 - 145 + 1, 66 - 49 + 1, 0);
+                    r.present();
+                } else if (idx == 1) {
+                    // 0x320:0xf05 Snakebite (only in cold weather).
+                    if (game.weather1730 > 2) {
+                        int pi = pickEventPartyMember();
+                        if (pi >= 0) {
+                            game.party[pi].illnessDays = 10;
+                            eventPopupMessage(game.party[pi].name + " has a snakebite.");
+                            if (r.quit) return;
+                        }
+                    }
+                } else if (idx == 3) {
+                    // 0x10490:0x3a3b illness / death.
+                    game.weather172b = 20;
+                    int kind = game.rngInt(6);
+                    static const char* kIll[6] = {
+                        "exhaustion", "typhoid", "cholera",
+                        "measles", "dysentery", "a fever"
+                    };
+                    int pi = pickEventPartyMember();
+                    if (pi >= 0) {
+                        std::string msg = game.party[pi].name + " has ";
+                        if (game.party[pi].illnessDays > 0) {
+                            msg += "died.";
+                            game.party[pi].alive = false;
+                            game.party[pi].health = 0;
+                            game.party[pi].illnessDays = 0;
+                        } else {
+                            msg += kIll[std::max(0, std::min(5, kind))];
+                            msg += ".";
+                            game.party[pi].illnessDays = 10;
+                        }
+                        eventPopupMessage(msg);
+                        if (r.quit) return;
+                    }
+                } else if (idx == 4) {
+                    // 0x320:0xfca Gravesite prompt.
+                    r.popupOpen(20, 72, 299, 101, 3);
+                    int ex = 33, ey = 79;
+                    r.pascalTextEx(33, 79,
+                        "You pass a gravesite.  Would you\\like to look closer? ",
+                        15, &ex, &ey);
+                    r.present();
+                    std::string ans = readMenuInput(ex, ey, "YESNOyesno", false, 3, 1);
+                    r.popupClose();
+                    r.present();
+                    if (r.quit || ans.empty()) return;
+                    if (ans[0] == 'Y' || ans[0] == 'y') {
+                        // 0x2059:0x274e tombstone display.  Show the stored
+                        // tombstone for this half of the trail when present.
+                        int slot = game.currentLandmark < 8 ? 0 : 1;
+                        std::string tname = "Here lies", ttext = "";
+                        if (slot < (int)game.tombstones.size()) {
+                            tname = "Here lies";
+                            ttext = game.tombstones[slot].name;
+                            if (!game.tombstones[slot].epitaph.empty())
+                                ttext += "\n" + game.tombstones[slot].epitaph;
+                        }
+                        showMessage(tname, ttext);
+                        if (r.quit) return;
+                        waitSpacePrompt();
+                        if (r.quit) return;
+                        drawTravelStatus();
+                        r.fillRect(0, 115, SCR_W, 128 - 115, 0);
+                        centeredText(117, "Press ENTER to size up the situation", 15);
+                        r.present();
+                        SDL_Delay(500);
+                    }
+                } else if (idx == 5) {
+                    // 0x320:0x1096 Indians help find food.
+                    game.food += 30;
+                    eventPopupMessage("Indians help find food.");
+                    if (r.quit) return;
+                    redrawTravelStatusLower();
+                    r.present();
+                } else if (idx == 6) {
+                    // 0x320:0x1df8 Severe blizzard / thunderstorm.
+                    if (game.weather1730 != 2 && game.weather1730 != 3) {
+                        if (game.weather1730 < 2) {
+                            Real48 wb = real48FromBytes(game.rawWeatherB);
+                            wb = Real48::add(wb, Real48::fromInt(8));
+                            real48ToBytes(wb, game.rawWeatherB);
+                            drawEventsCrop(1, 148, 0);
+                            eventLoseDays("Severe blizzard", 1);
+                            if (r.quit) return;
+                            r.fillRect(148, 0, 190 - 148 + 1, 16 - 0 + 1, 0);
+                            r.present();
+                        } else {
+                            Real48 wa = real48FromBytes(game.rawWeatherA);
+                            wa = Real48::add(wa, Real48::fromInt(1));
+                            real48ToBytes(wa, game.rawWeatherA);
+                            drawEventsCrop(4, 148, 0);
+                            for (int i = 0; i < 4; ++i)
+                                if (game.soundOn) (void)game.rngInt(140);
+                            eventLoseDays("Severe thunderstorm", 1);
+                            if (r.quit) return;
+                            r.fillRect(148, 0, 190 - 148 + 1, 16 - 0 + 1, 0);
+                            r.present();
+                        }
+                    }
+                } else if (idx == 7) {
                     // 0x320:0x1cdf Heavy fog / Hail storm.
                     if (game.currentLandmark > 11 && game.weather1730 < 5) {
                         Real48 rr = game.rngReal();
-                        eventPopupMessage("Heavy fog");
-                        (void)rr;
+                        if (Real48::compare(rr, r6(0x80,0,0,0,0,0)) <= 0) {
+                            eventPopupMessage("Heavy fog");
+                        } else {
+                            eventLoseDays("Heavy fog", 1);
+                        }
                         if (r.quit) return;
-                    } else if (game.currentLandmark < 11 && game.weather1730 > 4) {
+                    } else if (game.currentLandmark <= 11 && game.weather1730 > 4) {
+                        drawEventsCrop(3, 148, 0);
                         eventPopupMessage("Hail storm");
                         if (r.quit) return;
+                        r.fillRect(148, 0, 190 - 148 + 1, 17 - 0 + 1, 0);
+                        r.present();
+                    }
+                } else if (idx == 8) {
+                    // 0x320:0x1c72 -> broken wheel / ox / party injury.
+                    Real48 rr = game.rngReal();
+                    Real48 c33 = r6(0x7f,0x5c,0x8f,0xc2,0xf5,0x28);
+                    if (Real48::compare(rr, c33) < 0) {
+                        handleBrokenWagonEvent();
+                        if (r.quit) return;
+                    } else {
+                        Real48 rr2 = game.rngReal();
+                        if (Real48::compare(rr2, r6(0x80,0,0,0,0,0)) < 0) {
+                            // 0x320:0x14cd ox death / injury.
+                            bool had = game.oxen > 0;
+                            if (had) --game.oxen;
+                            std::string msg = "One of the oxen " +
+                                std::string(had ? "has died." : "is injured.");
+                            if (had) {
+                                eventPopupMessage(msg);
+                            } else {
+                                eventPopupMessage(msg);
+                            }
+                            if (r.quit) return;
+                            if (game.oxen == 0) {
+                                // trade flag for an ox
+                            }
+                        } else {
+                            // 0x320:0x1b71 party broken arm / leg.
+                            int kind = game.rngInt(2);
+                            int pi = pickEventPartyMember();
+                            if (pi >= 0) {
+                                game.party[pi].illnessDays = 30;
+                                std::string msg = game.party[pi].name +
+                                    " has a broken " + (kind == 0 ? "arm." : "leg.");
+                                eventPopupMessage(msg);
+                                if (r.quit) return;
+                            }
+                        }
+                    }
+                } else if (idx == 9) {
+                    // 0x320:0x1168 Lose trail / Wrong trail.
+                    Real48 rr = game.rngReal();
+                    if (Real48::compare(rr, r6(0x80,0,0,0,0,0)) < 0)
+                        eventLoseDays("Lose trail", 5);
+                    else
+                        eventLoseDays("Wrong trail", 5);
+                    if (r.quit) return;
+                } else if (idx == 10) {
+                    // 0x320:0x10f6 Rough trail / Impassable trail.
+                    Real48 rr = game.rngReal();
+                    if (Real48::compare(rr, r6(0x80,0,0,0,0,0)) < 0) {
+                        game.weather172b = 10;
+                        eventPopupMessage("Rough trail");
+                        if (r.quit) return;
+                        game.roughTrail = true;
+                    } else {
+                        eventLoseDays("Impassable trail", 10);
+                        if (r.quit) return;
+                    }
+                } else if (idx == 11) {
+                    // 0x320:0x2046 Find wild fruit.
+                    if (game.food < 1980) game.food += 20;
+                    else game.food = 2000;
+                    // Save and restore the small icon region.
+                    const int rx = 166, ry = 52, rw = 195 - 166 + 1, rh = 69 - 52 + 1;
+                    std::vector<uint8_t> saved((size_t)rw * rh);
+                    for (int yy = 0; yy < rh; ++yy)
+                        for (int xx = 0; xx < rw; ++xx)
+                            saved[(size_t)yy * rw + xx] = r.fb[(size_t)(ry + yy) * SCR_W + (rx + xx)];
+                    drawEventsCrop(0, 166, 52);
+                    eventPopupMessage("Find wild fruit.");
+                    if (r.quit) return;
+                    for (int yy = 0; yy < rh; ++yy)
+                        for (int xx = 0; xx < rw; ++xx)
+                            r.fb[(size_t)(ry + yy) * SCR_W + (rx + xx)] = saved[(size_t)yy * rw + xx];
+                    redrawTravelStatusLower();
+                    r.present();
+                } else if (idx == 12) {
+                    // 0x320:0x145e fire / ox wanders off / person lost.
+                    int kind = game.rngInt(3);
+                    if (kind == 0) {
+                        // 0x320:0x11da Fire in the wagon: each of clothing,
+                        // bullets, wheels, axles, tongues, food may lose
+                        // rngInt(value)+1 with probability 1/2.
+                        std::string msg = "A fire in the wagon results\\in the loss of:";
+                        int losses = 0;
+                        struct Item { int* p; const char* s1; const char* sp; };
+                        Item items[6] = {
+                            {&game.clothing, " set", " sets"},
+                            {&game.bullets, " bullet", " bullets"},
+                            {&game.wheels, "", ""},
+                            {&game.axles, "", ""},
+                            {&game.tongues, "", ""},
+                            {&game.food, " pound", " pounds"}
+                        };
+                        static const char* kNames[6] = {
+                            " of clothing", " bullet", " wagon wheel", " axle", " tongue", " of food"
+                        };
+                        (void)items;
+                        int* ptrs[6] = {&game.clothing, &game.bullets, &game.wheels,
+                                        &game.axles, &game.tongues, &game.food};
+                        for (int i = 1; i <= 6; ++i) {
+                            int* pv = ptrs[i - 1];
+                            if (*pv <= 0) continue;
+                            Real48 rr = game.rngReal();
+                            if (Real48::compare(rr, r6(0x80,0,0,0,0,0)) >= 0) continue;
+                            int amt = game.rngInt(*pv) + 1;
+                            if (amt > *pv) amt = *pv;
+                            *pv -= amt;
+                            msg += "\\   " + std::to_string(amt);
+                            static const char* sing[6] = {
+                                " set of clothing", " bullet", " wagon wheel",
+                                " wagon axle", " wagon tongue", " pound of food"
+                            };
+                            static const char* plur[6] = {
+                                " sets of clothing", " bullets", " wagon wheels",
+                                " wagon axles", " wagon tongues", " pounds of food"
+                            };
+                            msg += (amt == 1 ? sing[i - 1] : plur[i - 1]);
+                            ++losses;
+                        }
+                        (void)kNames;
+                        if (losses > 0) {
+                            eventPopupMessage(msg);
+                            if (r.quit) return;
+                            redrawTravelStatusLower();
+                            r.present();
+                        }
+                    } else if (kind == 1) {
+                        eventLoseDays("Ox wanders off", 3);
+                        if (r.quit) return;
+                    } else {
+                        int pi = pickEventPartyMember();
+                        if (pi >= 0) {
+                            eventLoseDays(game.party[pi].name + " is lost", 5);
+                            if (r.quit) return;
+                        }
+                    }
+                } else if (idx == 13) {
+                    // 0x320:0x267d abandoned wagon / thief event.
+                    Real48 rr = game.rngReal();
+                    if (Real48::compare(rr, r6(0x80,0,0,0,0,0)) < 0) {
+                        // 0x320:0x21a7 You find an abandoned wagon.
+                        static const char* kItemNames[7] = {
+                            "oxen", "sets of clothing", "bullets", "wagon wheels",
+                            "wagon axles", "wagon tongues", "pounds of food"
+                        };
+                        std::string lines;
+                        int found = 0;
+                        for (int i = 1; i <= 5; ++i) {
+                            Real48 r2 = game.rngReal();
+                            if (Real48::compare(r2, r6(0x80,0,0,0,0,0)) >= 0) continue;
+                            int amt = game.rngInt(3) + 1;
+                            if (i == 2) amt *= 21;
+                            if (i == 3) {
+                                if (game.wheels + amt >= 4) continue;
+                                game.wheels += amt;
+                            } else if (i == 4) {
+                                if (game.axles + amt >= 4) continue;
+                                game.axles += amt;
+                            } else if (i == 5) {
+                                if (game.tongues + amt >= 4) continue;
+                                game.tongues += amt;
+                            } else if (i == 1) {
+                                game.clothing += amt;
+                            } else if (i == 2) {
+                                game.bullets += amt;
+                            }
+                            lines += "\\   " + std::to_string(amt) + " " + kItemNames[i];
+                            ++found;
+                        }
+                        std::string msg = "You find an abandoned wagon";
+                        if (found == 0) msg += ",\\but it is empty.";
+                        else msg += "\\with the following:" + lines;
+                        eventPopupMessage(msg);
+                        if (r.quit) return;
+                        redrawTravelStatusLower();
+                        r.present();
+                    } else {
+                        // 0x320:0x23fb A thief comes during the night.
+                        static const char* kItemNames[7] = {
+                            "oxen", "sets of clothing", "bullets", "wagon wheels",
+                            "wagon axles", "wagon tongues", "pounds of food"
+                        };
+                        int choice = game.rngInt(4);
+                        if (choice == 3) choice = 6;
+                        int* ptrs[7] = {&game.oxen, &game.clothing, &game.bullets,
+                                        &game.wheels, &game.axles, &game.tongues, &game.food};
+                        // Note: original array item 0 is oxen, but thief's
+                        // index 0..2 map to oxen/clothing/bullets here.
+                        int* pv = ptrs[choice];
+                        std::string msg = "A thief comes during the night\\and steals ";
+                        if (pv && *pv > 0) {
+                            int maxSteal = (*pv > 1000) ? 100 : *pv;
+                            int amt = game.rngInt(maxSteal) + 1;
+                            if (amt > *pv) amt = *pv;
+                            *pv -= amt;
+                            msg += std::to_string(amt) + " " + kItemNames[choice] + ".";
+                            // 0x320:0x23fb also draws EVENTS rect 0xea8 at
+                            // (DS:2+0x56, DS:0-0x16) = (298,48); restored
+                            // after the popup closes.
+                            drawEventsCrop(5, 298, 48);
+                            eventPopupMessage(msg);
+                            if (r.quit) return;
+                            r.fillRect(293, 47, 319 - 293 + 1, 70 - 47 + 1, 0);
+                            redrawTravelStatusLower();
+                            r.present();
+                        } else {
+                            // Nothing was stolen; no popup is shown.
+                        }
+                    }
+                } else if (idx == 14) {
+                    // 0x320:0x2786 Bad Water / Very little water / Inadequate grass.
+                    Real48 rr = game.rngReal();
+                    if (Real48::compare(rr, r6(0x7e,0xcd,0xcc,0xcc,0xcc,0x4c)) < 0) {
+                        game.weather172b = 20;
+                        eventFlashPopup("Bad Water");
+                    } else {
+                        Real48 rr2 = game.rngReal();
+                        if (Real48::compare(rr2, r6(0x80,0,0,0,0,0)) < 0) {
+                            game.weather172b = 10;
+                            eventFlashPopup("Very little water");
+                        } else {
+                            eventFlashPopup("Inadequate grass");
+                        }
                     }
                 }
             }
@@ -3119,21 +3687,14 @@ struct App {
                     int moved = game.computeTravelDayMiles();
                     if (moved < 0) moved = 0;
                     if (moved > game.distanceRemaining) moved = game.distanceRemaining;
-                    // 31df ox-team animation: each iteration rolls rngInt(50)
-                    // then polls the keyboard; an exhausted script captures the
-                    // pre-redraw animation frame.
-                    int animIterations = 2 * game.oxen;
-                    for (int ai = 0; ai < animIterations; ++ai) {
-                        (void)game.rngInt(50);
-                        (void)r.pollKeyNonBlocking();
-                        if (r.quit) return;
-                    }
+                    // 31df ox-team/landscape animation: rolls rngInt(50) and
+                    // polls the keyboard on every step.
+                    drawTravelAnimation(moved);
+                    if (r.quit) return;
                     game.distanceRemaining -= moved;
                     game.totalMiles += moved;
                     game.milesTraveled += moved;
-                    drawTravelStatus();
-                    r.fillRect(0, 115, SCR_W, 127 - 115 + 1, 0);
-                    centeredText(117, "Press ENTER to size up the situation", 15);
+                    redrawTravelStatusLower();
                     r.present();
                     if (game.distanceRemaining <= 0) break;
                 }
@@ -3178,65 +3739,184 @@ struct App {
             }
         }
         if (game.gameOver) handleDeath();
-        else if (game.reachedOregon) handleVictory();
+        else if (game.reachedOregon) {
+            // 0x320:0x11d landmark arrival scene before the victory popup.
+            showTrailStart();
+            if (!r.quit) handleVictory();
+        }
     }
 
     void handleVictory() {
         // 0x7ce0:0x39a opening popup: 1e64(36,65,284,115), congrats message,
         // SPACE wait, then 1ee3 restore.
-        r.clear(0);
         r.popupOpen(36, 65, 284, 115, 3);
-        r.pascalText(42, 71,
+        r.pascalText(49, 72,
             "Congratulations!  You have\\made it to Oregon!  Let's\\see how many points you have\\received.", 15);
         waitSpacePrompt();
         r.popupClose();
         if (r.quit) return;
 
-        int score = game.computeScore();
-        std::stringstream ss;
-        for (auto& p : game.party) if (p.alive) {
-            static const char* hn[4] = {"very poor", "poor", "fair", "good"};
-            ss << "  " << p.name << " in " << hn[std::max(0, std::min(3, p.health))] << " health\n";
+        // Points breakdown screen (0x7ce0:0x3e4..0xb99).
+        // Values are drawn unmultiplied first; non-banker occupations get
+        // an explanation prompt, then the values/total are multiplied and
+        // redrawn before the second SPACE prompt.
+        int vals[8];
+        {
+            static const int perHealth[4] = {200, 300, 400, 500};
+            int healthPts = 0;
+            for (auto& p : game.party) if (p.alive) {
+                int h = std::max(0, std::min(3, p.health));
+                healthPts += perHealth[h];
+            }
+            vals[0] = healthPts;
+            vals[1] = 50;
+            vals[2] = game.oxen * 4;
+            vals[3] = game.spareParts() * 2;
+            vals[4] = game.clothing * 2;
+            vals[5] = game.bullets / 50;
+            vals[6] = game.food / 25;
+            vals[7] = (game.cashCents / 100) / 5;
         }
-        ss << "    1 wagon\n";
-        ss << "    " << game.oxen << " oxen\n";
-        ss << "    " << game.spareParts() << " spare wagon parts\n";
-        ss << "    " << game.clothing << " sets of clothing\n";
-        ss << "    " << game.bullets << " bullets\n";
-        ss << "    " << game.food << " pounds of food\n";
-        ss << "    " << money(game.cashCents) << " cash\n";
-        ss << "For going as a " << Game::occupationName(game.occupation) << ", your points are ";
-        int mult = game.occupationMultiplier();
-        if (mult == 1) ss << "not multiplied"; else if (mult == 2) ss << "doubled"; else ss << "tripled";
-        ss << ".\nTotal: " << score << " points.";
-
-        while (true) {
-            r.clear(0);
-            centeredText(4, "Points for arriving in Oregon", 15);
-            int y = 18;
-            auto lines = wrapDisplayLines(ss.str(), 38);
-            for (auto& ln : lines) { r.text(4, y, ln, 15); y += 9; }
-            r.present();
-            int k = r.waitKey();
+        int score = 0;
+        for (int i = 0; i < 8; ++i) score += vals[i];
+        auto fmt5 = [](int v) {
+            char b[32];
+            std::snprintf(b, sizeof(b), "%5d", v);
+            return std::string(b);
+        };
+        const std::string title = "Points for arriving in Oregon";
+        int half = (int)title.size() * 8 / 2;
+        r.clear(0);
+        int bx1 = 156 - half, bx2 = 164 + half;
+        r.fillRect(bx1, 2, bx2 - bx1 + 1, 12, 15);
+        r.text(160 - half, 4, title, 0, 15);
+        int alive = game.aliveCount();
+        std::vector<std::string> body;
+        body.push_back(fmt5(alive) + (alive > 1 ? " people" : " person") +
+                       " in " + game.healthName() + " health");
+        body.push_back("    1 wagon");
+        body.push_back(fmt5(game.oxen) + (game.oxen > 1 ? " oxen" : " ox"));
+        body.push_back(fmt5(game.spareParts()) + " spare wagon part" +
+                       (game.spareParts() == 1 ? "" : "s"));
+        body.push_back(fmt5(game.clothing) + (game.clothing == 1 ? " set" : " sets") +
+                       " of clothing");
+        body.push_back(fmt5(game.bullets) + " bullet" + (game.bullets == 1 ? "" : "s"));
+        body.push_back(fmt5(game.food) + " pound" + (game.food == 1 ? "" : "s") + " of food");
+        body.push_back(std::string(6, ' ') + money(game.cashCents) + " cash");
+        for (int i = 0; i < 8; ++i) {
+            r.text(0, 36 + i * 9, body[i], 15, 0);
+            r.text(260, 36 + i * 9, fmt5(vals[i]), 15, 0);
+        }
+        r.text(206, 117, "Total:", 15, 0);
+        r.text(260, 117, fmt5(score), 15, 0);
+        if (game.occupation != Occupation::Banker) {
+            int mult = game.occupationMultiplier();
+            const char* who = game.occupation == Occupation::Carpenter
+                                  ? "carpenter" : "farmer";
+            const char* how = mult == 2 ? "doubled" : "tripled";
+            std::string phrase = std::string("For going as a ") + who +
+                ", your points are " + how + ".";
+            r.pascalText(30, 144, otWrapText(phrase, 260), 15, 0);
+            waitSpacePrompt();
             if (r.quit) return;
-            if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break;
-        }
-        if (game.qualifiesForTopTen(score)) {
-            r.clear(0);
-            centeredText(7, "The Oregon Top Ten", 15);
-            int ex = 0, ey = 0;
-            int y = r.pascalTextEx(36, 24,
-                "Congratulations!  Type your\\name as you would like to see\\it on the Oregon Top Ten list.", 15, &ex, &ey);
-            (void)y;
+            score = 0;
+            for (int i = 0; i < 8; ++i) {
+                vals[i] *= mult;
+                score += vals[i];
+            }
+            // 0x7ce0:0xadc function 9 redraws right-hand values + total.
+            r.fillRect(260, 30, SCR_W - 260, 116 - 30 + 1, 0);
+            for (int i = 0; i < 8; ++i)
+                r.text(260, 36 + i * 9, fmt5(vals[i]), 15, 0);
+            r.text(260, 117, fmt5(score), 15, 0);
             r.present();
-            // 0x7ce0:0x0bfe d95 max 15 chars, allow-list "A-Za-z '.-".
+            waitSpacePrompt();
+            if (r.quit) return;
+        } else {
+            waitSpacePrompt();
+            if (r.quit) return;
+        }
+        // 0x7ce0:0xaef..0xb9e: find insertion rank (1-based) in the
+        // current top-ten table.  Equal scores stay above the new entry.
+        int rank = 0;
+        for (int i = 1; i <= 10; ++i) {
+            int existing = (i - 1 < (int)game.highScores.size())
+                               ? (int)game.highScores[i - 1].score : 0;
+            if (existing < score) { rank = i; break; }
+        }
+        if (rank > 0) {
+            // Shift records down and insert the blank 0x7fff record.
+            while ((int)game.highScores.size() < 10)
+                game.highScores.push_back({"", 0x7fff});
+            for (int j = 9; j > rank - 1; --j)
+                game.highScores[j] = game.highScores[j - 1];
+            game.highScores[rank - 1] = {"", 0x7fff};
+
+            auto drawTopTen = [&]() {
+                r.text(160 - 9 * 8, 10, "The Oregon Top Ten", 15, 0);
+                r.pascalText(0, 31, "  Name            Points    Rating", 15, 0);
+                int firstY = 58 - rank - 1;
+                for (int i = 0; i < 10; ++i) {
+                    int y = firstY + i * 9;
+                    if (i < (int)game.highScores.size()) {
+                        const auto& h = game.highScores[i];
+                        if (!h.name.empty())
+                            r.text(8, y, h.name, 15, 0);
+                        int sc = (int)h.score;
+                        if (sc >= 0 && sc < 0x7fff) {
+                            char sb[32];
+                            std::snprintf(sb, sizeof(sb), "%5d", sc);
+                            std::string line = sb;
+                            std::string rating = game.ratingForScore(sc);
+                            if (!rating.empty()) line += "   " + rating;
+                            r.text(144, y, line, 15, 0);
+                        }
+                    }
+                }
+            };
+
+            r.clear(0);
+            drawTopTen();
+            r.pascalText(24, 160,
+                "Congratulations!  Type your\\name as you would like to see\\it on the Oregon Top Ten list.",
+                15, 0);
+            int fieldY = rank * 8 + 48;
             std::string name;
-            if (!readTextFieldAt(36, ey + 9, 15, validNameChar, name)) return;
+            if (!readTextFieldAt(8, fieldY, 15, validNameChar, name)) return;
             if (blankName(name)) name = game.leaderName.empty() ? "Traveler" : game.leaderName;
-            game.insertHighScore(name, score);
+            game.highScores[rank - 1].name = name.substr(0, 15);
+            game.highScores[rank - 1].score = (uint16_t)score;
             persistHighScores();
-            showTopTenVictory();
-            persistHighScores();
+            // Refresh list below the title and ask whether to change the name.
+            r.fillRect(0, 20, SCR_W, 180, 0);
+            drawTopTen();
+            r.pascalText(32, 168, "Would you like to make any\\   changes? ", 15, 0);
+            r.present();
+            while (true) {
+                std::string ans = readMenuInput(128, 177, "YESNOyesno", false, 3, 1);
+                if (r.quit || ans.empty()) return;
+                char c = ans[0];
+                if (c == 'Y' || c == 'y') {
+                    game.highScores[rank - 1] = {"", 0x7fff};
+                    persistHighScores();
+                    r.clear(0);
+                    drawTopTen();
+                    r.pascalText(24, 160,
+                        "Congratulations!  Type your\\name as you would like to see\\it on the Oregon Top Ten list.",
+                        15, 0);
+                    if (!readTextFieldAt(8, fieldY, 15, validNameChar, name)) return;
+                    if (blankName(name)) name = game.leaderName.empty() ? "Traveler" : game.leaderName;
+                    game.highScores[rank - 1].name = name.substr(0, 15);
+                    game.highScores[rank - 1].score = (uint16_t)score;
+                    persistHighScores();
+                    r.fillRect(0, 20, SCR_W, 180, 0);
+                    drawTopTen();
+                    r.pascalText(32, 168, "Would you like to make any\\   changes? ", 15, 0);
+                    r.present();
+                } else if (c == 'N' || c == 'n') {
+                    return;
+                }
+            }
         } else {
             r.clear(0);
             char buf[160];

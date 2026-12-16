@@ -1109,9 +1109,36 @@ int main(int argc, char** argv) {
             scenarios.push_back({"dalles_barlow_motion", 0x12345678u, k, gr});
             k.push_back(kKeySpace);
             scenarios.push_back({"dalles_barlow_after", 0x12345678u, k, gr});
+            auto kr = k;
+            for (int i = 0; i < 8; ++i) kr.push_back(kKeySpace);
+            scenarios.push_back({"dalles_barlow_route", 0x12345678u, kr, gr});
+            auto ky = k;
+            ky.push_back('Y'); ky.push_back(kKeyEnter);
+            for (int i = 0; i < 8; ++i) ky.push_back(kKeySpace);
+            scenarios.push_back({"dalles_barlow_wheel_yes", 0x12345678u, ky, gr});
+            auto kn = k;
+            kn.push_back('N'); kn.push_back(kKeyEnter);
+            for (int i = 0; i < 12; ++i) kn.push_back(kKeySpace);
+            scenarios.push_back({"dalles_barlow_wheel_no", 0x12345678u, kn, gr});
+            auto kv = ky;
+            kv.push_back('A'); kv.push_back('l'); kv.push_back(kKeyEnter);
+            kv.push_back('N'); kv.push_back(kKeyEnter);
+            kv.push_back(kKeySpace);
+            kv.push_back('1'); kv.push_back(kKeyEnter);
+            scenarios.push_back({"dalles_barlow_victory", 0x12345678u, kv, gr});
         }
     }
 
+    // Targeted event-handler validation scenario (Bad Water / water/grass).
+    {
+        auto gr = makeSave(16, 17, kLandmarks[16].distance);
+        real48ToBytes(Real48::fromDouble(0.05), &gr[0x64]);
+        std::vector<int> keys = {'1', kKeyEnter, 'Y', kKeyEnter, kKeySpace,
+                                 '1', kKeyEnter,
+                                 '2', kKeyEnter, 'Y', kKeyEnter, kKeySpace};
+        for (int i = 0; i < 12; ++i) keys.push_back(kKeySpace);
+        scenarios.push_back({"event_badwater", 0x12345678u, keys, gr});
+    }
     // Columbia River raft mini-game: complete successful landing (raw
     // frame-timed steering script, every rendered raft frame captured) and
     // failure with no steering (shore/rock collisions drown the whole party).

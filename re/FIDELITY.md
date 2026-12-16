@@ -131,10 +131,20 @@ port**.  This file records the honest status of each subsystem.
 - **Daily travel & events** — calendar/illness/weather/food/health-penalty
   daily update `0x10490:0x3be4`, the travel-day nonblocking loop skeleton
   (`0x320:0x361a`), movement calculation (`0x51`/`0x38d4`), event threshold
-  construction/dispatch (`0x27f3`), weather-colored status band (`0x88e`) and
-  the Heavy fog event are transcribed/validated. The remaining 14 event
-  handlers (starting with Broken wagon wheel at `0x320:0x1711`) and full
-  ox-team animation (`0x31df`) still need instruction-level porting.
+  construction/dispatch (`0x27f3`), weather-colored status band (`0x88e`),
+  Broken wagon wheel prompt/repair/spare consumption (`0x320:0x1711` including
+  the answer-Y success path and answer-N replacement path), Heavy fog,
+  Rough/Impassable trail, and the arrival-victory/points/Top Ten insertion and
+  name-entry flow (`0x7ce0:0x39a`) are transcribed and pixel-parity tested on
+  the Barlow route scenarios. Handlers for Snow bound, snakebite, illness,
+  gravesite prompt, Indians food, severe blizzard/thunderstorm, hail storm,
+  ox death/injury, broken arm/leg, lost/wrong trail, wild fruit, fire/ox
+  wandering/person lost, abandoned wagon/thief, and Bad Water/Very little
+  water/Inadequate grass are now ported at the gameplay/message level, but
+  their exact image-overlay/popup geometry, multi-line event layout, tombstone
+  display, and some RNG/state edge cases still need targeted differential
+  validation. Full ox-team animation flourishes (`0x31df`) also remain
+  approximate.
 - **River crossings** — river geometry (Real48 weather-driven width/depth),
   intro/menu/info/wait screens, ford Real48 threshold rolls and loss helpers,
   float no-trouble outcome, ferry offer/decline/accept, guide offer/decline/
