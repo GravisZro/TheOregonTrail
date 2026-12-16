@@ -244,6 +244,7 @@ bool AssetStore::load() {
     if (decodePcxAt(asset_logo_256, asset_logo_256_size, 0, logo)) {
         logoPixels_ = std::move(logo.pixels);
     }
+    if (!font_.valid) return false;
     parsePcl();
     parseRecords();
     return images_.count("TRAVELOX") > 0;

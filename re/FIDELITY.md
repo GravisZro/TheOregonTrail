@@ -40,8 +40,12 @@ port**.  This file records the honest status of each subsystem.
 - **Hunting and rafting mini-games** — original sprites, movement, aiming
   constraints/timers and raft course are simplified.
 - **Screen layout and rendering** — original BGI pixel coordinates, control
-  codes (colour/font/line breaks) and panel placement are approximated by the
-  SDL framebuffer renderer, although font bitmaps and wrapping are original.
+  codes (font glyphs 0x01-0x1f are now rendered from the original GFT, not
+  replaced), and panel/text placement are approximated by the SDL framebuffer
+  renderer.  Original resource files are embedded verbatim and original sprite
+  sheets are blitted as frame cells without modifying/replacing assets, but
+  exact per-screen draw coordinates still need transcription from the
+  disassembly.
 - **Save files** — `GAMES.REC` record layout is not yet matched; saving uses a
   custom `ot_save.dat` format.
 - **Top Ten / tombstone / dialogue IO** — defaults and parsers are implemented,

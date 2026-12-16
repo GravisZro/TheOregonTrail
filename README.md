@@ -21,8 +21,8 @@ emulator.
     (`src/assets_data.cpp`).
   - `generate_game_data.py` extracts the original landmark, month and hunting
     tables from the unpacked image.
-  - `generate_font.py` generates a fallback 8x8 bitmap font; at runtime the
-    SDL renderer loads the decoded original `BIT8X8.GFT` font.
+  - The SDL renderer loads the decoded original `BIT8X8.GFT` font directly;
+    no generated/substitute artwork is used.
 - `re/` — unpacked image, full NASM disassembly, annotated disassembly, function
   map, complete audit (`re/AUDIT.md`, `re/function_map.tsv`) and reverse-
   engineering notes (`re/NOTES.md`).
@@ -30,12 +30,15 @@ emulator.
   - `game.{h,cpp}` — calendar, party, resources, travel, weather, health,
     events, river crossings, trade/dialogue hooks, hunting results, scoring,
     Top Ten and tombstones.
-  - `asset_loader.{h,cpp}` — PCL archive/PCX decoder, palette, high scores,
-    dialogues, tombstones and songs.
+  - `asset_loader.{h,cpp}` — verbatim embedded original resource arrays, PCL
+    archive/PCX decoder, original BIT8X8.GFT decoder, palette, high scores,
+    dialogues, tombstones and songs.  Original sprite sheets are blitted as
+    individual original frame cells rather than being stretched or replaced.
   - `assets_data.{h,cpp}` — all original resource files as C arrays.
   - `game_data.h` — landmark table extracted from `DS:0x896` of the original.
   - `main.cpp` — SDL2 320x200 UI, menus, store, travel loop, map, hunting and
-    Columbia River rafting mini-games.
+    Columbia River rafting mini-games, using the original images/font/palette
+    without generated substitute assets.
   - `hunting.{h,cpp}` — explicit equivalents of the hunting module.
   - `re_runtime.{h,cpp}`, `re_graphics.{h,cpp}` — C++ equivalents for the
     original runtime/string/math/file helpers and BGI graphics library.
@@ -95,7 +98,6 @@ python3 tools/unpack_lzexe.py
 python3 tools/disassemble.py
 python3 tools/generate_assets.py
 python3 tools/generate_game_data.py
-python3 tools/generate_font.py
 ```
 
 ## Controls
