@@ -479,7 +479,7 @@ private:
                 // consume keys intended for the next blocking prompt.  Only
                 // when the script is exhausted does a repeated idle poll act
                 // as the final captured wait frame.
-                if (keyIndex_ >= keys_.size() && ++noKeyPolls_ >= 12) {
+                if (keyIndex_ >= keys_.size() && ++noKeyPolls_ >= 1) {
                     // fall through to capture final frame and stop
                 } else {
                     setReg(UC_X86_REG_AX, 0);
@@ -826,7 +826,7 @@ int main(int argc, char** argv) {
     }
     {
         std::vector<int> keys = bankerSetupKeys();
-        keys.push_back('1'); keys.push_back(kKeyEnter);
+        keys.push_back('1'); keys.push_back(kKeyEnter); keys.push_back(kKeySpace);
         scenarios.push_back({"travel_first_day", 0x12345678u, keys});
     }
     {
@@ -845,6 +845,26 @@ int main(int argc, char** argv) {
         keys.push_back('7'); keys.push_back(kKeyEnter);
         keys.push_back('Y'); keys.push_back(kKeyEnter);
         scenarios.push_back({"travel_trade_yes", 0x12345678u, keys});
+    }
+    {
+        std::vector<int> keys = bankerSetupKeys();
+        keys.push_back('7'); keys.push_back(kKeyEnter);
+        keys.push_back('Y'); keys.push_back(kKeyEnter);
+        keys.push_back('2'); keys.push_back(kKeyEnter); keys.push_back(kKeySpace);
+        scenarios.push_back({"travel_trade_yes_supplies", 0x12345678u, keys});
+    }
+    {
+        std::vector<int> keys = bankerSetupKeys();
+        keys.push_back('6'); keys.push_back(kKeyEnter);
+        keys.push_back('1'); keys.push_back(kKeyEnter);
+        scenarios.push_back({"travel_rest_one_day", 0x12345678u, keys});
+    }
+    {
+        std::vector<int> keys = bankerSetupKeys();
+        keys.push_back('6'); keys.push_back(kKeyEnter);
+        keys.push_back('1'); keys.push_back(kKeyEnter);
+        keys.push_back('1'); keys.push_back(kKeyEnter);
+        scenarios.push_back({"travel_rest_one_status", 0x12345678u, keys});
     }
 
     bool ok = true;

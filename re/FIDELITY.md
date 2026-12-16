@@ -90,8 +90,9 @@ port**.  This file records the honest status of each subsystem.
   rest popup (exact 3-px beveled frame), Talk to people (landmark*3+cycle
   dialogue selection, exact header/quoted body layout), Attempt to trade
   (exact supplies backdrop, Real48 valuation/cap logic, offer layout, no/yes
-  outcomes), the fort/store entry screen, and the initial status screen +
-  leg-distance popup after Continue on trail.  The harness models DOS file
+  outcomes, supplies-after-trade, rest-day food/date updates, the fort/store
+  entry screen, and the initial status screen + leg-distance popup + motion
+  screen after Continue on trail.  The harness models DOS file
   I/O (including TB-cache invalidation when BGI drivers are overlaid),
   conventional-memory allocate/free, timer loops, VGA/CGA mode calls, and
   redirects original blocking waits to the scripted key stream while keeping

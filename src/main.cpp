@@ -1925,7 +1925,11 @@ struct App {
         if (!in.empty()) {
             int days = in[0] - '0';
             for (int i = 0; i < days; ++i) {
+                // 0x7ce0:0x29d3 calls 0x10490:0x3be4(0) for each rest day
+                // (calendar/food/health/weather update + one PRNG step).
                 game.advanceDate(1);
+                game.consumeFood();
+                (void)game.rngInt(1);
                 // 0x320:0xced/0xd0c original inter-day timing: 1000 ms and
                 // 650 ms delays around the status/date redraw.
                 SDL_Delay(1000);
