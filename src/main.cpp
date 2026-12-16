@@ -336,6 +336,21 @@ struct App {
                 continue;
             }
             if (spaceLeaves && k == SDLK_SPACE) return " ";
+            // SDL reports the numeric keypad as SDLK_KP_0..SDLK_KP_9 rather
+            // than ASCII digits; map them to ordinary choice characters.
+            switch (k) {
+                case SDLK_KP_0: k = '0'; break;
+                case SDLK_KP_1: k = '1'; break;
+                case SDLK_KP_2: k = '2'; break;
+                case SDLK_KP_3: k = '3'; break;
+                case SDLK_KP_4: k = '4'; break;
+                case SDLK_KP_5: k = '5'; break;
+                case SDLK_KP_6: k = '6'; break;
+                case SDLK_KP_7: k = '7'; break;
+                case SDLK_KP_8: k = '8'; break;
+                case SDLK_KP_9: k = '9'; break;
+                default: break;
+            }
             if (k >= 32 && k < 127) {
                 char c = (char)k;
                 if (allowed.find(c) != std::string::npos && (int)s.size() < maxLen) {
