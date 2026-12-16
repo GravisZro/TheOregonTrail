@@ -2163,6 +2163,31 @@ struct App {
         return in[0] - '0';
     }
 
+    void eraseTopTenScreen() {
+        // 0xf340:0x9b: title/separator, wrapped prompt at (16,67), Y/N then
+        // restore original high-score table if confirmed.
+        r.clear(0);
+        centeredText(0, "Erase Top Ten list", 15);
+        r.fillRect(0, 22, SCR_W, 1, 1);
+        int ex = 0, ey = 0;
+        r.pascalTextEx(16, 67,
+            "If you erase the current Top Ten\\list, the names and scores will be\\"
+            "replaced by those on the original\\list.\\\\Do you want to do this? ",
+            15, &ex, &ey);
+        r.present();
+        while (true) {
+            std::string ans = readMenuInput(ex, ey, "YESNOyesno", false, 3, 1);
+            if (r.quit || ans.empty()) return;
+            char c = ans[0];
+            if (c == 'Y' || c == 'y') {
+                game.resetTopTen(assets.defaultHighScores());
+                return;
+            }
+            if (c == 'N' || c == 'n') return;
+            r.fillRect(ex, ey, 33, 8, 0); r.present();
+        }
+    }
+
     void eraseTombstonesScreen() {
         // Exact 0xf340:0x264 erase tombstone messages screen.
         r.clear(0);
@@ -2254,10 +2279,7 @@ struct App {
             if (c == 1) showTopTen(false);
             else if (c == 2) showTopTen(true);
             else if (c == 3) {
-                if (yesNo("Erase Top Ten list", "If you erase the current Top Ten list, the names and scores will be replaced by those on the original list.\nDo you want to do this?")) {
-                    game.resetTopTen(assets.defaultHighScores());
-                    showMessage("Erase Top Ten list", "The original list has been restored.");
-                }
+                eraseTopTenScreen();
             } else if (c == 4) {
                 eraseTombstonesScreen();
             } else if (c == 5) {
