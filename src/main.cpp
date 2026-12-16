@@ -1062,8 +1062,13 @@ struct App {
     // SUPPLIES backdrop with prompt printed at X=85 and the allowed line
     // input editor at the end of the prompt text.
     int storePrompt(const std::vector<std::string>& parts, int startY,
-                    const std::string& allowed, int maxLen, int minLen = 1) {
+                    const std::string& allowed, int maxLen, int minLen = 1,
+                    const int* crop = nullptr, int cropX = 0, int cropY = 0) {
         storeBackdrop();
+        if (crop) {
+            if (auto* sup = assets.image("SUPPLIES"))
+                r.drawSprite(sup, crop[0], crop[1], crop[2], crop[3], cropX, cropY, true);
+        }
         int y = startY;
         int ex = 85, ey = startY;
         for (size_t i = 0; i < parts.size(); ++i) {
@@ -1148,7 +1153,8 @@ struct App {
                 // 0xd080:0xf5b
                 int yokes = storePrompt({
                     "There are 2 oxen in a yoke;\\I recommend at least 3 yoke.\\I charge $40 a yoke.\\\\How many yoke do you\\want? "
-                }, 59, "123456789", 1, 1);
+                }, 59, "123456789", 1, 1,
+                    new int[4]{109,0,71,49}, 163, 131);
                 if (yokes < 0) return;
                 p.oxen = yokes * 2;
             } else if (c == 1) {
@@ -1156,7 +1162,8 @@ struct App {
                 int lbs = storePrompt({
                     "I recommend you take at\\least 200 pounds of food\\for each person in your\\family.  I see that you have\\5 people in all.  You'll need\\flour, sugar, bacon, and\\coffee.  My price is 20\\cents a pound.",
                     "\\How many pounds of food do\\you want? "
-                }, 38, "0123456789", 4, 1);
+                }, 38, "0123456789", 4, 1,
+                    new int[4]{0,0,53,32}, 160, 148);
                 if (lbs < 0) return;
                 if (lbs > 2000) { showMessage("Matt's General Store", "Your wagon may only carry 2000 pounds of food."); lbs = 2000; }
                 p.food = lbs;
@@ -1164,19 +1171,23 @@ struct App {
                 // 0xd080:0x12f0
                 int sets = storePrompt({
                     "You'll need warm clothing in\\the mountains.  I recommend\\taking at least 2 sets of\\clothes per person.  Each\\set is $10.00.\\\\How many sets of clothes do\\you want? "
-                }, 41, "0123456789", 2, 1);
+                }, 41, "0123456789", 2, 1,
+                    new int[4]{0,49,60,36}, 160, 145);
                 if (sets < 0) return;
                 p.clothing = sets;
             } else if (c == 3) {
                 // 0xd080:0x13e7
                 int boxes = storePrompt({
                     "I sell ammunition in boxes\\of 20 bullets.  Each box\\costs $2.00.\\\\How many boxes do you\\want? "
-                }, 59, "0123456789", 2, 1);
+                }, 59, "0123456789", 2, 1,
+                    new int[4]{67,51,79,41}, 160, 139);
                 if (boxes < 0) return;
                 p.bullets = boxes * 20;
             } else if (c == 4) {
                 // 0xd080:0x16ad: prices screen then three quantity prompts.
                 storeBackdrop();
+                if (auto* sup = assets.image("SUPPLIES"))
+                    r.drawSprite(sup, 59, 0, 45, 44, 160, 134, true);
                 int ex = 85, ey = 40;
                 int y = r.pascalTextEx(85, 40,
                     "It's a good idea to have a\\few spare parts for your\\wagon.  Here are the prices:\\", 15, &ex, &ey);
@@ -1187,9 +1198,13 @@ struct App {
                 while (true) { int k = r.waitKey(); if (r.quit) return; if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break; }
                 int* stock[3] = {&p.wheels, &p.axles, &p.tongues};
                 const char* names[3] = {"wheels", "axles", "tongues"};
+                static const int partCrops[3][4] = {
+                    {59,0,45,44},{109,0,71,49},{0,49,60,36}
+                };
                 for (int i = 0; i < 3; ++i) {
                     int qty = storePrompt({std::string("How many wagon ") + names[i] + "? "},
-                                          38, "0123456789", 1, 1);
+                                          38, "0123456789", 1, 1,
+                                          partCrops[i], 160, 134);
                     if (qty < 0) return;
                     if (qty > 3) { showMessage("Matt's General Store", std::string("Your wagon may only carry 3 wagon ") + names[i] + "."); qty = 3; }
                     *stock[i] = qty;
