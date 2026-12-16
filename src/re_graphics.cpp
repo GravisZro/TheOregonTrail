@@ -120,21 +120,23 @@ void getimage(int x1, int y1, int x2, int y2, void* dst) {
     if (!dst) return;
     int w = std::abs(x2 - x1) + 1, h = std::abs(y2 - y1) + 1;
     int sx = std::min(x1, x2), sy = std::min(y1, y2);
-    std::vector<uint8_t> tmp((size_t)w * h);
+    uint8_t* out = static_cast<uint8_t*>(dst);
+    out[0] = (uint8_t)(w & 0xff); out[1] = (uint8_t)(w >> 8);
+    out[2] = (uint8_t)(h & 0xff); out[3] = (uint8_t)(h >> 8);
+    out += 4;
     for (int y = 0; y < h; ++y)
         for (int x = 0; x < w; ++x)
-            tmp[(size_t)y * w + x] = (uint8_t)getpixel(sx + x, sy + y);
-    std::memcpy(dst, tmp.data(), tmp.size());
+            *out++ = (uint8_t)getpixel(sx + x, sy + y);
 }
 void putimage(int x, int y, const void* src, int op) {
     if (!src) return;
-    // Re_graphics internal image format (see getimage/imagesize): caller
-    // supplies the matching rectangle size through the original getimage flow.
-    // Kept rectangular via the 8-bit image scanline convention used by the
-    // existing equivalent helper: 8x8 min fallback when size is absent.
     const uint8_t* p = static_cast<const uint8_t*>(src);
-    for (int yy = 0; yy < 8; ++yy) {
-        for (int xx = 0; xx < 8; ++xx) {
+    int w = p[0] | (p[1] << 8);
+    int h = p[2] | (p[3] << 8);
+    p += 4;
+    if (w <= 0 || h <= 0 || w > kWidth * 2 || h > kHeight * 2) return;
+    for (int yy = 0; yy < h; ++yy) {
+        for (int xx = 0; xx < w; ++xx) {
             int c = *p++;
             if (op == 0) plot(x + xx, y + yy, c);
             else if (op == 1) plot(x + xx, y + yy, getpixel(x + xx, y + yy) ^ c);
