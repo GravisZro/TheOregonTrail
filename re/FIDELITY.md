@@ -102,7 +102,10 @@ port**.  This file records the honest status of each subsystem.
   outcome, South Pass and Blue Mountains trail-divide choices, The Dalles
   choice menu, Barlow toll prompt/decline/accept/motion screen, shallow-river
   ford/float/ferry branches, failed ferry/guide offers (no cash / no clothing),
-  and map route overlay with saved landmark history. The harness models DOS file
+  and map route overlay with saved landmark history, plus multi-day rest status
+  updates (3-day and 7-day rest runs validate calendar rollover, weather index
+  changes, Real48 weather state, food consumption and health penalty updates
+  from the exact `0x10490:0x3be4` port). The harness models DOS file
   I/O (including TB-cache invalidation when BGI drivers are overlaid),
   conventional-memory allocate/free, timer loops, VGA/CGA mode calls, and
   redirects original blocking waits to the scripted key stream while keeping
@@ -120,10 +123,12 @@ port**.  This file records the honest status of each subsystem.
   travel days, random events, river outcomes, Dalles/raft, hunting/trade/talk,
   victory/death/Top Ten insertion, and every branch) require the exact gameplay
   state port below and are not yet validated end-to-end.
-- **Daily travel & events** — original event threshold construction at
-  `0x320:0x27f3` and event handlers/effects are not transcribed instruction by
-  instruction; probabilities, duration/health decrements and supplies losses
-  differ from the binary.
+- **Daily travel & events** — calendar/illness/weather/food/health-penalty
+  daily update `0x10490:0x3be4` is now transcribed and validated through
+  multi-day rest status screens; the travel-day key/animation loop
+  (`0x320:0x361a/0x31df/0x88e`), event threshold construction at `0x320:0x27f3`
+  and the 15 event handlers/effects are not yet transcribed instruction by
+  instruction.
 - **River crossings** — river geometry (Real48 weather-driven width/depth),
   intro/menu/info/wait screens, ford Real48 threshold rolls and loss helpers,
   float no-trouble outcome, ferry offer/decline/accept, guide offer/decline/

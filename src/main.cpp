@@ -1697,8 +1697,7 @@ struct App {
         drawTradeScreen();
         // 0x7ce0:0x1272 calls 0x10490:0x3be4(0): advances date/health for the
         // spent day (and consumes one PRNG step).
-        game.advanceDate(1);
-        (void)game.rngInt(1);
+        game.dailyUpdate(0);
         r.present();
 
         int needItem = game.rngInt(7);
@@ -1969,9 +1968,7 @@ struct App {
             for (int i = 0; i < days; ++i) {
                 // 0x7ce0:0x29d3 calls 0x10490:0x3be4(0) for each rest day
                 // (calendar/food/health/weather update + one PRNG step).
-                game.advanceDate(1);
-                game.consumeFood();
-                (void)game.rngInt(1);
+                game.dailyUpdate(0);
                 // 0x320:0xced/0xd0c original inter-day timing: 1000 ms and
                 // 650 ms delays around the status/date redraw.
                 SDL_Delay(1000);
@@ -2211,9 +2208,7 @@ struct App {
                 game.cashCents -= 500;
                 // Ferry waits N days, advancing the date/food/health each day.
                 for (int i = 0; i < days; ++i) {
-                    game.advanceDate(1);
-                    game.consumeFood();
-                    (void)game.rngInt(1);
+                    game.dailyUpdate(0);
                 }
                 // 0x4420:0x0bf8 rerolls river geometry after the wait.
                 game.resetRiver();
@@ -2259,9 +2254,7 @@ struct App {
                     } else {
                         // 0x4420:0x04e5 supplies got wet, lose 1 day.
                         crossingMsg = "Your supplies got wet.  Lose 1 day.";
-                        game.advanceDate(1);
-                        game.consumeFood();
-                        (void)game.rngInt(1);
+                        game.dailyUpdate(0);
                     }
                 } else {
                     // 0x4420:0x0317 shallow/mud ford path.
@@ -2285,9 +2278,7 @@ struct App {
                     // 0x4420:0x06f5 calls 0x10490:0x3be4(0) then rolls for
                     // floating trouble; for the reference seed the no-trouble
                     // branch is taken.
-                    game.advanceDate(1);
-                    game.consumeFood();
-                    (void)game.rngInt(1);
+                    game.dailyUpdate(0);
                     crossingMsg = "You had no trouble floating the wagon across.";
                     crossingMethod = 1;
                     game.riverCrossed = true;
@@ -2340,7 +2331,7 @@ struct App {
                         game.riverCrossed = true;
                     } else {
                         // Reuse caulk outcome with arg 5.
-                        game.advanceDate(1); game.consumeFood(); (void)game.rngInt(1);
+                        game.dailyUpdate(0);
                         crossingMethod = 1;
                         crossingMsg = "You had no trouble floating the wagon across.";
                         game.riverCrossed = true;

@@ -242,7 +242,11 @@ bool Game::decodeSaveRecord(const uint8_t in[143]) {
     Real48 healthReal = getReal(in + 0x50);
     int penaltyIdx = std::max(0, std::min(3, healthReal.toIntTrunc() / 35));
     int baseHealth = 3 - penaltyIdx;
+    std::memset(rawIllness, 0, sizeof(rawIllness));
+    std::memset(rawIllnessDays, 0, sizeof(rawIllnessDays));
     for (int i = 0; i < 5; ++i) {
+        rawIllness[i] = in[0x56 + i];
+        rawIllnessDays[i] = in[0x5b + i];
         const uint8_t* slot = in + 1 + i * 11;
         int L = std::min<int>(10, slot[0]);
         if (L == 0 && in[0x56 + i] == 0 && in[0x5b + i] == 0) continue;
@@ -290,6 +294,13 @@ bool Game::decodeSaveRecord(const uint8_t in[143]) {
     weather = (tv - 40) / 20;
     if (weather < 0) weather = 0;
     if (weather > 9) weather = 9;
+    weatherZone = zone;
+    weather172e = weather;
+    weather1730 = weather;
+    weather1732 = 0;
+    weather172b = 0;
+    weatherAdjustA = Real48::zero();
+    weatherAdjustB = Real48::zero();
     std::memcpy(mapVisited, in + 0x70, 18);
     mapFlag160a = in[0x82];
     totalMiles = (int)get16(in + 0x83);

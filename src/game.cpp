@@ -142,6 +142,143 @@ Real48 ot_random_real(uint32_t& seed) {
     return r;
 }
 
+static Real48 r6(uint8_t a, uint8_t b, uint8_t c, uint8_t d, uint8_t e, uint8_t f) {
+    Real48 r;
+    r.b[0] = a; r.b[1] = b; r.b[2] = c; r.b[3] = d; r.b[4] = e; r.b[5] = f;
+    return r;
+}
+
+void Game::dailyUpdate(int arg) {
+    // Exact port of 0x10490:0x3be4 (calendar, illness, weather, food,
+    // health penalty and weather Real48 state updates).
+    static const uint8_t kMonthDays[13] = {0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    static const uint8_t kClimate[5][24] = {
+        {0, 59, 43, 63, 44, 73, 56, 86, 63, 95, 78, 105, 78, 110, 69, 108, 70, 100, 72, 89, 60, 75, 49, 64},
+        {45, 53, 35, 58, 35, 66, 40, 79, 51, 89, 60, 99, 63, 105, 57, 103, 52, 93, 46, 81, 40, 67, 35, 57},
+        {35, 53, 35, 57, 35, 62, 39, 72, 46, 82, 51, 92, 43, 101, 40, 99, 36, 88, 39, 77, 39, 63, 37, 56},
+        {35, 49, 35, 54, 37, 62, 42, 73, 53, 82, 55, 91, 43, 99, 38, 97, 35, 87, 41, 76, 44, 61, 38, 51},
+        {36, 60, 45, 66, 43, 72, 43, 80, 42, 88, 42, 95, 39, 104, 33, 102, 33, 93, 36, 82, 40, 70, 43, 62},
+    };
+    auto climateByte = [&](int idx) -> int {
+        if (idx < 0 || idx >= 120) return 0;
+        return kClimate[idx / 24][idx % 24];
+    };
+    const Real48 c139 = r6(0x88, 0x00, 0x00, 0x00, 0x00, 0x0b); // 139.0
+    const Real48 c05  = r6(0x80, 0x00, 0x00, 0x00, 0x00, 0x00); // 0.5
+    const Real48 c20  = r6(0x85, 0x00, 0x00, 0x00, 0x00, 0x20); // 20.0
+    const Real48 c03  = r6(0x7f, 0x9a, 0x99, 0x99, 0x99, 0x19); // 0.3
+    const Real48 cC1  = r6(0x80, 0x9a, 0x99, 0x99, 0x99, 0x19);
+    const Real48 c02  = r6(0x7e, 0xcd, 0xcc, 0xcc, 0xcc, 0x4c); // 0.2
+    const Real48 c8   = r6(0x84, 0x00, 0x00, 0x00, 0x00, 0x00); // 8.0
+    const Real48 c08  = r6(0x80, 0xcd, 0xcc, 0xcc, 0xcc, 0x4c); // 0.8
+    const Real48 c09  = r6(0x80, 0x66, 0x66, 0x66, 0x66, 0x66); // 0.9
+    const Real48 c097 = r6(0x80, 0x1f, 0x85, 0xeb, 0x51, 0x78); // 0.97
+    const Real48 c5   = r6(0x83, 0x00, 0x00, 0x00, 0x00, 0x20); // 5.0
+    const Real48 c0003 = r6(0x78, 0x54, 0xe3, 0xa5, 0x9b, 0x44);
+    const Real48 zero = Real48::zero();
+
+    int m1 = month + 1;
+    ++day;
+    if (day > (int)kMonthDays[std::max(1, std::min(12, m1))]) {
+        day = 1;
+        ++m1;
+        if (m1 == 13) { m1 = 1; ++year; }
+    }
+    month = m1 - 1;
+
+    Real48 hp = real48FromBytes(rawHealthPenalty);
+    if (Real48::compare(hp, c139) > 0) hp = c139;
+
+    weather172b = 0; // 0x172a (active illness count) is recomputed below
+    int activeIll = 0;
+    for (int i = 0; i < 5; ++i) {
+        if (rawIllness[i] > 0 && rawIllness[i] < 0xff) {
+            if (rawIllnessDays[i] > 0) --rawIllnessDays[i];
+            ++activeIll;
+            if (rawIllnessDays[i] < 1) rawIllness[i] = 0;
+        }
+    }
+    int activeIllCount = activeIll; // stored to 0x172a
+
+    Real48 r1 = rngReal();
+    if (Real48::compare(r1, c05) < 0) {
+        int rnd = rngInt(41);
+        int base = climateByte(weatherZone * 24 + (2 * m1 - 1)) - 50;
+        weather1730 = base + rnd;
+        int evenVal = climateByte(weatherZone * 24 + 2 * m1) - 30;
+        Real48 tempTh = Real48::mul(Real48::fromInt(evenVal), c0003);
+        Real48 r2 = rngReal();
+        weather1732 = (Real48::compare(r2, tempTh) < 0) ? 1 : 0;
+        Real48 q = Real48::div(Real48::fromInt(weather1730 + 10), c20);
+        int idx = q.toIntTrunc();
+        weather172e = idx;
+        weather1730 = idx;
+    }
+    weatherAdjustA = zero;
+    weatherAdjustB = zero;
+    if (weather1732 == 1) {
+        Real48 r3 = rngReal();
+        int f = (Real48::compare(r3, c03) < 0) ? 1 : 0;
+        weather172e = 2 * f + 6;
+        weatherAdjustA = Real48::add(Real48::mul(Real48::fromInt(f), cC1), c02);
+        if (weather1730 < 2) {
+            ++weather172e;
+            weatherAdjustB = Real48::mul(weatherAdjustA, c8);
+            weatherAdjustA = zero;
+        }
+    }
+
+    int d8 = (weather1730 < 3) ? (2 - weather1730) : (weather1730 - 3);
+    int alive = aliveCount();
+    Real48 clothingPer = (alive > 0)
+        ? Real48::div(Real48::fromInt(clothing), Real48::fromInt(alive))
+        : Real48::fromInt(clothing);
+    Real48 temp = Real48::sub(Real48::fromInt(5 - 2 * weather1730), clothingPer);
+    if (Real48::compare(temp, zero) < 0) temp = zero;
+    int bp2 = (Real48::compare(temp, c05) > 0) ? 1 : 0;
+    (void)bp2;
+    Real48 bp14 = (food > 0) ? Real48::fromInt(rations * 2) : Real48::fromInt(8);
+    int bp6 = ((pace + 1) * 2) * arg +
+              (weather172e > 5 ? 1 : 0) + (weather172e > 7 ? 1 : 0);
+
+    Real48 acc = Real48::mul(real48FromBytes(rawHealthAccum), c05);
+    if (Real48::compare(temp, c05) > 0 || food == 0)
+        acc = Real48::add(acc, c08);
+    real48ToBytes(acc, rawHealthAccum);
+
+    hp = Real48::mul(hp, c09);
+    hp = Real48::add(hp, Real48::fromInt(d8));
+    hp = Real48::add(hp, temp);
+    hp = Real48::add(hp, bp14);
+    hp = Real48::add(hp, Real48::fromInt(bp6));
+    hp = Real48::add(hp, acc);
+    hp = Real48::add(hp, Real48::fromInt(activeIllCount));
+    hp = Real48::add(hp, Real48::fromInt(weather172b));
+
+    int cons = aliveCount() * (3 - rations);
+    if (cons < food) food -= cons; else food = 0;
+
+    Real48 wa = real48FromBytes(rawWeatherA);
+    wa = Real48::add(Real48::mul(wa, c09), weatherAdjustA);
+    real48ToBytes(wa, rawWeatherA);
+    Real48 wb = real48FromBytes(rawWeatherB);
+    wb = Real48::add(Real48::mul(wb, c097), weatherAdjustB);
+    real48ToBytes(wb, rawWeatherB);
+    if (Real48::compare(wb, zero) > 0) {
+        if (weather1730 > 2 || weather172e == 8) {
+            wa = Real48::add(wa, c05);
+            real48ToBytes(wa, rawWeatherA);
+            if (Real48::compare(wb, c5) > 0) wb = Real48::sub(wb, c5);
+            else wb = zero;
+            real48ToBytes(wb, rawWeatherB);
+        }
+    }
+    if (Real48::compare(hp, c139) > 0) hp = c139;
+    real48ToBytes(hp, rawHealthPenalty);
+    weather172b = 0;
+    weather = std::max(0, std::min(9, weather172e));
+}
+
 int Game::rngInt(int n) {
     if (n <= 0) return 0;
     return ot_random_int(seed, n);

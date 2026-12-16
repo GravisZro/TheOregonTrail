@@ -93,6 +93,15 @@ public:
     uint8_t mapFlag160a = 0;
     uint8_t rawWeatherA[6]{};
     uint8_t rawWeatherB[6]{};
+    uint8_t rawIllness[5]{};
+    uint8_t rawIllnessDays[5]{};
+    int weatherZone = 0;
+    int weather172e = 1;
+    int weather1730 = 1;
+    int weather1732 = 0;
+    int weather172b = 0;
+    Real48 weatherAdjustA;
+    Real48 weatherAdjustB;
     uint8_t rawHealthPenalty[6]{};
     uint8_t rawHealthAccum[6]{};
 
@@ -126,6 +135,7 @@ public:
 
     // ----- calendar / travel -----
     void advanceDate(int days);
+    void dailyUpdate(int arg);
     void consumeFood();
     void updateHealthDaily();
     void rollWeather();
