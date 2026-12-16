@@ -39,13 +39,16 @@ port**.  This file records the honest status of each subsystem.
   ferry/guide outcome rolls in `0x4420` are approximated.
 - **Hunting and rafting mini-games** — original sprites, movement, aiming
   constraints/timers and raft course are simplified.
-- **Screen layout and rendering** — original BGI pixel coordinates, control
-  codes (font glyphs 0x01-0x1f are now rendered from the original GFT, not
-  replaced), and panel/text placement are approximated by the SDL framebuffer
-  renderer.  Original resource files are embedded verbatim and original sprite
-  sheets are blitted as frame cells without modifying/replacing assets, but
-  exact per-screen draw coordinates still need transcription from the
-  disassembly.
+- **Screen layout and rendering** — main menu and travel status/menu screens
+  now use exact coordinates and strings transcribed from the disassembly
+  (`re/NOTES.md` section 7): exact `BANNER.PCC` crops at (8,0)/(8,30)/(8,165),
+  exact `0x1855` 9-px line/backslash/cursor layout for the main menu, exact
+  white status box `bar(2,28,310,72)` with black-on-white status lines at
+  (14,32) and exact menu/prompt coordinates. Original resource files are
+  embedded verbatim and original sprite sheets are blitted as frame cells.
+  Other screens (store, map, hunting, river, top-ten, management, help) still
+  use approximate layouts and need the same transcription. Font glyphs
+  0x01-0x1f are rendered from the original GFT, not replaced.
 - **Save files** — `GAMES.REC` record layout is not yet matched; saving uses a
   custom `ot_save.dat` format.
 - **Top Ten / tombstone / dialogue IO** — defaults and parsers are implemented,

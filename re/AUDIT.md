@@ -52,7 +52,7 @@ cd build && ctest --output-on-failure
 | `0x0d080` | 17 | 17 | occupation, family names, month/advice, Matt's General Store purchase menus (`App::startNewTravel`, `App::openStore`, `App::inputText`) |
 | `0x0f340` | 7 | 7 | management options, erase tombstones/games, JOYCAL.REC, joystick toggle/calibration (`App::management`) |
 | `0x10490` | 82 | 0 | UI/text/file wrappers mapped to `Renderer`, `App`, `text_layout.cpp`, `asset_loader.cpp`, `re_runtime.cpp` (font load/unload, wrap, dialogs, top-ten/tombstone/supplies screens, save/load, disk errors) |
-| `0x14c60` | 6 | 0 | stream/string/number runtime -> `re_runtime::*` / `std::string`/`std::stringstream` |
+| `0x14c60` | 6 | 0 | image load/display and video-mode helpers -> `AssetStore::load`, `Renderer::drawImageRect`, `re_graphics::detectgraph`/`initgraph` |
 | `0x150c0` | 24 | 0 | Genus font library -> `BitmapFont::decodeGft`, `charWidth`, `glyphRow`, `otStringWidthPx`, `Renderer::text` |
 | `0x182e0` | 26 | 0 | PCX/image library -> `decodePcxAt`, `AssetStore`, `Renderer::drawImageRect`/`drawRaw` |
 | `0x1ce10` | 3 | 0 | memory/indirect runtime helpers -> `re_runtime::mem_copy`/`mem_set`/`indirect_call` |

@@ -212,12 +212,12 @@ module_base	function_ip	image_offset	file	symbol	status	notes
 0x10490	0x42fb	0x01478b	src/main.cpp	Renderer::init	equivalent	graphics/memory bootstrap
 0x10490	0x4463	0x0148f3	src/main.cpp	App::management	equivalent	joystick manager hook
 0x10490	0x45ce	0x014a5e	src/asset_loader.cpp	BitmapFont::decodeGft	equivalent	font file load/unload
-0x14c60	0x0000	0x014c60	src/re_runtime.cpp	re_runtime::string_copy	equivalent	C++/stream runtime helper
-0x14c60	0x007d	0x014cdd	src/re_runtime.cpp	re_runtime::string_length	equivalent	C++/stream runtime helper
-0x14c60	0x021a	0x014e7a	src/re_runtime.cpp	re_runtime::format_string	equivalent	C++/stream runtime helper
-0x14c60	0x0321	0x014f81	src/re_runtime.cpp	re_runtime::format_number	equivalent	C++/stream runtime helper
-0x14c60	0x03ea	0x01504a	src/re_runtime.cpp	re_runtime::string_copy	equivalent	C++/stream runtime helper
-0x14c60	0x043c	0x01509c	src/re_runtime.cpp	re_runtime::format_string	equivalent	C++/stream runtime helper
+0x14c60	0x0000	0x014c60	src/re_graphics.cpp	re_graphics::detectgraph	equivalent	graphics driver probe / mode check
+0x14c60	0x007d	0x014cdd	src/re_graphics.cpp	re_graphics::initgraph	equivalent	video mode initialization helper
+0x14c60	0x021a	0x014e7a	src/asset_loader.cpp	AssetStore::load	equivalent	load PCX image and dimensions
+0x14c60	0x0321	0x014f81	src/asset_loader.cpp	AssetStore::load	equivalent	decode PCX/PCL image into buffer
+0x14c60	0x03ea	0x01504a	src/main.cpp	Renderer::drawImageRect	equivalent	cropped image blit (rect clip + position)
+0x14c60	0x043c	0x01509c	src/main.cpp	Renderer::drawImageRect	equivalent	image bounds/query helper
 0x150c0	0x0000	0x0150c0	src/asset_loader.cpp	BitmapFont::decodeGft	equivalent	font library init
 0x150c0	0x000b	0x0150cb	src/asset_loader.cpp	BitmapFont::charWidth	equivalent	set/get char spacing
 0x150c0	0x0043	0x015103	src/asset_loader.cpp	BitmapFont::charWidth	equivalent	get char spacing

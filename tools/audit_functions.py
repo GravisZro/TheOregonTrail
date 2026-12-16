@@ -275,6 +275,25 @@ def map_library():
         f, sym, note = pick10490(ip, strs)
         add(M, b, ip, f, sym, note)
 
+    # --- module 0x14c60: image load / display / video-mode helpers ----
+    # Corrected module role: this is NOT a stdio/stream runtime.  It probes
+    # the graphics driver, loads PCX/PCS images and blits cropped regions
+    # (used for BANNER.PCC, LOGO.256, ornaments and gameplay scenes).
+    image14c60 = {
+        0x0000: ("src/re_graphics.cpp", "re_graphics::detectgraph", "graphics driver probe / mode check"),
+        0x007d: ("src/re_graphics.cpp", "re_graphics::initgraph", "video mode initialization helper"),
+        0x021a: ("src/asset_loader.cpp", "AssetStore::load", "load PCX image and dimensions"),
+        0x0321: ("src/asset_loader.cpp", "AssetStore::load", "decode PCX/PCL image into buffer"),
+        0x03ea: ("src/main.cpp", "Renderer::drawImageRect", "cropped image blit (rect clip + position)"),
+        0x043c: ("src/main.cpp", "Renderer::drawImageRect", "image bounds/query helper"),
+    }
+    for (b, ip), _ in sorted(per_func.items()):
+        if b != 0x14c60:
+            continue
+        f, sym, note = image14c60.get(
+            ip, ("src/main.cpp", "Renderer::drawImageRect", "image display helper"))
+        add(M, b, ip, f, sym, note)
+
     # --- module 0x150c0: Genus font library --------------------------
     font_map = {
         0x0000: ("src/asset_loader.cpp", "BitmapFont::decodeGft", "font library init"),

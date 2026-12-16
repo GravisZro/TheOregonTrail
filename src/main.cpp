@@ -141,6 +141,31 @@ struct Renderer {
             cx += 8;
         }
     }
+    // Exact port of 0x10490:0x1855: Pascal string printer splitting on '\\'
+    // line breaks with 9 px line pitch and DS:0x157a/0x157c cursor tracking.
+    // The character glyph itself is drawn at the exact (x, y) top-left (the
+    // original's +6 is cancelled by the BIT8X8 renderer's baseline offset).
+    int pascalText(int x, int y, const std::string& s, int color = 15) {
+        int cy = y;
+        std::string rem = s;
+        while (true) {
+            size_t pos = rem.find('\\');
+            int idx = (pos == std::string::npos) ? 0 : (int)pos + 1;
+            if (idx == 0) {
+                if (!rem.empty()) text(x, cy, rem, color);
+                cy += 9;
+                break;
+            } else if (idx > 1) {
+                text(x, cy, rem.substr(0, (size_t)idx - 1), color);
+                rem.erase(0, (size_t)idx);
+                cy += 9;
+            } else {
+                rem.erase(0, 1);
+                cy += 9;
+            }
+        }
+        return cy;
+    }
     std::vector<std::string> wrap(const std::string& text, int maxChars) {
         return wrapDisplayLines(text, maxChars);
     }
@@ -370,37 +395,57 @@ struct App {
     }
 
     void drawTravelScreen() {
+        // Exact port of the travel status/menu screen at 0x320:0x3cb3
+        // (0x10490:0x1b3c/0x1855/0x2c1e and BGI setfillstyle/bar).
         r.clear(0);
-        std::string scene = "P" + std::to_string(game.currentLandmark);
-        const IndexedImage* img = assets.image(scene);
-        if (!img) img = assets.image("SCENERY");
-        if (img) {
-            // Original full-screen 320px scene, unscaled and uncropped.
-            r.drawImageOpaque(img, (SCR_W - img->width) / 2, 0);
+        bool atPeople = game.atFort;
+        if (atPeople) {
+            // 0x10490:0x1f1b hashes landmark name; strips leading "the ".
+            std::string title = kLandmarks[std::max(0, std::min(17, game.currentLandmark))].name;
+            if (!title.empty() && title[0] == 't' && title.size() >= 4 && title.compare(0, 4, "the ") == 0)
+                title.erase(0, 4);
+            if (title.size() > 27) title.resize(27);
+            int x = 160 - (int)title.size() * 4;
+            r.text(x, 0, title, 15);
         }
-        // Compact original-style status/menu text on the lower black area.
-        r.fillRect(0, 142, SCR_W, 58, 0);
-        char buf[160];
-        std::string d = game.monthName(game.month) + " " + std::to_string(game.day) + ", " + std::to_string(game.year);
-        snprintf(buf, sizeof(buf), "Date: %-20s Weather: %s", d.c_str(), Game::weatherName(game.weather).c_str());
-        r.text(4, 143, buf, 15);
-        snprintf(buf, sizeof(buf), "Health: %-9s Food: %d   Pace: %s", game.healthName().c_str(), game.food, Game::paceName(game.pace).c_str());
-        r.text(4, 151, buf, 15);
-        std::string nl = kLandmarks[std::max(0, std::min(17, game.nextLandmark))].name;
-        snprintf(buf, sizeof(buf), "Next: %-22s Miles: %d", nl.c_str(), game.totalMiles);
-        r.text(4, 159, buf, 15);
-        std::vector<std::string> opts = {
-            "1. Continue on trail", "2. Check supplies", "3. Look at map",
-            "4. Change pace", "5. Change food rations", "6. Stop to rest",
-            "7. Attempt to trade", "8. Talk to people"
-        };
-        if (game.atFort) opts.push_back("9. Buy supplies");
-        else opts.push_back("8. Hunt for food");
-        for (size_t i = 0; i < opts.size(); ++i) {
-            int col = i < 5 ? 0 : 1;
-            int row = i < 5 ? i : i - 5;
-            r.text(4 + col * 162, 168 + row * 7, opts[i], 15);
+        // Date string from 0x10490:0x2c1e: "<Month> <day>, <year>", centered
+        // at X=160 with Y=9.
+        std::string date = game.monthName(game.month) + " " + std::to_string(game.day) +
+                           ", " + std::to_string(game.year);
+        r.text(160 - (int)date.size() * 4, 9, date, 15);
+
+        // White status box: setfillstyle(1,3); bar(2,28,310,72).
+        r.fillRect(2, 28, 310 - 2 + 1, 72 - 28 + 1, 3);
+
+        // Status text: 0x1855 at X=14,Y=32, black (0) on white (3).
+        const int statusX = 14;
+        int statusY = 32;
+        std::string status =
+            "Weather: " + Game::weatherName(game.weather) +
+            "\\Health: " + game.healthName() +
+            "\\Pace: " + Game::paceName(game.pace) +
+            "\\Rations: " + Game::rationName(game.rations);
+        r.pascalText(statusX, statusY, status, 0);
+
+        // "You may:\" at (2,78); the 0x1855 trailing-newline behavior advances
+        // the stored cursor to Y=96.
+        int y = r.pascalText(2, 78, "You may:\\", 15);
+        const std::string items =
+            "1. Continue on trail\\2. Check supplies\\3. Look at map\\"
+            "4. Change pace\\5. Change food rations\\6. Stop to rest\\7. Attempt to trade";
+        y = r.pascalText(32, y, items, 15);
+        if (atPeople) {
+            y = r.pascalText(32, y, "8. Talk to people", 15);
+            // Original 0x320:5 condition is effectively the fort/store check;
+            // our equivalent is game.atFort (all people locations in this port).
+            y = r.pascalText(32, y, "9. Buy supplies", 15);
+        } else {
+            y = r.pascalText(32, y, "8. Hunt for food", 15);
         }
+        (void)y;
+        // Prompt from DS:0x684 at (2,192), exactly filling rows 192..199.
+        r.pascalText(2, 192, "What is your choice? ", 15);
+        r.pascalText(2 + 21 * 8, 192, "_", 15);
     }
 
     void showSupplies() {
@@ -1244,6 +1289,38 @@ struct App {
         }
     }
 
+    int mainMenu() {
+        // Exact layout from module 0 (main menu) and module 0x14c60:
+        // 0x10490:0x2be1 draws BANNER.PCC crops rect (0,0,306,29) at (8,0)
+        // and rect (0,36,306,19) at (8,30) and (8,165) (1df2(165,30)).
+        // Main text uses 0x1855: X=36, Y=63, 9 px line pitch, with the
+        // sound-state word printed at the saved cursor (164,108) and the
+        // remaining menu + prompt drawn from Y=117.
+        r.clear(0);
+        if (auto* banner = assets.image("BANNER")) {
+            r.drawSprite(banner, 0, 0, 307, 30, 8, 0, true);
+            r.drawSprite(banner, 0, 36, 307, 20, 8, 30, true);
+            r.drawSprite(banner, 0, 36, 307, 20, 8, 165, true);
+        }
+        r.pascalText(36, 63,
+            "You may:\\\\  1. Travel the trail\\  2. Learn about the trail\\  3. See the Oregon Top Ten\\  4. Turn sound ",
+            15);
+        r.pascalText(164, 108, game.soundOn ? "off" : "on", 15);
+        r.pascalText(36, 117,
+            "  5. Choose Management Options\\  6. End\\\\What is your choice? ",
+            15);
+        // Blinking input cursor at the saved end-of-prompt cursor (204,144).
+        r.pascalText(204, 144, "_", 15);
+        r.present();
+        while (true) {
+            int k = r.waitKey();
+            if (r.quit) return 5;
+            if (k == SDLK_ESCAPE) return -1;
+            if (k >= '1' && k <= '6') return k - '1';
+            if (k == SDLK_RETURN || k == SDLK_SPACE) continue;
+        }
+    }
+
     int run() {
         if (!assets.load()) { fprintf(stderr, "Failed to load assets\n"); return 1; }
         if (!r.init(&assets.palette(), &assets.font())) { fprintf(stderr, "SDL init failed: %s\n", SDL_GetError()); return 1; }
@@ -1251,16 +1328,11 @@ struct App {
         if (r.quit) { r.shutdown(); return 0; }
         sound.init();
         sound.setEnabled(true);
-        sound.playJingle();
         game.newGame();
         game.resetTopTen(assets.defaultHighScores());
         game.tombstones = assets.tombstones();
         while (!r.quit) {
-            int c = menu("The Oregon Trail Version 2.0", "You may:", {
-                "1. Travel the trail", "2. Learn about the trail",
-                "3. See the Oregon Top Ten", game.soundOn ? "4. Turn sound off" : "4. Turn sound on",
-                "5. Choose Management Options", "6. End"
-            }, "BANNER");
+            int c = mainMenu();
             if (c < 0 || c == 5) break;
             if (c == 0) startNewTravel();
             else if (c == 1) learnAboutTrail();

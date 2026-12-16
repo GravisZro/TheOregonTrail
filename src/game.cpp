@@ -100,11 +100,12 @@ std::string Game::healthName() const {
 }
 
 std::string Game::weatherName(int w) {
-    static const char* names[9] = {
-        "very cold", "cold", "cool", "warm", "very hot",
-        "rainy", "snowy", "very rainy", "very snowy"
+    // Exact DS:0xc88 table, 10 entries of 11 bytes.
+    static const char* names[10] = {
+        "very cold", "cold", "cool", "warm", "hot",
+        "very hot", "rainy", "snowy", "very rainy", "very snowy"
     };
-    if (w < 0 || w > 8) w = 3;
+    if (w < 0 || w > 9) w = 3;
     return names[w];
 }
 

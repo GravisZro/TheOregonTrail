@@ -50,8 +50,8 @@ Module bases (image offset of segment start; code address = base + IP):
 | `0x0d080` | Family selection, Matt's General Store |
 | `0x0f340` | Joystick calibration/input |
 | `0x10490` | Text/graphics wrappers and BGI glue |
-| `0x14c60` | BGI / runtime |
-| `0x150c0` | Startup/module init |
+| `0x14c60` | Image load/display, video-mode probe and cropped blit helpers |
+| `0x150c0` | Genus font + PCX library glue (font loader/provider) |
 | `0x182e0` | PCX library glue (`pcxLib` from Genus Microprogramming) |
 | `0x1ce10`, `0x1ceb0` | Runtime helpers |
 | `0x20420` | Runtime / indirect call helpers |
@@ -199,3 +199,42 @@ inside the emulator.
   500/400/300/200 points; wagon 50; each ox 4; each spare part 2; each set of
   clothing 2; each 50 bullets 1; each 25 lb food 1; each $5 cash 1; multiplied
   by occupation factor.
+
+## 7. Exact UI layouts transcribed from assembly
+
+### Main menu (module `0x00000`, `0x10490:0x2be1`, `0x10490:0x1855`)
+
+- `0x10490:0x2be1` calls image blit `0x14c60:0x3ea` for `BANNER.PCC`:
+  crop rect `DS:0xc80 = (0,0,306,29)` at `(8,0)`, and `1df2(165,30)` draws
+  crop rect `DS:0xc68 = (0,36,306,19)` at `(8,30)` and `(8,165)`.
+- `0x10490:0x1855(X,Y,str)` is the 9-px-pitch, backslash-newline Pascal string
+  printer; it stores the final cursor at `DS:0x157a` (X) and `DS:0x157c` (Y).
+  Each `'\'` advances Y by 9 (consecutive breaks produce blank lines); after
+  the final segment it stores `Y+9`.
+- Main menu text: `0x1855(36, 63, "You may:\\  1. ... 4. Turn sound ")`
+  gives lines at Y=63,81,90,99,108 and final stored Y=117, end-of-line cursor
+  (164,108). The sound state string `"off"`/`"on"` (CS:0x68/0x6c) is drawn at
+  `(164,108)` via `0x10490:0x1521`. Then `0x1855(36,117, suffix + prompt)`
+  draws `5.` at 117, `6.` at 126, blank 135, prompt `"What is your choice? "`
+  at 144; the input cursor sits at `(204,144)`.
+
+### Travel status/menu screen (`0x320:0x3cb3`)
+
+- Clear screen; text attributes white-on-black (`0x10490:0xe9b(3,0)`).
+- If `DS:0x1729` (people/talk flag) is set, display the current landmark name
+  via `0x10490:0x1f1b` (strips a leading `"the "`) centered at X=160, Y=0
+  using `0x10490:0x1b3c`.
+- Date string from `0x10490:0x2c1e` (`"<Month> <day>, <year>"`, the `0x30b4:0x1000`
+  integer formatter uses width 0 so no leading zero) centered at X=160, Y=9.
+- `setfillstyle(pattern=1, color=3)` (`0x1ceb0:0xcda`) + `bar(2,28,310,72)`
+  (`0x1ceb0:0x16e9`) fills a white status box.
+- Black-on-white (`0xe9b(0,3)`) status text printed by `0x1855(14, 32, ...)`:
+  `Weather: <table 0xc88>\Health: <0xcf6>\Pace: <0xd22>\Rations: <0xd44>`.
+  Tables are 11-byte Pascal slots: weather 10 entries (very cold..very snowy),
+  health 4 entries (good, fair, poor, very poor), pace 3, rations 3.
+- White-on-black (`0xe9b(3,0)`): `0x1855(2,78,"You may:\")` yields stored
+  Y=96; menu items `0x1855(32,[157c], "1. ...\...7. Attempt to trade")` land
+  at Y=96,105,...,150 (`final Y=159`). With flag `0x1729` set:
+  `8. Talk to people` at 159 and, if `0x320:5` is true, `9. Buy supplies` at
+  168; otherwise `8. Hunt for food` at 159. Prompt `"What is your choice? "`
+  is printed at `(2,192)`, exactly filling rows 192..199.
