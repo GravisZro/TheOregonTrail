@@ -492,6 +492,58 @@ struct App {
         }
     }
 
+    // 0xd080:0x4d0 subsequent name-entry flow: the four other names are
+    // entered one by one with the cursor moving down the numbered list
+    // (X=25, Y=144+9*slot, max 10 chars per slot).
+    std::string inputOtherNames(const std::string& leader) {
+        static const char* defaults[4] = {"Anna", "Mary", "Joey", "Beth"};
+        std::vector<std::string> names(4);
+        int slot = 0;
+        std::string s;
+        r.flushInputEvents();
+        SDL_StartTextInput();
+        while (slot < 4) {
+            if (r.quit) { SDL_StopTextInput(); return ""; }
+            r.clear(0);
+            if (auto* img = assets.image("FAMILY")) {
+                r.drawSprite(img, 0, 0, img->width, img->height, 0, 0, false);
+            }
+            r.fillRect(0, 119, SCR_W, SCR_H - 119, 0);
+            r.pascalText(0, 119,
+                "What are the first names of the\\four other members in your party?\\\\", 15);
+            r.pascalText(1, 144, "1. \\2. \\3. \\4. \\5. ", 15);
+            r.text(25, 144, leader, 15);
+            for (int i = 0; i < slot; ++i)
+                r.text(25, 144 + 9 * (i + 1), names[i], 15);
+            r.text(25, 144 + 9 * (slot + 1), s + "_", 15);
+            const std::string hint = "(Enter names or press Enter)";
+            r.text(160 - (int)hint.size() * 4, 190, hint, 15);
+            r.present();
+            bool gotText = true; std::string add;
+            int k = r.waitKey(&gotText, &add);
+            if (r.quit) { SDL_StopTextInput(); return ""; }
+            if (!gotText) {
+                if (k == SDLK_BACKSPACE) { if (!s.empty()) s.pop_back(); }
+                else if (k == SDLK_RETURN) {
+                    names[slot] = s.empty() ? defaults[slot] : s;
+                    s.clear();
+                    ++slot;
+                } else if (k == SDLK_ESCAPE) { SDL_StopTextInput(); return ""; }
+            } else {
+                for (char c : add) {
+                    if (c >= 32 && c < 127 && (int)s.size() < 10) s.push_back(c);
+                }
+            }
+        }
+        SDL_StopTextInput();
+        std::string out;
+        for (int i = 0; i < 4; ++i) {
+            if (i) out += ", ";
+            out += names[i];
+        }
+        return out;
+    }
+
     int numberInput(const std::string& title, const std::string& prompt, int maxLen = 4) {
         std::string s = inputText(title, prompt, "", maxLen);
         if (s.empty()) return 0;
@@ -1601,9 +1653,7 @@ struct App {
             34, 119, 146, 128, 10, "");
         if (r.quit) return;
         if (leader.empty()) leader = "Zeke";
-        std::string others = inputOnFamily(
-            "What are the first names of the\\four other members in your party?\\\\",
-            0, 119, 0, 189, 60, "", {leader});
+        std::string others = inputOtherNames(leader);
         if (r.quit) return;
         if (others.empty()) others = "Anna, Mary, Joey, Beth";
         std::vector<std::string> names;
