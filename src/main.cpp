@@ -1048,14 +1048,14 @@ struct App {
         if (auto* sup = assets.image("SUPPLIES"))
             r.drawSprite(sup, 200, 0, 48, 109, 0, 52, true);
         r.pascalText(36, 20,
-            "Hello, I'm Matt.  So you're going\to Oregon!  I can fix you up with\what you need:", 15);
+            "Hello, I'm Matt.  So you're going\\to Oregon!  I can fix you up with\\what you need:", 15);
         r.pascalText(83, 80,
-            "- a team of oxen to pull\  your wagon\\- clothing for both\  summer and winter", 15);
+            "- a team of oxen to pull\\  your wagon\\\\- clothing for both\\  summer and winter", 15);
         waitSpacePrompt();
         if (r.quit) return;
         r.fillRect(75, 66, SCR_W - 75, 191 - 66 + 1, 0);
         r.pascalText(83, 64,
-            "- plenty of food for the\  trip\\- ammunition for your\  rifles\\- spare parts for your\  wagon", 15);
+            "- plenty of food for the\\  trip\\\\- ammunition for your\\  rifles\\\\- spare parts for your\\  wagon", 15);
         waitSpacePrompt();
     }
     // Store item prompt screen (0xd080:0xf5b/0x1122/0x12f0/0x13e7): the
