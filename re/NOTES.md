@@ -1,0 +1,192 @@
+# Reverse-engineering notes — The Oregon Trail v2.0 (1990, DOS)
+
+## 1. Executable container and unpacking
+
+`original/OREGON.EXE` is a 16-bit MZ executable compressed with **LZEXE v0.91**
+(`LZ91` signature at file offset `0x1c`).  The MZ header has:
+
+- `e_cparhdr = 2` (32-byte header)
+- `e_ip = 0x000e`, `e_cs = 0x126d` (entry into the LZEXE unpacker stub)
+- `e_ss = 0x2472`, `e_sp = 0x0080`
+
+The LZEXE stub is copied upward, decompresses the program, applies the packed
+relocation table and jumps to the original entry `CS:IP = 0x1010:0x010a` when
+loaded at segment `0x1010`.  `tools/unpack_lzexe.py` runs that original stub in
+Unicorn (16-bit CPU, 1 MiB DOS-like flat memory) and dumps the loaded image.
+
+- Relocated image load segment assumed by tests/tools: **0x1010** (linear 0x10100).
+- Initialised image size: **0x23830** bytes (`re/oregon_unpacked.bin`).
+- The unpacker's relocated stub occupies image offset `0x23830..0x24719`; this
+  region is BSS in the game and is overwritten after startup (e.g. the main
+  routine writes byte `[0x1520]`).
+- Full NASM (ndisasm) disassembly: `re/oregon.asm`.
+- Recursive disassembly of all code reachable from entry: `re/oregon_annotated.asm`
+  and function/string map `re/functions.txt`.
+
+## 2. Memory map and compiler conventions
+
+The game is compiled with a 16-bit large-model C/C++ compiler.  Every module is
+a separate code segment containing its own Pascal-style string literals
+(1-byte length followed by bytes; pointer arguments point at the length byte).
+Near calls inside a module are `E8`; cross-module calls are far `9A seg:off`.
+
+Global data lives in one shared data segment.  The runtime startup at image
+offset `0x20a40` executes `mov dx, 0x3241; mov ds, dx`; with load segment 0x1010
+this maps to image offset **0x22310** (`DS:0`).  Annotated disassembly maps
+`[addr]` globals to `DS + addr`.
+
+Module bases (image offset of segment start; code address = base + IP):
+
+| Image base | Role / notable strings |
+|---|---|
+| `0x00000` | Entry + main menu; string table at 0x0..0x31f |
+| `0x00320` | Travel module: status screen, events, landmarks, villages, map, river/supply menus, Dalles branch |
+| `0x04420` | River crossing logic (ford, caulk/float, ferry, guide, Barlow) |
+| `0x06060` | Hunting module (targeting, animals, meat) |
+| `0x07ce0` | Arrival/scoring, Top Ten, store, trade, pace, rations, rest, tombstones |
+| `0x0c000` | Management / help / sound / main menu text |
+| `0x0c6b0` | "Learn about the trail" pages |
+| `0x0cdb0` | Misc UI/resource helpers |
+| `0x0d080` | Family selection, Matt's General Store |
+| `0x0f340` | Joystick calibration/input |
+| `0x10490` | Text/graphics wrappers and BGI glue |
+| `0x14c60` | BGI / runtime |
+| `0x150c0` | Startup/module init |
+| `0x182e0` | PCX library glue (`pcxLib` from Genus Microprogramming) |
+| `0x1ce10`, `0x1ceb0` | Runtime helpers |
+| `0x20420` | Runtime / indirect call helpers |
+| `0x20a40` | Borland-style C runtime startup (`DS` setup, interrupt vectors, helper calls) |
+
+Common runtime helpers used by the code (segment relocated as `0x30b4`, base
+image `0x20a40`):
+
+- `0x30b4:0x0244` — stack allocation / stack check
+- `0x30b4:0x064e`, `0x064e` region — string copy/sprintf-like formatting helpers
+- `0x30b4:0x0b14`, `0x0b06`, `0x0b10`, `0x0b18` — 32-bit multiply/divide helpers
+
+Strings embedded in executable modules are length-prefixed; control bytes such
+as `0x02`, `0x03`, `0x08`, `0x14`, `0x18` select colours/fonts in the text
+renderer, and `0x5c` (`\`) is a line break.
+
+## 3. Global data segment (`DS`, image offset 0x22310)
+
+Notable tables extracted:
+
+### Landmark table — `DS:0x896`, 18 records of 0x25 (37) bytes
+
+Record layout:
+- `+0x00` `char name[28]`: Pascal string (length byte then ASCII, zero padded).
+- `+0x1c` (absolute `0x8b2 + i*0x25`) fields accessed by code:
+  - `+0x1c` `uint8 field0` — 20 (0x14) for records 0–4, 12 (0x0c) afterwards
+  - `+0x1d` `uint8 next` — primary next landmark index (99 end sentinel)
+  - `+0x1e` `uint8 alt_next` — alternate branch index, nonzero at South Pass (8)
+    and Blue Mountains (16)
+  - `+0x1f` `uint8 distance` — miles to next landmark
+  - `+0x20` `uint8 alt_distance` — miles for alternate branch (125 at both forks)
+  - `+0x21` `uint16 map_x` (accessed as word at `0x8b7`)
+  - `+0x23` `uint16 map_y` (accessed as word at `0x8b9`)
+
+Extracted values (`src/game_data.h`):
+
+| # | Name | next | alt | dist | alt dist | map x,y |
+|---|---|---|---|---|---|---|
+| 0 | Independence | 1 | 0 | 102 | 0 | 579,149 |
+| 1 | the Kansas River crossing | 2 | 0 | 83 | 0 | 551,145 |
+| 2 | the Big Blue River crossing | 3 | 0 | 119 | 0 | 535,136 |
+| 3 | Fort Kearney | 4 | 0 | 250 | 0 | 503,134 |
+| 4 | Chimney Rock | 5 | 0 | 86 | 0 | 461,130 |
+| 5 | Fort Laramie | 6 | 0 | 190 | 0 | 414,123 |
+| 6 | Independence Rock | 7 | 0 | 102 | 0 | 371,111 |
+| 7 | South Pass | 9 | 8 | 57 | 125 | 338,117 |
+| 8 | Fort Bridger | 10 | 0 | 162 | 0 | 305,136 |
+| 9 | Green River crossing | 10 | 0 | 144 | 0 | 306,121 |
+| 10 | Soda Springs | 11 | 0 | 57 | 0 | 292,116 |
+| 11 | Fort Hall | 12 | 0 | 182 | 0 | 257,107 |
+| 12 | the Snake River crossing | 13 | 0 | 114 | 0 | 212,100 |
+| 13 | Fort Boise | 14 | 0 | 160 | 0 | 194,85 |
+| 14 | the Blue Mountains | 15 | 16 | 55 | 125 | 165,71 |
+| 15 | Fort Walla Walla | 16 | 0 | 120 | 0 | 160,57 |
+| 16 | The Dalles | 17 | 0 | 100 | 0 | 139,62 |
+| 17 | the Willamette Valley | 99 | 0 | 0 | 0 | 109,62 |
+
+### Other data tables
+
+- `DS:0x6cc`: 12 month names, fixed 11-byte Pascal slots (January..December).
+- `DS:0xc89..`: weather, health, pace, ration and illness name strings.
+- `DS:0x354`: 4 signed word pairs used as hunting target velocity/direction
+  values: `(0,4) (4,2) (4,0) (4,-2)`.
+- `DS:0x6cd` etc.: default party names (Zeke, Anna, Mary, Joey, Beth, ...),
+  original Top Ten names and landmark name strings used by the map.
+
+## 4. Resource files
+
+All resources in `original/` are embedded byte-for-byte as C arrays in
+`src/assets_data.cpp` (`tools/generate_assets.py`):
+
+- `OTMCGA.PCL` (321139 bytes): Genus `pcxLib` archive, 28 PCX images.
+- `OTCGA.PCL` (189831 bytes): CGA version, 27 PCX images (embedded, decoder
+  supports 2bpp; the SDL build uses the MCGA set for 320x200x256).
+- `LOGO.256`, `LOGO.004`: PCX logos (256-colour and 4-colour).
+- `PAL.256`: 256-colour palette; last 768 bytes after `0x0c` marker.
+- `BIT8X8.GFT`: Genus 8x8 font file (embedded; renderer uses a generated
+  8x8 fallback font).
+- `DIALOGS.REC` (14586 bytes): 51 dialogue entries padded to multiples of
+  143-byte blocks.  Entry: `speaker[30]` (Pascal string + zero pad), then
+  `uint8 msg_len` + message text.
+- `HISCORES.REC` (180 bytes): 10 records of 18 bytes: length-prefixed name
+  padded to 16 bytes, then `uint16 score` (LE).
+- `TOMB.REC` (110 bytes): 2 records of 55 bytes; name at +4, epitaph at +14
+  (Pascal strings), date/score bytes elsewhere.
+- `GAMES.REC`, `JOYCAL.REC`, `SONGS.TXT`, `HMS306.ITM`, `CONFIG.CLS`,
+  `CGA.BGI`, `VGA256.BGI`.
+
+### PCL/PCX structure
+
+`OTMCGA.PCL` starts with a `pcxLib` header/copyright then a sequence of
+standard PCX images.  Each image is followed by metadata containing the
+resource name (e.g. `ANIMALS .PCC`, `HUNTER  .PCC`, `SUPPLIES.PCC`,
+`P0`..`P17` .PCC, `MAP .PCX`) and a new PCX header follows.  `AssetStore`
+scans for PCX headers, decodes RLE planes according to `bpp/planes/bpl`, and
+associates the preceding metadata name.  The PCX palette is not stored per
+image; the game uses the global `PAL.256` palette for 8-bit MCGA images.
+
+## 5. Reconstructed routines and Unicorn tests
+
+Tested against the original machine code in `tests/test_against_original.py`:
+
+| Reconstructed function | Original location | Calling convention notes |
+|---|---|---|
+| `ot_min(a,b)` | image `0x6060:0x07e8` | `ret 6`; args at `[bp+6]`, `[bp+8]` (compiler pushes `bp` as hidden word) |
+| `ot_max(a,b)` | image `0x6060:0x0815` | same |
+| `ot_rects_intersect(a,b)` | image `0x7ce0:0x2a16` | far pointers at `[bp+6]` / `[bp+0xa]`; compares raw words `[0],[2],[4],[6]` |
+| `ot_hunt_step(animalX,target,g342,g343,...)` | image `0x6060:0x0eec` | struct pointer `[bp+4]`; reads signed byte at `ptr-0x20`, writes facing byte `ptr-0x37` and offset word `ptr-0x36` |
+| `kLandmarks[18]` | image `0x22310+0x896` / fields at `+0x8b2+i*0x25` | compared field-by-field against emulated memory |
+
+Unicorn harness setup: load `re/oregon_unpacked.bin` at linear `0x10100`
+(segment 0x1010), set `DS = ES = 0x3241`, stack in a scratch segment, write a
+return sentinel at `0xFFF0`, and stop when the sentinel is reached.  The
+original runtime stack-check helper `lcall 0x30b4:0x244` executes normally
+inside the emulator.
+
+## 6. Gameplay details observed in the original
+
+- Main menu: Travel the trail / Learn about the trail / See the Oregon Top Ten
+  / Turn sound on-off / Choose Management Options / End.
+- Occupations: banker from Boston ($1600), carpenter from Ohio ($800), farmer
+  from Illinois ($400); score multiplier 1×/2×/3×.
+- Store prices (strings in `0x0d080`): oxen $40 per yoke (2 oxen, max 20
+  oxen), food 20¢/lb (max 2000 lb), clothing $10/set, ammunition $2/box of 20,
+  spare parts (wheel/axle/tongue) $10 each, max 3 spare parts of each type.
+- Pace choices: steady, strenuous, grueling.  Rations: filling, meager,
+  bare bones.  Weather strings: very cold, cold, cool, warm, very hot, rainy,
+  snowy, very rainy, very snowy.
+- River crossings at Kansas River, Big Blue River, Green River, Snake River,
+  with options to ford, caulk and float, take a ferry, hire a Shoshoni guide
+  for sets of clothing, wait, or get information.
+- The trail divides at South Pass and the Blue Mountains (fields `alt_next`);
+  at The Dalles choose between floating the Columbia River or paying $9 for
+  the Barlow Toll Road.
+- Arrival scoring: per living party member in good/fair/poor/very poor health
+  500/400/300/200 points; wagon 50; each ox 4; each spare part 2; each set of
+  clothing 2; each 50 bullets 1; each 25 lb food 1; each $5 cash 1; multiplied
+  by occupation factor.

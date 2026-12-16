@@ -1,0 +1,86 @@
+# The Oregon Trail (1990) — C++/SDL reconstruction
+
+This repository reconstructs the 1990 MECC release of *The Oregon Trail*
+(Version 2.0, `OREGON.EXE`) as a portable C++17/SDL2 application built with
+CMake.  The original DOS executable is unpacked, disassembled and analysed in
+`re/`; all resource files from `original/` are converted into C arrays in
+`src/assets_data.{h,cpp}`; and pure reconstructed routines plus data tables are
+unit-tested against the original machine code running under the Unicorn CPU
+emulator.
+
+## Layout
+
+- `original/` — original DOS distribution files (kept out of git by
+  `.gitignore`, used to regenerate assets and unpacked image).
+- `tools/` — reproducible reverse-engineering helpers:
+  - `unpack_lzexe.py` runs the original LZEXE v0.91 decompressor stub in Unicorn
+    and writes `re/oregon_unpacked.bin` (flat loaded image, 0x23830 bytes).
+  - `disassemble.py` produces `re/oregon.asm` with NASM's `ndisasm` plus
+    `re/oregon_annotated.asm` and `re/functions.txt`.
+  - `generate_assets.py` converts every resource file in `original/` to C arrays
+    (`src/assets_data.cpp`).
+  - `generate_game_data.py` extracts the original landmark, month and hunting
+    tables from the unpacked image.
+  - `generate_font.py` generates the 8x8 bitmap font used by the SDL renderer.
+- `re/` — unpacked image, full NASM disassembly, annotated disassembly, function
+  map and reverse-engineering notes (`re/NOTES.md`).
+- `src/` — reconstruction:
+  - `game.{h,cpp}` — calendar, party, resources, travel, weather, health,
+    events, river crossings, trade/dialogue hooks, hunting results, scoring,
+    Top Ten and tombstones.
+  - `asset_loader.{h,cpp}` — PCL archive/PCX decoder, palette, high scores,
+    dialogues, tombstones and songs.
+  - `assets_data.{h,cpp}` — all original resource files as C arrays.
+  - `game_data.h` — landmark table extracted from `DS:0x896` of the original.
+  - `main.cpp` — SDL2 320x200 UI, menus, store, travel loop, map, hunting and
+    Columbia River rafting mini-games.
+  - `sound.{h,cpp}`, `opl_emu.cpp`, `nuked/` — OPL2/OPL3 emulation, used for
+    OPL sound effects/jingle.
+- `tests/` — C++ core unit tests (`probe.cpp`) and a Python/Unicorn comparison
+  suite (`test_against_original.py`).
+
+## Build
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+./build/oregontrail
+```
+
+Dependencies: CMake ≥ 3.16, a C++17 compiler, SDL2 (`pkg-config sdl2`).
+Python 3 with `unicorn` and `capstone` is only needed to regenerate `re/` or run
+the original-binary comparison test.
+
+## Tests
+
+```sh
+cd build && ctest --output-on-failure
+```
+
+The CTest suite runs:
+
+1. `original_comparison` — `tests/test_against_original.py` emulates the
+   original 16-bit routines in Unicorn and compares them against `ot_probe`:
+   - `min`/`max` helpers (`0x6060:0x7e8`, `0x6060:0x815`) over 80 random pairs,
+   - AABB intersection predicate (`0x7ce0:0x2a16`) over 100 random rectangles,
+   - hunting target step/facing update (`0x6060:0xeec`) over 100 random cases,
+   - all 18 landmark records against the emulated image's `DS:0x896` data.
+2. `core_unit_tests` — sanity tests for calendar, scoring, assets and helpers.
+
+## Regenerating derived files
+
+```sh
+python3 tools/unpack_lzexe.py
+python3 tools/disassemble.py
+python3 tools/generate_assets.py
+python3 tools/generate_game_data.py
+python3 tools/generate_font.py
+```
+
+## Controls
+
+- Menus: arrow keys + Enter/Space, or number keys; Esc goes back.
+- In-game travel menu: numeric keys 1–9 (same numbering as the original).
+- Hunting: arrow keys aim, Space fires, Enter stops.
+- Columbia River rafting: Left/Right steer, Enter stops.
+- F12 or window close quits.

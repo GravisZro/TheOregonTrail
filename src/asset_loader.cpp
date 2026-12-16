@@ -1,0 +1,206 @@
+#include "asset_loader.h"
+#include "assets_data.h"
+#include <algorithm>
+#include <cctype>
+#include <cstring>
+
+static uint16_t rd16(const uint8_t* p) { return (uint16_t)(p[0] | (p[1] << 8)); }
+
+bool decodePcxAt(const uint8_t* data, size_t len, size_t offset,
+                 IndexedImage& out, size_t* endOffset) {
+    if (offset + 128 > len) return false;
+    const uint8_t* h = data + offset;
+    if (h[0] != 0x0a || h[1] != 0x05 || h[2] != 0x01) return false;
+    int bpp = h[3];
+    int xmin = rd16(h + 4), ymin = rd16(h + 6);
+    int xmax = rd16(h + 8), ymax = rd16(h + 10);
+    int planes = h[65];
+    int bpl = rd16(h + 66);
+    int w = xmax - xmin + 1;
+    int hgt = ymax - ymin + 1;
+    if (w <= 0 || hgt <= 0 || bpl <= 0 || planes <= 0) return false;
+    size_t need = (size_t)bpl * planes * hgt;
+    size_t pos = offset + 128;
+    std::vector<uint8_t> raw;
+    raw.reserve(need);
+    while (raw.size() < need && pos < len) {
+        uint8_t b = data[pos++];
+        if ((b & 0xc0) == 0xc0) {
+            int count = b & 0x3f;
+            if (pos >= len) break;
+            uint8_t val = data[pos++];
+            for (int i = 0; i < count && raw.size() < need; ++i) raw.push_back(val);
+        } else {
+            raw.push_back(b);
+        }
+    }
+    if (raw.size() < need) return false;
+    out.width = w;
+    out.height = hgt;
+    out.pixels.assign((size_t)w * hgt, 0);
+    if (bpp == 8 && planes == 1) {
+        for (int y = 0; y < hgt; ++y)
+            for (int x = 0; x < w; ++x)
+                out.pixels[(size_t)y * w + x] = raw[(size_t)y * bpl + x];
+    } else if (bpp == 1 && planes == 1) {
+        for (int y = 0; y < hgt; ++y) {
+            for (int x = 0; x < w; ++x) {
+                int byte = raw[(size_t)y * bpl + (x >> 3)];
+                int bit = (byte >> (7 - (x & 7))) & 1;
+                out.pixels[(size_t)y * w + x] = (uint8_t)bit;
+            }
+        }
+    } else if (bpp == 2 && planes == 1) {
+        for (int y = 0; y < hgt; ++y) {
+            for (int x = 0; x < w; ++x) {
+                int byte = raw[(size_t)y * bpl + (x >> 2)];
+                int shift = 6 - 2 * (x & 3);
+                out.pixels[(size_t)y * w + x] = (uint8_t)((byte >> shift) & 3);
+            }
+        }
+    } else if (bpp == 4 && planes == 1) {
+        for (int y = 0; y < hgt; ++y)
+            for (int x = 0; x < w; ++x) {
+                int byte = raw[(size_t)y * bpl + (x >> 1)];
+                out.pixels[(size_t)y * w + x] = (uint8_t)((x & 1) ? (byte & 0xf) : (byte >> 4));
+            }
+    } else {
+        return false;
+    }
+    if (endOffset) {
+        size_t e = pos;
+        if (e + 769 <= len && data[e] == 0x0c) e += 769;
+        *endOffset = e;
+    }
+    return true;
+}
+
+static std::string extractPclName(const uint8_t* p, size_t n) {
+    // Look for the last uppercase/spaced name ending in .PCC or .PCX.
+    std::string best;
+    size_t i = 0;
+    while (i < n) {
+        if (std::isupper(p[i]) || std::isdigit(p[i])) {
+            size_t j = i;
+            while (j < n && (std::isupper(p[j]) || std::isdigit(p[j]) || p[j] == ' ')) ++j;
+            if (j + 4 <= n && p[j] == '.') {
+                std::string ext((const char*)p + j, 4);
+                for (auto& c : ext) c = (char)std::toupper((unsigned char)c);
+                if (ext == ".PCC" || ext == ".PCX") {
+                    std::string name((const char*)p + i, j - i);
+                    while (!name.empty() && name.back() == ' ') name.pop_back();
+                    best = name;
+                }
+            }
+            i = j;
+        } else {
+            ++i;
+        }
+    }
+    return best;
+}
+
+AssetStore::AssetStore() {}
+
+void AssetStore::parsePcl() {
+    const uint8_t* data = asset_otmcga_pcl;
+    size_t len = asset_otmcga_pcl_size;
+    size_t pos = 0, prev = 0;
+    int idx = 0;
+    while (pos + 128 < len) {
+        size_t off = pos;
+        while (off + 128 < len && !(data[off] == 0x0a && data[off+1] == 0x05 && data[off+2] == 0x01))
+            ++off;
+        if (off + 128 >= len) break;
+        int xmax = rd16(data + off + 8), ymax = rd16(data + off + 10);
+        if (xmax > 700 || ymax > 400) { pos = off + 1; continue; }
+        IndexedImage img;
+        size_t end = 0;
+        if (!decodePcxAt(data, len, off, img, &end)) { pos = off + 1; continue; }
+        std::string name = extractPclName(data + prev, off - prev);
+        if (name.empty()) name = "IMG" + std::to_string(idx);
+        images_[name].push_back(std::move(img));
+        ++idx;
+        prev = off + 128; // metadata/palette lies between data end and next header
+        pos = end > off + 128 ? end - 1 : off + 1;
+    }
+}
+
+void AssetStore::parseRecords() {
+    // High scores: 10 records of 18 bytes; name is a length-prefixed string padded to 16.
+    const uint8_t* hs = asset_hiscores_rec;
+    for (int i = 0; i < 10 && (i + 1) * 18 <= (int)asset_hiscores_rec_size; ++i) {
+        const uint8_t* r = hs + i * 18;
+        int L = r[0];
+        if (L > 15) L = 15;
+        HighScore s;
+        s.name.assign((const char*)r + 1, L);
+        s.score = rd16(r + 16);
+        defaultHighScores_.push_back(s);
+    }
+    // Dialogues: each entry is rounded up to a 143-byte boundary.
+    const uint8_t* dl = asset_dialogs_rec;
+    size_t len = asset_dialogs_rec_size, off = 0;
+    while (off + 31 <= len) {
+        int sl = dl[off];
+        if (sl < 0 || sl > 29) break;
+        Dialogue d;
+        d.speaker.assign((const char*)dl + off + 1, sl);
+        int ml = dl[off + 30];
+        if (off + 31 + ml > len) break;
+        d.text.assign((const char*)dl + off + 31, ml);
+        dialogues_.push_back(std::move(d));
+        size_t total = 30 + ml;
+        size_t step = ((total + 142) / 143) * 143;
+        off += step;
+    }
+    // Tombstones: 2 records of 55 bytes: date/flags, name at +4, epitaph at +14.
+    const uint8_t* tb = asset_tomb_rec;
+    for (int i = 0; i < 2 && (i + 1) * 55 <= (int)asset_tomb_rec_size; ++i) {
+        const uint8_t* r = tb + i * 55;
+        Tombstone t;
+        int nl = r[4];
+        if (nl > 9) nl = 9;
+        t.name.assign((const char*)r + 5, nl);
+        int el = r[14];
+        if (el > 40) el = 40;
+        t.epitaph.assign((const char*)r + 15, el);
+        tombstones_.push_back(std::move(t));
+    }
+    // Songs: each line is one ABC-style tune.
+    const uint8_t* sg = asset_songs_txt;
+    std::string cur;
+    for (size_t i = 0; i < asset_songs_txt_size; ++i) {
+        char c = (char)sg[i];
+        if (c == '\n' || c == '\r' || c == 0x1a) {
+            if (!cur.empty()) { songs_.push_back(cur); cur.clear(); }
+        } else cur.push_back(c);
+    }
+    if (!cur.empty()) songs_.push_back(cur);
+}
+
+bool AssetStore::load() {
+    // Palette from PAL.256: last 768 bytes (preceded by 0x0c marker).
+    if (asset_pal_256_size >= 768) {
+        std::memcpy(palette_.rgb, asset_pal_256 + asset_pal_256_size - 768, 768);
+    }
+    // Logo PCX.
+    IndexedImage logo;
+    if (decodePcxAt(asset_logo_256, asset_logo_256_size, 0, logo)) {
+        logoPixels_ = std::move(logo.pixels);
+    }
+    parsePcl();
+    parseRecords();
+    return images_.count("TRAVELOX") > 0;
+}
+
+const IndexedImage* AssetStore::image(const std::string& name) const {
+    auto it = images_.find(name);
+    if (it == images_.end() || it->second.empty()) return nullptr;
+    return &it->second[0];
+}
+const std::vector<IndexedImage>& AssetStore::frames(const std::string& name) const {
+    static const std::vector<IndexedImage> empty;
+    auto it = images_.find(name);
+    return it == images_.end() ? empty : it->second;
+}

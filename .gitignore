@@ -1,0 +1,7 @@
+other/
+original/
+build/
+nm.cfg
+__pycache__/
+*.pyc
+build-win64/

@@ -1,0 +1,653 @@
+#include "game.h"
+#include "game_data.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <sstream>
+
+int ot_min(int a, int b) { return b <= a ? b : a; }
+int ot_max(int a, int b) { return b >= a ? b : a; }
+
+bool ot_rects_intersect(const Rect& a, const Rect& b) {
+    // Direct translation of the original AABB test at 0x7ce0:0x2a16.
+    int16_t aw[4] = {a.x, a.y, a.w, a.h};
+    int16_t bw[4] = {b.x, b.y, b.w, b.h};
+    if (bw[0] > aw[2]) return false;
+    if (bw[3] > aw[1]) return false;
+    if (aw[0] > bw[2]) return false;
+    if (aw[3] > bw[1]) return false;
+    return true;
+}
+
+void ot_hunt_step(int8_t animalX, int targetX, int8_t g342, int8_t g343,
+                  int8_t* outFacing, int16_t* outOffset) {
+    int d = (int)animalX - targetX;
+    if ((d > 0 && d < 4) || d < -4) {
+        if (outFacing) *outFacing = g343;
+    } else {
+        if (outFacing) *outFacing = g342;
+    }
+    int ad = d < 0 ? -d : d;
+    if (outOffset) *outOffset = (int16_t)(ad < 4 ? ad : 8 - ad);
+}
+
+int daysInMonth(int month, int year) {
+    static const int dm[12] = {31,28,31,30,31,30,31,31,30,31,30,31};
+    if (month == 1) {
+        bool leap = (year % 4 == 0 && (year % 100 != 0 || year % 400 == 0));
+        return leap ? 29 : 28;
+    }
+    return dm[month];
+}
+
+Game::Game() {
+    setSeed(0x12345678);
+    newGame();
+}
+
+void Game::newGame() {
+    occupation = Occupation::Banker;
+    cashCents = occupationCashCents();
+    party.clear();
+    leaderName.clear();
+    month = 2; day = 1; year = 1848;
+    oxen = food = clothing = bullets = wheels = axles = tongues = 0;
+    currentLandmark = 0;
+    nextLandmark = kLandmarks[0].next;
+    distanceRemaining = kLandmarks[0].distance;
+    milesTraveled = 0;
+    pace = 0; rations = 0; weather = 3; daysOnTrail = 0;
+    branchChoice = -1;
+    arrivedAtLandmark = true;
+    riverCrossed = true;
+    atFort = false;
+    gameOver = false;
+    reachedOregon = false;
+    won = false;
+    deathMessage.clear();
+    lastEventText.clear();
+    pendingMessages.clear();
+}
+
+void Game::setSeed(uint32_t s) {
+    seed = s ? s : 1;
+}
+
+int Game::rngInt(int n) {
+    if (n <= 0) return 0;
+    // 32-bit LCG (Numerical Recipes constants) - deterministic core RNG.
+    seed = seed * 1664525u + 1013904223u;
+    return (int)((seed >> 8) % (uint32_t)n);
+}
+
+int Game::aliveCount() const {
+    int c = 0;
+    for (auto& p : party) if (p.alive) ++c;
+    return c;
+}
+
+int Game::overallHealth() const {
+    int sum = 0, n = 0;
+    for (auto& p : party) if (p.alive) { sum += p.health; ++n; }
+    if (n == 0) return 0;
+    int v = sum / n;
+    return std::max(0, std::min(3, v));
+}
+
+std::string Game::healthName() const {
+    static const char* names[4] = {"very poor", "poor", "fair", "good"};
+    return names[overallHealth()];
+}
+
+std::string Game::weatherName(int w) {
+    static const char* names[9] = {
+        "very cold", "cold", "cool", "warm", "very hot",
+        "rainy", "snowy", "very rainy", "very snowy"
+    };
+    if (w < 0 || w > 8) w = 3;
+    return names[w];
+}
+
+std::string Game::paceName(int p) {
+    static const char* names[3] = {"steady", "strenuous", "grueling"};
+    return names[std::max(0, std::min(2, p))];
+}
+
+std::string Game::rationName(int r) {
+    static const char* names[3] = {"filling", "meager", "bare bones"};
+    return names[std::max(0, std::min(2, r))];
+}
+
+std::string Game::monthName(int m) {
+    if (m < 0 || m > 11) m = 0;
+    return kMonthNames[m];
+}
+
+std::string Game::occupationName(Occupation o) {
+    switch (o) {
+        case Occupation::Banker: return "banker from Boston";
+        case Occupation::Carpenter: return "carpenter from Ohio";
+        default: return "farmer from Illinois";
+    }
+}
+
+const char* Game::currentLandmarkName() const {
+    if (currentLandmark < 0 || currentLandmark >= 18) return "";
+    return kLandmarks[currentLandmark].name;
+}
+
+const char* Game::nextLandmarkName() const {
+    int idx = nextLandmark;
+    if (idx < 0 || idx >= 18) idx = currentLandmark;
+    return kLandmarks[idx].name;
+}
+
+int Game::occupationCashCents() const {
+    switch (occupation) {
+        case Occupation::Banker: return 160000;   // $1600
+        case Occupation::Carpenter: return 80000; // $800
+        default: return 40000;                    // $400
+    }
+}
+
+int Game::occupationMultiplier() const {
+    switch (occupation) {
+        case Occupation::Banker: return 1;
+        case Occupation::Carpenter: return 2;
+        default: return 3;
+    }
+}
+
+void Game::setOccupation(Occupation o) {
+    occupation = o;
+    cashCents = occupationCashCents();
+}
+
+void Game::initParty(const std::vector<std::string>& names) {
+    party.clear();
+    for (auto& n : names) {
+        Person p;
+        p.name = n;
+        p.health = 3;
+        p.alive = true;
+        party.push_back(p);
+    }
+    if (!party.empty()) leaderName = party[0].name;
+}
+
+void Game::advanceDate(int days) {
+    for (int i = 0; i < days; ++i) {
+        ++day;
+        int dim = daysInMonth(month, year);
+        if (day > dim) {
+            day = 1;
+            ++month;
+            if (month >= 12) { month = 0; ++year; }
+        }
+    }
+}
+
+void Game::consumeFood() {
+    int people = aliveCount();
+    if (people <= 0) return;
+    static const int lbs[3] = {3, 2, 1};
+    int need = people * lbs[std::max(0, std::min(2, rations))];
+    if (food >= need) {
+        food -= need;
+    } else {
+        food = 0;
+        for (auto& p : party) if (p.alive) {
+            p.health = std::max(0, p.health - 1);
+            if (rngInt(3) == 0) p.illnessDays = std::max(p.illnessDays, 2);
+        }
+    }
+}
+
+void Game::updateHealthDaily() {
+    for (auto& p : party) {
+        if (!p.alive) continue;
+        if (p.illnessDays > 0) {
+            --p.illnessDays;
+            if (p.illnessDays == 0 && p.health < 3) p.health = std::min(3, p.health + 1);
+        }
+        int d = 0;
+        if (rations == 0 && pace <= 1) d += 1;
+        if (rations == 1 && pace >= 1) d -= 1;
+        if (rations >= 2) d -= 1;
+        if (pace == 2) d -= (rations == 0 ? 1 : 2);
+        else if (pace == 1 && rations == 2) d -= 1;
+        if (weather == 0 || weather == 8) d -= 1;
+        if (p.health == 3 && p.illnessDays == 0 && rngInt(4) == 0) {
+            p.health = std::min(3, p.health + 1);
+        }
+        if (d < 0) {
+            p.health = std::max(0, p.health + (d / 2));
+        } else if (d > 0 && rngInt(3) == 0) {
+            p.health = std::min(3, p.health + 1);
+        }
+        if (p.health == 0 && rngInt(100) < 8) {
+            p.alive = false;
+            p.illnessDays = 0;
+        }
+    }
+    checkDeath();
+}
+
+void Game::rollWeather() {
+    // Seasonal temperature bands; weather can also change through events.
+    int season = month;
+    int coldChance = 0, wetChance = 0;
+    if (season <= 1 || season >= 10) { coldChance = 55; wetChance = 30; }
+    else if (season <= 3) { coldChance = 25; wetChance = 35; }
+    else if (season <= 6) { coldChance = 0; wetChance = 20; }
+    else if (season <= 9) { coldChance = 15; wetChance = 25; }
+    else { coldChance = 45; wetChance = 25; }
+    int r = rngInt(100);
+    if (r < coldChance) {
+        weather = rngInt(2) ? 0 : 1;
+        if (rngInt(100) < wetChance) weather = (weather == 0) ? 8 : 6;
+    } else if (r < coldChance + 55) {
+        weather = rngInt(3); // 0..2? choose cool/warm/hot
+        weather = rngInt(3) + 2;
+        if (rngInt(100) < wetChance) weather = rngInt(2) ? 5 : 7;
+    } else {
+        weather = 4;
+    }
+}
+
+int Game::paceMiles() const {
+    static const int base[3] = {16, 24, 32};
+    int m = base[std::max(0, std::min(2, pace))];
+    if (weather == 5 || weather == 6) m = m * 4 / 5;
+    else if (weather == 7 || weather == 8) m = m * 3 / 5;
+    else if (weather == 0 || weather == 4) m = m * 9 / 10;
+    int h = overallHealth();
+    if (h == 0) m = m * 2 / 3;
+    else if (h == 1) m = m * 4 / 5;
+    if (oxen < 2) m = 0;
+    if (oxen >= 2 && oxen < 4) m = m * 3 / 4;
+    return std::max(0, m);
+}
+
+void Game::arriveAtLandmark() {
+    currentLandmark = nextLandmark;
+    if (currentLandmark >= 17) {
+        currentLandmark = 17;
+        reachedOregon = true;
+        won = aliveCount() > 0;
+        distanceRemaining = 0;
+        arrivedAtLandmark = true;
+        return;
+    }
+    const auto& lm = kLandmarks[currentLandmark];
+    int alt = lm.alt_next;
+    int next = (alt != 0 && (branchChoice == 2 || (branchChoice == 1 && lm.next != 0 && false))) ? alt : lm.next;
+    // Branch selection defaults to the table's primary route.
+    if (alt != 0 && branchChoice == 2) {
+        next = alt;
+        distanceRemaining = lm.alt_distance;
+    } else {
+        next = lm.next;
+        distanceRemaining = lm.distance;
+    }
+    if (distanceRemaining == 0) distanceRemaining = lm.distance;
+    nextLandmark = next;
+    arrivedAtLandmark = true;
+    branchChoice = -1;
+    // Rivers
+    riverCrossed = true;
+    if (currentLandmark == 1 || currentLandmark == 2 ||
+        currentLandmark == 9 || currentLandmark == 12) {
+        resetRiver();
+        riverCrossed = false;
+    }
+    atFort = (currentLandmark == 3 || currentLandmark == 5 ||
+              currentLandmark == 8 || currentLandmark == 11 ||
+              currentLandmark == 13 || currentLandmark == 15);
+}
+
+void Game::resetRiver() {
+    riverCrossed = false;
+    riverHasFerry = rngInt(2) == 0;
+    riverHasGuide = rngInt(2) == 0;
+    guideClothingCost = rngRange(2, 8);
+    switch (currentLandmark) {
+        case 1: riverWidth = rngRange(400, 800); riverDepth = rngRange(16, 40) / 10; break; // ~1.6-4.0 ft
+        case 2: riverWidth = rngRange(400, 1000); riverDepth = rngRange(15, 50) / 10; break;
+        case 9: riverWidth = rngRange(600, 1200); riverDepth = rngRange(20, 60) / 10; break;
+        case 12: riverWidth = rngRange(1000, 2000); riverDepth = rngRange(20, 70) / 10; break;
+        default: riverWidth = 500; riverDepth = 3;
+    }
+    riverDepth = std::max(2, riverDepth);
+    if (riverHasFerry && currentLandmark == 12) riverHasFerry = false;
+}
+
+void Game::startRiverIfNeeded() {
+    if (currentLandmark == 1 || currentLandmark == 2 || currentLandmark == 9 || currentLandmark == 12) {
+        if (riverCrossed) resetRiver();
+    }
+}
+
+void Game::waitAtRiver() {
+    advanceDate(1);
+    ++daysOnTrail;
+    consumeFood();
+    rollWeather();
+    if (rngInt(2) == 0) riverDepth = std::max(1, riverDepth + rngRange(-1, 1));
+    if (rngInt(3) == 0) riverDepth = std::max(1, riverDepth - 1);
+    updateHealthDaily();
+}
+
+std::string Game::crossRiver(int method) {
+    if (riverCrossed) return "The river has already been crossed.";
+    if (method == 0) { // ford
+        if (riverDepth > 5) {
+            int lost = rngRange(1, 3);
+            for (auto& p : party) if (p.alive && rngInt(4) == 0) p.health = std::max(0, p.health - 1);
+            food = std::max(0, food - lost * 20);
+            if (rngInt(3) == 0) oxen = std::max(0, oxen - rngRange(1, 2));
+            checkDeath();
+            return "The river is too deep to ford.  You lose supplies and time.";
+        }
+        int r = rngInt(100);
+        if (r < 15 + (riverDepth > 3 ? 25 : 0) + (weather >= 5 && weather <= 8 ? 10 : 0)) {
+            int lost = rngRange(1, 2);
+            food = std::max(0, food - lost * 10);
+            advanceDate(1); ++daysOnTrail;
+            return "You become stuck in the mud.  Lose 1 day.";
+        }
+        if (r < 35) return "It was a muddy crossing, but you did not get stuck.";
+        riverCrossed = true;
+        return "You made the crossing successfully.";
+    } else if (method == 1) { // caulk and float
+        if (riverDepth < 2) return "The river is too shallow to float across.";
+        int risk = 10 + (riverDepth > 4 ? 20 : 0) + (weather >= 7 ? 15 : 0);
+        int r = rngInt(100);
+        if (r < risk) {
+            std::stringstream ss;
+            ss << "The wagon tipped over while floating.  You lose:";
+            if (rngInt(2) && food > 0) { int l = std::min(food, rngRange(20, 100)); food -= l; ss << " " << l << " pounds of food"; }
+            if (rngInt(2) && clothing > 0) { --clothing; ss << " 1 set of clothing"; }
+            if (rngInt(4) == 0) { int which = rngInt(3); if (which == 0 && wheels) --wheels; else if (which == 1 && axles) --axles; else if (tongues) --tongues; }
+            return ss.str();
+        }
+        if (r < risk + 12) return "It was a rough crossing, but you did not overturn.";
+        riverCrossed = true;
+        return "You had no trouble floating the wagon across.";
+    } else if (method == 2) { // ferry
+        if (!riverHasFerry) return "There is no ferry here.";
+        int wait = rngRange(1, 3);
+        if (cashCents < 500) return "You do not have enough money to pay for the ferry.";
+        cashCents -= 500;
+        advanceDate(wait); daysOnTrail += wait;
+        consumeFood();
+        if (rngInt(100) < 8) return "The ferry broke loose from moorings.  You lose supplies.";
+        riverCrossed = true;
+        return "The ferry got your party and wagon safely across.";
+    } else if (method == 3) { // Indian guide
+        if (!riverHasGuide) return "No Shoshoni guide is available here.";
+        if (clothing < guideClothingCost) return "You don't have " + std::to_string(guideClothingCost) + " sets of clothing.";
+        clothing -= guideClothingCost;
+        riverCrossed = true;
+        return "The Shoshoni guide will help you ford the river.";
+    }
+    return "";
+}
+
+bool Game::travelOneDay() {
+    if (gameOver || reachedOregon) return false;
+    advanceDate(1);
+    ++daysOnTrail;
+    rollWeather();
+    consumeFood();
+    updateHealthDaily();
+    if (gameOver) return false;
+    int miles = paceMiles() + rngRange(-3, 3);
+    if (miles < 1) miles = 1;
+    // Chance of daily event.
+    if (rngInt(100) < 18) {
+        std::string ev = maybeEvent();
+        if (!ev.empty()) addMessage(ev);
+    }
+    milesTraveled += miles;
+    totalMiles += miles;
+    if (miles >= distanceRemaining) {
+        int extra = miles - distanceRemaining;
+        distanceRemaining = 0;
+        milesTraveled = extra;
+        int prev = currentLandmark;
+        arriveAtLandmark();
+        if (currentLandmark != prev) return true;
+    } else {
+        distanceRemaining -= miles;
+    }
+    return false;
+}
+
+void Game::restDays(int n) {
+    for (int i = 0; i < n && !gameOver && !reachedOregon; ++i) {
+        advanceDate(1);
+        ++daysOnTrail;
+        consumeFood();
+        rollWeather();
+        for (auto& p : party) if (p.alive && p.health < 3 && rngInt(2) == 0) p.health++;
+        updateHealthDaily();
+    }
+}
+
+void Game::chooseBranch(int option) {
+    branchChoice = option;
+    const auto& lm = kLandmarks[currentLandmark];
+    if (option == 2 && lm.alt_next != 0) {
+        nextLandmark = lm.alt_next;
+        distanceRemaining = lm.alt_distance;
+    } else {
+        nextLandmark = lm.next;
+        distanceRemaining = lm.distance;
+    }
+    arrivedAtLandmark = false;
+}
+
+bool Game::continueJourney() {
+    const auto& lm = kLandmarks[currentLandmark];
+    if (currentLandmark == 16) {
+        // The Dalles handled by caller (Columbia River / Barlow Road).
+        if (branchChoice == 2) {
+            nextLandmark = 17;
+            distanceRemaining = lm.distance;
+            arrivedAtLandmark = false;
+            branchChoice = -1;
+            return true;
+        }
+    }
+    if (lm.alt_next != 0 && branchChoice < 0) {
+        return false; // caller must ask branch choice
+    }
+    if (branchChoice == 2 && lm.alt_next != 0) {
+        nextLandmark = lm.alt_next;
+        distanceRemaining = lm.alt_distance;
+    } else {
+        nextLandmark = lm.next;
+        distanceRemaining = lm.distance;
+    }
+    if (nextLandmark >= 18) nextLandmark = 17;
+    arrivedAtLandmark = false;
+    branchChoice = -1;
+    return true;
+}
+
+std::string Game::addFoodFromHunt(int pounds) {
+    if (pounds <= 0) return "You were unable to shoot any food.";
+    int room = 2000 - food;
+    int carry = std::min(pounds, 100);
+    if (room <= 0) return "However, your wagon is full.";
+    int added = std::min(carry, room);
+    food += added;
+    std::stringstream ss;
+    ss << "From the animals you shot, you got " << pounds << " pounds of meat.  ";
+    if (pounds > 100) ss << "However, you were only able to carry 100 pounds back to the wagon.";
+    else if (added < pounds) ss << "However, your wagon will only hold another " << room << " pounds of food.";
+    return ss.str();
+}
+
+std::string Game::takeDamageOrLose(const std::string& what, int amount) {
+    (void)what; (void)amount;
+    return "";
+}
+
+void Game::killPerson(int index, const std::string& cause) {
+    if (index < 0 || index >= (int)party.size()) return;
+    if (!party[index].alive) return;
+    party[index].alive = false;
+    party[index].health = 0;
+    addMessage(party[index].name + " has " + cause + ".");
+    checkDeath();
+}
+
+void Game::checkDeath() {
+    if (aliveCount() == 0 && !party.empty() && !gameOver) {
+        gameOver = true;
+        won = false;
+        deathMessage = "All of the people in your party have died.";
+    }
+}
+
+std::string Game::maybeEvent() {
+    int people = aliveCount();
+    if (people == 0) return "";
+    int roll = rngInt(100);
+    static const char* illnesses[6] = {"exhaustion", "typhoid", "cholera", "measles", "dysentery", "a fever"};
+    auto randomAlive = [&]() -> int {
+        std::vector<int> idx;
+        for (int i = 0; i < (int)party.size(); ++i) if (party[i].alive) idx.push_back(i);
+        return idx.empty() ? 0 : idx[rngInt((int)idx.size())];
+    };
+    if (roll < 8) { // snakebite
+        int i = randomAlive();
+        party[i].health = std::max(0, party[i].health - 1);
+        party[i].illnessDays = 10;
+        return party[i].name + " has a snakebite.";
+    } else if (roll < 22) { // illness
+        int i = randomAlive();
+        std::string ill = illnesses[rngInt(6)];
+        party[i].illnessDays = rngRange(3, 10);
+        party[i].health = std::max(0, party[i].health - 1);
+        return party[i].name + " has " + ill + ".";
+    } else if (roll < 28) { // injury
+        int i = randomAlive();
+        party[i].health = std::max(0, party[i].health - 1);
+        party[i].illnessDays = rngRange(4, 9);
+        return party[i].name + " has a broken " + (rngInt(2) ? "arm." : "leg.");
+    } else if (roll < 36) { // wagon part breaks
+        if (rngInt(3) == 0) return "";
+        const char* part = "wheel";
+        int* stock = &wheels;
+        int which = rngInt(3);
+        if (which == 1) { part = "axle"; stock = &axles; }
+        else if (which == 2) { part = "tongue"; stock = &tongues; }
+        if (*stock > 0) {
+            --*stock;
+            return std::string("Broken wagon ") + part + ".  You were able to repair the wagon with a spare part.";
+        }
+        advanceDate(1);
+        return std::string("Broken wagon ") + part + ".  You were unable to repair it.";
+    } else if (roll < 44) { // weather events
+        int r = rngInt(4);
+        if (r == 0) { weather = 6; advanceDate(1); return "Snow bound.  You lose a day."; }
+        if (r == 1) { weather = 8; advanceDate(1); return "Severe blizzard.  You lose a day."; }
+        if (r == 2) { weather = 7; return "Severe thunderstorm."; }
+        weather = 0; return "Heavy fog.";
+    } else if (roll < 52) { // trail hazards
+        int r = rngInt(4);
+        if (r == 0) { advanceDate(1); return "Rough trail.  Lose 1 day."; }
+        if (r == 1) { advanceDate(2); return "Impassable trail.  Lose 2 days."; }
+        if (r == 2) { advanceDate(1); return "Lose trail.  Lose 1 day."; }
+        advanceDate(1); return "Wrong trail.  Lose 1 day.";
+    } else if (roll < 60) { // food/water
+        int r = rngInt(3);
+        if (r == 0) { int p = std::min(food, 20); food -= p; return "Bad Water.  You lose some food."; }
+        if (r == 1) { oxen = std::max(0, oxen - (rngInt(2) ? 0 : 1)); return "Very little water.  Inadequate grass."; }
+        return "Find wild fruit.  You find wild fruit.";
+    } else if (roll < 68) { // abandoned wagon
+        int r = rngInt(4);
+        if (r == 0 && food < 2000) { int f = rngRange(50, 250); food = std::min(2000, food + f); return "You find an abandoned wagon with " + std::to_string(f) + " pounds of food."; }
+        if (r == 1 && clothing < 30) { ++clothing; return "You find an abandoned wagon with 1 set of clothing."; }
+        if (r == 2) { ++wheels; return "You find an abandoned wagon with a wagon wheel."; }
+        return "You find an abandoned wagon, but it is empty.";
+    } else if (roll < 76) { // thief
+        int r = rngInt(4);
+        if (r == 0 && food > 0) { int l = std::min(food, rngRange(20, 80)); food -= l; return "A thief comes during the night and steals " + std::to_string(l) + " pounds of food."; }
+        if (r == 1 && clothing > 0) { --clothing; return "A thief comes during the night and steals a set of clothing."; }
+        if (r == 2 && bullets > 0) { int l = std::min(bullets, 20); bullets -= l; return "A thief comes during the night and steals ammunition."; }
+        if (oxen > 2) { --oxen; return "A thief comes during the night and steals an ox."; }
+        return "";
+    } else if (roll < 84) { // fire
+        if (rngInt(3) == 0) return "";
+        std::stringstream ss;
+        ss << "A fire in the wagon results in the loss of:";
+        if (food > 0) { int l = std::min(food, rngRange(20, 100)); food -= l; ss << " " << l << " pounds of food"; }
+        if (clothing > 0 && rngInt(2)) { --clothing; ss << ", 1 set of clothing"; }
+        if (wheels > 0 && rngInt(2)) { --wheels; ss << ", wagon wheel"; }
+        return ss.str();
+    } else if (roll < 92) { // oxen
+        int r = rngInt(3);
+        if (r == 0 && oxen > 0) { --oxen; return "Ox wanders off.  One of the oxen is lost."; }
+        if (r == 1 && oxen > 0) { --oxen; return "One of the oxen has died."; }
+        if (r == 2 && oxen > 0) return "One of the oxen is injured.";
+        return "";
+    } else if (roll < 96) {
+        if (food < 2000) { int f = rngRange(40, 160); food = std::min(2000, food + f); return "Indians help find food.  You get " + std::to_string(f) + " pounds."; }
+        return "";
+    } else {
+        return "You pass a gravesite.";
+    }
+}
+
+int Game::computeScore() const {
+    static const int perHealth[4] = {200, 300, 400, 500}; // very poor..good
+    int points = 0;
+    for (auto& p : party) if (p.alive) {
+        int h = std::max(0, std::min(3, p.health));
+        points += perHealth[h];
+    }
+    points += 50; // wagon
+    points += oxen * 4;
+    points += spareParts() * 2;
+    points += clothing * 2;
+    points += (bullets / 50) * 1;
+    points += (food / 25) * 1;
+    points += (cashCents / 100) / 5;
+    points *= occupationMultiplier();
+    return points;
+}
+
+std::string Game::ratingForScore(int score) const {
+    if (score >= 4000) return "Trail guide";
+    if (score >= 2000) return "Adventurer";
+    return "Greenhorn";
+}
+
+void Game::resetTopTen(const std::vector<HighScore>& defaults) {
+    highScores = defaults;
+    std::sort(highScores.begin(), highScores.end(), [](const HighScore& a, const HighScore& b) {
+        return a.score > b.score;
+    });
+    if (highScores.size() > 10) highScores.resize(10);
+}
+
+bool Game::qualifiesForTopTen(int score) const {
+    if (highScores.size() < 10) return true;
+    return score > highScores.back().score;
+}
+
+void Game::insertHighScore(const std::string& name, int score) {
+    if (score < 0) score = 0;
+    HighScore h;
+    h.name = name.substr(0, 15);
+    h.score = (uint16_t)std::min(score, 65535);
+    highScores.push_back(h);
+    std::sort(highScores.begin(), highScores.end(), [](const HighScore& a, const HighScore& b) {
+        return a.score > b.score;
+    });
+    if (highScores.size() > 10) highScores.resize(10);
+}

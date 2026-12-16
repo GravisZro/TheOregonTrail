@@ -1,0 +1,1098 @@
+#include <SDL.h>
+#include <algorithm>
+#include <cstdio>
+#include <cstring>
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <vector>
+#include "asset_loader.h"
+#include "game.h"
+#include "game_data.h"
+#include "font_data.h"
+#include "sound.h"
+
+static const int SCR_W = 320, SCR_H = 200;
+
+struct Renderer {
+    SDL_Window* win = nullptr;
+    SDL_Renderer* ren = nullptr;
+    SDL_Texture* tex = nullptr;
+    uint8_t fb[SCR_W * SCR_H]{};
+    uint32_t rgba[SCR_W * SCR_H]{};
+    const Palette* pal = nullptr;
+    bool quit = false;
+
+    bool init(const Palette* p) {
+        pal = p;
+        if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) != 0) return false;
+        if (SDL_CreateWindowAndRenderer(SCR_W * 3, SCR_H * 3, SDL_WINDOW_SHOWN, &win, &ren) != 0) return false;
+        SDL_RenderSetLogicalSize(ren, SCR_W, SCR_H);
+        SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
+        tex = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, SCR_W, SCR_H);
+        return tex != nullptr;
+    }
+    void shutdown() {
+        if (tex) SDL_DestroyTexture(tex);
+        if (ren) SDL_DestroyRenderer(ren);
+        if (win) SDL_DestroyWindow(win);
+        SDL_Quit();
+    }
+    void clear(int idx = 0) { std::memset(fb, idx, sizeof(fb)); }
+    void pixel(int x, int y, int c) {
+        if (x >= 0 && x < SCR_W && y >= 0 && y < SCR_H) fb[y * SCR_W + x] = (uint8_t)c;
+    }
+    void fillRect(int x, int y, int w, int h, int c) {
+        for (int yy = std::max(0, y); yy < std::min(SCR_H, y + h); ++yy)
+            for (int xx = std::max(0, x); xx < std::min(SCR_W, x + w); ++xx)
+                fb[yy * SCR_W + xx] = (uint8_t)c;
+    }
+    void rect(int x, int y, int w, int h, int c) {
+        fillRect(x, y, w, 1, c); fillRect(x, y + h - 1, w, 1, c);
+        fillRect(x, y, 1, h, c); fillRect(x + w - 1, y, 1, h, c);
+    }
+    void panel(int x, int y, int w, int h, int bg = 0, int border = 15) {
+        fillRect(x, y, w, h, bg);
+        rect(x, y, w, h, border);
+    }
+    void drawImageRect(const IndexedImage* img, int dx, int dy, int clipX, int clipY, int clipW, int clipH) {
+        if (!img) return;
+        for (int y = 0; y < img->height; ++y) {
+            int sy = dy + y;
+            if (sy < clipY || sy >= clipY + clipH || sy < 0 || sy >= SCR_H) continue;
+            for (int x = 0; x < img->width; ++x) {
+                int sx = dx + x;
+                if (sx < clipX || sx >= clipX + clipW || sx < 0 || sx >= SCR_W) continue;
+                uint8_t c = img->pixels[(size_t)y * img->width + x];
+                if (c != 0) fb[sy * SCR_W + sx] = c;
+            }
+        }
+    }
+    void drawImage(const IndexedImage* img, int dx, int dy) {
+        drawImageRect(img, dx, dy, 0, 0, SCR_W, SCR_H);
+    }
+    void drawRaw(const std::vector<uint8_t>& px, int w, int h, int dx, int dy, int clipY, int clipH) {
+        for (int y = 0; y < h; ++y) {
+            int sy = dy + y;
+            if (sy < clipY || sy >= clipY + clipH || sy < 0 || sy >= SCR_H) continue;
+            for (int x = 0; x < w; ++x) {
+                int sx = dx + x;
+                if (sx < 0 || sx >= SCR_W) continue;
+                uint8_t c = px[(size_t)y * w + x];
+                if (c != 0) fb[sy * SCR_W + sx] = c;
+            }
+        }
+    }
+    void glyph(int x, int y, unsigned char ch, int color) {
+        if (ch < 32 || ch > 126) ch = '?';
+        const unsigned char* g = kFont8x8[ch - 32];
+        for (int row = 0; row < 8; ++row)
+            for (int col = 0; col < 8; ++col)
+                if (g[row] & (1 << (7 - col))) pixel(x + col, y + row, color);
+    }
+    void text(int x, int y, const std::string& s, int color = 15) {
+        int cx = x;
+        for (char ch : s) {
+            if (ch == '\n') { cx = x; y += 8; continue; }
+            glyph(cx, y, (unsigned char)ch, color);
+            cx += 8;
+        }
+    }
+    std::vector<std::string> wrap(const std::string& text, int maxChars) {
+        std::vector<std::string> lines;
+        std::string cur;
+        auto flush = [&]() { lines.push_back(cur); cur.clear(); };
+        for (size_t i = 0; i < text.size(); ++i) {
+            char c = text[i];
+            if (c == '\\' || c == '\n') { flush(); continue; }
+            if (c == '\r') continue;
+            if (c == ' ' && (int)cur.size() >= maxChars) { flush(); continue; }
+            cur.push_back(c);
+            if ((int)cur.size() >= maxChars) {
+                size_t sp = cur.find_last_of(' ');
+                if (sp != std::string::npos && sp > 0) {
+                    std::string rest = cur.substr(sp + 1);
+                    cur.resize(sp);
+                    flush();
+                    cur = rest;
+                } else flush();
+            }
+        }
+        if (!cur.empty() || lines.empty()) flush();
+        return lines;
+    }
+    int textWrapped(int x, int y, const std::string& s, int color, int maxChars, int lineHeight = 9) {
+        auto lines = wrap(s, maxChars);
+        for (auto& ln : lines) { text(x, y, ln, color); y += lineHeight; }
+        return y;
+    }
+    void present() {
+        for (int i = 0; i < SCR_W * SCR_H; ++i) {
+            uint8_t c = fb[i];
+            rgba[i] = 0xff000000u | ((uint32_t)pal->rgb[c][0] << 16) |
+                      ((uint32_t)pal->rgb[c][1] << 8) | pal->rgb[c][2];
+        }
+        SDL_UpdateTexture(tex, nullptr, rgba, SCR_W * 4);
+        SDL_RenderClear(ren);
+        SDL_RenderCopy(ren, tex, nullptr, nullptr);
+        SDL_RenderPresent(ren);
+    }
+    int waitKey(bool* gotText = nullptr, std::string* textOut = nullptr) {
+        SDL_Event e;
+        while (true) {
+            while (SDL_PollEvent(&e)) {
+                if (e.type == SDL_QUIT) { quit = true; return SDLK_ESCAPE; }
+                if (e.type == SDL_KEYDOWN) {
+                    SDL_Keycode k = e.key.keysym.sym;
+                    if (k == SDLK_F12) { quit = true; return SDLK_ESCAPE; }
+                    if (gotText) *gotText = false;
+                    return (int)k;
+                }
+                if (gotText && *gotText && e.type == SDL_TEXTINPUT && textOut) {
+                    *textOut += e.text.text;
+                    return 0;
+                }
+            }
+            if (gotText && *gotText && textOut) {
+                // poll text events with a tiny wait
+                if (SDL_WaitEventTimeout(&e, 10)) {
+                    if (e.type == SDL_QUIT) { quit = true; return SDLK_ESCAPE; }
+                    if (e.type == SDL_TEXTINPUT) { *textOut += e.text.text; return 0; }
+                    if (e.type == SDL_KEYDOWN) {
+                        SDL_Keycode k = e.key.keysym.sym;
+                        if (k == SDLK_BACKSPACE) return SDLK_BACKSPACE;
+                        if (k == SDLK_RETURN || k == SDLK_KP_ENTER) return SDLK_RETURN;
+                        if (k == SDLK_ESCAPE) return SDLK_ESCAPE;
+                    }
+                }
+            } else {
+                SDL_WaitEvent(&e);
+                if (e.type == SDL_QUIT) { quit = true; return SDLK_ESCAPE; }
+                if (e.type == SDL_KEYDOWN) {
+                    SDL_Keycode k = e.key.keysym.sym;
+                    if (k == SDLK_F12) { quit = true; return SDLK_ESCAPE; }
+                    return (int)k;
+                }
+            }
+        }
+    }
+};
+
+struct App {
+    Renderer r;
+    AssetStore assets;
+    OplSound sound;
+    Game game;
+
+    int menu(const std::string& title, const std::string& intro,
+             const std::vector<std::string>& options, const std::string& imgName = "",
+             int clipY = 0, int clipH = 200) {
+        int sel = 0;
+        while (true) {
+            r.clear(0);
+            if (!imgName.empty()) {
+                if (auto* img = assets.image(imgName)) r.drawImageRect(img, 0, clipY, 0, clipY, 320, clipH);
+            }
+            int panelY = 8;
+            int lines = (int)r.wrap(intro, 36).size();
+            int panelH = 22 + lines * 9 + (int)options.size() * 10 + 16;
+            panelY = std::max(4, (SCR_H - panelH) / 2);
+            if (!imgName.empty()) { panelY = SCR_H - panelH - 4; if (panelY < 70) panelY = 70; }
+            r.panel(6, panelY, SCR_W - 12, panelH, 0, 15);
+            int y = panelY + 5;
+            r.text(12, y, title, 14); y += 12;
+            y = r.textWrapped(12, y, intro, 15, 36, 9) + 2;
+            for (int i = 0; i < (int)options.size(); ++i) {
+                int color = (i == sel) ? 14 : 15;
+                std::string line = (i == sel ? ">" : " ") + options[i];
+                r.text(12, y, line, color);
+                y += 10;
+            }
+            r.text(12, panelY + panelH - 10, "Use arrows/number, ENTER to choose", 8);
+            r.present();
+            int k = r.waitKey();
+            if (k == SDLK_ESCAPE) return -1;
+            if (k == SDLK_UP) sel = (sel + (int)options.size() - 1) % (int)options.size();
+            else if (k == SDLK_DOWN) sel = (sel + 1) % (int)options.size();
+            else if (k == SDLK_RETURN || k == SDLK_SPACE) return sel;
+            else if (k >= '1' && k <= '9') {
+                int n = k - '1';
+                if (n < (int)options.size()) { sound.playTone(660, 25); return n; }
+            }
+        }
+    }
+
+    void showMessage(const std::string& title, const std::string& text,
+                     const std::string& imgName = "", int clipY = 0, int clipH = 200) {
+        r.clear(0);
+        if (!imgName.empty()) if (auto* img = assets.image(imgName)) r.drawImageRect(img, 0, clipY, 0, clipY, 320, clipH);
+        auto lines = r.wrap(text, 36);
+        int h = 24 + (int)lines.size() * 9 + 20;
+        int y0 = std::max(4, (SCR_H - h) / 2);
+        if (!imgName.empty()) { y0 = SCR_H - h - 4; if (y0 < 60) y0 = 60; }
+        r.panel(6, y0, SCR_W - 12, h, 0, 15);
+        r.text(12, y0 + 5, title, 14);
+        r.textWrapped(12, y0 + 17, text, 15, 36, 9);
+        r.text(12, y0 + h - 11, "Press SPACE BAR to continue", 8);
+        r.present();
+        while (true) {
+            int k = r.waitKey();
+            if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break;
+        }
+    }
+
+    int choice(const std::string& title, const std::string& text, const std::vector<std::string>& opts,
+               const std::string& imgName = "", int clipY = 0, int clipH = 200) {
+        return menu(title, text, opts, imgName, clipY, clipH);
+    }
+
+    bool yesNo(const std::string& title, const std::string& text) {
+        int c = menu(title, text, {"Yes", "No"});
+        return c == 0;
+    }
+
+    std::string inputText(const std::string& title, const std::string& prompt,
+                          const std::string& initial = "", int maxLen = 15) {
+        std::string s = initial;
+        while (true) {
+            r.clear(0);
+            r.panel(6, 60, SCR_W - 12, 80, 0, 15);
+            r.text(12, 66, title, 14);
+            r.textWrapped(12, 78, prompt, 15, 36, 9);
+            r.fillRect(14, 108, SCR_W - 28, 10, 8);
+            r.text(16, 109, s + "_", 15);
+            r.text(12, 126, "ENTER accepts, BACKSPACE deletes", 8);
+            r.present();
+            bool gotText = true; std::string add;
+            int k = r.waitKey(&gotText, &add);
+            if (!gotText) {
+                if (k == SDLK_BACKSPACE && !s.empty()) s.pop_back();
+                else if (k == SDLK_RETURN) return s;
+                else if (k == SDLK_ESCAPE) return initial;
+            } else {
+                for (char c : add) {
+                    if (c >= 32 && c < 127 && (int)s.size() < maxLen) s.push_back(c);
+                }
+            }
+        }
+    }
+
+    int numberInput(const std::string& title, const std::string& prompt, int maxLen = 4) {
+        std::string s = inputText(title, prompt, "", maxLen);
+        if (s.empty()) return 0;
+        int v = 0;
+        for (char c : s) if (c >= '0' && c <= '9') v = v * 10 + (c - '0');
+        return v;
+    }
+
+    static std::string money(int cents) {
+        std::stringstream ss;
+        if (cents % 100 == 0) ss << "$" << (cents / 100);
+        else ss << "$" << (cents / 100) << "." << (cents % 100 < 10 ? "0" : "") << (cents % 100);
+        return ss.str();
+    }
+
+    void drawStatus() {
+        r.panel(0, 0, SCR_W, 38, 0, 15);
+        char buf[128];
+        std::string d = game.monthName(game.month) + " " + std::to_string(game.day) + ", " + std::to_string(game.year);
+        snprintf(buf, sizeof(buf), "Date: %-18s Weather: %s", d.c_str(), Game::weatherName(game.weather).c_str());
+        r.text(4, 3, buf, 15);
+        snprintf(buf, sizeof(buf), "Health: %-9s Food: %d lbs", game.healthName().c_str(), game.food);
+        r.text(4, 12, buf, 15);
+        std::string nl = kLandmarks[std::max(0, std::min(17, game.nextLandmark))].name;
+        if (nl.size() > 20) nl = nl.substr(0, 20);
+        snprintf(buf, sizeof(buf), "Next: %-20s Miles: %d/%d", nl.c_str(), game.totalMiles, game.totalDistance);
+        r.text(4, 21, buf, 15);
+        r.text(4, 30, "Pace: " + Game::paceName(game.pace) + "  Rations: " + Game::rationName(game.rations), 14);
+    }
+
+    void drawTravelScreen() {
+        r.clear(0);
+        std::string scene = "P" + std::to_string(game.currentLandmark);
+        const IndexedImage* img = assets.image(scene);
+        if (!img) img = assets.image("SCENERY");
+        if (img) {
+            int y = 38 + std::max(0, (110 - img->height) / 2);
+            r.drawImageRect(img, (SCR_W - img->width) / 2, y, 0, 38, 320, 110);
+        }
+        if (auto* ox = assets.image("TRAVELOX")) r.drawImageRect(ox, 0, 150, 0, 140, 320, 60);
+        drawStatus();
+        r.panel(0, 146, SCR_W, 54, 0, 15);
+        std::vector<std::string> opts = {
+            "1. Continue on trail", "2. Check supplies", "3. Look at map",
+            "4. Change pace", "5. Change food rations", "6. Stop to rest",
+            "7. Attempt to trade", "8. Talk to people"
+        };
+        if (game.atFort) opts.push_back("9. Buy supplies");
+        else opts.push_back("8. Hunt for food");
+        for (size_t i = 0; i < opts.size(); ++i) {
+            int col = i < 5 ? 0 : 1;
+            int row = i < 5 ? i : i - 5;
+            r.text(4 + col * 162, 150 + row * 9, opts[i], 15);
+        }
+    }
+
+    void showSupplies() {
+        r.clear(0);
+        if (auto* img = assets.image("SUPPLIES")) r.drawImageRect(img, 20, 14, 0, 0, 280, 120);
+        r.panel(8, 120, SCR_W - 16, 74, 0, 15);
+        r.text(14, 124, "Your Supplies", 14);
+        char buf[128];
+        snprintf(buf, sizeof(buf), "Oxen: %d     Food: %d pounds     Clothing: %d sets", game.oxen, game.food, game.clothing);
+        r.text(14, 136, buf, 15);
+        snprintf(buf, sizeof(buf), "Bullets: %d   Wheels: %d   Axles: %d   Tongues: %d", game.bullets, game.wheels, game.axles, game.tongues);
+        r.text(14, 147, buf, 15);
+        r.text(14, 158, "Money left: " + money(game.cashCents), 15);
+        r.text(14, 176, "Press SPACE BAR to continue", 8);
+        r.present();
+        while (true) { int k = r.waitKey(); if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break; }
+    }
+
+    void showMap() {
+        r.clear(0);
+        r.panel(0, 0, SCR_W, 200, 0, 15);
+        r.text(8, 4, "Map of the Oregon Trail", 14);
+        // Draw map in left 220x150 using MAP image if available.
+        const IndexedImage* map = assets.image("MAP");
+        if (map) {
+            for (int y = 0; y < 150; ++y)
+                for (int x = 0; x < 220; ++x) {
+                    int mx = x * map->width / 220;
+                    int my = y * map->height / 150;
+                    uint8_t c = map->pixels[(size_t)my * map->width + mx];
+                    if (c) r.pixel(4 + x, 16 + y, c ? 15 : 0);
+                }
+        }
+        for (int i = 0; i < 18; ++i) {
+            int x = 4 + kLandmarks[i].map_x * 220 / 640;
+            int y = 16 + kLandmarks[i].map_y * 150 / 200;
+            int c = (i == game.currentLandmark) ? 14 : (i == game.nextLandmark ? 12 : 10);
+            r.fillRect(x - 1, y - 1, 3, 3, c);
+            if (i == game.currentLandmark) r.text(x + 3, y - 4, kLandmarks[i].name, 14);
+        }
+        int y = 20;
+        const char* names[18] = {
+            "0 Independence","1 Kansas River","2 Big Blue River","3 Fort Kearney","4 Chimney Rock",
+            "5 Fort Laramie","6 Independence Rock","7 South Pass","8 Fort Bridger","9 Green River",
+            "10 Soda Springs","11 Fort Hall","12 Snake River","13 Fort Boise","14 Blue Mountains",
+            "15 Fort Walla Walla","16 The Dalles","17 Willamette Valley"
+        };
+        for (int i = 0; i < 18; ++i) {
+            int col = (i >= 9) ? 1 : 0;
+            int row = i % 9;
+            r.text(228 + col * 0, 0, "", 15); // reserved layout
+            r.text(8 + (i % 2) * 156, 172 + (i / 2) * 0, "", 8);
+        }
+        (void)names; (void)y;
+        // compact legend on right
+        for (int i = 0; i < 18; ++i) {
+            int ny = 20 + i * 9;
+            if (ny > 170) break;
+            std::string s = std::to_string(i) + " " + kLandmarks[i].name;
+            if (s.size() > 15) s = s.substr(0, 15);
+            r.text(8 + (i % 2) * 156, 172 + (i / 2) * 0, "", 8);
+            r.text(226, ny, s, i == game.currentLandmark ? 14 : 15);
+        }
+        r.text(8, 186, "Current: " + std::string(game.currentLandmarkName()), 12);
+        r.text(190, 186, "SPACE", 8);
+        r.present();
+        while (true) { int k = r.waitKey(); if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break; }
+    }
+
+    void openStore(bool initial) {
+        int spent = 0;
+        while (true) {
+            int bill = game.occupationCashCents() - game.cashCents;
+            if (initial) bill = game.occupationCashCents() - game.cashCents;
+            std::stringstream intro;
+            intro << "You have " << money(game.cashCents) << " to spend.\n";
+            intro << "Bill so far: " << money(bill) << "\n";
+            intro << "Oxen: " << game.oxen << "  Food: " << game.food << " lbs  Clothes: " << game.clothing
+                  << "  Ammo: " << game.bullets << "  Parts: " << game.spareParts();
+            int c = menu("Matt's General Store", intro.str(), {
+                "1. Oxen ($40 / yoke of 2)", "2. Food (20 cents / pound)",
+                "3. Clothing ($10 / set)", "4. Ammunition ($2 / box of 20)",
+                "5. Spare parts ($10 each)", "6. Leave store"
+            }, "SUPPLIES");
+            if (c < 0 || c == 5) {
+                if (c < 0) return;
+                if (initial) {
+                    if (game.oxen < 2) {
+                        showMessage("Matt's General Store", "Don't forget, you'll need oxen to pull your wagon.");
+                        continue;
+                    }
+                }
+                return;
+            }
+            if (c == 0) {
+                int yokes = numberInput("Oxen", "There are 2 oxen in a yoke; I recommend at least 3 yoke. I charge $40 a yoke. How many yoke do you want?");
+                int can = (game.cashCents) / 4000;
+                if (yokes > can) { showMessage("Matt's General Store", "You cannot afford that"); continue; }
+                if (game.oxen + yokes * 2 > 20) { showMessage("Matt's General Store", "You may only take 20 oxen."); yokes = (20 - game.oxen) / 2; }
+                if (yokes > 0) { game.oxen += yokes * 2; game.cashCents -= yokes * 4000; spent += yokes * 4000; }
+            } else if (c == 1) {
+                int lbs = numberInput("Food", "You'll need flour, sugar, bacon, and coffee. My price is 20 cents a pound. How many pounds of food do you want?");
+                if (lbs > 2000 - game.food) { showMessage("Matt's General Store", "Your wagon may only carry 2000 pounds of food."); lbs = std::max(0, 2000 - game.food); }
+                int cost = lbs * 20;
+                if (cost > game.cashCents) { showMessage("Matt's General Store", "You cannot afford that"); continue; }
+                game.food += lbs; game.cashCents -= cost; spent += cost;
+            } else if (c == 2) {
+                int sets = numberInput("Clothing", "You'll need warm clothing in the mountains. I recommend taking at least 2 sets of clothes per person. Each set is $10.00. How many sets of clothes do you want?");
+                int cost = sets * 1000;
+                if (cost > game.cashCents) { showMessage("Matt's General Store", "You cannot afford that"); continue; }
+                game.clothing += sets; game.cashCents -= cost; spent += cost;
+            } else if (c == 3) {
+                int boxes = numberInput("Ammunition", "I sell ammunition in boxes of 20 bullets. Each box costs $2.00. How many boxes do you want?");
+                int cost = boxes * 200;
+                if (cost > game.cashCents) { showMessage("Matt's General Store", "You cannot afford that"); continue; }
+                game.bullets += boxes * 20; game.cashCents -= cost; spent += cost;
+            } else if (c == 4) {
+                int which = menu("Spare parts", "Here are the prices: wagon wheel, wagon axle, wagon tongue - $10 each.",
+                    {"Wagon wheels", "Wagon axles", "Wagon tongues", "Back"});
+                if (which >= 0 && which < 3) {
+                    const char* names[3] = {"wheels", "axles", "tongues"};
+                    int qty = numberInput("Spare parts", std::string("How many wagon ") + names[which] + " do you want?");
+                    int* stock = which == 0 ? &game.wheels : (which == 1 ? &game.axles : &game.tongues);
+                    if (*stock + qty > 3) { showMessage("Matt's General Store", "Your wagon may only carry 3 spare parts of each type."); qty = std::max(0, 3 - *stock); }
+                    int cost = qty * 1000;
+                    if (cost > game.cashCents) { showMessage("Matt's General Store", "You cannot afford that"); continue; }
+                    *stock += qty; game.cashCents -= cost; spent += cost;
+                }
+            }
+        }
+    }
+
+    bool doTrade() {
+        if (assets.dialogues().empty()) return false;
+        int r = game.rngInt(4);
+        if (r == 0) { showMessage("Trade", "No one wants to trade with you today."); return false; }
+        if (r == 1 && game.clothing > 0) {
+            int food = game.rngRange(30, 90);
+            if (yesNo("Trade", "You meet another emigrant who wants 1 set of clothing. They will trade you " + std::to_string(food) + " pounds of food. Are you willing to trade?")) {
+                if (game.food + food > 2000) food = 2000 - game.food;
+                game.clothing--; game.food += std::max(0, food);
+                showMessage("Trade", "You make the trade.");
+                return true;
+            }
+        } else if (r == 2 && game.food >= 50) {
+            int bullets = game.rngRange(20, 60);
+            if (yesNo("Trade", "You meet another emigrant who wants 50 pounds of food. They will trade you " + std::to_string(bullets) + " bullets. Are you willing to trade?")) {
+                game.food -= 50; game.bullets += bullets; showMessage("Trade", "You make the trade."); return true;
+            }
+        } else {
+            showMessage("Trade", "No one wants to trade with you today.");
+        }
+        return false;
+    }
+
+    void talkToPeople() {
+        if (assets.dialogues().empty()) { showMessage("Talk", "There is no one here to talk to."); return; }
+        const auto& d = assets.dialogues()[game.rngInt((int)assets.dialogues().size())];
+        showMessage(d.speaker, d.text);
+    }
+
+    void changePace() {
+        int c = menu("Change pace", "The pace at which you travel can change.  Your choices are: steady, strenuous, or grueling.", {
+            "1. a steady pace", "2. a strenuous pace", "3. a grueling pace", "4. find out what these paces mean"
+        });
+        if (c >= 0 && c < 3) game.pace = c;
+        else if (c == 3) showMessage("Change pace",
+            "steady - You travel about 8 hours a day, taking frequent rests.  You take care not to get too tired.\n"
+            "strenuous - You travel about 12 hours a day, starting just after sunrise and stopping shortly before sunset.  You stop to rest only when necessary.  You finish each day feeling very tired.\n"
+            "grueling - You travel about 16 hours a day, starting before sunrise and continuing until dark.  You almost never stop to rest.  You do not get enough sleep at night.  You finish each day feeling absolutely exhausted, and your health suffers.");
+    }
+
+    void changeRations() {
+        int c = menu("Change food rations", "The amount of food the people in your party eat each day can change.  These amounts are:", {
+            "1. filling - meals are large and generous.",
+            "2. meager - meals are small, but adequate.",
+            "3. bare bones - meals are very small; everyone stays hungry.",
+            "4. find out what these rations mean"
+        });
+        if (c >= 0 && c < 3) game.rations = c;
+        else if (c == 3) showMessage("Change food rations",
+            "filling - meals are large and generous.\nmeager - meals are small, but adequate.\nbare bones - meals are very small; everyone stays hungry.");
+    }
+
+    void restPrompt() {
+        int days = numberInput("Stop to rest", "How many days would you like to rest? (0-9)");
+        if (days > 0) {
+            game.restDays(std::min(days, 9));
+            showMessage("Rest", "You camp for " + std::to_string(days) + " day(s).");
+        }
+    }
+
+    int riverMenu() {
+        std::stringstream intro;
+        intro << "You must cross the river in order to continue.  The river at this point is currently "
+              << game.riverWidth << " feet across, and " << game.riverDepth
+              << " feet deep in the middle.\nWeather: " << Game::weatherName(game.weather)
+              << "\nRiver width: " << game.riverWidth << " feet\nRiver depth: " << game.riverDepth << " feet";
+        std::vector<std::string> opts;
+        opts.push_back("1. attempt to ford the river");
+        opts.push_back("2. caulk the wagon and float it across");
+        if (game.riverHasFerry) opts.push_back("3. take a ferry across");
+        if (game.riverHasGuide) opts.push_back("4. hire an Indian to help");
+        opts.push_back("5. wait to see if conditions improve");
+        opts.push_back("6. get more information");
+        int c = menu("River Crossing", intro.str(), opts, "FLOAT");
+        if (c < 0) return 0;
+        return c;
+    }
+
+    void handleRiver() {
+        game.startRiverIfNeeded();
+        while (!game.riverCrossed && !game.gameOver) {
+            int c = riverMenu();
+            if (c == 0) {
+                std::string msg = game.crossRiver(0);
+                showMessage("River Crossing", msg, "FLOAT");
+                if (!game.riverCrossed && rngOrFalse()) {}
+            } else if (c == 1) {
+                std::string msg = game.crossRiver(1);
+                showMessage("River Crossing", msg, "FLOAT");
+            } else {
+                // map variable menu index to actual option
+                if (game.riverHasFerry && c == 2) {
+                    showMessage("River Crossing", game.crossRiver(2), "FLOAT");
+                } else if (game.riverHasGuide && c == (game.riverHasFerry ? 3 : 2)) {
+                    std::string msg = "The Shoshoni guide says that he will take your wagon across the river in exchange for " +
+                        std::to_string(game.guideClothingCost) + " sets of clothing.  Will you accept this offer?";
+                    if (yesNo("River Crossing", msg)) showMessage("River Crossing", game.crossRiver(3), "FLOAT");
+                } else if (c == (int)riverMenuOptionsWaitIndex()) {
+                    game.waitAtRiver();
+                    showMessage("River Crossing", "You camp near the river for a day.", "FLOAT");
+                    if (game.gameOver) break;
+                } else {
+                    showMessage("River Crossing",
+                        "To ford a river means to pull your wagon across a shallow part of the river, with the oxen still attached.\n"
+                        "To caulk the wagon means to seal it so that no water can get in.  The wagon can then be floated across like a boat.\n"
+                        "To use a ferry means to put your wagon on top of a flat boat that belongs to someone else.", "FLOAT");
+                }
+            }
+        }
+    }
+    int riverMenuOptionsWaitIndex() const {
+        int idx = 2;
+        if (game.riverHasFerry) ++idx;
+        if (game.riverHasGuide) ++idx;
+        return idx;
+    }
+    bool rngOrFalse() const { return false; }
+
+    int runHuntingGame() {
+        if (game.bullets <= 0) { showMessage("Hunting", "You have no ammunition."); return 0; }
+        int meat = 0;
+        int aimX = 160, aimY = 90;
+        struct Animal { int x, y, vx, w, h, meat; int type; };
+        std::vector<Animal> animals;
+        for (int i = 0; i < 4; ++i) {
+            Animal a;
+            a.x = game.rngRange(20, 260); a.y = game.rngRange(55, 120);
+            a.vx = game.rngInt(2) ? 1 : -1;
+            a.w = 14; a.h = 8;
+            a.type = game.rngInt(4);
+            static const int meats[4] = {40, 90, 180, 400};
+            a.meat = meats[a.type];
+            animals.push_back(a);
+        }
+        int timer = 600; // iterations ~18 seconds at 30ms
+        while (timer > 0) {
+            r.clear(0);
+            if (auto* tl = assets.image("TERRAIN")) r.drawImageRect(tl, 0, 30, 0, 30, 320, 130);
+            if (auto* hn = assets.image("HUNTER")) r.drawImageRect(hn, 0, 100, 0, 100, 320, 100);
+            for (auto& a : animals) {
+                if (a.vx > 0) a.x += 1; else a.x -= 1;
+                if (a.x < 10) a.vx = 1; if (a.x > 290) a.vx = -1;
+                r.fillRect(a.x, a.y, a.w, a.h, 6 + a.type);
+                r.fillRect(a.x + 2, a.y + 2, a.w - 4, a.h - 4, 14);
+            }
+            r.rect(aimX - 5, aimY - 5, 11, 11, 15);
+            r.fillRect(aimX - 5, aimY, 11, 1, 15); r.fillRect(aimX, aimY - 5, 1, 11, 15);
+            r.panel(0, 0, SCR_W, 28, 0, 15);
+            r.text(4, 3, "Hunting - arrows aim, SPACE fires, ENTER stops", 15);
+            r.text(4, 14, "Bullets: " + std::to_string(game.bullets) + "   Meat: " + std::to_string(meat) + " lbs", 14);
+            r.present();
+            SDL_Event e;
+            while (SDL_PollEvent(&e)) {
+                if (e.type == SDL_QUIT) { r.quit = true; break; }
+                if (e.type == SDL_KEYDOWN) {
+                    int k = e.key.keysym.sym;
+                    if (k == SDLK_LEFT) aimX -= 6;
+                    else if (k == SDLK_RIGHT) aimX += 6;
+                    else if (k == SDLK_UP) aimY -= 6;
+                    else if (k == SDLK_DOWN) aimY += 6;
+                    else if (k == SDLK_RETURN || k == SDLK_ESCAPE) { timer = 0; }
+                    else if (k == SDLK_SPACE) {
+                        if (game.bullets > 0) {
+                            game.bullets--;
+                            for (auto& a : animals) {
+                                if (aimX >= a.x - 2 && aimX <= a.x + a.w + 2 && aimY >= a.y - 2 && aimY <= a.y + a.h + 2) {
+                                    meat += a.meat;
+                                    a.x = game.rngRange(20, 280); a.y = game.rngRange(55, 120);
+                                    sound.playTone(440, 20);
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            aimX = std::max(8, std::min(310, aimX));
+            aimY = std::max(36, std::min(150, aimY));
+            --timer;
+            SDL_Delay(30);
+            if (r.quit) break;
+        }
+        return meat;
+    }
+
+    void handleHunt() {
+        if (game.bullets <= 0) { showMessage("Hunting", "You have no ammunition."); return; }
+        int meat = runHuntingGame();
+        std::string msg = game.addFoodFromHunt(meat);
+        showMessage("Hunting", msg, "ANIMALS");
+    }
+
+    void handleDalles() {
+        int c = menu("The Dalles", "The trail divides here.\nYou may:\n  1. float down the Columbia River\n  2. take the Barlow Toll Road", {
+            "1. float down the Columbia River", "2. take the Barlow Toll Road", "3. see the map"
+        }, "FLOAT");
+        if (c == 2) { showMap(); return; }
+        if (c == 1) {
+            if (game.cashCents < 900) { showMessage("The Dalles", "You do not have enough cash."); return; }
+            if (yesNo("The Dalles", "You must pay $9 to travel the Barlow road.  Are you willing to do this?")) {
+                game.cashCents -= 900;
+                game.chooseBranch(2);
+                showMessage("The Dalles", "You take the Barlow Toll Road.");
+            }
+        } else {
+            showMessage("The Dalles", "Use the arrow keys to guide your raft through the rushing waters of the Columbia River. After passing the third direction sign, land your raft at the trail to the Willamette Valley.", "FLOAT");
+            // Simple raft minigame
+            int x = 110; int sign = 0; int timer = 1000;
+            while (sign < 3 && timer > 0) {
+                r.clear(0);
+                if (auto* fl = assets.image("FLOAT")) r.drawImageRect(fl, 30, 10, 0, 0, 320, 200);
+                r.fillRect(x, 150, 20, 12, 12);
+                r.text(4, 4, "Guide the raft with LEFT/RIGHT - signs passed: " + std::to_string(sign), 15);
+                r.fillRect(game.rngRange(20, 290), 60 + (timer % 80), 8, 8, 8);
+                r.present();
+                SDL_Event e;
+                while (SDL_PollEvent(&e)) {
+                    if (e.type == SDL_QUIT) { r.quit = true; break; }
+                    if (e.type == SDL_KEYDOWN) {
+                        int k = e.key.keysym.sym;
+                        if (k == SDLK_LEFT) x -= 8;
+                        if (k == SDLK_RIGHT) x += 8;
+                        if (k == SDLK_RETURN || k == SDLK_ESCAPE) timer = 0;
+                    }
+                }
+                x = std::max(10, std::min(290, x));
+                --timer;
+                if (timer % 250 == 0) ++sign;
+                SDL_Delay(25);
+                if (r.quit) break;
+            }
+            if (sign >= 3) {
+                game.chooseBranch(1);
+                showMessage("The Dalles", "You arrive at the trail to the Willamette Valley.");
+            } else {
+                if (game.rngInt(3) == 0) {
+                    game.food = std::max(0, game.food - 50);
+                    showMessage("The Dalles", "The raft has hit a rock.  You lose some supplies.");
+                } else {
+                    game.advanceDate(1);
+                    showMessage("The Dalles", "The raft has hit the shore.");
+                }
+                game.chooseBranch(1);
+            }
+        }
+    }
+
+    void handleArrival() {
+        if (game.currentLandmark >= 17) return;
+        const auto& lm = kLandmarks[game.currentLandmark];
+        std::string text = "You are now at " + std::string(lm.name) + ".  Would you like to look around?";
+        if (yesNo("Landmark", text)) {
+            std::string img = "P" + std::to_string(game.currentLandmark);
+            if (assets.image(img)) {
+                r.clear(0);
+                r.drawImage(assets.image(img), 0, 0);
+                r.panel(0, 160, SCR_W, 40, 0, 15);
+                r.textWrapped(6, 163, std::string("You are now at ") + lm.name + ".", 15, 38, 9);
+                r.text(6, 186, "Press SPACE BAR to continue", 8);
+                r.present();
+                while (true) { int k = r.waitKey(); if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break; }
+            } else {
+                showMessage("Landmark", std::string("You are now at ") + lm.name + ".");
+            }
+        }
+        // Branch menu at South Pass / Blue Mountains.
+        if (lm.alt_next != 0) {
+            int c = menu("The trail divides here.  You may:", "", {
+                std::string("1. head for ") + kLandmarks[lm.next].name,
+                std::string("2. head for ") + kLandmarks[lm.alt_next].name,
+                "3. see the map"
+            });
+            if (c == 2) { showMap(); return; }
+            if (c == 0) { game.chooseBranch(1); if (lm.alt_next) { /* choose default */ game.chooseBranch(1); } }
+            else if (c == 1) { game.chooseBranch(2); }
+            // override branch after landmark: next default is table.next (Iceland)
+            if (c == 0) {
+                game.nextLandmark = lm.next;
+                game.distanceRemaining = lm.distance;
+                game.branchChoice = -1;
+            } else if (c == 1) {
+                game.nextLandmark = lm.alt_next;
+                game.distanceRemaining = lm.alt_distance;
+                game.branchChoice = -1;
+            }
+            game.arrivedAtLandmark = false;
+            return;
+        }
+        if (game.currentLandmark == 16) {
+            handleDalles();
+            return;
+        }
+        // Show next landmark distance
+        if (game.currentLandmark < 17) {
+            int dist = kLandmarks[game.currentLandmark].distance;
+            int nextIdx = kLandmarks[game.currentLandmark].next;
+            if (nextIdx < 18) {
+                std::stringstream ss;
+                ss << "From " << lm.name << " it is " << dist << " miles to " << kLandmarks[nextIdx].name << ".";
+                game.pendingMessages.push_back(ss.str());
+            }
+        }
+        game.arrivedAtLandmark = false;
+    }
+
+    void travelLoop() {
+        while (!game.gameOver && !game.reachedOregon && !r.quit) {
+            if (!game.riverCrossed) {
+                handleRiver();
+                if (game.gameOver) break;
+            }
+            if (game.reachedOregon) break;
+            if (game.arrivedAtLandmark) handleArrival();
+            if (game.currentLandmark == 16 && game.branchChoice == -1 && game.arrivedAtLandmark == false) {
+                // Dalles must be resolved before travelling on
+                handleDalles();
+            }
+            drawTravelScreen();
+            r.present();
+            int k = r.waitKey();
+            if (r.quit) return;
+            if (k == SDLK_ESCAPE) { /* ESC twice quits to main */ 
+                if (menu("Leaving the Oregon Trail", "Do you want to save your game?", {"Yes", "No"}) == 0) {
+                    saveGame();
+                }
+                return;
+            } else if (k == '1') {
+                // Continue on trail: travel day by day until event/landmark.
+                bool stop = false;
+                int guard = 0;
+                while (!stop && !game.gameOver && !game.reachedOregon && guard++ < 200) {
+                    bool arrived = game.travelOneDay();
+                    if (!game.pendingMessages.empty()) {
+                        while (!game.pendingMessages.empty()) {
+                            std::string m = game.pendingMessages.front();
+                            game.pendingMessages.erase(game.pendingMessages.begin());
+                            drawStatus(); r.present();
+                            showMessage("Trail", m);
+                        }
+                        stop = true;
+                    }
+                    if (arrived) { stop = true; break; }
+                    if (!game.riverCrossed) { stop = true; break; }
+                    if (game.arrivedAtLandmark) { stop = true; break; }
+                    // update display while traveling
+                    drawTravelScreen(); r.present();
+                    SDL_Delay(35);
+                }
+            } else if (k == '2') showSupplies();
+            else if (k == '3') showMap();
+            else if (k == '4') changePace();
+            else if (k == '5') changeRations();
+            else if (k == '6') restPrompt();
+            else if (k == '7') doTrade();
+            else if (k == '8') {
+                if (game.atFort) talkToPeople();
+                else handleHunt();
+            } else if (k == '9') {
+                if (game.atFort) openStore(false);
+                else handleHunt();
+            }
+        }
+        if (game.gameOver) handleDeath();
+        else if (game.reachedOregon) handleVictory();
+    }
+
+    void handleVictory() {
+        r.clear(0);
+        if (auto* img = assets.image("SCENERY")) r.drawImage(img, 0, 0);
+        r.panel(4, 115, SCR_W - 8, 80, 0, 15);
+        r.textWrapped(10, 120, "Congratulations!  You have made it to Oregon!  Let's see how many points you have received.", 15, 36, 9);
+        r.text(10, 160, "Press SPACE BAR to continue", 8);
+        r.present();
+        while (true) { int k = r.waitKey(); if (k == SDLK_SPACE || k == SDLK_RETURN) break; }
+        int score = game.computeScore();
+        std::stringstream ss;
+        ss << "Points for arriving in Oregon\n";
+        for (auto& p : game.party) if (p.alive) {
+            static const char* hn[4] = {"very poor", "poor", "fair", "good"};
+            ss << "  " << p.name << " in " << hn[std::max(0, std::min(3, p.health))] << " health\n";
+        }
+        ss << "  1 wagon\n  " << game.oxen << " oxen\n  " << game.spareParts() << " spare wagon parts\n";
+        ss << "  " << game.clothing << " sets of clothing\n  " << game.bullets << " bullets\n  " << game.food << " pounds of food\n";
+        ss << "  " << money(game.cashCents) << " cash\n";
+        ss << "For going as a " << Game::occupationName(game.occupation) << ", your points are ";
+        int mult = game.occupationMultiplier();
+        if (mult == 1) ss << "not multiplied"; else if (mult == 2) ss << "doubled"; else ss << "tripled";
+        ss << ".\nTotal: " << score << " points.";
+        showMessage("The Oregon Top Ten", ss.str(), "SCENERY");
+        if (game.qualifiesForTopTen(score)) {
+            showMessage("The Oregon Top Ten", "Congratulations!  Type your name as you would like to see it on the Oregon Top Ten list.");
+            std::string name = inputText("The Oregon Top Ten", "What is your name?", game.leaderName.empty() ? "Traveler" : game.leaderName, 15);
+            if (name.empty()) name = "Traveler";
+            game.insertHighScore(name, score);
+        } else {
+            showMessage("The Oregon Top Ten", "You have accumulated " + std::to_string(score) + " points.\nThis is not enough to qualify for the Oregon Top Ten.");
+        }
+        showTopTen(false);
+    }
+
+    void handleDeath() {
+        std::string msg = game.deathMessage.empty() ? "All of the people in your party have died." : game.deathMessage;
+        showMessage("Death", msg);
+        std::string name = game.party.empty() ? "Traveler" : game.party[0].name;
+        std::string epi;
+        if (yesNo("Epitaph", "Would you like to write an epitaph?")) {
+            epi = inputText("Epitaph", "What would you like on the tombstone?", "", 40);
+        }
+        if (epi.empty()) epi = "Gone to Oregon.";
+        Tombstone t; t.name = name; t.epitaph = epi;
+        if (game.tombstones.size() < 2) game.tombstones.push_back(t);
+        else game.tombstones[game.rngInt(2)] = t;
+        showMessage("Here lies", name + "\n" + epi, "SCENERY");
+    }
+
+    void showTopTen(bool original) {
+        std::vector<HighScore> list = original ? assets.defaultHighScores() : game.highScores;
+        std::sort(list.begin(), list.end(), [](const HighScore& a, const HighScore& b) { return a.score > b.score; });
+        r.clear(0);
+        if (auto* img = assets.image("BANNER")) r.drawImageRect(img, 0, 5, 0, 5, 320, 63);
+        r.panel(10, 60, 300, 130, 0, 15);
+        r.text(20, 64, original ? "Original Top Ten list" : "Current Top Ten list", 14);
+        r.text(20, 78, "  Name            Points    Rating", 15);
+        for (int i = 0; i < 10 && i < (int)list.size(); ++i) {
+            char buf[80];
+            std::string rating = game.ratingForScore(list[i].score);
+            snprintf(buf, sizeof(buf), "%-2d %-15.15s %6d   %s", i + 1, list[i].name.c_str(), list[i].score, rating.c_str());
+            r.text(20, 90 + i * 9, buf, 15);
+        }
+        r.text(20, 178, "Press SPACE BAR to continue", 8);
+        r.present();
+        while (true) { int k = r.waitKey(); if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break; }
+    }
+
+    void management() {
+        while (true) {
+            int c = menu("Management Options", "You may:", {
+                "1. See the current Top Ten list", "2. See the original Top Ten list",
+                "3. Erase the current Top Ten list", "4. Erase the tombstone messages",
+                "5. Erase saved games", "6. Turn joystick on/off",
+                "7. Calibrate joystick", "8. Return to the main menu"
+            }, "BANNER");
+            if (c < 0 || c == 7) return;
+            if (c == 0) showTopTen(false);
+            else if (c == 1) showTopTen(true);
+            else if (c == 2) {
+                if (yesNo("Erase Top Ten list", "If you erase the current Top Ten list, the names and scores will be replaced by those on the original list.\nDo you want to do this?")) {
+                    game.resetTopTen(assets.defaultHighScores());
+                    showMessage("Erase Top Ten list", "The original list has been restored.");
+                }
+            } else if (c == 3) {
+                if (yesNo("Erase tombstone messages", "There may be one tombstone on the first half of the trail and one tombstone on the second half.  If you erase the tombstone messages, they will not be replaced until team leaders die along the trail.\nDo you want to do this?")) {
+                    game.tombstones = assets.tombstones();
+                    showMessage("Erase tombstone messages", "Removing tombstones...");
+                }
+            } else if (c == 4) {
+                if (yesNo("Erase saved games", "Are you sure you want to erase ALL saved games?")) {
+                    std::remove("ot_save.dat");
+                    showMessage("Erase saved games", "Removing saved games...");
+                }
+            } else if (c == 5) {
+                showMessage("Joystick", "The joystick is now turned off.");
+            } else if (c == 6) {
+                showMessage("Calibrate joystick", "You may calibrate joystick \"A\" for use with this program.\nCan't detect joystick \"A\".");
+            }
+        }
+    }
+
+    void learnAboutTrail() {
+        const char* pages[] = {
+            "Try taking a journey by covered wagon across 2000 miles of plains, rivers, and mountains.  Try!  On the plains, will you slosh your oxen through mud and water-filled ruts or will you plod through dust six inches deep?",
+            "How will you cross the rivers?\nIf you have money, you might take a ferry (if there is a ferry).  Or, you can ford the river and hope you and your wagon aren't swallowed alive!",
+            "What about supplies?  Well, if you're low on food you can hunt.  You might get a buffalo... you might.  And there are bear in the mountains.",
+            "At the Dalles, you can try navigating the Columbia River, but if running the rapids with a makeshift raft makes you queasy, better take the Barlow Road.",
+            "If for some reason you don't survive -- your wagon burns, or thieves steal your oxen, or you run out of provisions, or you die of cholera -- don't give up!  Try again...and again...until your name is up with the others on The Oregon Top Ten.",
+            "Control-S key: You may turn the sound on or off during the program by pressing Control-S.\n\nEsc key: You may want to quit in the middle of the program.  If so, press the Escape (Esc) key twice whenever the computer is waiting for a response.\n\nThe software team responsible for creation of this product includes: Ed Gratz, Charolyn Kapplinger, Mark Paquette, Larry Phenow, Julie Redland."
+        };
+        for (int i = 0; i < 6; ++i) {
+            showMessage("Learn about the trail", pages[i], "SCENERY");
+        }
+    }
+
+    void saveGame() {
+        std::ofstream f("ot_save.dat");
+        if (!f) return;
+        f << occupationInt() << " " << game.month << " " << game.day << " " << game.year << " "
+          << game.cashCents << " " << game.oxen << " " << game.food << " " << game.clothing << " "
+          << game.bullets << " " << game.wheels << " " << game.axles << " " << game.tongues << " "
+          << game.currentLandmark << " " << game.nextLandmark << " " << game.distanceRemaining << " "
+          << game.milesTraveled << " " << game.totalMiles << " " << game.pace << " " << game.rations << " "
+          << game.weather << " " << game.daysOnTrail << " " << game.party.size() << "\n";
+        for (auto& p : game.party) {
+            f << p.alive << " " << p.health << " " << p.illnessDays << " " << p.name << "\n";
+        }
+    }
+    int occupationInt() const { return (int)game.occupation; }
+    bool loadGame() {
+        std::ifstream f("ot_save.dat");
+        if (!f) return false;
+        int occ; size_t np;
+        f >> occ >> game.month >> game.day >> game.year
+          >> game.cashCents >> game.oxen >> game.food >> game.clothing
+          >> game.bullets >> game.wheels >> game.axles >> game.tongues
+          >> game.currentLandmark >> game.nextLandmark >> game.distanceRemaining
+          >> game.milesTraveled >> game.totalMiles >> game.pace >> game.rations
+          >> game.weather >> game.daysOnTrail >> np;
+        if (!f) return false;
+        game.occupation = (Occupation)occ;
+        game.party.clear();
+        for (size_t i = 0; i < np; ++i) {
+            Person p; f >> p.alive >> p.health >> p.illnessDays >> p.name;
+            game.party.push_back(p);
+        }
+        game.arrivedAtLandmark = false;
+        game.riverCrossed = true;
+        game.atFort = (game.currentLandmark == 3 || game.currentLandmark == 5 || game.currentLandmark == 8 ||
+                       game.currentLandmark == 11 || game.currentLandmark == 13 || game.currentLandmark == 15);
+        if (game.currentLandmark == 1 || game.currentLandmark == 2 || game.currentLandmark == 9 || game.currentLandmark == 12) {
+            game.resetRiver();
+        }
+        if (!game.party.empty()) game.leaderName = game.party[0].name;
+        return true;
+    }
+
+    void startNewTravel() {
+        int savedChoice = -1;
+        std::ifstream test("ot_save.dat");
+        if (test.good()) {
+            savedChoice = menu("The Oregon Trail", "Would you like to continue a saved game?", {"Yes", "No"});
+            if (savedChoice == 0 && loadGame()) {
+                travelLoop();
+                return;
+            }
+        }
+        game.newGame();
+        game.resetTopTen(assets.defaultHighScores());
+        // Occupation
+        while (true) {
+            int c = menu("Choose your occupation", "Many kinds of people made the trip to Oregon.\nYou may:", {
+                "1. Be a banker from Boston", "2. Be a carpenter from Ohio",
+                "3. Be a farmer from Illinois", "4. Find out the differences between these choices"
+            });
+            if (c < 0) return;
+            if (c == 3) {
+                showMessage("Occupation", "Traveling to Oregon isn't easy!\nBut if you're a banker, you'll have more money for supplies and services than a carpenter or a farmer.\nHowever, the harder you have to try, the more points you deserve!  Therefore, the farmer earns the greatest number of points and the banker earns the least.");
+                continue;
+            }
+            game.setOccupation((Occupation)c);
+            break;
+        }
+        // Names
+        std::string leader = inputText("Names", "What is the first name of the wagon leader?", "", 12);
+        if (leader.empty()) leader = "Zeke";
+        std::string others = inputText("Names", "What are the first names of the four other members in your party? (comma separated, or press Enter for defaults)", "", 60);
+        std::vector<std::string> names;
+        names.push_back(leader);
+        if (others.empty()) {
+            names.push_back("Anna"); names.push_back("Mary"); names.push_back("Joey"); names.push_back("Beth");
+        } else {
+            std::stringstream ss(others);
+            std::string tok;
+            while (std::getline(ss, tok, ',') && names.size() < 5) {
+                size_t a = tok.find_first_not_of(" \t");
+                if (a != std::string::npos) tok = tok.substr(a);
+                if (!tok.empty()) names.push_back(tok);
+            }
+            while (names.size() < 5) names.push_back("Traveler" + std::to_string(names.size()));
+        }
+        game.initParty(names);
+        {
+            std::stringstream ss;
+            ss << "1. " << names[0] << "\n";
+            for (int i = 1; i < 5; ++i) ss << (i + 1) << ". " << names[i] << "\n";
+            showMessage("Are these names correct?", ss.str(), "FAMILY");
+        }
+        // Month
+        while (true) {
+            int c = menu("It is 1848.  Your jumping off place for Oregon is Independence, Missouri.", "You must decide which month to leave Independence.", {
+                "1. March", "2. April", "3. May", "4. June", "5. July", "6. Ask for advice"
+            });
+            if (c < 0) return;
+            if (c == 5) {
+                showMessage("Advice", "You attend a public meeting held for \"folks with the California - Oregon fever.\"  You're told:\nIf you leave too early, there won't be any grass for your oxen to eat.  If you leave too late, you may not get to Oregon before winter comes.  If you leave at just the right time, there will be green grass and the weather will still be cool.");
+                continue;
+            }
+            if (c >= 0 && c < 5) { game.month = c + 2; game.day = 1; break; }
+        }
+        showMessage("Matt's General Store", "Before leaving Independence you should buy equipment and supplies.  You have " + money(game.cashCents) + " in cash, but you don't have to spend it all now.\nYou can buy whatever you need at Matt's General Store.\nHello, I'm Matt.  So you're going to Oregon!  I can fix you up with what you need:\n- a team of oxen to pull your wagon\n- clothing for both summer and winter\n- plenty of food for the trip\n- ammunition for your rifles\n- spare parts for your wagon");
+        openStore(true);
+        showMessage("Matt's General Store", "Well then, you're ready to start.  Good luck!\nYou have a long and difficult journey ahead of you.", "TRAVELOX");
+        game.currentLandmark = 0;
+        game.nextLandmark = kLandmarks[0].next;
+        game.distanceRemaining = kLandmarks[0].distance;
+        game.totalMiles = 0;
+        game.milesTraveled = 0;
+        game.arrivedAtLandmark = false;
+        game.atFort = false;
+        travelLoop();
+    }
+
+    int run() {
+        if (!assets.load()) { fprintf(stderr, "Failed to load assets\n"); return 1; }
+        if (!r.init(&assets.palette())) { fprintf(stderr, "SDL init failed: %s\n", SDL_GetError()); return 1; }
+        sound.init();
+        sound.setEnabled(true);
+        sound.playJingle();
+        game.newGame();
+        game.resetTopTen(assets.defaultHighScores());
+        game.tombstones = assets.tombstones();
+        while (!r.quit) {
+            int c = menu("The Oregon Trail Version 2.0", "You may:", {
+                "1. Travel the trail", "2. Learn about the trail",
+                "3. See the Oregon Top Ten", game.soundOn ? "4. Turn sound off" : "4. Turn sound on",
+                "5. Choose Management Options", "6. End"
+            }, "BANNER");
+            if (c < 0 || c == 5) break;
+            if (c == 0) startNewTravel();
+            else if (c == 1) learnAboutTrail();
+            else if (c == 2) showTopTen(false);
+            else if (c == 3) { game.soundOn = !game.soundOn; sound.setEnabled(game.soundOn); }
+            else if (c == 4) management();
+        }
+        sound.shutdown();
+        r.shutdown();
+        return 0;
+    }
+};
+
+int main(int argc, char** argv) {
+    (void)argc; (void)argv;
+    App app;
+    return app.run();
+}
