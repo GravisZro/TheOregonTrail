@@ -50,6 +50,22 @@ bool decodePcxAt(const uint8_t* data, size_t len, size_t offset,
                 out.pixels[(size_t)y * w + x] = (uint8_t)bit;
             }
         }
+    } else if (bpp == 1 && planes == 4) {
+        // Standard PCX 16-color 4-plane planar layout: each scanline stores
+        // plane 0..3 byte rows consecutively.
+        for (int y = 0; y < hgt; ++y) {
+            for (int x = 0; x < w; ++x) {
+                int color = 0;
+                for (int p = 0; p < 4; ++p) {
+                    size_t row = (size_t)y * bpl * planes + (size_t)p * bpl;
+                    if (row + (size_t)(x >> 3) >= raw.size()) continue;
+                    int byte = raw[row + (x >> 3)];
+                    int bit = (byte >> (7 - (x & 7))) & 1;
+                    color |= bit << p;
+                }
+                out.pixels[(size_t)y * w + x] = (uint8_t)color;
+            }
+        }
     } else if (bpp == 2 && planes == 1) {
         for (int y = 0; y < hgt; ++y) {
             for (int x = 0; x < w; ++x) {
