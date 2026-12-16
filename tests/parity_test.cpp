@@ -128,6 +128,10 @@ public:
         return (uint16_t)(reg_read(UC_X86_REG_AX) & 0xffff);
     }
 
+    void patchImage(uint32_t imageOff, const std::vector<uint8_t>& bytes) {
+        uc_mem_write(uc_, kImageLinear + imageOff, bytes.data(), bytes.size());
+    }
+
     std::vector<uint8_t> image;
     uc_engine* uc_ = nullptr;
 };
@@ -455,6 +459,42 @@ static bool test_text_wrap(Original& orig) {
 
 // Verify the menu layout dimensions guarantee no clipped lines for the actual
 // option/intro strings used by the SDL menus, using original metrics.
+static bool test_text_print_1855(Original& orig) {
+    // Stub the font-draw provider 0x150c0:0x301f (called indirectly by 0xebd)
+    // with xor ax,ax; retf 8 so 0x1855 runs its line-splitting/cursor logic
+    // without needing the VGA planar blitter.
+    orig.patchImage(0x150c0 + 0x301f, {0x31, 0xc0, 0xca, 0x08, 0x00});
+    const uint16_t strSeg = 0x4000, strOff = 0x100;
+    const int X = 36, Y = 63;
+    std::vector<std::string> samples = {
+        "", "Hello", "You may:\\\\  1. Travel\\  2. Learn",
+        "line1\\line2\\line3", "line1\\line2\\", "a\\\\\\\\b",
+        "  Name            Points    Rating\\\\"
+    };
+    for (auto& s : samples) {
+        writePascal(orig, strSeg, strOff, s);
+        orig.call(0x10490, 0x1855,
+            {kRetSentinel, 0x2059, strOff, strSeg, (uint16_t)Y, (uint16_t)X});
+        int cppFinalY = 0, cppEndX = 0, cppEndY = 0;
+        otPascalLines(s, X, Y, &cppFinalY, &cppEndX, &cppEndY);
+        uint32_t ds = kDsSegment * 16;
+        int origFinalY = (int)orig.read16(ds + 0x157c);
+        int origStartX = (int)orig.read16(ds + 0x157a);
+        int origEndX = (int)orig.read16(ds + 0x157e);
+        int origEndY = (int)orig.read16(ds + 0x1580);
+        if (origStartX != X || origFinalY != cppFinalY ||
+            origEndX != cppEndX || origEndY != cppEndY) {
+            std::fprintf(stderr,
+                "1855 text layout mismatch for '%s': orig startX=%d finalY=%d end=(%d,%d), cpp finalY=%d end=(%d,%d)\n",
+                s.c_str(), origStartX, origFinalY, origEndX, origEndY,
+                cppFinalY, cppEndX, cppEndY);
+            return false;
+        }
+    }
+    std::printf("text printer 0x1855 line/cursor layout: ok (%zu strings)\n", samples.size());
+    return true;
+}
+
 static bool test_menu_layout(Original& orig) {
     const uint16_t strSeg = 0x4000, strOff = 0x100;
     const uint16_t outSeg = 0x4000, outOff = 0x1000;
@@ -535,6 +575,7 @@ int main(int argc, char** argv) {
     ok = test_text_metrics(orig) && ok;
     ok = test_text_wrap(orig) && ok;
     ok = test_menu_layout(orig) && ok;
+    ok = test_text_print_1855(orig) && ok;
     if (!ok) return 1;
     std::printf("all comparisons against original binary passed\n");
     return 0;

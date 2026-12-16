@@ -213,36 +213,12 @@ struct Renderer {
     // original's +6 is cancelled by the BIT8X8 renderer's baseline offset).
     int pascalTextEx(int x, int y, const std::string& s, int color,
                      int* endX, int* endY, int bg = 0) {
-        int cy = y;
-        int lx = x, ly = y;
-        std::string rem = s;
-        while (true) {
-            size_t pos = rem.find('\\');
-            int idx = (pos == std::string::npos) ? 0 : (int)pos + 1;
-            if (idx == 0) {
-                if (!rem.empty()) text(x, cy, rem, color, bg);
-                lx = x + (int)rem.size() * 8;
-                ly = cy;
-                cy += 9;
-                break;
-            } else if (idx > 1) {
-                std::string seg = rem.substr(0, (size_t)idx - 1);
-                text(x, cy, seg, color, bg);
-                lx = x + (int)seg.size() * 8;
-                ly = cy;
-                rem.erase(0, (size_t)idx);
-                cy += 9;
-            } else {
-                // Empty segment: original ebd() leaves the cursor at (x, cy).
-                lx = x;
-                ly = cy;
-                rem.erase(0, 1);
-                cy += 9;
-            }
-        }
-        if (endX) *endX = lx;
-        if (endY) *endY = ly;
-        return cy;
+        int finalY = y, ex = x, ey = y;
+        auto lines = otPascalLines(s, x, y, &finalY, &ex, &ey);
+        for (auto& ln : lines) text(ln.x, ln.y, ln.text, color, bg);
+        if (endX) *endX = ex;
+        if (endY) *endY = ey;
+        return finalY;
     }
     int pascalText(int x, int y, const std::string& s, int color = 15, int bg = 0) {
         return pascalTextEx(x, y, s, color, nullptr, nullptr, bg);

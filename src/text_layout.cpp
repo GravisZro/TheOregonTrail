@@ -85,3 +85,37 @@ std::vector<std::string> wrapDisplayLines(const std::string& text, int maxChars)
         (text.back() == '\n' || text.back() == '\\')) lines.pop_back();
     return lines;
 }
+
+std::vector<PascalTextLine> otPascalLines(const std::string& input, int x, int y,
+                                          int* finalY, int* endX, int* endY) {
+    std::vector<PascalTextLine> lines;
+    int cy = y, lx = x, ly = y;
+    std::string rem = input;
+    while (true) {
+        size_t pos = rem.find('\\');
+        int idx = (pos == std::string::npos) ? 0 : (int)pos + 1;
+        if (idx == 0) {
+            if (!rem.empty()) lines.push_back({x, cy, rem});
+            lx = x + (int)rem.size() * 8;
+            ly = cy;
+            cy += 9;
+            break;
+        } else if (idx > 1) {
+            std::string seg = rem.substr(0, (size_t)idx - 1);
+            lines.push_back({x, cy, seg});
+            lx = x + (int)seg.size() * 8;
+            ly = cy;
+            rem.erase(0, (size_t)idx);
+            cy += 9;
+        } else {
+            lx = x;
+            ly = cy;
+            rem.erase(0, 1);
+            cy += 9;
+        }
+    }
+    if (finalY) *finalY = cy;
+    if (endX) *endX = lx;
+    if (endY) *endY = ly;
+    return lines;
+}

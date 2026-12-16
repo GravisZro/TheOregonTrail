@@ -17,3 +17,10 @@ std::string otWrapText(const std::string& text, int widthPx);
 // individual visible lines without reshaping backslashes that came from the
 // input text.
 std::vector<std::string> wrapDisplayLines(const std::string& text, int maxChars);
+
+// Exact model of 0x10490:0x1855 Pascal-string line splitting: breaks on
+// '\\', advances 9 px per line, returns each visible line and the final
+// cursor state stored in DS:0x157a/157c and DS:0x157e/1580.
+struct PascalTextLine { int x, y; std::string text; };
+std::vector<PascalTextLine> otPascalLines(const std::string& s, int x, int y,
+                                          int* finalY, int* endX, int* endY);
