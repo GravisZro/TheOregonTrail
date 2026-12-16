@@ -1603,7 +1603,9 @@ struct App {
                                 if (aimX >= a.x - 2 && aimX <= a.x + a.w + 2 && aimY >= a.y - 2 && aimY <= a.y + a.h + 2) {
                                     meat += a.meat;
                                     a.x = game.rngRange(20, 280); a.y = game.rngRange(55, 120);
-                                    sound.playTone(440, 20);
+                                    // 0x6060:0xd8b beep is 10 ms and only when
+                                    // DS:0x1410 sound is enabled.
+                                    if (game.soundOn) sound.playTone(440, 10);
                                     break;
                                 }
                             }
