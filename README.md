@@ -21,7 +21,8 @@ emulator.
     (`src/assets_data.cpp`).
   - `generate_game_data.py` extracts the original landmark, month and hunting
     tables from the unpacked image.
-  - `generate_font.py` generates the 8x8 bitmap font used by the SDL renderer.
+  - `generate_font.py` generates a fallback 8x8 bitmap font; at runtime the
+    SDL renderer loads the decoded original `BIT8X8.GFT` font.
 - `re/` — unpacked image, full NASM disassembly, annotated disassembly, function
   map and reverse-engineering notes (`re/NOTES.md`).
 - `src/` — reconstruction:
@@ -66,7 +67,13 @@ The CTest suite runs:
    - `min`/`max` helpers (`0x6060:0x7e8`, `0x6060:0x815`) over 80 random pairs,
    - AABB intersection predicate (`0x7ce0:0x2a16`) over 100 random rectangles,
    - hunting target step/facing update (`0x6060:0xeec`) over 100 random cases,
-   - all 18 landmark records against the emulated image's `DS:0x896` data.
+   - all 18 landmark records against the emulated image's `DS:0x896` data,
+   - BIT8X8.GFT font decoding by running the original loader at
+     `0x150c0:0x0f32` with hooked DOS int 21h file calls and comparing all
+     256 glyphs (8 rows each) plus the width table,
+   - string pixel-width (`0x10490:0x0e17`) and word-wrapping
+     (`0x10490:0x1938`) against the original routines,
+   - menu/font layout metrics for the actual menu strings used by the UI.
 2. `core_unit_tests` — sanity tests for calendar, scoring, assets and helpers.
 
 ## Regenerating derived files

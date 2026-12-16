@@ -128,8 +128,14 @@ All resources in `original/` are embedded byte-for-byte as C arrays in
   supports 2bpp; the SDL build uses the MCGA set for 320x200x256).
 - `LOGO.256`, `LOGO.004`: PCX logos (256-colour and 4-colour).
 - `PAL.256`: 256-colour palette; last 768 bytes after `0x0c` marker.
-- `BIT8X8.GFT`: Genus 8x8 font file (embedded; renderer uses a generated
-  8x8 fallback font).
+- `BIT8X8.GFT`: Genus 8x8 font file.  Header is 0x54 bytes (`BIT8X8`
+  signature, first/last char at +0x24/+0x26, offset table file offset at
+  +0x48, compressed-stream offset at +0x4c, glyph count at +0x50, row count at
+  +0x52).  The table of 257 word bit-offsets describes per-glyph widths (7 or
+  8 bits); glyph data is bit-packed, 8 row passes of 256 bytes.  The loader at
+  image `0x150c0:0x0f32` writes a runtime font object (width table at +0x54,
+  bitmap far pointer at +0x4c) and is emulated in the parity test so the C++
+  decoder is compared against all 256 decoded glyphs.
 - `DIALOGS.REC` (14586 bytes): 51 dialogue entries padded to multiples of
   143-byte blocks.  Entry: `speaker[30]` (Pascal string + zero pad), then
   `uint8 msg_len` + message text.
@@ -161,6 +167,9 @@ Tested against the original machine code in `tests/parity_test.cpp` (C++ with li
 | `ot_rects_intersect(a,b)` | image `0x7ce0:0x2a16` | far pointers at `[bp+6]` / `[bp+0xa]`; compares raw words `[0],[2],[4],[6]` |
 | `ot_hunt_step(animalX,target,g342,g343,...)` | image `0x6060:0x0eec` | struct pointer `[bp+4]`; reads signed byte at `ptr-0x20`, writes facing byte `ptr-0x37` and offset word `ptr-0x36` |
 | `kLandmarks[18]` | image `0x22310+0x896` / fields at `+0x8b2+i*0x25` | compared field-by-field against emulated memory |
+| `BitmapFont::decodeGft` | image `0x150c0:0x0f32` | original loader executed with int 21h hooks; compares widths and all 256x8 glyph rows |
+| `otStringWidthPx` | image `0x10490:0x0e17` | Pascal string length * 8 px |
+| `otWrapText` | image `0x10490:0x1938` | original word-wrap routine compared for real menu strings, widths and random word streams |
 
 Unicorn harness setup: load `re/oregon_unpacked.bin` at linear `0x10100`
 (segment 0x1010), set `DS = ES = 0x3241`, stack in a scratch segment, write a

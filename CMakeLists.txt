@@ -13,6 +13,7 @@ pkg_check_modules(SDL2 REQUIRED sdl2)
 enable_language(C)
 add_library(ot_core STATIC
     src/game.cpp
+    src/text_layout.cpp
     src/asset_loader.cpp
     src/assets_data.cpp
     src/opl_emu.cpp

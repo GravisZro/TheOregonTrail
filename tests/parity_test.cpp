@@ -16,6 +16,11 @@
 #include <vector>
 #include "game.h"
 #include "game_data.h"
+#include "text_layout.h"
+#include "asset_loader.h"
+#include "assets_data.h"
+#include <algorithm>
+#include <cctype>
 
 static constexpr uint32_t kLoadSegment = 0x1010;
 static constexpr uint32_t kImageLinear = kLoadSegment * 16; // 0x10100
@@ -235,6 +240,289 @@ static bool test_landmarks(Original& orig) {
     return true;
 }
 
+
+// --- Font decode parity -------------------------------------------------
+// Emulates the original font loader at image 0x150c0:0x0f32 with hooks for
+// DOS int 21h file operations.  The loader writes its decoded font object into
+// a caller-supplied segment (returned by its allocator helper).
+struct FontLoadContext {
+    uc_engine* uc = nullptr;
+    uint32_t filepos = 0;
+};
+static void font_intr(uc_engine* uc, uint32_t intno, void* ud) {
+    auto* ctx = static_cast<FontLoadContext*>(ud);
+    if (intno != 0x21) { uc_emu_stop(uc); return; }
+    auto r = [&](int reg) { uint32_t v = 0; uc_reg_read(uc, reg, &v); return v; };
+    auto w = [&](int reg, uint32_t v) { uc_reg_write(uc, reg, &v); };
+    auto setcf = [&](bool cf) {
+        uint32_t f = 0; uc_reg_read(uc, UC_X86_REG_EFLAGS, &f);
+        if (cf) f |= 1u; else f &= ~1u;
+        uc_reg_write(uc, UC_X86_REG_EFLAGS, &f);
+    };
+    uint32_t ax = r(UC_X86_REG_AX), cx = r(UC_X86_REG_CX), dx = r(UC_X86_REG_DX);
+    uint8_t ah = (uint8_t)(ax >> 8);
+    if (ah == 0x3d) { // open
+        uint32_t ds = r(UC_X86_REG_DS);
+        uint32_t lin = (ds << 4) + dx;
+        std::string path;
+        uint8_t c = 0;
+        while (lin < 0x100000 && uc_mem_read(uc, lin, &c, 1) == UC_ERR_OK && c && path.size() < 260) {
+            path.push_back((char)c); ++lin;
+        }
+        if (path == "BIT8X8.GFT") { ctx->filepos = 0; w(UC_X86_REG_AX, 5); setcf(false); }
+        else { w(UC_X86_REG_AX, 0xffff); setcf(true); }
+    } else if (ah == 0x3f) { // read
+        uint32_t ds = r(UC_X86_REG_DS);
+        uint32_t buf = (ds << 4) + dx;
+        uint32_t n = cx;
+        if (ctx->filepos + n > asset_bit8x8_gft_size) n = (uint32_t)(asset_bit8x8_gft_size - ctx->filepos);
+        if (n) uc_mem_write(uc, buf, asset_bit8x8_gft + ctx->filepos, n);
+        ctx->filepos += n;
+        w(UC_X86_REG_AX, n);
+        setcf(false);
+    } else if (ah == 0x42) { // seek from start
+        ctx->filepos = dx;
+        w(UC_X86_REG_AX, dx); w(UC_X86_REG_DX, 0);
+        setcf(false);
+    } else if (ah == 0x3e) { // close
+        w(UC_X86_REG_AX, 0);
+        setcf(false);
+    } else {
+        w(UC_X86_REG_AX, 0);
+        setcf(false);
+    }
+}
+
+static bool test_font_decode(Original& orig) {
+    BitmapFont font;
+    if (!font.decodeGft(asset_bit8x8_gft, asset_bit8x8_gft_size)) {
+        std::fprintf(stderr, "C++ GFT decode failed\n");
+        return false;
+    }
+    // Call the original loader: base 0x150c0, IP 0x0f32.
+    // Args: out_offset=0, out_segment=0x5000, filename far pointer.
+    const uint16_t outSeg = 0x5000;
+    const uint16_t fnSeg = 0x4000, fnOff = 0x100;
+    const char* fn = "BIT8X8.GFT";
+    uint8_t L = (uint8_t)std::strlen(fn);
+    orig.write8(fnSeg * 16 + fnOff, L);
+    uc_mem_write(orig.uc_, fnSeg * 16 + fnOff + 1, fn, L);
+    // zero output segment
+    std::vector<uint8_t> zero(0x1000, 0);
+    uc_mem_write(orig.uc_, outSeg * 16, zero.data(), zero.size());
+
+    FontLoadContext ctx{orig.uc_, 0};
+    uc_hook hintr = 0;
+    uc_err err = uc_hook_add(orig.uc_, &hintr, UC_HOOK_INTR, (void*)font_intr, &ctx, 1, 0);
+    if (err != UC_ERR_OK) return false;
+    uint16_t ax = orig.call(0x150c0, 0x0f32,
+        {kRetSentinel, 0x251c, 0, outSeg, fnOff, fnSeg});
+    uc_hook_del(orig.uc_, hintr);
+    if (ax != 0) {
+        std::fprintf(stderr, "original font loader returned error %x\n", ax);
+        return false;
+    }
+    std::vector<uint8_t> mem(0x1000, 0);
+    uc_mem_read(orig.uc_, outSeg * 16, mem.data(), mem.size());
+    // Widths: 256 words at object + 0x54.
+    for (int i = 0; i < 256; ++i) {
+        uint16_t ow = (uint16_t)(mem[0x54 + i * 2] | (mem[0x55 + i * 2] << 8));
+        if ((int)ow != (int)font.widths[i]) {
+            std::fprintf(stderr, "font width mismatch ch=%d orig=%u cpp=%u\n", i, ow, font.widths[i]);
+            return false;
+        }
+    }
+    // Decoded bitmap pointer is stored as a far pointer at object + 0x4c.
+    uint16_t glyphBase = (uint16_t)(mem[0x4c] | (mem[0x4d] << 8));
+    if (glyphBase + 8 * 256 > mem.size()) {
+        std::fprintf(stderr, "unexpected glyph base %x\n", glyphBase);
+        return false;
+    }
+    for (int ch = 0; ch < 256; ++ch) {
+        for (int row = 0; row < 8; ++row) {
+            uint8_t og = mem[glyphBase + row * 256 + ch];
+            uint8_t cg = font.glyphRow((unsigned char)ch, row);
+            if (og != cg) {
+                std::fprintf(stderr, "font glyph mismatch ch=%d row=%d orig=%02x cpp=%02x\n", ch, row, og, cg);
+                return false;
+            }
+        }
+    }
+    if (font.glyphRow('A', 0) != 0x38 || font.glyphRow('A', 1) != 0x6c) {
+        std::fprintf(stderr, "unexpected 'A' glyph\n");
+        return false;
+    }
+    std::printf("BIT8X8.GFT font decode: ok (256 glyphs x 8 rows + widths)\n");
+    return true;
+}
+
+// --- Text metrics / wrapping parity -------------------------------------
+static void writePascal(Original& orig, uint16_t seg, uint16_t off, const std::string& s) {
+    uint8_t L = (uint8_t)std::min<size_t>(s.size(), 255);
+    orig.write8(seg * 16 + off, L);
+    if (L) uc_mem_write(orig.uc_, seg * 16 + off + 1, s.data(), L);
+}
+static std::string readPascal(Original& orig, uint16_t seg, uint16_t off) {
+    uint8_t L = 0;
+    uc_mem_read(orig.uc_, seg * 16 + off, &L, 1);
+    std::string s(L, '\0');
+    if (L) uc_mem_read(orig.uc_, seg * 16 + off + 1, &s[0], L);
+    return s;
+}
+
+static bool test_text_metrics(Original& orig) {
+    const uint16_t strSeg = 0x4000, strOff = 0x100;
+    std::vector<std::string> samples = {
+        "", "A", "Hello, Oregon!", "The Oregon Trail Version 2.0",
+        "Please insert The Oregon Trail Disk 2."
+    };
+    for (auto& s : samples) {
+        writePascal(orig, strSeg, strOff, s);
+        uint16_t ax = orig.call(0x10490, 0x0e17,
+            {kRetSentinel, 0x2059, strOff, strSeg});
+        int origW = (int16_t)ax;
+        int cppW = otStringWidthPx(s);
+        if (origW != cppW || cppW != (int)s.size() * 8) {
+            std::fprintf(stderr, "text width mismatch '%s' orig=%d cpp=%d\n", s.c_str(), origW, cppW);
+            return false;
+        }
+    }
+    std::printf("text pixel width (0xe17): ok (%zu strings)\n", samples.size());
+    return true;
+}
+
+static bool test_text_wrap(Original& orig) {
+    const uint16_t strSeg = 0x4000, strOff = 0x100;
+    const uint16_t outSeg = 0x4000, outOff = 0x1000;
+    std::vector<std::string> samples = {
+        "You must cross the river in order to continue.  The river at this point is currently 500 feet across, and 3 feet deep in the middle.",
+        "Traveling to Oregon isn't easy!\\But if you're a banker, you'll\\have more money for supplies\\and a farmer.",
+        "The trail divides here.  You may:  1. head for Fort Bridger  2. head for Green River  3. see the map",
+        "1. Oxen ($40 / yoke of 2)  2. Food (20 cents / pound)  3. Clothing ($10 / set)  4. Ammunition ($2 / box of 20)",
+        "5. Change food rations",
+        "Hello, I'm Matt.  So you're going to Oregon!  I can fix you up with what you need: - a team of oxen to pull your wagon - clothing for both summer and winter - plenty of food for the trip - ammunition for your rifles - spare parts for your wagon",
+        "The Oregon Top Ten",
+        "Learn about the trail: rivers, plains, mountains, supplies, hunting, and the Columbia River."
+    };
+    std::vector<int> widths = {160, 200, 228, 240, 280, 296};
+    int cases = 0;
+    for (auto& s : samples) {
+        for (int w : widths) {
+            writePascal(orig, strSeg, strOff, s);
+            orig.write8(outSeg * 16 + outOff, 0);
+            uint16_t ax = orig.call(0x10490, 0x1938,
+                {kRetSentinel, 0x2059, strOff, strSeg, (uint16_t)w, outOff, outSeg});
+            (void)ax;
+            std::string origOut = readPascal(orig, outSeg, outOff);
+            std::string cppOut = otWrapText(s, w);
+            if (origOut != cppOut) {
+                std::fprintf(stderr, "wrap mismatch w=%d len=%zu\nORIG=[%s]\nCPP =[%s]\n",
+                             w, s.size(), origOut.c_str(), cppOut.c_str());
+                return false;
+            }
+            ++cases;
+        }
+    }
+    // Random realistic word streams (no unbroken words longer than 12 chars).
+    std::mt19937 rng(2024);
+    static const char* words[] = {"the","quick","brown","fox","jumps","over","lazy","dog",
+        "Oregon","Trail","wagon","river","crossing","pioneer","supplies","fort",
+        "Independence","Missouri","Columbia","Willamette","apples","flour","ammunition"};
+    for (int t = 0; t < 30; ++t) {
+        std::string s;
+        int n = 4 + (int)(rng() % 18);
+        for (int i = 0; i < n; ++i) {
+            if (i) s.push_back(' ');
+            s += words[rng() % (sizeof(words) / sizeof(words[0]))];
+        }
+        int w = 160 + (int)(rng() % 140);
+        writePascal(orig, strSeg, strOff, s);
+        orig.write8(outSeg * 16 + outOff, 0);
+        orig.call(0x10490, 0x1938,
+            {kRetSentinel, 0x2059, strOff, strSeg, (uint16_t)w, outOff, outSeg});
+        std::string origOut = readPascal(orig, outSeg, outOff);
+        std::string cppOut = otWrapText(s, w);
+        if (origOut != cppOut) {
+            std::fprintf(stderr, "random wrap mismatch w=%d\nORIG=[%s]\nCPP =[%s]\n",
+                         w, origOut.c_str(), cppOut.c_str());
+            return false;
+        }
+        ++cases;
+    }
+    std::printf("word wrap (0x1938): ok (%d cases)\n", cases);
+    return true;
+}
+
+// Verify the menu layout dimensions guarantee no clipped lines for the actual
+// option/intro strings used by the SDL menus, using original metrics.
+static bool test_menu_layout(Original& orig) {
+    const uint16_t strSeg = 0x4000, strOff = 0x100;
+    const uint16_t outSeg = 0x4000, outOff = 0x1000;
+    const int panelW = 320 - 12;
+    const int maxChars = (panelW - 12) / 8; // 37
+    std::vector<std::string> menuStrings = {
+        "1. Travel the trail", "2. Learn about the trail", "3. See the Oregon Top Ten",
+        "4. Turn sound off", "5. Choose Management Options", "6. End",
+        "1. Oxen ($40 / yoke of 2)", "2. Food (20 cents / pound)",
+        "3. Clothing ($10 / set)", "4. Ammunition ($2 / box of 20)",
+        "5. Spare parts ($10 each)", "6. Leave store",
+        "1. Be a banker from Boston", "2. Be a carpenter from Ohio",
+        "3. Be a farmer from Illinois", "4. Find out the differences between these choices",
+        "1. Continue on trail", "2. Check supplies", "3. Look at map",
+        "4. Change pace", "5. Change food rations", "6. Stop to rest",
+        "7. Attempt to trade", "8. Talk to people", "9. Buy supplies", "8. Hunt for food",
+        "You must cross the river in order to continue.  The river at this point is currently 500 feet across, and 3 feet deep in the middle.",
+        "There are 2 oxen in a yoke; I recommend at least 3 yoke. I charge $40 a yoke. How many yoke do you want?",
+        "You'll need warm clothing in the mountains. I recommend taking at least 2 sets of clothes per person. Each set is $10.00. How many sets of clothes do you want?"
+    };
+    for (auto& s : menuStrings) {
+        // Check width metric matches original helper.
+        writePascal(orig, strSeg, strOff, s);
+        uint16_t ax = orig.call(0x10490, 0x0e17, {kRetSentinel, 0x2059, strOff, strSeg});
+        if ((int16_t)ax != otStringWidthPx(s)) {
+            std::fprintf(stderr, "menu metric mismatch: %s\n", s.c_str());
+            return false;
+        }
+        // Compare wrapping for menu panel width.
+        orig.write8(outSeg * 16 + outOff, 0);
+        orig.call(0x10490, 0x1938,
+            {kRetSentinel, 0x2059, strOff, strSeg, (uint16_t)(maxChars * 8), outOff, outSeg});
+        std::string origOut = readPascal(orig, outSeg, outOff);
+        auto lines = wrapDisplayLines(s, maxChars);
+        std::string joined;
+        for (size_t i = 0; i < lines.size(); ++i) {
+            if (i) joined.push_back('\\');
+            joined += lines[i];
+            // ensure no rendered line exceeds panel text width
+            if ((int)lines[i].size() > maxChars) {
+                std::fprintf(stderr, "menu line too wide: '%s'\n", lines[i].c_str());
+                return false;
+            }
+        }
+        if (joined != origOut) {
+            std::fprintf(stderr, "menu wrap mismatch for '%s'\nORIG=[%s]\nCPP =[%s]\n",
+                         s.c_str(), origOut.c_str(), joined.c_str());
+            return false;
+        }
+    }
+    // Check the travel-menu compact column widths also wrap within the panel.
+    struct ColCase { const char* s; int chars; };
+    std::vector<ColCase> cols = {
+        {"5. Change food rations", 20}, {"7. Attempt to trade", 18}, {"8. Talk to people", 18},
+        {"6. Stop to rest", 18}, {"9. Buy supplies", 18}
+    };
+    for (auto& c : cols) {
+        auto lines = wrapDisplayLines(c.s, c.chars);
+        for (auto& ln : lines)
+            if ((int)ln.size() > c.chars) {
+                std::fprintf(stderr, "travel column line too wide: '%s'\n", ln.c_str());
+                return false;
+            }
+    }
+    std::printf("menu/font layout metrics: ok (%zu strings)\n", menuStrings.size());
+    return true;
+}
+
 int main(int argc, char** argv) {
     std::string unpacked = argc >= 2 ? argv[1] : "re/oregon_unpacked.bin";
     Original orig(unpacked);
@@ -243,6 +531,10 @@ int main(int argc, char** argv) {
     ok = test_rect(orig) && ok;
     ok = test_hunt_step(orig) && ok;
     ok = test_landmarks(orig) && ok;
+    ok = test_font_decode(orig) && ok;
+    ok = test_text_metrics(orig) && ok;
+    ok = test_text_wrap(orig) && ok;
+    ok = test_menu_layout(orig) && ok;
     if (!ok) return 1;
     std::printf("all comparisons against original binary passed\n");
     return 0;

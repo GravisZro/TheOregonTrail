@@ -30,6 +30,19 @@ struct Tombstone {
     std::string epitaph;
 };
 
+struct BitmapFont {
+    bool valid = false;
+    int height = 8;
+    uint8_t widths[256]{};
+    uint8_t glyphs[256][8]{};
+    bool decodeGft(const uint8_t* data, size_t len);
+    uint8_t glyphRow(unsigned char ch, int row) const {
+        if (!valid || row < 0 || row >= height) return 0;
+        return glyphs[ch][row];
+    }
+    uint8_t charWidth(unsigned char ch) const { return valid ? widths[ch] : 8; }
+};
+
 class AssetStore {
 public:
     AssetStore();
@@ -38,6 +51,7 @@ public:
     const IndexedImage* image(const std::string& name) const;
     const std::vector<IndexedImage>& frames(const std::string& name) const;
     const Palette& palette() const { return palette_; }
+    const BitmapFont& font() const { return font_; }
     const std::vector<HighScore>& defaultHighScores() const { return defaultHighScores_; }
     const std::vector<Dialogue>& dialogues() const { return dialogues_; }
     const std::vector<Tombstone>& tombstones() const { return tombstones_; }
@@ -48,6 +62,7 @@ public:
 
 private:
     Palette palette_;
+    BitmapFont font_;
     std::map<std::string, std::vector<IndexedImage>> images_;
     std::vector<HighScore> defaultHighScores_;
     std::vector<Dialogue> dialogues_;

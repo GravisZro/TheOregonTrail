@@ -11,6 +11,7 @@
 #include "game_data.h"
 #include "font_data.h"
 #include "sound.h"
+#include "text_layout.h"
 
 static const int SCR_W = 320, SCR_H = 200;
 
@@ -21,10 +22,12 @@ struct Renderer {
     uint8_t fb[SCR_W * SCR_H]{};
     uint32_t rgba[SCR_W * SCR_H]{};
     const Palette* pal = nullptr;
+    const BitmapFont* font = nullptr;
     bool quit = false;
 
-    bool init(const Palette* p) {
+    bool init(const Palette* p, const BitmapFont* f) {
         pal = p;
+        font = f;
         if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) != 0) return false;
         if (SDL_CreateWindowAndRenderer(SCR_W * 3, SCR_H * 3, SDL_WINDOW_SHOWN, &win, &ren) != 0) return false;
         SDL_RenderSetLogicalSize(ren, SCR_W, SCR_H);
@@ -85,10 +88,18 @@ struct Renderer {
     }
     void glyph(int x, int y, unsigned char ch, int color) {
         if (ch < 32 || ch > 126) ch = '?';
-        const unsigned char* g = kFont8x8[ch - 32];
-        for (int row = 0; row < 8; ++row)
-            for (int col = 0; col < 8; ++col)
-                if (g[row] & (1 << (7 - col))) pixel(x + col, y + row, color);
+        if (font && font->valid) {
+            for (int row = 0; row < 8; ++row) {
+                uint8_t g = font->glyphRow(ch, row);
+                for (int col = 0; col < 8; ++col)
+                    if (g & (1 << (7 - col))) pixel(x + col, y + row, color);
+            }
+        } else {
+            const unsigned char* g = kFont8x8[ch - 32];
+            for (int row = 0; row < 8; ++row)
+                for (int col = 0; col < 8; ++col)
+                    if (g[row] & (1 << (7 - col))) pixel(x + col, y + row, color);
+        }
     }
     void text(int x, int y, const std::string& s, int color = 15) {
         int cx = x;
@@ -99,27 +110,7 @@ struct Renderer {
         }
     }
     std::vector<std::string> wrap(const std::string& text, int maxChars) {
-        std::vector<std::string> lines;
-        std::string cur;
-        auto flush = [&]() { lines.push_back(cur); cur.clear(); };
-        for (size_t i = 0; i < text.size(); ++i) {
-            char c = text[i];
-            if (c == '\\' || c == '\n') { flush(); continue; }
-            if (c == '\r') continue;
-            if (c == ' ' && (int)cur.size() >= maxChars) { flush(); continue; }
-            cur.push_back(c);
-            if ((int)cur.size() >= maxChars) {
-                size_t sp = cur.find_last_of(' ');
-                if (sp != std::string::npos && sp > 0) {
-                    std::string rest = cur.substr(sp + 1);
-                    cur.resize(sp);
-                    flush();
-                    cur = rest;
-                } else flush();
-            }
-        }
-        if (!cur.empty() || lines.empty()) flush();
-        return lines;
+        return wrapDisplayLines(text, maxChars);
     }
     int textWrapped(int x, int y, const std::string& s, int color, int maxChars, int lineHeight = 9) {
         auto lines = wrap(s, maxChars);
@@ -188,27 +179,62 @@ struct App {
              const std::vector<std::string>& options, const std::string& imgName = "",
              int clipY = 0, int clipH = 200) {
         int sel = 0;
+        const int panelW = SCR_W - 12;
+        const int maxChars = (panelW - 12) / 8;
+        auto titleLines = wrapDisplayLines(title, maxChars);
+        auto introLines = intro.empty() ? std::vector<std::string>{} : wrapDisplayLines(intro, maxChars);
+        std::vector<std::vector<std::string>> optLines;
+        int optRows = 0;
+        for (auto& o : options) {
+            auto lines = wrapDisplayLines(o, maxChars);
+            if (lines.empty()) lines.emplace_back("");
+            optRows += (int)lines.size();
+            optLines.push_back(std::move(lines));
+        }
+        // Choose a line height that keeps the panel on screen; 9 px is the
+        // original line spacing, 8 px is the compact fallback.
+        int lineH = 9;
+        auto calcHeight = [&](int lh) {
+            int h = 4 + (int)titleLines.size() * lh + 2;
+            if (!introLines.empty()) h += (int)introLines.size() * lh + 2;
+            h += optRows * lh + 3;
+            h += 10 + 4; // footer + bottom padding
+            return h;
+        };
+        int panelH = calcHeight(lineH);
+        if (panelH > SCR_H - 4) { lineH = 8; panelH = calcHeight(lineH); }
+        if (panelH > SCR_H - 4) panelH = SCR_H - 4;
+        int panelY = SCR_H - panelH - 2;
+        if (imgName.empty()) panelY = std::max(2, (SCR_H - panelH) / 2);
+        if (imgName.empty() && panelH < SCR_H - 4) panelY = std::max(2, (SCR_H - panelH) / 2);
         while (true) {
             r.clear(0);
             if (!imgName.empty()) {
-                if (auto* img = assets.image(imgName)) r.drawImageRect(img, 0, clipY, 0, clipY, 320, clipH);
+                if (auto* img = assets.image(imgName)) {
+                    // Draw the illustration only in the space above the panel.
+                    int imageClipH = panelY;
+                    if (imageClipH > 0)
+                        r.drawImageRect(img, 0, 0, 0, 0, 320, imageClipH);
+                }
             }
-            int panelY = 8;
-            int lines = (int)r.wrap(intro, 36).size();
-            int panelH = 22 + lines * 9 + (int)options.size() * 10 + 16;
-            panelY = std::max(4, (SCR_H - panelH) / 2);
-            if (!imgName.empty()) { panelY = SCR_H - panelH - 4; if (panelY < 70) panelY = 70; }
-            r.panel(6, panelY, SCR_W - 12, panelH, 0, 15);
-            int y = panelY + 5;
-            r.text(12, y, title, 14); y += 12;
-            y = r.textWrapped(12, y, intro, 15, 36, 9) + 2;
-            for (int i = 0; i < (int)options.size(); ++i) {
-                int color = (i == sel) ? 14 : 15;
-                std::string line = (i == sel ? ">" : " ") + options[i];
-                r.text(12, y, line, color);
-                y += 10;
+            r.panel(6, panelY, panelW, panelH, 0, 15);
+            int y = panelY + 4;
+            for (auto& ln : titleLines) { r.text(10, y, ln, 14); y += lineH; }
+            if (!introLines.empty()) {
+                y += 2;
+                for (auto& ln : introLines) { r.text(10, y, ln, 15); y += lineH; }
+                y += 2;
             }
-            r.text(12, panelY + panelH - 10, "Use arrows/number, ENTER to choose", 8);
+            for (int i = 0; i < (int)optLines.size(); ++i) {
+                bool selected = (i == sel);
+                int color = selected ? 14 : 15;
+                for (size_t j = 0; j < optLines[i].size(); ++j) {
+                    r.text(10, y, optLines[i][j], color);
+                    y += lineH;
+                }
+            }
+            y = panelY + panelH - 12;
+            r.text(10, y, "Arrows/1-9 choose, ENTER accepts", 8);
             r.present();
             int k = r.waitKey();
             if (k == SDLK_ESCAPE) return -1;
@@ -224,16 +250,30 @@ struct App {
 
     void showMessage(const std::string& title, const std::string& text,
                      const std::string& imgName = "", int clipY = 0, int clipH = 200) {
+        (void)clipY; (void)clipH;
+        const int panelW = SCR_W - 12;
+        const int maxChars = (panelW - 12) / 8;
+        auto titleLines = wrapDisplayLines(title, maxChars);
+        auto lines = wrapDisplayLines(text, maxChars);
+        int lineH = 9;
+        auto calcHeight = [&](int lh) {
+            return 4 + (int)titleLines.size() * lh + 2 + (int)lines.size() * lh + 2 + 12;
+        };
+        int panelH = calcHeight(lineH);
+        if (panelH > SCR_H - 4) { lineH = 8; panelH = calcHeight(lineH); }
+        if (panelH > SCR_H - 4) panelH = SCR_H - 4;
+        int y0 = SCR_H - panelH - 2;
+        if (imgName.empty()) y0 = std::max(2, (SCR_H - panelH) / 2);
         r.clear(0);
-        if (!imgName.empty()) if (auto* img = assets.image(imgName)) r.drawImageRect(img, 0, clipY, 0, clipY, 320, clipH);
-        auto lines = r.wrap(text, 36);
-        int h = 24 + (int)lines.size() * 9 + 20;
-        int y0 = std::max(4, (SCR_H - h) / 2);
-        if (!imgName.empty()) { y0 = SCR_H - h - 4; if (y0 < 60) y0 = 60; }
-        r.panel(6, y0, SCR_W - 12, h, 0, 15);
-        r.text(12, y0 + 5, title, 14);
-        r.textWrapped(12, y0 + 17, text, 15, 36, 9);
-        r.text(12, y0 + h - 11, "Press SPACE BAR to continue", 8);
+        if (!imgName.empty() && y0 > 0) {
+            if (auto* img = assets.image(imgName)) r.drawImageRect(img, 0, 0, 0, 0, 320, y0);
+        }
+        r.panel(6, y0, panelW, panelH, 0, 15);
+        int y = y0 + 4;
+        for (auto& ln : titleLines) { r.text(10, y, ln, 14); y += lineH; }
+        y += 2;
+        for (auto& ln : lines) { r.text(10, y, ln, 15); y += lineH; }
+        r.text(10, y0 + panelH - 12, "Press SPACE BAR to continue", 8);
         r.present();
         while (true) {
             int k = r.waitKey();
@@ -254,14 +294,28 @@ struct App {
     std::string inputText(const std::string& title, const std::string& prompt,
                           const std::string& initial = "", int maxLen = 15) {
         std::string s = initial;
+        const int panelW = SCR_W - 12;
+        const int maxChars = (panelW - 12) / 8;
+        auto titleLines = wrapDisplayLines(title, maxChars);
+        auto promptLines = wrapDisplayLines(prompt, maxChars);
+        int lineH = 9;
+        auto calcHeight = [&](int lh) {
+            return 4 + (int)titleLines.size() * lh + (int)promptLines.size() * lh + 6 + 11 + 4 + 12;
+        };
+        int panelH = calcHeight(lineH);
+        if (panelH > SCR_H - 4) { lineH = 8; panelH = calcHeight(lineH); }
+        if (panelH > SCR_H - 4) panelH = SCR_H - 4;
+        int y0 = std::max(2, (SCR_H - panelH) / 2);
         while (true) {
             r.clear(0);
-            r.panel(6, 60, SCR_W - 12, 80, 0, 15);
-            r.text(12, 66, title, 14);
-            r.textWrapped(12, 78, prompt, 15, 36, 9);
-            r.fillRect(14, 108, SCR_W - 28, 10, 8);
-            r.text(16, 109, s + "_", 15);
-            r.text(12, 126, "ENTER accepts, BACKSPACE deletes", 8);
+            r.panel(6, y0, panelW, panelH, 0, 15);
+            int y = y0 + 4;
+            for (auto& ln : titleLines) { r.text(10, y, ln, 14); y += lineH; }
+            for (auto& ln : promptLines) { r.text(10, y, ln, 15); y += lineH; }
+            y += 4;
+            r.fillRect(10, y, panelW - 8, 10, 8);
+            r.text(12, y + 1, s + "_", 15);
+            r.text(10, y0 + panelH - 12, "ENTER accepts, BACKSPACE deletes", 8);
             r.present();
             bool gotText = true; std::string add;
             int k = r.waitKey(&gotText, &add);
@@ -293,32 +347,27 @@ struct App {
     }
 
     void drawStatus() {
-        r.panel(0, 0, SCR_W, 38, 0, 15);
-        char buf[128];
+        r.panel(0, 0, SCR_W, 58, 0, 15);
+        char buf[160];
         std::string d = game.monthName(game.month) + " " + std::to_string(game.day) + ", " + std::to_string(game.year);
-        snprintf(buf, sizeof(buf), "Date: %-18s Weather: %s", d.c_str(), Game::weatherName(game.weather).c_str());
-        r.text(4, 3, buf, 15);
-        snprintf(buf, sizeof(buf), "Health: %-9s Food: %d lbs", game.healthName().c_str(), game.food);
-        r.text(4, 12, buf, 15);
+        snprintf(buf, sizeof(buf), "Date: %s", d.c_str());
+        r.text(4, 2, buf, 15);
+        snprintf(buf, sizeof(buf), "Weather: %-10s Health: %s", Game::weatherName(game.weather).c_str(), game.healthName().c_str());
+        r.text(4, 11, buf, 15);
+        snprintf(buf, sizeof(buf), "Food: %d lbs   Pace: %s", game.food, Game::paceName(game.pace).c_str());
+        r.text(4, 20, buf, 15);
+        snprintf(buf, sizeof(buf), "Rations: %s", Game::rationName(game.rations).c_str());
+        r.text(4, 29, buf, 15);
         std::string nl = kLandmarks[std::max(0, std::min(17, game.nextLandmark))].name;
-        if (nl.size() > 20) nl = nl.substr(0, 20);
-        snprintf(buf, sizeof(buf), "Next: %-20s Miles: %d/%d", nl.c_str(), game.totalMiles, game.totalDistance);
-        r.text(4, 21, buf, 15);
-        r.text(4, 30, "Pace: " + Game::paceName(game.pace) + "  Rations: " + Game::rationName(game.rations), 14);
+        snprintf(buf, sizeof(buf), "Next: %s", nl.c_str());
+        r.text(4, 38, buf, 15);
+        snprintf(buf, sizeof(buf), "Miles traveled: %d", game.totalMiles);
+        r.text(4, 47, buf, 15);
     }
 
     void drawTravelScreen() {
         r.clear(0);
-        std::string scene = "P" + std::to_string(game.currentLandmark);
-        const IndexedImage* img = assets.image(scene);
-        if (!img) img = assets.image("SCENERY");
-        if (img) {
-            int y = 38 + std::max(0, (110 - img->height) / 2);
-            r.drawImageRect(img, (SCR_W - img->width) / 2, y, 0, 38, 320, 110);
-        }
-        if (auto* ox = assets.image("TRAVELOX")) r.drawImageRect(ox, 0, 150, 0, 140, 320, 60);
-        drawStatus();
-        r.panel(0, 146, SCR_W, 54, 0, 15);
+        // Layout the travel menu with wrapped options so no label is clipped.
         std::vector<std::string> opts = {
             "1. Continue on trail", "2. Check supplies", "3. Look at map",
             "4. Change pace", "5. Change food rations", "6. Stop to rest",
@@ -326,25 +375,60 @@ struct App {
         };
         if (game.atFort) opts.push_back("9. Buy supplies");
         else opts.push_back("8. Hunt for food");
+        std::vector<std::string> col[2];
         for (size_t i = 0; i < opts.size(); ++i) {
-            int col = i < 5 ? 0 : 1;
-            int row = i < 5 ? i : i - 5;
-            r.text(4 + col * 162, 150 + row * 9, opts[i], 15);
+            int c = i < 5 ? 0 : 1;
+            int widthChars = c == 0 ? 20 : 18;
+            auto lines = wrapDisplayLines(opts[i], widthChars);
+            if (lines.empty()) lines.emplace_back("");
+            for (auto& ln : lines) col[c].push_back(ln);
+        }
+        int rows = std::max((int)col[0].size(), (int)col[1].size());
+        int lineH = 9;
+        int menuH = rows * lineH + 7;
+        int menuY = SCR_H - menuH;
+        int imageTop = 59;
+        int imageBottom = menuY - 1;
+        if (imageBottom > imageTop) {
+            std::string scene = "P" + std::to_string(game.currentLandmark);
+            const IndexedImage* img = assets.image(scene);
+            if (!img) img = assets.image("SCENERY");
+            if (img) {
+                int avail = imageBottom - imageTop + 1;
+                int y = imageTop + std::max(0, (avail - img->height) / 2);
+                r.drawImageRect(img, (SCR_W - img->width) / 2, y, 0, imageTop, 320, avail);
+            }
+        }
+        drawStatus();
+        r.panel(0, menuY, SCR_W, menuH, 0, 15);
+        for (int c = 0; c < 2; ++c) {
+            int x = c == 0 ? 4 : 168;
+            int y = menuY + 4;
+            for (auto& ln : col[c]) {
+                r.text(x, y, ln, 15);
+                y += lineH;
+            }
         }
     }
 
     void showSupplies() {
+        const int panelW = SCR_W - 12;
+        const int maxChars = (panelW - 12) / 8;
+        char buf[160];
+        std::string text;
+        snprintf(buf, sizeof(buf), "Oxen: %d     Food: %d pounds     Clothing: %d sets\n", game.oxen, game.food, game.clothing); text += buf;
+        snprintf(buf, sizeof(buf), "Bullets: %d   Wheels: %d   Axles: %d   Tongues: %d\n", game.bullets, game.wheels, game.axles, game.tongues); text += buf;
+        snprintf(buf, sizeof(buf), "Money left: %s", money(game.cashCents).c_str()); text += buf;
+        auto lines = wrapDisplayLines(text, maxChars);
+        int panelH = 4 + 10 + 2 + (int)lines.size() * 9 + 2 + 12;
+        int y0 = std::max(2, SCR_H - panelH - 2);
         r.clear(0);
-        if (auto* img = assets.image("SUPPLIES")) r.drawImageRect(img, 20, 14, 0, 0, 280, 120);
-        r.panel(8, 120, SCR_W - 16, 74, 0, 15);
-        r.text(14, 124, "Your Supplies", 14);
-        char buf[128];
-        snprintf(buf, sizeof(buf), "Oxen: %d     Food: %d pounds     Clothing: %d sets", game.oxen, game.food, game.clothing);
-        r.text(14, 136, buf, 15);
-        snprintf(buf, sizeof(buf), "Bullets: %d   Wheels: %d   Axles: %d   Tongues: %d", game.bullets, game.wheels, game.axles, game.tongues);
-        r.text(14, 147, buf, 15);
-        r.text(14, 158, "Money left: " + money(game.cashCents), 15);
-        r.text(14, 176, "Press SPACE BAR to continue", 8);
+        if (y0 > 0) if (auto* img = assets.image("SUPPLIES")) r.drawImageRect(img, 20, 4, 0, 0, 280, y0 - 4);
+        r.panel(6, y0, panelW, panelH, 0, 15);
+        r.text(10, y0 + 4, "Your Supplies", 14);
+        int y = y0 + 16;
+        for (auto& ln : lines) { r.text(10, y, ln, 15); y += 9; }
+        r.text(10, y0 + panelH - 12, "Press SPACE BAR to continue", 8);
         r.present();
         while (true) { int k = r.waitKey(); if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break; }
     }
@@ -1065,7 +1149,7 @@ struct App {
 
     int run() {
         if (!assets.load()) { fprintf(stderr, "Failed to load assets\n"); return 1; }
-        if (!r.init(&assets.palette())) { fprintf(stderr, "SDL init failed: %s\n", SDL_GetError()); return 1; }
+        if (!r.init(&assets.palette(), &assets.font())) { fprintf(stderr, "SDL init failed: %s\n", SDL_GetError()); return 1; }
         sound.init();
         sound.setEnabled(true);
         sound.playJingle();

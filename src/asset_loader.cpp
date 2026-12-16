@@ -179,11 +179,66 @@ void AssetStore::parseRecords() {
     if (!cur.empty()) songs_.push_back(cur);
 }
 
+bool BitmapFont::decodeGft(const uint8_t* data, size_t len) {
+    valid = false;
+    if (!data || len < 0x54) return false;
+    if (std::memcmp(data + 4, "BIT8X8", 6) != 0) return false;
+    uint16_t firstChar = rd16(data + 0x24);
+    uint16_t lastChar = rd16(data + 0x26);
+    uint32_t tableOff = (uint32_t)data[0x48] | ((uint32_t)data[0x49] << 8);
+    uint32_t compOff = (uint32_t)data[0x4c] | ((uint32_t)data[0x4d] << 8);
+    uint16_t count = rd16(data + 0x50);
+    uint16_t rows = rd16(data + 0x52);
+    if (count == 0 || count > 256 || rows == 0 || rows > 8) return false;
+    if (tableOff + (size_t)(count + 1) * 2 > len) return false;
+    uint16_t offsets[257]{};
+    for (int i = 0; i <= count; ++i) offsets[i] = rd16(data + tableOff + i * 2);
+    for (int i = 0; i < count; ++i) widths[i] = (uint8_t)(offsets[i + 1] - offsets[i]);
+    for (int i = count; i < 256; ++i) widths[i] = 8;
+    height = rows;
+    size_t bytesPerRow = (offsets[count] + 7) / 8;
+    if (bytesPerRow == 0 || compOff + bytesPerRow * rows > len) return false;
+    for (int r = 0; r < rows; ++r) {
+        const uint8_t* buf = data + compOff + (size_t)r * bytesPerRow;
+        for (int ch = 0; ch < count; ++ch) {
+            uint16_t off = offsets[ch];
+            uint16_t bits = widths[ch];
+            if (bits == 0) { glyphs[ch][r] = 0; continue; }
+            uint8_t rem = (uint8_t)(bits & 7);
+            uint8_t maskShift = (uint8_t)(((rem ^ 7) + 1) & 7);
+            uint8_t mask = (uint8_t)(0xffu << maskShift);
+            if (bits <= 8) {
+                size_t byteOff = off >> 3;
+                uint8_t bitShift = (uint8_t)(off & 7);
+                uint16_t b0 = byteOff < bytesPerRow ? buf[byteOff] : 0;
+                uint16_t b1 = byteOff + 1 < bytesPerRow ? buf[byteOff + 1] : 0;
+                uint16_t ax = (uint16_t)(((b0 << 8) | b1) << bitShift);
+                glyphs[ch][r] = (uint8_t)((ax >> 8) & mask);
+            } else {
+                // Generic bit extraction for wider glyphs.
+                uint8_t out = 0;
+                size_t bit = off;
+                for (int k = 0; k < 8 && k < bits; ++k) {
+                    size_t bi = bit >> 3;
+                    int sh = 7 - (int)(bit & 7);
+                    if (bi < bytesPerRow && (buf[bi] & (1 << sh))) out |= (uint8_t)(1 << (7 - k));
+                    ++bit;
+                }
+                glyphs[ch][r] = out;
+            }
+        }
+    }
+    valid = true;
+    (void)firstChar; (void)lastChar;
+    return true;
+}
+
 bool AssetStore::load() {
     // Palette from PAL.256: last 768 bytes (preceded by 0x0c marker).
     if (asset_pal_256_size >= 768) {
         std::memcpy(palette_.rgb, asset_pal_256 + asset_pal_256_size - 768, 768);
     }
+    font_.decodeGft(asset_bit8x8_gft, asset_bit8x8_gft_size);
     // Logo PCX.
     IndexedImage logo;
     if (decodePcxAt(asset_logo_256, asset_logo_256_size, 0, logo)) {
