@@ -185,19 +185,25 @@ struct Renderer {
         }
     }
 
-    void glyph(int x, int y, unsigned char ch, int color) {
+    void glyph(int x, int y, unsigned char ch, int color, int bg = -1) {
         if (!font || !font->valid) return;
-        for (int row = 0; row < 8; ++row) {
+        int gw = std::max(1, std::min(8, (int)font->charWidth(ch)));
+        for (int row = 0; row < font->height && row < 8; ++row) {
             uint8_t g = font->glyphRow(ch, row);
-            for (int col = 0; col < 8; ++col)
+            for (int col = 0; col < 8; ++col) {
                 if (g & (1 << (7 - col))) pixel(x + col, y + row, color);
+                else if (bg >= 0 && col < gw) pixel(x + col, y + row, bg);
+            }
         }
     }
-    void text(int x, int y, const std::string& s, int color = 15) {
+    // Original font provider draws opaque glyph cells using the current
+    // foreground/background colour attributes (e9b(3,0)/(0,3)); bg=-1 keeps
+    // the transparent behaviour only where explicitly requested.
+    void text(int x, int y, const std::string& s, int color = 15, int bg = 0) {
         int cx = x;
         for (char ch : s) {
             if (ch == '\n') { cx = x; y += 8; continue; }
-            glyph(cx, y, (unsigned char)ch, color);
+            glyph(cx, y, (unsigned char)ch, color, bg);
             cx += 8;
         }
     }
@@ -206,7 +212,7 @@ struct Renderer {
     // The character glyph itself is drawn at the exact (x, y) top-left (the
     // original's +6 is cancelled by the BIT8X8 renderer's baseline offset).
     int pascalTextEx(int x, int y, const std::string& s, int color,
-                     int* endX, int* endY) {
+                     int* endX, int* endY, int bg = 0) {
         int cy = y;
         int lx = x, ly = y;
         std::string rem = s;
@@ -214,14 +220,14 @@ struct Renderer {
             size_t pos = rem.find('\\');
             int idx = (pos == std::string::npos) ? 0 : (int)pos + 1;
             if (idx == 0) {
-                if (!rem.empty()) text(x, cy, rem, color);
+                if (!rem.empty()) text(x, cy, rem, color, bg);
                 lx = x + (int)rem.size() * 8;
                 ly = cy;
                 cy += 9;
                 break;
             } else if (idx > 1) {
                 std::string seg = rem.substr(0, (size_t)idx - 1);
-                text(x, cy, seg, color);
+                text(x, cy, seg, color, bg);
                 lx = x + (int)seg.size() * 8;
                 ly = cy;
                 rem.erase(0, (size_t)idx);
@@ -238,8 +244,8 @@ struct Renderer {
         if (endY) *endY = ly;
         return cy;
     }
-    int pascalText(int x, int y, const std::string& s, int color = 15) {
-        return pascalTextEx(x, y, s, color, nullptr, nullptr);
+    int pascalText(int x, int y, const std::string& s, int color = 15, int bg = 0) {
+        return pascalTextEx(x, y, s, color, nullptr, nullptr, bg);
     }
     std::vector<std::string> wrap(const std::string& text, int maxChars) {
         return wrapDisplayLines(text, maxChars);
@@ -886,7 +892,7 @@ struct App {
             "\\Health: " + game.healthName() +
             "\\Pace: " + Game::paceName(game.pace) +
             "\\Rations: " + Game::rationName(game.rations);
-        r.pascalText(statusX, statusY, status, 0);
+        r.pascalText(statusX, statusY, status, 0, 3);
 
         // "You may:\" at (2,78); the 0x1855 trailing-newline behavior advances
         // the stored cursor to Y=96.
