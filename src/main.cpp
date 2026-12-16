@@ -27,6 +27,9 @@ struct Renderer {
     bool init(const Palette* p, const BitmapFont* f) {
         pal = p;
         font = f;
+        // Use the default OS SIGINT/SIGTERM behavior so Ctrl+C at the
+        // command line always terminates immediately.
+        SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
         if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) != 0) return false;
         if (SDL_CreateWindowAndRenderer(SCR_W * 3, SCR_H * 3, SDL_WINDOW_SHOWN, &win, &ren) != 0) return false;
         SDL_RenderSetLogicalSize(ren, SCR_W, SCR_H);
@@ -217,6 +220,7 @@ struct Renderer {
         const bool textMode = gotText && textOut;
         SDL_Event e;
         while (true) {
+            if (quit) return SDLK_ESCAPE;
             if (textMode) {
                 // Text input mode: let SDL generate SDL_TEXTINPUT for printable
                 // characters and only act on editing/control keys here.
@@ -424,6 +428,7 @@ struct App {
         r.flushInputEvents();
         SDL_StartTextInput();
         while (true) {
+            if (r.quit) { SDL_StopTextInput(); return initial; }
             r.clear(0);
             int y = 6;
             for (auto& ln : titleLines) { r.text(12, y, ln, 15); y += 9; }
@@ -433,11 +438,11 @@ struct App {
             r.present();
             bool gotText = true; std::string add;
             int k = r.waitKey(&gotText, &add);
+            if (r.quit) { SDL_StopTextInput(); return initial; }
             if (!gotText) {
                 if (k == SDLK_BACKSPACE) { if (!s.empty()) s.pop_back(); }
                 else if (k == SDLK_RETURN) { SDL_StopTextInput(); return s; }
                 else if (k == SDLK_ESCAPE) { SDL_StopTextInput(); return initial; }
-                else if (r.quit) { SDL_StopTextInput(); return initial; }
             } else {
                 for (char c : add) {
                     if (c >= 32 && c < 127 && (int)s.size() < maxLen) s.push_back(c);
@@ -458,6 +463,7 @@ struct App {
         r.flushInputEvents();
         SDL_StartTextInput();
         while (true) {
+            if (r.quit) { SDL_StopTextInput(); return initial; }
             r.clear(0);
             if (auto* img = assets.image("FAMILY")) {
                 r.drawSprite(img, 0, 0, img->width, img->height, 0, 0, false);
@@ -473,10 +479,11 @@ struct App {
             r.present();
             bool gotText = true; std::string add;
             int k = r.waitKey(&gotText, &add);
+            if (r.quit) { SDL_StopTextInput(); return initial; }
             if (!gotText) {
                 if (k == SDLK_BACKSPACE) { if (!s.empty()) s.pop_back(); }
                 else if (k == SDLK_RETURN) { SDL_StopTextInput(); return s; }
-                else if (k == SDLK_ESCAPE || r.quit) { SDL_StopTextInput(); return initial; }
+                else if (k == SDLK_ESCAPE) { SDL_StopTextInput(); return initial; }
             } else {
                 for (char c : add) {
                     if (c >= 32 && c < 127 && (int)s.size() < maxLen) s.push_back(c);
@@ -1586,16 +1593,18 @@ struct App {
         game.resetTopTen(assets.defaultHighScores());
         // Occupation (exact 0xd080:0x1f2 screen)
         int occ = occupationMenu();
-        if (occ < 0) return;
+        if (occ < 0 || r.quit) return;
         game.setOccupation((Occupation)occ);
         // Names (0xd080:0x4d0 FAMILY.PCC screens)
         std::string leader = inputOnFamily(
             "What is the first name of the\\wagon leader? ",
             34, 119, 146, 128, 10, "");
+        if (r.quit) return;
         if (leader.empty()) leader = "Zeke";
         std::string others = inputOnFamily(
             "What are the first names of the\\four other members in your party?\\\\",
             0, 119, 25, 144, 60, "", {leader});
+        if (r.quit) return;
         if (others.empty()) others = "Anna, Mary, Joey, Beth";
         std::vector<std::string> names;
         names.push_back(leader);
@@ -1620,7 +1629,7 @@ struct App {
         }
         // Month (exact 0xd080:0xa4f screen)
         int monthSel = monthMenu();
-        if (monthSel < 0) return;
+        if (monthSel < 0 || r.quit) return;
         game.month = monthSel + 2;
         showMessage("Matt's General Store", "Before leaving Independence you should buy equipment and supplies.  You have " + money(game.cashCents) + " in cash, but you don't have to spend it all now.\nYou can buy whatever you need at Matt's General Store.\nHello, I'm Matt.  So you're going to Oregon!  I can fix you up with what you need:\n- a team of oxen to pull your wagon\n- clothing for both summer and winter\n- plenty of food for the trip\n- ammunition for your rifles\n- spare parts for your wagon");
         openStore(true);
