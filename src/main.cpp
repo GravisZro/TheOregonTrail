@@ -96,6 +96,18 @@ struct Renderer {
             for (int xx = x0; xx < x1; ++xx)
                 fb[yy * SCR_W + xx] = (uint8_t)c;
     }
+    void line(int x1, int y1, int x2, int y2, int c) {
+        int dx = std::abs(x2 - x1), sx = x1 < x2 ? 1 : -1;
+        int dy = -std::abs(y2 - y1), sy = y1 < y2 ? 1 : -1;
+        int err = dx + dy;
+        while (true) {
+            pixel(x1, y1, c);
+            if (x1 == x2 && y1 == y2) break;
+            int e2 = 2 * err;
+            if (e2 >= dy) { err += dy; x1 += sx; }
+            if (e2 <= dx) { err += dx; y1 += sy; }
+        }
+    }
     void rect(int x, int y, int w, int h, int c) {
         fillRect(x, y, w, 1, c); fillRect(x, y + h - 1, w, 1, c);
         fillRect(x, y, 1, h, c); fillRect(x + w - 1, y, 1, h, c);
@@ -944,53 +956,41 @@ struct App {
     }
 
     void showMap() {
+        // 0x320:0x2d16/0x2ab6: native MAP.PCX (640x200 1bpp) displayed full
+        // screen, with the visited-landmark route drawn between map coords.
         r.clear(0);
-        r.text(8, 4, "Map of the Oregon Trail", 15);
-        // Draw map in left 220x150 using MAP image if available.
         const IndexedImage* map = assets.image("MAP");
         if (map) {
-            for (int y = 0; y < 150; ++y)
-                for (int x = 0; x < 220; ++x) {
-                    int mx = x * map->width / 220;
-                    int my = y * map->height / 150;
-                    uint8_t c = map->pixels[(size_t)my * map->width + mx];
-                    if (c) r.pixel(4 + x, 16 + y, c ? 15 : 0);
+            for (int y = 0; y < std::min(SCR_H, map->height); ++y) {
+                for (int x = 0; x < SCR_W; ++x) {
+                    int sx = std::min(map->width - 1, x * 2);
+                    uint8_t c = map->pixels[(size_t)y * map->width + sx];
+                    if (sx + 1 < map->width)
+                        c = (uint8_t)(c | map->pixels[(size_t)y * map->width + sx + 1]);
+                    r.pixel(x, y, c ? 15 : 0);
                 }
+            }
         }
-        for (int i = 0; i < 18; ++i) {
-            int x = 4 + kLandmarks[i].map_x * 220 / 640;
-            int y = 16 + kLandmarks[i].map_y * 150 / 200;
-            int c = (i == game.currentLandmark) ? 14 : (i == game.nextLandmark ? 12 : 10);
-            r.fillRect(x - 1, y - 1, 3, 3, c);
-            if (i == game.currentLandmark) r.text(x + 3, y - 4, kLandmarks[i].name, 14);
+        int prevIdx = -1;
+        for (int lm = 0; lm <= game.currentLandmark && lm < 18; ++lm) {
+            int x = kLandmarks[lm].map_x / 2;
+            int y = kLandmarks[lm].map_y;
+            if (prevIdx >= 0)
+                r.line(kLandmarks[prevIdx].map_x / 2, kLandmarks[prevIdx].map_y, x, y, 0);
+            prevIdx = lm;
         }
-        int y = 20;
-        const char* names[18] = {
-            "0 Independence","1 Kansas River","2 Big Blue River","3 Fort Kearney","4 Chimney Rock",
-            "5 Fort Laramie","6 Independence Rock","7 South Pass","8 Fort Bridger","9 Green River",
-            "10 Soda Springs","11 Fort Hall","12 Snake River","13 Fort Boise","14 Blue Mountains",
-            "15 Fort Walla Walla","16 The Dalles","17 Willamette Valley"
-        };
-        for (int i = 0; i < 18; ++i) {
-            int col = (i >= 9) ? 1 : 0;
-            int row = i % 9;
-            r.text(228 + col * 0, 0, "", 15); // reserved layout
-            r.text(8 + (i % 2) * 156, 172 + (i / 2) * 0, "", 8);
+        if (game.nextLandmark < 18 && prevIdx >= 0) {
+            int x = kLandmarks[game.nextLandmark].map_x / 2;
+            int y = kLandmarks[game.nextLandmark].map_y;
+            r.line(kLandmarks[prevIdx].map_x / 2, kLandmarks[prevIdx].map_y, x, y, 15);
         }
-        (void)names; (void)y;
-        // compact legend on right
-        for (int i = 0; i < 18; ++i) {
-            int ny = 20 + i * 9;
-            if (ny > 170) break;
-            std::string s = std::to_string(i) + " " + kLandmarks[i].name;
-            if (s.size() > 15) s = s.substr(0, 15);
-            r.text(8 + (i % 2) * 156, 172 + (i / 2) * 0, "", 8);
-            r.text(226, ny, s, i == game.currentLandmark ? 14 : 15);
-        }
-        r.text(8, 186, "Current: " + std::string(game.currentLandmarkName()), 12);
-        r.text(190, 186, "SPACE", 8);
+        r.text(55, 191, "Press SPACE BAR to continue", 15);
         r.present();
-        while (true) { int k = r.waitKey(); if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break; }
+        while (true) {
+            int k = r.waitKey();
+            if (r.quit) return;
+            if (k == SDLK_SPACE) break;
+        }
     }
 
     void storeBackdrop() {
