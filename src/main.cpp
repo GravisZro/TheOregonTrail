@@ -388,6 +388,17 @@ struct App {
     // only allowed characters are accepted, the input is echoed with a
     // cursor, Backspace edits, and Enter commits a non-empty line (bounded by
     // min/max length).  spaceLeaves models the store's terminator=0x20.
+    // 0x10490:0x15a0 prompt + SPACE wait.
+    void waitSpacePrompt() {
+        r.text(55, 191, "Press SPACE BAR to continue", 15);
+        r.present();
+        while (true) {
+            int k = r.waitKey();
+            if (r.quit) return;
+            if (k == SDLK_SPACE) break;
+        }
+    }
+
     std::string readMenuInput(int cursorX, int cursorY, const std::string& allowed,
                               bool spaceLeaves = false, int maxLen = 1,
                               int minLen = 1) {
@@ -1193,12 +1204,7 @@ struct App {
         int y = r.pascalTextEx(36, 45, wrappedHeader, 15, &ex, &ey);
         std::string wrappedBody = otWrapText(d.text, 248);
         r.pascalText(36, y, wrappedBody, 15);
-        r.present();
-        while (true) {
-            int k = r.waitKey();
-            if (r.quit) return;
-            if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break;
-        }
+        waitSpacePrompt();
     }
 
     int occupationMenu() {
@@ -1601,12 +1607,7 @@ struct App {
             r.drawSprite(terrain, 144, 1, 56, 48, 28, 89, true);
             r.drawSprite(terrain, 144, 63, 36, 14, 39, 59, true);
         }
-        r.present();
-        while (true) {
-            int k = r.waitKey();
-            if (r.quit) return;
-            if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break;
-        }
+        waitSpacePrompt();
     }
 
     void handleHunt() {
@@ -1622,13 +1623,7 @@ struct App {
         if (auto* sup = assets.image("SUPPLIES"))
             r.drawSprite(sup, 67, 51, 79, 41, 139, 20, true);
         r.pascalText(36, 50, otWrapText(msg, 240), 15);
-        r.text(36, 188, "Press SPACE BAR to continue", 8);
-        r.present();
-        while (true) {
-            int k = r.waitKey();
-            if (r.quit) return;
-            if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break;
-        }
+        waitSpacePrompt();
     }
 
     int dallesMenu() {
@@ -2105,12 +2100,7 @@ struct App {
             r.text(144, y, line, 15);
         }
         if (!fromMain) {
-            r.present();
-            while (true) {
-                int k = r.waitKey();
-                if (r.quit) return;
-                if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break;
-            }
+            waitSpacePrompt();
             return;
         }
         // 0x0c000:0x4b3: ask whether to show how points are earned.
