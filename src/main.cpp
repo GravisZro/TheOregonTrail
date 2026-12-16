@@ -434,6 +434,44 @@ struct App {
         }
     }
 
+    // FAMILY.PCC name-entry screens (0xd080:0x4d0).  FAMILY.PCC is shown
+    // at (0,0); the bottom panel is cleared with 155e(0,119,319,199), prompts
+    // use the original 0x1855 positions and the name is edited at the saved
+    // cursor position.
+    std::string inputOnFamily(const std::string& prompt, int promptX, int promptY,
+                              int inputX, int inputY, int maxLen,
+                              const std::string& initial,
+                              const std::vector<std::string>& listNames = {}) {
+        std::string s = initial;
+        SDL_StartTextInput();
+        while (true) {
+            r.clear(0);
+            if (auto* img = assets.image("FAMILY")) {
+                r.drawSprite(img, 0, 0, img->width, img->height, 0, 0, false);
+            }
+            r.fillRect(0, 119, SCR_W, SCR_H - 119, 0);
+            r.pascalText(promptX, promptY, prompt, 15);
+            if (!listNames.empty()) {
+                r.pascalText(1, 144, "1. \\2. \\3. \\4. \\5. ", 15);
+                for (size_t i = 0; i < listNames.size() && i < 5; ++i)
+                    r.text(25, 144 + (int)i * 9, listNames[i], 15);
+            }
+            r.text(inputX, inputY, s + "_", 15);
+            r.present();
+            bool gotText = true; std::string add;
+            int k = r.waitKey(&gotText, &add);
+            if (!gotText) {
+                if (k == SDLK_BACKSPACE) { if (!s.empty()) s.pop_back(); }
+                else if (k == SDLK_RETURN) { SDL_StopTextInput(); return s; }
+                else if (k == SDLK_ESCAPE || r.quit) { SDL_StopTextInput(); return initial; }
+            } else {
+                for (char c : add) {
+                    if (c >= 32 && c < 127 && (int)s.size() < maxLen) s.push_back(c);
+                }
+            }
+        }
+    }
+
     int numberInput(const std::string& title, const std::string& prompt, int maxLen = 4) {
         std::string s = inputText(title, prompt, "", maxLen);
         if (s.empty()) return 0;
@@ -1537,10 +1575,15 @@ struct App {
         int occ = occupationMenu();
         if (occ < 0) return;
         game.setOccupation((Occupation)occ);
-        // Names
-        std::string leader = inputText("Names", "What is the first name of the wagon leader?", "", 12);
+        // Names (0xd080:0x4d0 FAMILY.PCC screens)
+        std::string leader = inputOnFamily(
+            "What is the first name of the\\wagon leader? ",
+            34, 119, 146, 128, 10, "");
         if (leader.empty()) leader = "Zeke";
-        std::string others = inputText("Names", "What are the first names of the four other members in your party? (comma separated, or press Enter for defaults)", "", 60);
+        std::string others = inputOnFamily(
+            "What are the first names of the\\four other members in your party?\\\\",
+            0, 119, 25, 144, 60, "", {leader});
+        if (others.empty()) others = "Anna, Mary, Joey, Beth";
         std::vector<std::string> names;
         names.push_back(leader);
         if (others.empty()) {

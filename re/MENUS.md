@@ -29,8 +29,8 @@ Decoration helpers shared by many screens:
 | Main menu | `0x00000:0x134`, `0x10490:0x2be1`; `BANNER.PCC` crops `(0,0,306,29)` at (8,0), `(0,36,306,19)` at (8,30)/(8,165) | Text at (36,63), sound state (164,108), rest/prompt from Y=117, cursor (204,144) | **Exact** |
 | Main menu → Learn about the trail | `0xc6b0:0x51b`; keeps main BANNER/ornament backdrop | Pages at `0x1582+0x12/0x1c` (X=36), centered Control-S/Esc headings, credits Y=70..160 | **Implemented from original strings/coords** (pages 1-4 + info/credits) |
 | Occupation selection | `0xd080:0x1f2`; `1df2(0,170)` ornaments; `FAMILY` not here | String (36,37) + dynamic “Find out the differences…”; prompt (36, finalY); advice overlay `0xd080:0x2dc` at (36,34) | **Exact** |
-| Wagon leader name | `0xd080:0x4d0`; `FAMILY.PCC` at (0,0), `155e(0,119,319,199)` clears bottom, input box clear via `155e` | Prompt (34,119), typed name cursor at end of line 2, allow list `"A-Za-z '.-"` max 10 | Approximate input screen (generic text input) — needs FAMILY image port |
-| Four other names | `0xd080:0x4d0`/`0x32e`; FAMILY image retained | Prompt (0,119), numbered list `"1. \\2. ..."` at (1,144), name column X=25, Y=144..180 | Approximate input screen |
+| Wagon leader name | `0xd080:0x4d0`; `FAMILY.PCC` at (0,0), `155e(0,119,319,199)` clears bottom, input box clear via `155e` | Prompt (34,119), typed name cursor at end of line 2, allow list `"A-Za-z '.-"` max 10 | **FAMILY image + prompt/input positions implemented** |
+| Four other names | `0xd080:0x4d0`/`0x32e`; FAMILY image retained | Prompt (0,119), numbered list `"1. \\2. ..."` at (1,144), name column X=25, Y=144..180 | **FAMILY image + prompt/list positions implemented** (single comma-separated entry line rather than per-slot editor) |
 | “Are these names correct?” | `0xd080:0x4d0` at 0x6ff; `155e(0,189,319,199)` clears bottom | Prompt `(0,192)`, Y/N via `0x1bb3`, change-name list at (1,144) | Approximate (uses generic yes/no + text) |
 | Month to leave | `0xd080:0xa4f`; `1df2(0,181)` ornaments | Prompt text (36,34), list + prompt from stored Y (items Y=88..133, prompt Y=160) | **Exact** |
 | Month advice | `0xd080:0xaee`; `1df2(0,170)` ornaments | Heading (36,37), body from saved cursor | **Exact strings/coords** |
@@ -67,7 +67,6 @@ Decoration helpers shared by many screens:
 
 Screens marked **Approximate** still use generic text-input/dialog helpers and
 do not yet reproduce every original coordinate, background image overlay,
-keyboard prompt or sub-dialog.  In particular the FAMILY.PCC name-entry
-screens, store item dialogs, yes/no confirmations, branch popup, arrival
+keyboard prompt or sub-dialog.  In particular store item dialogs, yes/no confirmations, branch popup, arrival
 image captions, supplies/map/hunting screens and Top Ten tables still need the
 same instruction-level transcription applied to the exact screens above.
