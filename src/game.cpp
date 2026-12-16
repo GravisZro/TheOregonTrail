@@ -545,6 +545,9 @@ void Game::resetRiver() {
     // (river index 3), asking rng(2)+2 sets of clothing (0x4420:0x0e3b).
     riverHasFerry = (currentLandmark == 1 || currentLandmark == 9);
     riverHasGuide = (currentLandmark == 12);
+    // The actual offer cost is rolled fresh in the 0x4420:0x0e2c guide
+    // handler; keep this legacy field in the valid 2..3 range.
+    guideClothingCost = 2;
     // 0x4420:0x0000 computes width/depth from the weather Real48 at DS:0x15ec
     // and the four river table records at DS:0x32 (stride 10 bytes):
     //   width = trunc(15 * weatherA + field[1])
