@@ -485,63 +485,109 @@ struct App {
     }
 
     void openStore(bool initial) {
-        int spent = 0;
+        struct Pending {
+            int oxen = 0, food = 0, clothing = 0, bullets = 0;
+            int wheels = 0, axles = 0, tongues = 0;
+        };
+        Pending p{game.oxen, game.food, game.clothing, game.bullets,
+                  game.wheels, game.axles, game.tongues};
+        const Pending start = p;
+        auto costOf = [](const Pending& q) -> int {
+            // Prices from the original store text (in cents):
+            // oxen $40 per yoke of two, food 20c/lb, clothing $10/set,
+            // ammunition $2 per 20-bullet box, spare parts $10 each.
+            return (q.oxen / 2) * 4000 + q.food * 20 + q.clothing * 1000 +
+                   (q.bullets / 20) * 200 +
+                   (q.wheels + q.axles + q.tongues) * 1000;
+        };
+        auto deltaBill = [&]() { return costOf(p) - costOf(start); };
         while (true) {
-            int bill = game.occupationCashCents() - game.cashCents;
-            if (initial) bill = game.occupationCashCents() - game.cashCents;
+            int bill = deltaBill();
             std::stringstream intro;
             intro << "You have " << money(game.cashCents) << " to spend.\n";
-            intro << "Bill so far: " << money(bill) << "\n";
-            intro << "Oxen: " << game.oxen << "  Food: " << game.food << " lbs  Clothes: " << game.clothing
-                  << "  Ammo: " << game.bullets << "  Parts: " << game.spareParts();
+            intro << "Bill so far: " << money(std::max(0, bill)) << "\n";
+            intro << "Oxen: " << p.oxen << "  Food: " << p.food << " lbs  Clothes: " << p.clothing
+                  << "  Ammo: " << p.bullets << "  Parts: " << (p.wheels + p.axles + p.tongues)
+                  << "  (W " << p.wheels << " A " << p.axles << " T " << p.tongues << ")";
             int c = menu("Matt's General Store", intro.str(), {
                 "1. Oxen ($40 / yoke of 2)", "2. Food (20 cents / pound)",
                 "3. Clothing ($10 / set)", "4. Ammunition ($2 / box of 20)",
                 "5. Spare parts ($10 each)", "6. Leave store"
             }, "SUPPLIES");
-            if (c < 0 || c == 5) {
-                if (c < 0) return;
-                if (initial) {
-                    if (game.oxen < 2) {
-                        showMessage("Matt's General Store", "Don't forget, you'll need oxen to pull your wagon.");
-                        continue;
-                    }
+            if (c < 0) return;
+            if (c == 5) {
+                if (bill > game.cashCents) {
+                    // Original checkout message when the accumulated bill exceeds cash.
+                    int total = costOf(p) - costOf(start);
+                    int owed = game.cashCents + total;
+                    (void)owed;
+                    showMessage("Matt's General Store",
+                        "Okay, that comes to a total of " + money(std::max(0, total)) +
+                        ".  But I see that you only have " + money(game.cashCents) +
+                        ".\nWe'd better go over the list again.");
+                    continue;
                 }
+                if (initial && p.oxen < 2) {
+                    showMessage("Matt's General Store", "Don't forget, you'll need oxen to pull your wagon.");
+                    continue;
+                }
+                // Commit the pending quantities and bill only on successful checkout.
+                game.oxen = p.oxen; game.food = p.food; game.clothing = p.clothing;
+                game.bullets = p.bullets; game.wheels = p.wheels; game.axles = p.axles;
+                game.tongues = p.tongues;
+                game.cashCents -= std::max(0, bill);
                 return;
             }
             if (c == 0) {
-                int yokes = numberInput("Oxen", "There are 2 oxen in a yoke; I recommend at least 3 yoke. I charge $40 a yoke. How many yoke do you want?");
-                int can = (game.cashCents) / 4000;
-                if (yokes > can) { showMessage("Matt's General Store", "You cannot afford that"); continue; }
-                if (game.oxen + yokes * 2 > 20) { showMessage("Matt's General Store", "You may only take 20 oxen."); yokes = (20 - game.oxen) / 2; }
-                if (yokes > 0) { game.oxen += yokes * 2; game.cashCents -= yokes * 4000; spent += yokes * 4000; }
+                int curYoke = p.oxen / 2;
+                int yokes = numberInput("Oxen",
+                    "There are 2 oxen in a yoke; I recommend at least 3 yoke.  I charge $40 a yoke.\nHow many yoke do you want? (currently " +
+                    std::to_string(curYoke) + ")");
+                if (yokes * 2 > 20) {
+                    showMessage("Matt's General Store", "You may only take 20 oxen.");
+                    yokes = 10;
+                }
+                if (yokes < 0) yokes = 0;
+                p.oxen = yokes * 2;
             } else if (c == 1) {
-                int lbs = numberInput("Food", "You'll need flour, sugar, bacon, and coffee. My price is 20 cents a pound. How many pounds of food do you want?");
-                if (lbs > 2000 - game.food) { showMessage("Matt's General Store", "Your wagon may only carry 2000 pounds of food."); lbs = std::max(0, 2000 - game.food); }
-                int cost = lbs * 20;
-                if (cost > game.cashCents) { showMessage("Matt's General Store", "You cannot afford that"); continue; }
-                game.food += lbs; game.cashCents -= cost; spent += cost;
+                int lbs = numberInput("Food",
+                    "I recommend you take at least 200 pounds of food for each person in your family.  I see that you have 5 people in all.\n"
+                    "You'll need flour, sugar, bacon, and coffee.  My price is 20 cents a pound.\nHow many pounds of food do you want? (currently " +
+                    std::to_string(p.food) + ")");
+                if (lbs > 2000) {
+                    showMessage("Matt's General Store", "Your wagon may only carry 2000 pounds of food.");
+                    lbs = 2000;
+                }
+                if (lbs < 0) lbs = 0;
+                p.food = lbs;
             } else if (c == 2) {
-                int sets = numberInput("Clothing", "You'll need warm clothing in the mountains. I recommend taking at least 2 sets of clothes per person. Each set is $10.00. How many sets of clothes do you want?");
-                int cost = sets * 1000;
-                if (cost > game.cashCents) { showMessage("Matt's General Store", "You cannot afford that"); continue; }
-                game.clothing += sets; game.cashCents -= cost; spent += cost;
+                int sets = numberInput("Clothing",
+                    "You'll need warm clothing in the mountains.  I recommend taking at least 2 sets of clothes per person.  Each set is $10.00.\n"
+                    "How many sets of clothes do you want? (currently " + std::to_string(p.clothing) + ")");
+                if (sets < 0) sets = 0;
+                p.clothing = sets;
             } else if (c == 3) {
-                int boxes = numberInput("Ammunition", "I sell ammunition in boxes of 20 bullets. Each box costs $2.00. How many boxes do you want?");
-                int cost = boxes * 200;
-                if (cost > game.cashCents) { showMessage("Matt's General Store", "You cannot afford that"); continue; }
-                game.bullets += boxes * 20; game.cashCents -= cost; spent += cost;
+                int boxes = numberInput("Ammunition",
+                    "I sell ammunition in boxes of 20 bullets.  Each box costs $2.00.\nHow many boxes do you want? (currently " +
+                    std::to_string(p.bullets / 20) + ")");
+                if (boxes < 0) boxes = 0;
+                p.bullets = boxes * 20;
             } else if (c == 4) {
-                int which = menu("Spare parts", "Here are the prices: wagon wheel, wagon axle, wagon tongue - $10 each.",
+                int which = menu("Spare parts", "Here are the prices:  wagon wheel $10 each, wagon axle $10 each, wagon tongue $10 each.",
                     {"Wagon wheels", "Wagon axles", "Wagon tongues", "Back"});
                 if (which >= 0 && which < 3) {
+                    int* stock = which == 0 ? &p.wheels : (which == 1 ? &p.axles : &p.tongues);
                     const char* names[3] = {"wheels", "axles", "tongues"};
-                    int qty = numberInput("Spare parts", std::string("How many wagon ") + names[which] + " do you want?");
-                    int* stock = which == 0 ? &game.wheels : (which == 1 ? &game.axles : &game.tongues);
-                    if (*stock + qty > 3) { showMessage("Matt's General Store", "Your wagon may only carry 3 spare parts of each type."); qty = std::max(0, 3 - *stock); }
-                    int cost = qty * 1000;
-                    if (cost > game.cashCents) { showMessage("Matt's General Store", "You cannot afford that"); continue; }
-                    *stock += qty; game.cashCents -= cost; spent += cost;
+                    int qty = numberInput("Spare parts",
+                        std::string("How many wagon ") + names[which] + " do you want? (currently " +
+                        std::to_string(*stock) + ")");
+                    if (qty > 3) {
+                        showMessage("Matt's General Store",
+                            std::string("Your wagon may only carry 3 wagon ") + names[which] + ".");
+                        qty = 3;
+                    }
+                    if (qty < 0) qty = 0;
+                    *stock = qty;
                 }
             }
         }

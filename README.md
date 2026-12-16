@@ -45,6 +45,10 @@ emulator.
   libunicorn directly (`parity_test.cpp`, `/usr/include/unicorn/x86.h`), and
   the complete assembly-to-C++ coverage auditor (`audit_test.cpp`).
 
+> **Status:** this is a behavioral reconstruction, not yet an
+> instruction-for-instruction 1:1 port. See `re/FIDELITY.md` for the exact
+> parity coverage and remaining approximations.
+
 ## Build
 
 ```sh

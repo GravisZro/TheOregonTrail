@@ -1,0 +1,67 @@
+# Fidelity status: reconstructed vs. approximate
+
+The C++/SDL implementation is a behavioral reconstruction of *The Oregon Trail*
+(1990).  It is **not yet a byte-for-byte / instruction-for-instruction 1:1
+port**.  This file records the honest status of each subsystem.
+
+## Verified against the original binary (Unicorn parity tests)
+
+- **Disassembly and address coverage** — every reachable function/instruction is
+  mapped in `re/function_map.tsv` (`re/AUDIT.md`); this proves coverage, not
+  behavioral equality.
+- **Landmark table** — all 18 records (`DS:0x896`, stride `0x25`, names, next
+  indices, fork fields, distances, map coordinates) match the emulated image.
+- **BIT8X8.GFT font decoding** — executed the original loader at
+  `0x150c0:0x0f32` with hooked DOS file calls; all 256×8 glyph rows and widths
+  match the C++ `BitmapFont` decoder.
+- **Text metrics and word wrap** — `otStringWidthPx` matches `0x10490:0x0e17`;
+  `otWrapText` matches `0x10490:0x1938` over real menu strings, widths and
+  random word streams.
+- **Pure helpers** — `ot_min`/`ot_max` (`0x6060:0x07e8`/`0x0815`), AABB test
+  (`0x7ce0:0x2a16`), hunting step (`0x6060:0x0eec`).
+- **Store prices/checkout rules** — prices ($40/yoke, 20¢/lb, $10/set, $2/box,
+  $10/part), caps (20 oxen, 2000 lb food, 3 parts each) and bill accumulation
+  followed by checkout validation are implemented from the original store text
+  and code.
+
+## Still approximate (requires further instruction-level porting)
+
+- **Original numeric model** — the original is Turbo-Pascal-style code using
+  48-bit `Real` (6-byte software floating point) arithmetic for event
+  probabilities, travel/health/weather updates, prices and river odds.  The C++
+  simulation currently uses integer/LCG approximations instead of the original
+  Real48 sequences and the original global-variable layout.
+- **Daily travel & events** — original event threshold construction at
+  `0x320:0x27f3` and event handlers/effects are not transcribed instruction by
+  instruction; probabilities, duration/health decrements and supplies losses
+  differ from the binary.
+- **River crossings** — original river width/depth generation and ford/caulk/
+  ferry/guide outcome rolls in `0x4420` are approximated.
+- **Hunting and rafting mini-games** — original sprites, movement, aiming
+  constraints/timers and raft course are simplified.
+- **Screen layout and rendering** — original BGI pixel coordinates, control
+  codes (colour/font/line breaks) and panel placement are approximated by the
+  SDL framebuffer renderer, although font bitmaps and wrapping are original.
+- **Save files** — `GAMES.REC` record layout is not yet matched; saving uses a
+  custom `ot_save.dat` format.
+- **Top Ten / tombstone / dialogue IO** — defaults and parsers are implemented,
+  but exact scoring/rating thresholds and file-update bytes are not all
+  verified against original routines.
+- **Sound** — OPL2 voice/jingle uses the vendored OPL3 core, but the original
+  `SONGS.TXT` playback/control flow is not reproduced exactly.
+- **BGI/PCX/runtime equivalents** — `re_graphics.cpp` and `re_runtime.cpp`
+  provide semantically equivalent C++ operations; they are not cycle-accurate
+  ports of the original library code.
+
+## Path to 1:1
+
+1. Implement a C++ `Real48` type matching the runtime helpers at image
+   `0x20a40:0xa29..0xb89` (normalize, compare, add/sub/mul/div, conversions).
+2. Recreate the original data-segment globals/BSS layout and port each game
+   function from `re/oregon_annotated.asm` in dependency order.
+3. Add randomized differential tests comparing original functions in Unicorn
+   against the C++ equivalents on full state snapshots (not just helper
+   outputs), including the event threshold builder, travel update, river
+   outcomes, store checkout and scoring.
+4. Match original record formats (`GAMES.REC`, `HISCORES.REC`, `TOMB.REC`,
+   `DIALOGS.REC`) and playback of `SONGS.TXT`.
