@@ -46,15 +46,16 @@ parity test or direct resource comparison backs it.
 - Impact: map screen is visibly not the original; also loses 1-bit pattern and
   original landmark marker coordinates/strings.
 
-### G-03 — Sprite sheet frame cuts are invented, not derived from the binary
-- `runHuntingGame()` and the Dalles raft use guessed grid divisions:
-  `HUNTER` width/6 × height/4, `ANIMALS` width/8 × height/5, `FLOAT`
-  width/3 × height/3, and hard-coded animal meat values/speeds/aim box.
-- Original `0x6060` and `0x320:0x31df` use explicit rectangle/offset tables
-  and sprite update logic (and `DS:0x354` animal velocity table), with
-  `0x6060:0x0eec` parity-tested only as a single step helper.
-- Impact: wrong sprite cells, sizes, animation directions, hitboxes, timers,
-  and gameplay behavior in hunting/rafting.
+### G-03 — Raft sprite cuts/gameplay still approximate (hunting resolved)
+- Hunting now uses the original tables (`HUNTER` DS:0xda 24-frame table,
+  `ANIMALS` DS:0x1c2 48-frame table, `TERRAIN` DS:0x13a objects, DS:0x344 aim
+  velocity, DS:0x382 muzzle offsets, DS:0x3a2 spawn/reward records) and opaque
+  `0x3ea`-style blits, with exact strip clearing, hit/death frames, timers and
+  collision/bounds checks; parity-tested against `0x6060:0x201/0x2c9/0xda4/0x131`.
+- The Dalles raft (`0x320:0x31df`) still uses a simplified `FLOAT` cell/raft
+  loop and guessed steering/obstacle behavior.
+- Impact: rafting sprites/timers/course remain approximate; hunting no longer
+  uses guessed frame cuts or gameplay approximations.
 
 ### G-04 — Per-screen image placement and event images remain approximate
 - Original event screens call `0x14c60:0x3ea` with `EVENTS.PCC` crops and

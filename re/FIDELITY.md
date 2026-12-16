@@ -18,7 +18,18 @@ port**.  This file records the honest status of each subsystem.
   `otWrapText` matches `0x10490:0x1938` over real menu strings, widths and
   random word streams.
 - **Pure helpers** — `ot_min`/`ot_max` (`0x6060:0x07e8`/`0x0815`), AABB test
-  (`0x7ce0:0x2a16`), hunting step (`0x6060:0x0eec`).
+  (`0x7ce0:0x2a16`), hunting aim step (`0x6060:0x0eec`), hunting facing update
+  (`0x201`), collision/bounds test (`0x131`), aim velocity table (`0x2c9`),
+  turn-animation step (`0xda4`), and the result meat halving rule (`0x1a13`).
+- **Hunting tables and runtime** — hunter frames (`DS:0xda`, 24 frames),
+  animal frames (`DS:0x1c2`, 48 frames), terrain objects (`DS:0x13a`), terrain
+  spawn lists (`DS:0x364`), spawn/reward records (`DS:0x3a2`) and muzzle offsets
+  (`DS:0x382`) are transcribed byte-for-byte from the DS segment and compared
+  against the emulated original data. The hunting play loop is now a direct port
+  of `0x6060:0x5ae/0x1480/0x1968`: random scenery/hunter placement, two animal
+  lanes with spawn/despawn/bounce/facing/animation, walk/aim/fire/bullet
+  collision, carcass/capacity/meat rewards, 565-tick (~31 s) timer, keypad and
+  comma/period controls, and exact result-screen meat division/caps/messages.
 - **Store prices/checkout rules** — prices ($40/yoke, 20¢/lb, $10/set, $2/box,
   $10/part), caps (20 oxen, 2000 lb food, 3 parts each) and bill accumulation
   followed by checkout validation are implemented from the original store text
@@ -37,8 +48,8 @@ port**.  This file records the honest status of each subsystem.
   differ from the binary.
 - **River crossings** — original river width/depth generation and ford/caulk/
   ferry/guide outcome rolls in `0x4420` are approximated.
-- **Hunting and rafting mini-games** — original sprites, movement, aiming
-  constraints/timers and raft course are simplified.
+- **Rafting mini-game** — original raft course, steering/obstacle update and
+  outcome rolls are still simplified (hunting is fully ported above).
 - **Screen layout and rendering** — main menu and travel status/menu screens
   now use exact coordinates and strings transcribed from the disassembly
   (`re/NOTES.md` section 7): exact `BANNER.PCC` crops at (8,0)/(8,30)/(8,165),

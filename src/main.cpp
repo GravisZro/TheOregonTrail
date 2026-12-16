@@ -12,6 +12,7 @@
 #include "game_data.h"
 #include "sound.h"
 #include "text_layout.h"
+#include "hunting.h"
 
 static const int SCR_W = 320, SCR_H = 200;
 
@@ -1512,118 +1513,127 @@ struct App {
     }
     bool rngOrFalse() const { return false; }
 
-    int runHuntingGame() {
-        if (game.bullets <= 0) { showMessage("Hunting", "You have no ammunition."); return 0; }
-        int meat = 0;
-        int aimX = 160, aimY = 90;
-        // Original ANIMALS.PCC sprite rect table at DS:0x1c2: 8 columns x 6
-        // rows; each row has 4 left-facing frames followed at +24 by the
-        // matching 4 right-facing frames.
-        static const int kAnimalRects[48][4] = {
-            {36,44,28,21},{80,45,28,21},{120,46,28,21},{4,45,28,21},
-            {36,24,32,14},{80,25,32,14},{116,25,32,14},{4,25,32,14},
-            {40,3,28,17},{80,3,28,17},{120,3,28,17},{4,2,28,17},
-            {40,71,32,21},{76,71,32,21},{112,71,32,21},{4,73,32,21},
-            {32,98,16,10},{64,100,16,10},{92,100,16,10},{4,99,16,10},
-            {4,114,28,8},{32,116,28,8},{72,117,28,8},{112,119,28,8},
-            {156,46,28,21},{196,45,28,21},{236,44,28,21},{268,45,28,21},
-            {156,25,32,14},{192,25,32,14},{232,24,32,14},{268,25,32,14},
-            {152,3,28,17},{192,3,28,17},{232,3,28,17},{268,2,28,17},
-            {156,71,32,21},{192,71,32,21},{228,71,32,21},{264,73,32,21},
-            {116,99,16,10},{144,99,16,10},{172,97,16,10},{280,100,16,10},
-            {216,115,28,8},{184,116,28,8},{148,118,28,8},{270,116,28,8}
-        };
-        // Original HUNTER.PCC frame rects at DS:0xda (8 frames, 24x26).
-        static const int kHunterRects[8][4] = {
-            {144,125,24,26},{188,125,24,26},{232,125,24,26},{232,88,24,26},
-            {188,88,24,26},{144,88,24,26},{232,50,24,26},{188,50,24,26}
-        };
-        struct Animal { int x, y, vx, w, h, meat; int type; };
-        std::vector<Animal> animals;
-        for (int i = 0; i < 4; ++i) {
-            Animal a;
-            a.x = game.rngRange(20, 260); a.y = game.rngRange(55, 120);
-            a.vx = game.rngInt(2) ? 1 : -1;
-            a.type = game.rngInt(4);
-            int r = a.type * 4;
-            a.w = kAnimalRects[r][2];
-            a.h = kAnimalRects[r][3];
-            static const int meats[4] = {40, 90, 180, 400};
-            a.meat = meats[a.type];
-            animals.push_back(a);
+    static int mapHuntingKey(SDL_Keycode k) {
+        switch (k) {
+            case SDLK_RETURN: case SDLK_KP_ENTER: return 0x0d;
+            case SDLK_SPACE: return 0x20;
+            case SDLK_COMMA: return 0x2c;
+            case SDLK_PERIOD: return 0x2e;
+            case SDLK_UP: return 0xc8;
+            case SDLK_HOME: return 0xc7;
+            case SDLK_PAGEUP: return 0xc9;
+            case SDLK_LEFT: return 0xcb;
+            case SDLK_RIGHT: return 0xcd;
+            case SDLK_END: return 0xcf;
+            case SDLK_DOWN: return 0xd0;
+            case SDLK_PAGEDOWN: return 0xd1;
+            case SDLK_KP_1: return '1';
+            case SDLK_KP_2: return '2';
+            case SDLK_KP_3: return '3';
+            case SDLK_KP_4: return '4';
+            case SDLK_KP_5: return '5';
+            case SDLK_KP_6: return '6';
+            case SDLK_KP_7: return '7';
+            case SDLK_KP_8: return '8';
+            case SDLK_KP_9: return '9';
+            default:
+                if (k >= '1' && k <= '9') return (int)k;
+                return 0;
         }
-        int timer = 600; // iterations ~18 seconds at 30ms
-        bool walking = true;
-        while (timer > 0) {
-            r.clear(0);
-            if (auto* tl = assets.image("TERRAIN")) r.drawSprite(tl, 0, 0, tl->width, tl->height, 0, 0, true);
-            if (auto* hn = assets.image("HUNTER")) {
-                // Use the original DS:0xda hunter frame (24x26) instead of a
-                // guessed sheet grid. Frame changes with the walk timer.
-                int hf = (timer / 8) % 8;
-                const int* hr = kHunterRects[hf];
-                r.drawSprite(hn, hr[0], hr[1], hr[2], hr[3], 8, 132, true);
-            }
-            if (walking) {
-                for (auto& a : animals) {
-                    if (a.vx > 0) a.x += 1; else a.x -= 1;
-                    if (a.x < 10) a.vx = 1; if (a.x > 290) a.vx = -1;
+    }
+
+    void applyHuntingOps(const std::vector<hunting::RenderOp>& ops) {
+        for (const auto& op : ops) {
+            switch (op.type) {
+                case hunting::RenderOp::ClearScreen:
+                    r.clear(0);
+                    break;
+                case hunting::RenderOp::FillBlack: {
+                    int x1 = std::min(op.a, op.c), x2 = std::max(op.a, op.c);
+                    int y1 = std::min(op.b, op.d), y2 = std::max(op.b, op.d);
+                    r.fillRect(x1, y1, x2 - x1 + 1, y2 - y1 + 1, 0);
+                    break;
                 }
-            }
-            if (auto* an = assets.image("ANIMALS")) {
-                for (auto& a : animals) {
-                    int idx = a.type * 4 + (a.vx > 0 ? 24 : 0);
-                    const int* ar = kAnimalRects[idx];
-                    a.w = ar[2]; a.h = ar[3];
-                    r.drawSprite(an, ar[0], ar[1], ar[2], ar[3], a.x, a.y, true);
-                }
-            } else {
-                for (auto& a : animals) {
-                    r.fillRect(a.x, a.y, a.w, a.h, 6 + a.type);
-                }
-            }
-            r.rect(aimX - 5, aimY - 5, 11, 11, 15);
-            r.fillRect(aimX - 5, aimY, 11, 1, 15); r.fillRect(aimX, aimY - 5, 1, 11, 15);
-            r.panel(0, 0, SCR_W, 28, 0, 15);
-            r.text(4, 3, "Hunting - arrows aim, SPACE fires, ENTER stops", 15);
-            r.text(4, 14, "Bullets: " + std::to_string(game.bullets) + "   Meat: " + std::to_string(meat) + " lbs", 14);
-            r.present();
-            SDL_Event e;
-            while (SDL_PollEvent(&e)) {
-                if (e.type == SDL_WINDOWEVENT) { r.handleWindowEvent(e); continue; }
-                if (e.type == SDL_QUIT) { r.quit = true; break; }
-                if (e.type == SDL_KEYDOWN) {
-                    int k = e.key.keysym.sym;
-                    if (k == SDLK_LEFT) aimX -= 6;
-                    else if (k == SDLK_RIGHT) aimX += 6;
-                    else if (k == SDLK_UP) aimY -= 6;
-                    else if (k == SDLK_DOWN) aimY += 6;
-                    else if (k == SDLK_RETURN || k == SDLK_KP_ENTER) { walking = !walking; }
-                    else if (k == SDLK_ESCAPE) { timer = 0; }
-                    else if (k == SDLK_SPACE) {
-                        if (game.bullets > 0) {
-                            game.bullets--;
-                            for (auto& a : animals) {
-                                if (aimX >= a.x - 2 && aimX <= a.x + a.w + 2 && aimY >= a.y - 2 && aimY <= a.y + a.h + 2) {
-                                    meat += a.meat;
-                                    a.x = game.rngRange(20, 280); a.y = game.rngRange(55, 120);
-                                    // 0x6060:0xd8b beep is 10 ms and only when
-                                    // DS:0x1410 sound is enabled.
-                                    if (game.soundOn) sound.playTone(440, 10);
-                                    break;
-                                }
-                            }
-                        }
+                case hunting::RenderOp::Line:
+                    r.line(op.a, op.b, op.c, op.d, op.e);
+                    break;
+                case hunting::RenderOp::PutPixel:
+                    r.pixel(op.a, op.b, op.c);
+                    break;
+                case hunting::RenderOp::DrawTerrain:
+                    if (auto* img = assets.image("TERRAIN")) {
+                        hunting::HuntRect rc;
+                        if (hunting::terrainObjectRect(op.a, rc))
+                            r.drawSprite(img, rc.x, rc.y, rc.w, rc.h, op.b, op.c, false);
                     }
+                    break;
+                case hunting::RenderOp::DrawHunter:
+                    if (auto* img = assets.image("HUNTER")) {
+                        hunting::HuntRect rc;
+                        if (hunting::hunterFrameRect(op.a, rc))
+                            r.drawSprite(img, rc.x, rc.y, rc.w, rc.h, op.b, op.c, false);
+                    }
+                    break;
+                case hunting::RenderOp::DrawAnimal:
+                    if (auto* img = assets.image("ANIMALS")) {
+                        hunting::HuntRect rc;
+                        if (hunting::animalFrameRect(op.a, rc))
+                            r.drawSprite(img, rc.x, rc.y, rc.w, rc.h, op.b, op.c, false);
+                    }
+                    break;
+                case hunting::RenderOp::Beep:
+                    if (game.soundOn) sound.playTone(op.a, op.b);
+                    break;
+            }
+        }
+    }
+
+    int runHuntingGame() {
+        // Original 0x6060:0x1968 game loop.  Flush pending key input first.
+        SDL_Event e;
+        while (SDL_PollEvent(&e)) {
+            if (e.type == SDL_QUIT) { r.quit = true; return 0; }
+            if (e.type == SDL_WINDOWEVENT) r.handleWindowEvent(e);
+        }
+        hunting::Simulation sim;
+        sim.start([this](int n) { return game.rngInt(n); }, game.currentLandmark, &game.bullets);
+        applyHuntingOps(sim.takeOps());
+        r.present();
+        uint64_t nextTick = SDL_GetTicks() + 55;
+        auto pump = [&]() {
+            SDL_Event ev;
+            while (SDL_PollEvent(&ev)) {
+                if (ev.type == SDL_QUIT) { r.quit = true; break; }
+                if (ev.type == SDL_WINDOWEVENT) { r.handleWindowEvent(ev); continue; }
+                if (ev.type == SDL_KEYDOWN) {
+                    int code = mapHuntingKey(ev.key.keysym.sym);
+                    if (code) sim.queueKey(code);
                 }
             }
-            aimX = std::max(8, std::min(310, aimX));
-            aimY = std::max(36, std::min(150, aimY));
-            --timer;
-            SDL_Delay(30);
+        };
+        while (!sim.timeUp() && !r.quit) {
+            pump();
             if (r.quit) break;
+            sim.frameStep();
+            auto ops = sim.takeOps();
+            if (!ops.empty()) {
+                applyHuntingOps(ops);
+                r.present();
+            }
+            if (sim.timerSyncDue()) {
+                while (!r.quit && SDL_GetTicks() < nextTick) {
+                    pump();
+                    SDL_Delay(1);
+                }
+                if (r.quit) break;
+                uint64_t now = SDL_GetTicks();
+                int ticks = 1;
+                nextTick += 55;
+                while (now >= nextTick) { ++ticks; nextTick += 55; }
+                sim.addTimerTicks(ticks);
+            }
         }
-        return meat;
+        return sim.finalMeat();
     }
 
     void showHuntingInstructions() {
@@ -1631,24 +1641,23 @@ struct App {
         r.clear(0);
         centeredText(9, "Hunting Instructions", 15);
         r.pascalText(20, 33,
-            "Enter Key\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\Space Bar", 15);
+            "Enter Key\\\\\\\\\\\\\\\\\\\\\\\\\\Space Bar", 15);
         r.pascalText(120, 33,
-            "To start or stop walking\\\\\\\\\\\\To point the rifle\\\\(novice hunters)\\\\\\\\\\\\\\\\"
-            "To point the rifle\\\\(expert hunters)\\\\\\\\\\\\\\\\To fire the rifle", 15);
+            "To start or stop walking\\\\\\To point the rifle\\(novice hunters)\\\\\\\\To point the rifle\\(expert hunters)\\\\\\\\To fire the rifle", 15);
         // 0x6060:0x3bf uses the loaded terrain.pcc image (DS:0x1404), not
         // HUNTER.PCC, with rects DS:0x1b2 and DS:0x1ba.
         if (auto* terrain = assets.image("TERRAIN")) {
-            r.drawSprite(terrain, 144, 1, 56, 48, 28, 89, true);
-            r.drawSprite(terrain, 144, 63, 36, 14, 39, 59, true);
+            r.drawSprite(terrain, 144, 1, 56, 48, 28, 89, false);
+            r.drawSprite(terrain, 144, 63, 36, 14, 39, 59, false);
         }
         waitSpacePrompt();
     }
 
     void handleHunt() {
-        if (game.bullets <= 0) { showMessage("Hunting", "You have no ammunition."); return; }
         showHuntingInstructions();
         if (r.quit) return;
         int meat = runHuntingGame();
+        if (r.quit) return;
         std::string msg = game.addFoodFromHunt(meat);
         // 0x6060:0x1bc0 result screen: clear, draw supplies.pcc crop
         // DS:0xdc0 (67,51,79,41) at (180-41,20), wrap result to 240 px at

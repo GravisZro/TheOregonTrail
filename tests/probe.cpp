@@ -4,6 +4,7 @@
 #include <string>
 #include "game.h"
 #include "game_data.h"
+#include "hunting.h"
 
 int main(int argc, char** argv) {
     if (argc >= 2 && std::strcmp(argv[1], "unit") == 0) {
@@ -50,6 +51,78 @@ int main(int argc, char** argv) {
             check("hunt_full", hg.food == 2000 && m.find("wagon is full") != std::string::npos);
             hg.food = 0;
             check("hunt_zero", hg.addFoodFromHunt(0) == "You were unable to shoot any food.");
+        }
+        {
+            // Hunting reconstruction tables and step rules.
+            check("hunt_meat_rule", hunting::finalHuntMeat(0) == 0 && hunting::finalHuntMeat(2) == 2 &&
+                  hunting::finalHuntMeat(3) == 1 && hunting::finalHuntMeat(100) == 50 &&
+                  hunting::finalHuntMeat(1999) == 999);
+            check("hunt_terrain_map", hunting::terrainForLandmark(0) == 0 &&
+                  hunting::terrainForLandmark(3) == 1 && hunting::terrainForLandmark(7) == 2 &&
+                  hunting::terrainForLandmark(12) == 3 && hunting::terrainForLandmark(17) == 4);
+            check("hunt_overlap_edges", hunting::huntOverlap(0, 0, 10, 10, 10, 10, 5, 5) &&
+                  !hunting::huntOverlap(0, 0, 10, 10, 11, 0, 5, 5));
+            hunting::HuntRect hr;
+            check("hunt_tables", hunting::hunterFrameRect(-12, hr) && hr.x == 8 && hr.y == 11 &&
+                  hunting::animalFrameRect(24, hr) && hr.x == 156 && hr.w == 28 &&
+                  hunting::terrainObjectRect(14, hr) && hr.x == 236 && hr.h == 14);
+            int dx = 0, dy = 0;
+            hunting::angleVelocity(2, dx, dy);
+            check("hunt_vel", dx == 4 && dy == 0);
+            hunting::muzzleOffset(0, dx, dy);
+            check("hunt_muzzle", dx == 5 && dy == 26);
+            int db=0, dr=0, mb=0, mr=0;
+            check("hunt_spawn_table", hunting::spawnInfo(2, db, dr, mb, mr) &&
+                  db == 10 && dr == 4 && mb == 1700 && mr == 300);
+
+            int bullets = 10;
+            Game simGame;
+            simGame.setSeed(12345);
+            hunting::Simulation sim;
+            sim.start([&](int n) { return simGame.rngInt(n); }, 5, &bullets);
+            auto ops = sim.takeOps();
+            int terrainDraws = 0, hunterDraws = 0, clears = 0;
+            for (auto& op : ops) {
+                if (op.type == hunting::RenderOp::DrawTerrain) ++terrainDraws;
+                if (op.type == hunting::RenderOp::DrawHunter) ++hunterDraws;
+                if (op.type == hunting::RenderOp::ClearScreen) ++clears;
+            }
+            check("hunt_init_ops", clears == 1 && terrainDraws >= 5 && terrainDraws <= 8 &&
+                  hunterDraws == 1 && sim.entity(0).state == 1);
+            bool sceneryOk = true;
+            for (int i = 3; i < 3 + terrainDraws; ++i) {
+                if (sim.entity(i).state != 2 || sim.entity(i).x < 0 || sim.entity(i).y < 0 ||
+                    sim.entity(i).x + sim.entity(i).w > 319 ||
+                    sim.entity(i).y + sim.entity(i).h > 199) sceneryOk = false;
+            }
+            check("hunt_init_scenery", sceneryOk);
+            int a = sim.angle();
+            check("hunt_init_angle", a >= -4 && a <= 3 && sim.hunterFrameBase() == a * 3);
+
+            // Fire with SPACE; key poll happens every 5 frames.
+            bullets = 10;
+            int frameOps = 0;
+            for (int i = 0; i < 5; ++i) sim.frameStep();
+            sim.queueKey(0x20);
+            for (int i = 0; i < 5; ++i) { sim.frameStep(); auto o = sim.takeOps(); frameOps += (int)o.size(); }
+            int mx = 0, my = 0;
+            hunting::muzzleOffset(a, mx, my);
+            check("hunt_fire", bullets == 9 && sim.bulletActive() &&
+                  sim.bulletX() == sim.entity(0).x + mx &&
+                  sim.bulletY() == sim.entity(0).y + my && frameOps > 0);
+
+            // Simulate long enough to spawn at least one moving animal.
+            bool sawAnimal = false;
+            for (int i = 0; i < 3000 && !sawAnimal; ++i) {
+                sim.frameStep();
+                auto o = sim.takeOps();
+                for (auto& op : o) if (op.type == hunting::RenderOp::DrawAnimal) sawAnimal = true;
+                if (sim.target(1).entity == 1 && sim.entity(1).state == 3) sawAnimal = true;
+                if (sim.target(2).entity == 2 && sim.entity(2).state == 3) sawAnimal = true;
+                if (i % 7 == 6) sim.addTimerTicks(1);
+            }
+            check("hunt_spawn", sawAnimal);
+            check("hunt_time", !sim.timeUp() || sim.elapsedTicks() >= 565);
         }
         if (fails == 0) std::printf("all unit tests passed\n");
         return fails ? 1 : 0;

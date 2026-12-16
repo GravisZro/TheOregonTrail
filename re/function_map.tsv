@@ -55,27 +55,27 @@ module_base	function_ip	image_offset	file	symbol	status	notes
 0x04420	0x126f	0x00568f	src/main.cpp	App::handleRiver	reconstructed	river instructions/info
 0x04420	0x1321	0x005741	src/main.cpp	App::handleRiver	reconstructed	river choice input/loop
 0x04420	0x18bb	0x005cdb	src/main.cpp	App::riverMenu	reconstructed	river menu rendering
-0x06060	0x0000	0x006060	src/hunting.cpp	hunting::animal_bounds	reconstructed	animal rectangle bounds
-0x06060	0x0131	0x006191	src/hunting.cpp	hunting::update_animals	reconstructed	animal list update/collision scan
-0x06060	0x0201	0x006261	src/hunting.cpp	hunting::animal_hit	reconstructed	hit test against animals
-0x06060	0x02c9	0x006329	src/hunting.cpp	hunting::apply_velocity	reconstructed	apply DS:0x354 velocity table
-0x06060	0x03bf	0x00641f	src/hunting.cpp	hunting::instructions_text	reconstructed	hunting instructions screen
-0x06060	0x044c	0x0064ac	src/hunting.cpp	hunting::spawn_animals	reconstructed	spawn/seed animals
-0x06060	0x05ae	0x00660e	src/main.cpp	App::runHuntingGame	reconstructed	hunting mini-game initialization
+0x06060	0x0000	0x006060	src/hunting.cpp	hunting::huntOverlap	reconstructed	AABB overlap helper used by 0x131
+0x06060	0x0131	0x006191	src/hunting.cpp	hunting::huntCheckCollision	reconstructed	collision scan/bounds test (parity tested)
+0x06060	0x0201	0x006261	src/hunting.cpp	hunting::huntApplyFacing	reconstructed	facing/frame flip update (parity tested)
+0x06060	0x02c9	0x006329	src/hunting.cpp	hunting::Simulation::updateVelocity	reconstructed	apply DS:0x344 angle velocity table
+0x06060	0x03bf	0x00641f	src/main.cpp	App::showHuntingInstructions	reconstructed	hunting instructions screen
+0x06060	0x044c	0x0064ac	src/hunting.cpp	hunting::Simulation::placeEntity	reconstructed	random placement/collision retry + draw
+0x06060	0x05ae	0x00660e	src/hunting.cpp	hunting::Simulation::start	reconstructed	hunting mini-game initialization
 0x06060	0x07e8	0x006848	src/game.cpp	ot_min	reconstructed	min helper (parity tested)
 0x06060	0x0815	0x006875	src/game.cpp	ot_max	reconstructed	max helper (parity tested)
-0x06060	0x0842	0x0068a2	src/hunting.cpp	hunting::animal_bounds	reconstructed	clamp rectangle helper
-0x06060	0x0881	0x0068e1	src/hunting.cpp	hunting::shoot	reconstructed	rifle aim/fire check
-0x06060	0x0b8c	0x006bec	src/hunting.cpp	hunting::update_animals	reconstructed	animal movement update
-0x06060	0x0c0d	0x006c6d	src/hunting.cpp	hunting::update_animals	reconstructed	animal collision/edge clamp
-0x06060	0x0cce	0x006d2e	src/hunting.cpp	hunting::apply_velocity	reconstructed	velocity lookup
-0x06060	0x0da4	0x006e04	src/hunting.cpp	hunting::animal_hit	reconstructed	target/animal proximity
-0x06060	0x0e98	0x006ef8	src/hunting.cpp	hunting::update_animals	reconstructed	facing/step update
-0x06060	0x0eec	0x006f4c	src/game.cpp	ot_hunt_step	reconstructed	hunting target step helper (parity tested)
-0x06060	0x0f61	0x006fc1	src/hunting.cpp	hunting::update_animals	reconstructed	animal spawn/movement step
-0x06060	0x10b2	0x007112	src/hunting.cpp	hunting::update_animals	reconstructed	input/aim handling
-0x06060	0x11ed	0x00724d	src/hunting.cpp	hunting::animal_hit	reconstructed	shot collision resolution
-0x06060	0x1480	0x0074e0	src/main.cpp	App::runHuntingGame	reconstructed	hunting loop/rendering
+0x06060	0x0842	0x0068a2	src/hunting.cpp	hunting::Simulation::emitFillBlack	reconstructed	black rectangle strip clear
+0x06060	0x0881	0x0068e1	src/hunting.cpp	hunting::Simulation::moveEntity	reconstructed	move sprite, clear old strips, draw new
+0x06060	0x0b8c	0x006bec	src/hunting.cpp	hunting::Simulation::drawBullet	reconstructed	2x2 bullet putpixel draw/erase
+0x06060	0x0c0d	0x006c6d	src/hunting.cpp	hunting::Simulation::stepBullet	reconstructed	bullet step/collision step
+0x06060	0x0cce	0x006d2e	src/hunting.cpp	hunting::Simulation::fire	reconstructed	fire rifle/spawn bullet
+0x06060	0x0da4	0x006e04	src/hunting.cpp	hunting::Simulation::turnStep	reconstructed	turn aim step/redraw hunter (parity tested)
+0x06060	0x0e98	0x006ef8	src/hunting.cpp	hunting::Simulation::walkStep	reconstructed	walking hunter move step
+0x06060	0x0eec	0x006f4c	src/game.cpp	ot_hunt_step	reconstructed	hunting aim-target step helper (parity tested)
+0x06060	0x0f61	0x006fc1	src/hunting.cpp	hunting::Simulation::handleKey	reconstructed	keyboard handling for aim/fire/walk
+0x06060	0x10b2	0x007112	src/hunting.cpp	hunting::Simulation::targetStep	reconstructed	animal lane move/animate/bounce
+0x06060	0x11ed	0x00724d	src/hunting.cpp	hunting::Simulation::spawnTarget	reconstructed	spawn animal in lane
+0x06060	0x1480	0x0074e0	src/hunting.cpp	hunting::Simulation::frameStep	reconstructed	hunting main loop step/timing
 0x06060	0x1968	0x0079c8	src/main.cpp	App::handleHunt	reconstructed	hunting completion/meat result
 0x07ce0	0x0009	0x007ce9	src/game.cpp	Game::computeScore	reconstructed	score table summation
 0x07ce0	0x039a	0x00807a	src/main.cpp	App::handleVictory	reconstructed	arrival in Oregon sequence

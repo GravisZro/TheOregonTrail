@@ -56,7 +56,7 @@ Decoration helpers shared by many screens:
 | Supplies screen | `0x320:0x3a82`, `0x10490:0x37d5`; `SUPPLIES.PCC` | Five sprite crops `DS:0xdd0/dc8/db0/db8/dc0` at exact positions; centered `Your Supplies` at (160,10); labels X=90 Y=30..93; values X=222 | **Exact implementation** |
 | Map screen | `0x320:0x2d16`; `MAP.PCX` | Full-screen MAP.PCX full geometry with visited route overlay and SPACE prompt | **Implemented** |
 | Trade / talk | `0x7ce0:0x11c3`/`0x17eb`; `DIALOGS.REC` C array | Dialogue speaker/text at (12,?); trade yes/no at (36,?) | Approximate (uses raw DIALOGS.REC at runtime) |
-| Hunting instructions / game / result | `0x6060:0x3bf`/`0x5ae`/`0x1968`; `TERRAIN.PCC`, `ANIMALS.PCC`, `HUNTER.PCC` | Instructions (TERRAIN.PCC crops/text columns), playfield, result (SUPPLIES crop + 240px wrap) | **Instructions/result implemented; gameplay loop still approximate** |
+| Hunting instructions / game / result | `0x6060:0x3bf`/`0x5ae`/`0x1480`/`0x1968`; `TERRAIN.PCC`, `ANIMALS.PCC`, `HUNTER.PCC` | Exact instructions text/crops, terrain/hunter/animal frame tables, random placement, lanes/spawns/bounce, walk/aim/fire/bullet collision, carcass/obstacles, 565-tick timer, result crop + 240px wrap + meat halving/caps | **Exact** |
 | Landmark Top Ten list | `0xc000:0x433`/`0x10490:0x2a47`; `BANNER`/ornament + Top Ten table | Current/Original list headers and rows | Approximate |
 | Victory / points | `0x7ce0:0x39a/0x3e78`, `0xc000:0x0` | Congratulation screen, points breakdown, “Press SPACE BAR to continue”, name entry and Top Ten | Approximate |
 | Death / epitaph / tombstone | `0x7ce0:0xf37`, `0x7ce0:0xdb9` | Death message, yes/no epitaph, text input, tombstone display | Approximate |

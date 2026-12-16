@@ -17,6 +17,7 @@
 #include "game.h"
 #include "game_data.h"
 #include "text_layout.h"
+#include "hunting.h"
 #include "asset_loader.h"
 #include "assets_data.h"
 #include <algorithm>
@@ -221,6 +222,236 @@ static bool test_hunt_step(Original& orig) {
         }
     }
     std::printf("hunting target step: ok (100 cases)\n");
+    return true;
+}
+
+static bool test_hunting_tables_and_helpers(Original& orig) {
+    const uint8_t* ds = orig.image.data() + kDsImage;
+    // Tables copied from DS into hunting.cpp.
+    for (int f = -12; f <= 11; ++f) {
+        hunting::HuntRect r;
+        if (!hunting::hunterFrameRect(f, r)) return false;
+        const uint8_t* p = ds + 0xda + f * 8;
+        int x = (int16_t)(p[0] | (p[1] << 8)), y = (int16_t)(p[2] | (p[3] << 8));
+        int w = (int16_t)(p[4] | (p[5] << 8)), h = (int16_t)(p[6] | (p[7] << 8));
+        if (r.x != x || r.y != y || r.w != w || r.h != h) {
+            std::fprintf(stderr, "hunter rect mismatch at %d\n", f);
+            return false;
+        }
+    }
+    for (int f = 0; f < 48; ++f) {
+        hunting::HuntRect r;
+        if (!hunting::animalFrameRect(f, r)) return false;
+        const uint8_t* p = ds + 0x1c2 + f * 8;
+        int x = (int16_t)(p[0] | (p[1] << 8)), y = (int16_t)(p[2] | (p[3] << 8));
+        int w = (int16_t)(p[4] | (p[5] << 8)), h = (int16_t)(p[6] | (p[7] << 8));
+        if (r.x != x || r.y != y || r.w != w || r.h != h) {
+            std::fprintf(stderr, "animal rect mismatch at %d\n", f);
+            return false;
+        }
+    }
+    for (int t = 0; t < 15; ++t) {
+        hunting::HuntRect r;
+        if (!hunting::terrainObjectRect(t, r)) return false;
+        const uint8_t* p = ds + 0x13a + t * 8;
+        int x = (int16_t)(p[0] | (p[1] << 8)), y = (int16_t)(p[2] | (p[3] << 8));
+        int w = (int16_t)(p[4] | (p[5] << 8)), h = (int16_t)(p[6] | (p[7] << 8));
+        if (r.x != x || r.y != y || r.w != w || r.h != h) {
+            std::fprintf(stderr, "terrain rect mismatch at %d\n", t);
+            return false;
+        }
+    }
+    for (int a = -4; a <= 3; ++a) {
+        int dx, dy;
+        hunting::angleVelocity(a, dx, dy);
+        const uint8_t* p = ds + 0x344 + (a + 4) * 4;
+        if (dx != (int16_t)(p[0] | (p[1] << 8)) || dy != (int16_t)(p[2] | (p[3] << 8))) {
+            std::fprintf(stderr, "angle velocity mismatch at %d\n", a);
+            return false;
+        }
+        hunting::muzzleOffset(a, dx, dy);
+        p = ds + 0x382 + (a + 4) * 4;
+        if (dx != (int16_t)(p[0] | (p[1] << 8)) || dy != (int16_t)(p[2] | (p[3] << 8))) {
+            std::fprintf(stderr, "muzzle offset mismatch at %d\n", a);
+            return false;
+        }
+    }
+    for (int t = 0; t < 6; ++t) {
+        int db, dr, mb, mr;
+        if (!hunting::spawnInfo(t, db, dr, mb, mr)) return false;
+        const uint8_t* p = ds + 0x3a2 + t * 6;
+        int mbw = p[2] | (p[3] << 8), mrw = p[4] | (p[5] << 8);
+        if (db != p[0] || dr != p[1] || mb != mbw || mr != mrw) {
+            std::fprintf(stderr, "spawn table mismatch at %d\n", t);
+            return false;
+        }
+    }
+
+    // 0x6060:0x2c9 computes aim velocity from P-0x20 (signed angle).
+    const uint16_t P = 0x7000;
+    uint32_t ssBase = kScratchSs * 16;
+    for (int a = -4; a <= 3; ++a) {
+        orig.write8(ssBase + P - 0x20, (uint8_t)(int8_t)a);
+        orig.write16(ssBase + P - 0x1f, 0xaaaa);
+        orig.write16(ssBase + P - 0x1d, 0xbbbb);
+        orig.call(0x6060, 0x2c9, {kRetSentinel, P});
+        int odx = (int16_t)orig.read16(ssBase + P - 0x1f);
+        int ody = (int16_t)orig.read16(ssBase + P - 0x1d);
+        int dx, dy;
+        hunting::angleVelocity(a, dx, dy);
+        if (odx != dx || ody != dy) {
+            std::fprintf(stderr, "0x2c9 mismatch angle %d: orig (%d,%d) cpp (%d,%d)\n",
+                         a, odx, ody, dx, dy);
+            return false;
+        }
+    }
+
+    // 0x201 updates facing/frameBase and toggles the lane flag.
+    orig.write8(kImageLinear + kDsImage + 0x342, 0);
+    orig.write8(kImageLinear + kDsImage + 0x343, 1);
+    for (int facing : {-4, -3, -2, -1, 0, 1, 2, 3}) {
+        for (int flag = 0; flag <= 1; ++flag) {
+            const uint16_t lane = 2;
+            const uint16_t Boff = 0x6000;
+            int base = 12 + 24 * (flag ? 0 : 1);
+            orig.write16(ssBase + Boff + 1, (uint16_t)base);
+            orig.write8(ssBase + Boff + 4, (uint8_t)(int8_t)facing);
+            orig.write8(ssBase + P - 8 + lane, (uint8_t)flag);
+            orig.call(0x6060, 0x201, {kRetSentinel, P, lane, Boff, (uint16_t)kScratchSs});
+            int ofb = (int16_t)orig.read16(ssBase + Boff + 1);
+            int oflag = orig.read8s(ssBase + P - 8 + lane);
+            int cfb = base;
+            uint8_t cflag = (uint8_t)flag;
+            hunting::huntApplyFacing(facing, cfb, cflag);
+            if (ofb != cfb || oflag != (int)cflag) {
+                std::fprintf(stderr, "0x201 mismatch facing=%d flag=%d: orig (%d,%d) cpp (%d,%d)\n",
+                             facing, flag, ofb, oflag, cfb, (int)cflag);
+                return false;
+            }
+        }
+    }
+
+    // 0x131 collision/bounds test against huntCheckCollision.
+    std::mt19937 rng(4242);
+    std::uniform_int_distribution<int> coord(-30, 350);
+    std::uniform_int_distribution<int> size(0, 60);
+    std::uniform_int_distribution<int> stdist(0, 3);
+    for (int iter = 0; iter < 150; ++iter) {
+        hunting::Simulation::Entity ents[18];
+        for (int i = 0; i < 17; ++i) {
+            ents[i].state = (uint8_t)(int)(rng() % 4);
+            ents[i].x = (int16_t)coord(rng);
+            ents[i].y = (int16_t)coord(rng);
+            ents[i].w = (int16_t)size(rng);
+            ents[i].h = (int16_t)size(rng);
+        }
+        // current index 17 temp entity at P-0xfa+17*9 = P-0x61
+        ents[17].state = 0;
+        ents[17].x = (int16_t)coord(rng);
+        ents[17].y = (int16_t)coord(rng);
+        ents[17].w = (int16_t)size(rng);
+        ents[17].h = (int16_t)size(rng);
+        for (int i = 0; i < 17; ++i) {
+            uint32_t off = ssBase + P - 0xfa + i * 9;
+            orig.write8(off + 0, ents[i].state);
+            orig.write16(off + 1, (uint16_t)ents[i].x);
+            orig.write16(off + 3, (uint16_t)ents[i].y);
+            orig.write16(off + 5, (uint16_t)ents[i].w);
+            orig.write16(off + 7, (uint16_t)ents[i].h);
+        }
+        {
+            uint32_t off = ssBase + P - 0xfa + 17 * 9;
+            orig.write8(off + 0, 0);
+            orig.write16(off + 1, (uint16_t)ents[17].x);
+            orig.write16(off + 3, (uint16_t)ents[17].y);
+            orig.write16(off + 5, (uint16_t)ents[17].w);
+            orig.write16(off + 7, (uint16_t)ents[17].h);
+        }
+        const uint16_t outOff = 0x6800;
+        orig.write16(ssBase + outOff, 0xaaaa);
+        uint16_t ax = orig.call(0x6060, 0x131,
+            {kRetSentinel, P, outOff, (uint16_t)kScratchSs, 17});
+        int origRes = (int)(ax & 0xff);
+        int origIdx = (int16_t)orig.read16(ssBase + outOff);
+        int cppIdx = -1;
+        int cppRes = hunting::huntCheckCollision(ents, 17, ents[17], &cppIdx);
+        if (origRes != cppRes || (origRes >= 1 && origRes <= 3 && origIdx != cppIdx)) {
+            std::fprintf(stderr, "0x131 mismatch iter=%d orig=(%d,%d) cpp=(%d,%d)\n",
+                         iter, origRes, origIdx, cppRes, cppIdx);
+            return false;
+        }
+    }
+
+    std::printf("hunting tables/0x2c9/0x201/0x131: ok\n");
+    return true;
+}
+
+static bool test_hunting_turn_and_meat(Original& orig) {
+    // Stub far image blit 0x14c60:0x3ea (draw crop) so 0xda4 can run.
+    orig.patchImage(0x14c60 + 0x3ea, {0xca, 0x0c, 0x00});
+    const uint16_t P = 0x7000;
+    const uint32_t ssBase = kScratchSs * 16;
+    for (int dir = 0; dir <= 1; ++dir) {
+        for (int angle = -4; angle <= 3; ++angle) {
+            orig.write8(ssBase + P - 0x20, (uint8_t)(int8_t)angle);
+            orig.write16(ssBase + P - 0x23, (uint16_t)(angle * 3));
+            orig.write8(ssBase + P - 0x21, 0);
+            orig.write8(ssBase + P - 0x37, (uint8_t)dir);
+            orig.write16(ssBase + P - 0x1f, 0);
+            orig.write16(ssBase + P - 0x1d, 0);
+            orig.call(0x6060, 0xda4, {kRetSentinel, P});
+            int oa = orig.read8s(ssBase + P - 0x20);
+            int ofb = (int16_t)orig.read16(ssBase + P - 0x23);
+            int osf = orig.read8s(ssBase + P - 0x21);
+            int odx = (int16_t)orig.read16(ssBase + P - 0x1f);
+            int ody = (int16_t)orig.read16(ssBase + P - 0x1d);
+            int a = angle + (dir == 0 ? 1 : -1);
+            if (a < -4) a = 3;
+            if (a > 3) a = -4;
+            int dx, dy;
+            hunting::angleVelocity(a, dx, dy);
+            if (oa != a || ofb != a * 3 || osf != 0 || odx != dx || ody != dy) {
+                std::fprintf(stderr, "0xda4 mismatch dir=%d angle=%d: orig=(%d,%d,%d,%d,%d) exp=(%d,%d,0,%d,%d)\n",
+                             dir, angle, oa, ofb, osf, odx, ody, a, a * 3, dx, dy);
+                return false;
+            }
+        }
+    }
+
+    // Final meat rule (0x1a13): raw >= 3 goes through float /2 and truncation.
+    const uint32_t rt = 0x20a40;
+    const uint16_t rc = (uint16_t)(0x30b4);
+    std::vector<uint16_t> st = {kRetSentinel, rc};
+    for (int raw : {0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 100, 101, 999, 1999}) {
+        int exp = raw;
+        if (raw >= 3) {
+            orig.reg_write(UC_X86_REG_AX, (uint16_t)raw);
+            orig.reg_write(UC_X86_REG_DX, 0);
+            orig.reg_write(UC_X86_REG_BX, 0);
+            orig.reg_write(UC_X86_REG_CX, 0);
+            orig.reg_write(UC_X86_REG_SI, 0);
+            orig.reg_write(UC_X86_REG_DI, 0);
+            orig.call(rt, 0xb14, st);
+            uint16_t ax = orig.reg_read(UC_X86_REG_AX);
+            uint16_t bx = orig.reg_read(UC_X86_REG_BX);
+            uint16_t dx = orig.reg_read(UC_X86_REG_DX);
+            orig.reg_write(UC_X86_REG_CX, 0x82);
+            orig.reg_write(UC_X86_REG_SI, 0);
+            orig.reg_write(UC_X86_REG_DI, 0);
+            orig.reg_write(UC_X86_REG_AX, ax);
+            orig.reg_write(UC_X86_REG_BX, bx);
+            orig.reg_write(UC_X86_REG_DX, dx);
+            orig.call(rt, 0xb06, st);
+            orig.call(rt, 0xb18, st);
+            exp = (int)(int16_t)orig.reg_read(UC_X86_REG_AX);
+        }
+        if (hunting::finalHuntMeat(raw) != exp) {
+            std::fprintf(stderr, "final meat mismatch raw=%d orig=%d cpp=%d\n",
+                         raw, exp, hunting::finalHuntMeat(raw));
+            return false;
+        }
+    }
+    std::printf("hunting 0xda4 turn step and result meat halving: ok\n");
     return true;
 }
 
@@ -589,6 +820,8 @@ int main(int argc, char** argv) {
     ok = test_min_max(orig) && ok;
     ok = test_rect(orig) && ok;
     ok = test_hunt_step(orig) && ok;
+    ok = test_hunting_tables_and_helpers(orig) && ok;
+    ok = test_hunting_turn_and_meat(orig) && ok;
     ok = test_landmarks(orig) && ok;
     ok = test_font_decode(orig) && ok;
     ok = test_text_metrics(orig) && ok;
