@@ -46,8 +46,12 @@ port**.  This file records the honest status of each subsystem.
   white status box `bar(2,28,310,72)` with black-on-white status lines at
   (14,32) and exact menu/prompt coordinates. Original resource files are
   embedded verbatim and original sprite sheets are blitted as frame cells.
-  Other screens (store, map, hunting, river, top-ten, management, help) still
-  use approximate layouts and need the same transcription. Font glyphs
+  Other screens (occupation, month/advice, store main layout with SUPPLIES,
+  river menu with landmark/date/ornament frame, pace/rations with ornament
+  frames, Dalles choice, Learn-about-the-trail pages) now use original
+  strings/decorations/coordinates.  Remaining approximate menus/dialogs are
+  itemised in `re/MENUS.md` (name-entry family screens, store sub-dialogs,
+  yes/no dialogs, branch popup, map/supplies/hunting/Top Ten screens). Font glyphs
   0x01-0x1f are rendered from the original GFT, not replaced.
 - **Save files** — `GAMES.REC` record layout is not yet matched; saving uses a
   custom `ot_save.dat` format.

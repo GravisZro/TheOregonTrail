@@ -145,26 +145,41 @@ struct Renderer {
     // line breaks with 9 px line pitch and DS:0x157a/0x157c cursor tracking.
     // The character glyph itself is drawn at the exact (x, y) top-left (the
     // original's +6 is cancelled by the BIT8X8 renderer's baseline offset).
-    int pascalText(int x, int y, const std::string& s, int color = 15) {
+    int pascalTextEx(int x, int y, const std::string& s, int color,
+                     int* endX, int* endY) {
         int cy = y;
+        int lx = x, ly = y;
         std::string rem = s;
         while (true) {
             size_t pos = rem.find('\\');
             int idx = (pos == std::string::npos) ? 0 : (int)pos + 1;
             if (idx == 0) {
                 if (!rem.empty()) text(x, cy, rem, color);
+                lx = x + (int)rem.size() * 8;
+                ly = cy;
                 cy += 9;
                 break;
             } else if (idx > 1) {
-                text(x, cy, rem.substr(0, (size_t)idx - 1), color);
+                std::string seg = rem.substr(0, (size_t)idx - 1);
+                text(x, cy, seg, color);
+                lx = x + (int)seg.size() * 8;
+                ly = cy;
                 rem.erase(0, (size_t)idx);
                 cy += 9;
             } else {
+                // Empty segment: original ebd() leaves the cursor at (x, cy).
+                lx = x;
+                ly = cy;
                 rem.erase(0, 1);
                 cy += 9;
             }
         }
+        if (endX) *endX = lx;
+        if (endY) *endY = ly;
         return cy;
+    }
+    int pascalText(int x, int y, const std::string& s, int color = 15) {
+        return pascalTextEx(x, y, s, color, nullptr, nullptr);
     }
     std::vector<std::string> wrap(const std::string& text, int maxChars) {
         return wrapDisplayLines(text, maxChars);
@@ -244,6 +259,39 @@ struct App {
     Game game;
     bool joystickOn = false; // DS:0x1411
 
+    // 0x10490:0x1df2 draws the BANNER.PCC ornament strip
+    // (rect DS:0xc68 = 0,36,306,19) at two Y positions (dest X=8).
+    void ornamentStrip(int y) {
+        if (auto* banner = assets.image("BANNER"))
+            r.drawSprite(banner, 0, 36, 306, 19, 8, y, true);
+    }
+    void ornamentFrame(int topY, int bottomY) {
+        ornamentStrip(topY);
+        ornamentStrip(bottomY);
+    }
+    // 0x10490:0x1e43 clears the content viewport between the strips:
+    // 155e(0, topY+19, 319, bottomY).
+    void clearInner(int topY, int bottomY) {
+        int y1 = topY + 19;
+        if (bottomY >= y1) r.fillRect(0, y1, SCR_W, bottomY - y1 + 1, 0);
+    }
+    void centeredText(int y, const std::string& t, int color = 15) {
+        r.text(160 - (int)t.size() * 4, y, t, color);
+    }
+    std::string landmarkDisplayName(int idx) const {
+        std::string title = kLandmarks[std::max(0, std::min(17, idx))].name;
+        if (title.size() >= 4 && title.compare(0, 4, "the ") == 0) title.erase(0, 4);
+        if (title.size() > 27) title.resize(27);
+        return title;
+    }
+    std::string dateString() const {
+        return game.monthName(game.month) + " " + std::to_string(game.day) + ", " + std::to_string(game.year);
+    }
+    void promptAt(int x, int y) {
+        r.pascalText(x, y, "What is your choice? ", 15);
+        r.pascalText(x + 21 * 8, y, "_", 15);
+    }
+
     int menu(const std::string& title, const std::string& intro,
              const std::vector<std::string>& options, const std::string& imgName = "",
              int clipY = 0, int clipH = 200) {
@@ -272,24 +320,36 @@ struct App {
         int contentH = calcHeight(lineH);
         if (imgH + contentH + 4 > SCR_H) imgH = 0;
         if (contentH > SCR_H - 6) { lineH = 8; contentH = calcHeight(lineH); }
-        int y0 = imgH ? imgH + 2 : 4;
+        const bool ornament = imgName.empty();
+        int y0 = imgH ? imgH + 2 : (ornament ? 37 : 4);
         if (y0 + contentH > SCR_H - 4) y0 = std::max(2, SCR_H - contentH - 4);
+        const int tx = ornament ? 36 : 12;
         while (true) {
             r.clear(0);
             if (!imgName.empty() && imgH > 0) {
                 if (auto* img = assets.image(imgName))
                     r.drawSprite(img, 0, 0, img->width, img->height, (SCR_W - img->width) / 2, 0, true);
+            } else if (ornament) {
+                // Original menu screens use the BANNER ornament strips around
+                // their text (0x10490:0x1df2); keep this framing for the
+                // remaining dialog/choice helpers.
+                ornamentFrame(20, 170);
             }
             int y = y0;
-            for (auto& ln : titleLines) { r.text(12, y, ln, 15); y += lineH; }
+            for (auto& ln : titleLines) { r.text(tx, y, ln, 15); y += lineH; }
             if (!introLines.empty()) {
                 y += 1;
-                for (auto& ln : introLines) { r.text(12, y, ln, 15); y += lineH; }
+                for (auto& ln : introLines) { r.text(tx, y, ln, 15); y += lineH; }
                 y += 1;
             }
             for (int i = 0; i < (int)optLines.size(); ++i) {
-                int color = (i == sel) ? 14 : 15;
-                for (auto& ln : optLines[i]) { r.text(12, y, ln, color); y += lineH; }
+                int color = (i == sel) ? 15 : 15;
+                for (auto& ln : optLines[i]) { r.text(tx, y, ln, color); y += lineH; }
+            }
+            if (ornament) {
+                int py = std::min(180, y + 4);
+                r.pascalText(36, py, "What is your choice? ", 15);
+                r.pascalText(36 + 21 * 8, py, "_", 15);
             }
             r.present();
             int k = r.waitKey();
@@ -531,6 +591,37 @@ struct App {
         while (true) { int k = r.waitKey(); if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break; }
     }
 
+    int storeMenu(int oxen, int food, int clothing, int bullets, int billCents) {
+        // Exact port of the main store screen layout at 0xd080:0x1938.
+        r.clear(0);
+        if (auto* img = assets.image("SUPPLIES"))
+            r.drawImageOpaque(img, 0, 0);
+        // 155e(75,0,319,199) clears the right-hand menu area, preserving the
+        // left decorative strip of supplies.pcc as in the original.
+        r.fillRect(75, 0, SCR_W - 75, SCR_H, 0);
+        r.fillRect(75, 43, SCR_W - 75, 3, 15);
+        r.fillRect(75, 98, SCR_W - 75, 3, 15);
+        int ex = 0, ey = 0;
+        int y = r.pascalTextEx(99, 6, "Matt's General Store\\Independence, Missouri\\", 15, &ex, &ey);
+        std::string date = dateString() + "\\";
+        y = r.pascalTextEx(175, 33, date, 15, &ex, &ey);
+        y = r.pascalTextEx(85, y,
+            "1. Oxen\\2. Food\\3. Clothing\\4. Ammunition\\5. Spare parts", 15, &ex, &ey);
+        (void)oxen; (void)food; (void)clothing; (void)bullets;
+        std::string totals = "Total bill: $" + std::to_string(std::max(0, billCents) / 100) + "\\";
+        y = r.pascalTextEx(85, y, totals, 15, &ex, &ey);
+        y = r.pascalTextEx(85, y,
+            "Which item would you\\like to buy?\\Press SPACE BAR to\\leave store", 15, &ex, &ey);
+        r.present();
+        while (true) {
+            int k = r.waitKey();
+            if (r.quit) return 5;
+            if (k == SDLK_SPACE || k == SDLK_ESCAPE || k == SDLK_RETURN) return 5;
+            if (k >= '1' && k <= '5') return k - '1';
+            if (k == '6') return 5;
+        }
+    }
+
     void openStore(bool initial) {
         struct Pending {
             int oxen = 0, food = 0, clothing = 0, bullets = 0;
@@ -550,17 +641,7 @@ struct App {
         auto deltaBill = [&]() { return costOf(p) - costOf(start); };
         while (true) {
             int bill = deltaBill();
-            std::stringstream intro;
-            intro << "You have " << money(game.cashCents) << " to spend.\n";
-            intro << "Bill so far: " << money(std::max(0, bill)) << "\n";
-            intro << "Oxen: " << p.oxen << "  Food: " << p.food << " lbs  Clothes: " << p.clothing
-                  << "  Ammo: " << p.bullets << "  Parts: " << (p.wheels + p.axles + p.tongues)
-                  << "  (W " << p.wheels << " A " << p.axles << " T " << p.tongues << ")";
-            int c = menu("Matt's General Store", intro.str(), {
-                "1. Oxen ($40 / yoke of 2)", "2. Food (20 cents / pound)",
-                "3. Clothing ($10 / set)", "4. Ammunition ($2 / box of 20)",
-                "5. Spare parts ($10 each)", "6. Leave store"
-            }, "SUPPLIES");
+            int c = storeMenu(p.oxen, p.food, p.clothing, p.bullets, bill);
             if (c < 0) return;
             if (c == 5) {
                 if (bill > game.cashCents) {
@@ -669,27 +750,164 @@ struct App {
         showMessage(d.speaker, d.text);
     }
 
+    int occupationMenu() {
+        // Exact port of 0xd080:0x1f2.
+        const std::string mainStr =
+            "Many kinds of people made the\\trip to Oregon.\\\\You may:\\\\"
+            "  1. Be a banker from Boston\\  2. Be a carpenter from Ohio\\"
+            "  3. Be a farmer from Illinois\\  4. ";
+        const std::string diffStr =
+            "Find out the differences\\between these choices\\";
+        while (true) {
+            r.clear(0);
+            ornamentFrame(0, 170);
+            int ex = 0, ey = 0;
+            int storedY = r.pascalTextEx(36, 37, mainStr, 15, &ex, &ey);
+            int ex2 = 0, ey2 = 0;
+            storedY = r.pascalTextEx(ex, ey, diffStr, 15, &ex2, &ey2);
+            promptAt(36, storedY);
+            r.present();
+            int k = r.waitKey();
+            if (r.quit || k == SDLK_ESCAPE) return -1;
+            if (k >= '1' && k <= '4') {
+                int c = k - '0';
+                if (c < 4) return c - 1;
+                int x = 36, y = 34;
+                int e1x, e1y;
+                y = r.pascalTextEx(x, y,
+                    "Traveling to Oregon isn't easy!\\But if you're a banker, you'll\\"
+                    "have more money for supplies\\and services than a carpenter\\"
+                    "or a farmer.\\", 15, &e1x, &e1y);
+                r.pascalText(x, y,
+                    "However, the harder you have\\to try, the more points you\\"
+                    "deserve!  Therefore, the\\farmer earns the greatest\\"
+                    "number of points and the\\banker earns the least.", 15);
+                r.present();
+                while (true) {
+                    int kk = r.waitKey();
+                    if (r.quit) return -1;
+                    if (kk == SDLK_SPACE || kk == SDLK_RETURN || kk == SDLK_ESCAPE) break;
+                }
+            }
+        }
+    }
+
+    int monthMenu() {
+        // Exact port of 0xd080:0xa4f (plus 0xd080:0xaee advice screen).
+        const std::string monthStr =
+            "It is 1848.  Your jumping off\\place for Oregon is Independence,\\"
+            "Missouri.  You must decide which\\month to leave Independence.\\\\";
+        const std::string listStr =
+            "   1. March\\   2. April\\   3. May\\   4. June\\   5. July\\"
+            "   6. Ask for advice\\\\\\";
+        const std::string adviceHead =
+            "You attend a public meeting held\\for \"folks with the California - \\Oregon fever.\"  You're told:\\";
+        const std::string adviceBody =
+            "If you leave too early, there\\won't be any grass for your\\oxen to eat.  If you leave too\\"
+            "late, you may not get to Oregon\\before winter comes.  If you\\leave at just the right time,\\"
+            "there will be green grass and\\the weather will still be cool.";
+        while (true) {
+            r.clear(0);
+            ornamentFrame(0, 181);
+            int ex = 0, ey = 0;
+            int y = r.pascalTextEx(36, 34, monthStr, 15, &ex, &ey);
+            int ex2 = 0, ey2 = 0;
+            y = r.pascalTextEx(36, y, listStr + "What is your choice? ", 15, &ex2, &ey2);
+            r.pascalText(36 + 21 * 8, ey2, "_", 15);
+            r.present();
+            int k = r.waitKey();
+            if (r.quit || k == SDLK_ESCAPE) return -1;
+            if (k >= '1' && k <= '6') {
+                int c = k - '0';
+                if (c < 6) return c;
+                r.clear(0);
+                ornamentFrame(0, 170);
+                int e1x, e1y;
+                int ay = r.pascalTextEx(36, 37, adviceHead, 15, &e1x, &e1y);
+                r.pascalTextEx(36, ay, adviceBody, 15, &e1x, &e1y);
+                r.present();
+                while (true) {
+                    int kk = r.waitKey();
+                    if (r.quit) return -1;
+                    if (kk == SDLK_SPACE || kk == SDLK_RETURN || kk == SDLK_ESCAPE) break;
+                }
+            }
+        }
+    }
+
     void changePace() {
-        int c = menu("Change pace", "The pace at which you travel can change.  Your choices are: steady, strenuous, or grueling.", {
-            "1. a steady pace", "2. a strenuous pace", "3. a grueling pace", "4. find out what these paces mean"
-        });
-        if (c >= 0 && c < 3) game.pace = c;
-        else if (c == 3) showMessage("Change pace",
-            "steady - You travel about 8 hours a day, taking frequent rests.  You take care not to get too tired.\n"
-            "strenuous - You travel about 12 hours a day, starting just after sunrise and stopping shortly before sunset.  You stop to rest only when necessary.  You finish each day feeling very tired.\n"
-            "grueling - You travel about 16 hours a day, starting before sunrise and continuing until dark.  You almost never stop to rest.  You do not get enough sleep at night.  You finish each day feeling absolutely exhausted, and your health suffers.");
+        // Exact port of 0x7ce0:0x24bf.
+        const std::string paceStr =
+            "The pace at which you travel\\can change.  Your choices are:\\\\"
+            "  1. a steady pace\\  2. a strenuous pace\\  3. a grueling pace\\  4. ";
+        const std::string dynStr = "find out what these\\different paces mean\\";
+        while (true) {
+            r.clear(0);
+            ornamentFrame(0, 170);
+            centeredText(27, "Change pace");
+            centeredText(36, "(currently \"" + Game::paceName(game.pace) + "\")");
+            int ex = 0, ey = 0;
+            int storedY = r.pascalTextEx(36, 55, paceStr, 15, &ex, &ey);
+            storedY = r.pascalTextEx(ex, ey, dynStr, 15, &ex, &ey);
+            promptAt(36, storedY);
+            r.present();
+            int k = r.waitKey();
+            if (r.quit || k == SDLK_ESCAPE) return;
+            if (k >= '1' && k <= '4') {
+                int c = k - '0';
+                if (c <= 3) { game.pace = c - 1; return; }
+                r.clear(0);
+                int y = 10;
+                int ex2 = 0, ey2 = 0;
+                const char* paras[3] = {
+                    "steady - You travel about 8 hours a day, taking frequent rests.  You take care not to get too tired.",
+                    "strenuous - You travel about 12 hours a day, starting just after sunrise and stopping shortly before sunset.  You stop to rest only when necessary.  You finish each day feeling very tired.",
+                    "grueling - You travel about 16 hours a day, starting before sunrise and continuing until dark.  You almost never stop to rest.  You do not get enough sleep at night.  You finish each day feeling absolutely exhausted, and your health suffers."
+                };
+                for (int i = 0; i < 3; ++i) {
+                    std::string wrapped = otWrapText(paras[i], 300);
+                    y = r.pascalTextEx(10, y, wrapped, 15, &ex2, &ey2);
+                    r.fillRect(10, y + 8, 70, 1, 15);
+                    y += 18;
+                }
+                r.present();
+                while (true) {
+                    int kk = r.waitKey();
+                    if (r.quit) return;
+                    if (kk == SDLK_SPACE || kk == SDLK_RETURN || kk == SDLK_ESCAPE) break;
+                }
+                return;
+            }
+        }
     }
 
     void changeRations() {
-        int c = menu("Change food rations", "The amount of food the people in your party eat each day can change.  These amounts are:", {
-            "1. filling - meals are large and generous.",
-            "2. meager - meals are small, but adequate.",
-            "3. bare bones - meals are very small; everyone stays hungry.",
-            "4. find out what these rations mean"
-        });
-        if (c >= 0 && c < 3) game.rations = c;
-        else if (c == 3) showMessage("Change food rations",
-            "filling - meals are large and generous.\nmeager - meals are small, but adequate.\nbare bones - meals are very small; everyone stays hungry.");
+        // Exact port of 0x7ce0:0x27cf.
+        const std::string head =
+            "The amount of food the people in\\your party eat each day can\\"
+            "change.  These amounts are:\\\\  1. ";
+        const std::string s1 = "filling - meals are large and\\generous.\\";
+        const std::string s2 = "meager - meals are small, but\\adequate.\\";
+        const std::string s3 = "bare bones - meals are very\\small; everyone stays hungry.\\";
+        while (true) {
+            r.clear(0);
+            ornamentFrame(0, 182);
+            centeredText(24, "Change food rations");
+            centeredText(33, "(currently \"" + Game::rationName(game.rations) + "\")");
+            int ex = 0, ey = 0;
+            int storedY = r.pascalTextEx(36, 51, head, 15, &ex, &ey);
+            int descX = ex;
+            storedY = r.pascalTextEx(descX, ey, s1, 15, &ex, &ey);
+            storedY = r.pascalTextEx(36, storedY, "  2. ", 15, &ex, &ey);
+            storedY = r.pascalTextEx(descX, ey, s2, 15, &ex, &ey);
+            storedY = r.pascalTextEx(36, storedY, "  3. ", 15, &ex, &ey);
+            storedY = r.pascalTextEx(descX, ey, s3, 15, &ex, &ey);
+            promptAt(36, storedY);
+            r.present();
+            int k = r.waitKey();
+            if (r.quit || k == SDLK_ESCAPE) return;
+            if (k >= '1' && k <= '3') { game.rations = k - '1'; return; }
+        }
     }
 
     void restPrompt() {
@@ -701,21 +919,51 @@ struct App {
     }
 
     int riverMenu() {
-        std::stringstream intro;
-        intro << "You must cross the river in order to continue.  The river at this point is currently "
-              << game.riverWidth << " feet across, and " << game.riverDepth
-              << " feet deep in the middle.\nWeather: " << Game::weatherName(game.weather)
-              << "\nRiver width: " << game.riverWidth << " feet\nRiver depth: " << game.riverDepth << " feet";
-        std::vector<std::string> opts;
-        opts.push_back("1. attempt to ford the river");
-        opts.push_back("2. caulk the wagon and float it across");
-        if (game.riverHasFerry) opts.push_back("3. take a ferry across");
-        if (game.riverHasGuide) opts.push_back("4. hire an Indian to help");
-        opts.push_back("5. wait to see if conditions improve");
-        opts.push_back("6. get more information");
-        int c = menu("River Crossing", intro.str(), opts, "FLOAT");
-        if (c < 0) return 0;
-        return c;
+        // Exact port of 0x4420:0x18bb.
+        r.clear(0);
+        ornamentFrame(22, 170);
+        centeredText(0, landmarkDisplayName(game.currentLandmark));
+        centeredText(9, dateString());
+        std::string desc =
+            "You must cross the river in order to continue.  The river at this point is currently " +
+            std::to_string(game.riverWidth) + " feet across, and " +
+            std::to_string(game.riverDepth) + " feet deep in the middle.";
+        // 0x1938 wraps at width 0xe4 (228 px), printed at X=36,Y=80.
+        r.pascalText(36, 80, otWrapText(desc, 228), 15);
+        r.present();
+        while (true) {
+            int k = r.waitKey();
+            if (r.quit) return 0;
+            if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break;
+        }
+        clearInner(22, 170);
+        std::string status =
+            "Weather: " + Game::weatherName(game.weather) +
+            "\\River width: " + std::to_string(game.riverWidth) + " feet\\" +
+            "River depth: " + std::to_string(game.riverDepth) + " feet\\";
+        int ex = 0, ey = 0;
+        int storedY = r.pascalTextEx(4, 45, status, 15, &ex, &ey);
+        storedY = r.pascalTextEx(4, storedY - 2, "You may:\\", 15, &ex, &ey);
+        storedY = r.pascalTextEx(4, storedY - 2,
+            "1. attempt to ford the river\\2. caulk the wagon and float it across", 15, &ex, &ey);
+        if (game.riverHasFerry)
+            storedY = r.pascalTextEx(4, storedY - 2, "3. take a ferry across", 15, &ex, &ey);
+        if (game.riverHasGuide)
+            storedY = r.pascalTextEx(4, storedY - 2, "3. hire an Indian to help", 15, &ex, &ey);
+        int waitNum = 3 + (game.riverHasFerry ? 1 : 0) + (game.riverHasGuide ? 1 : 0);
+        storedY = r.pascalTextEx(4, storedY - 2,
+            std::to_string(waitNum) + ". wait to see if conditions improve", 15, &ex, &ey);
+        storedY = r.pascalTextEx(4, storedY - 2,
+            std::to_string(waitNum + 1) + ". get more information", 15, &ex, &ey);
+        (void)storedY;
+        promptAt(4, 152);
+        r.present();
+        while (true) {
+            int k = r.waitKey();
+            if (r.quit || k == SDLK_ESCAPE) return 0;
+            int maxOpt = waitNum + 1;
+            if (k >= '1' && k <= '0' + maxOpt) return k - '1';
+        }
     }
 
     void handleRiver() {
@@ -845,11 +1093,29 @@ struct App {
         showMessage("Hunting", msg, "ANIMALS");
     }
 
+    int dallesMenu() {
+        // Exact port of 0x320:0x2ff5.
+        const std::string sDalles =
+            "The trail divides here.\\You may:\\\\\\  1. float down the Columbia River\\\\"
+            "  2. take the Barlow Toll Road\\\\\\What is your choice? ";
+        r.clear(0);
+        ornamentFrame(20, 170);
+        clearInner(20, 170);
+        int ex = 0, ey = 0;
+        r.pascalTextEx(26, 55, sDalles, 15, &ex, &ey);
+        r.pascalText(26 + 21 * 8, ey, "_", 15);
+        r.present();
+        while (true) {
+            int k = r.waitKey();
+            if (r.quit || k == SDLK_ESCAPE) return -1;
+            if (k == '1') return 0;
+            if (k == '2') return 1;
+        }
+    }
+
     void handleDalles() {
-        int c = menu("The Dalles", "The trail divides here.\nYou may:\n  1. float down the Columbia River\n  2. take the Barlow Toll Road", {
-            "1. float down the Columbia River", "2. take the Barlow Toll Road", "3. see the map"
-        }, "FLOAT");
-        if (c == 2) { showMap(); return; }
+        int c = dallesMenu();
+        if (c < 0) return;
         if (c == 1) {
             if (game.cashCents < 900) { showMessage("The Dalles", "You do not have enough cash."); return; }
             if (yesNo("The Dalles", "You must pay $9 to travel the Barlow road.  Are you willing to do this?")) {
@@ -1156,17 +1422,61 @@ struct App {
     }
 
     void learnAboutTrail() {
-        const char* pages[] = {
-            "Try taking a journey by covered wagon across 2000 miles of plains, rivers, and mountains.  Try!  On the plains, will you slosh your oxen through mud and water-filled ruts or will you plod through dust six inches deep?",
-            "How will you cross the rivers?\nIf you have money, you might take a ferry (if there is a ferry).  Or, you can ford the river and hope you and your wagon aren't swallowed alive!",
-            "What about supplies?  Well, if you're low on food you can hunt.  You might get a buffalo... you might.  And there are bear in the mountains.",
-            "At the Dalles, you can try navigating the Columbia River, but if running the rapids with a makeshift raft makes you queasy, better take the Barlow Road.",
-            "If for some reason you don't survive -- your wagon burns, or thieves steal your oxen, or you run out of provisions, or you die of cholera -- don't give up!  Try again...and again...until your name is up with the others on The Oregon Top Ten.",
-            "Control-S key: You may turn the sound on or off during the program by pressing Control-S.\n\nEsc key: You may want to quit in the middle of the program.  If so, press the Escape (Esc) key twice whenever the computer is waiting for a response.\n\nThe software team responsible for creation of this product includes: Ed Gratz, Charolyn Kapplinger, Mark Paquette, Larry Phenow, Julie Redland."
+        // Exact pages from 0xc6b0:0x51b drawn over the main-menu
+        // BANNER/ornament backdrop. 0x1582 was 49 from 1df2(30,165).
+        auto backdrop = [&]() {
+            r.clear(0);
+            if (auto* banner = assets.image("BANNER")) {
+                r.drawSprite(banner, 0, 0, 306, 29, 8, 0, true);
+                ornamentFrame(30, 165);
+            }
         };
-        for (int i = 0; i < 6; ++i) {
-            showMessage("Learn about the trail", pages[i], "SCENERY");
+        auto waitPage = [&]() -> bool {
+            r.present();
+            while (true) {
+                int k = r.waitKey();
+                if (r.quit) return false;
+                if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) return true;
+            }
+        };
+        const int base = 49;
+        const char* pages[] = {
+            "Try taking a journey by\\covered wagon across 2000\\miles of plains, rivers, and\\mountains.  Try!  On the\\plains, will you slosh your\\oxen through mud and\\water-filled ruts or will you\\plod through dust six inches\\deep?",
+            "How will you cross the rivers?\\If you have money, you might\\take a ferry (if there is a\\ferry).  Or, you can ford the\\river and hope you and your\\wagon aren't swallowed alive!",
+            "What about supplies?  Well, if\\you're low on food you can\\hunt.  You might get a buffalo...\\you might.  And there are\\bear in the mountains.",
+            "At the Dalles, you can try\\navigating the Columbia River,\\but if running the rapids with\\a makeshift raft makes you\\queasy, better take the Barlow\\Road."
+        };
+        for (int i = 0; i < 4; ++i) {
+            backdrop();
+            int y = (i == 0) ? base + 0x12 : base + 0x1c;
+            r.pascalText(36, y, pages[i], 15);
+            if (!waitPage()) return;
         }
+        // 0x5cd: second walkthrough page (drawn at base+0x12)
+        backdrop();
+        r.pascalText(36, base + 0x12,
+            "Try taking a journey by covered\\wagon across 2000 miles of\\plains, rivers, and mountains.\\Try!  On the plains, will you\\slosh your oxen through mud\\and water-filled ruts or will\\you plod through dust six\\inches deep?", 15);
+        if (!waitPage()) return;
+        // Control-S page
+        backdrop();
+        centeredText(base + 0x1e, "Control-S key");
+        r.pascalText(36, base + 0x30,
+            "You may turn the sound on or\\off during the program by\\pressing Control-S.", 15);
+        if (!waitPage()) return;
+        // Esc page
+        backdrop();
+        centeredText(base + 0x1e, "Esc key");
+        r.pascalText(36, base + 0x30,
+            "You may want to quit in the\\middle of the program.  If so,\\press the Escape (Esc) key\\twice whenever the computer is\\waiting for a response.", 15);
+        if (!waitPage()) return;
+        // Credits page (centered headings/names at original Y coordinates)
+        backdrop();
+        centeredText(0x46, "The software team responsible");
+        centeredText(0x50, "for creation of this product includes:");
+        const char* names[] = {"Ed Gratz", "Charolyn Kapplinger", "Mark Paquette", "Larry Phenow", "Julie Redland"};
+        int yy = 0x64;
+        for (int i = 0; i < 5; ++i) { centeredText(yy, names[i]); yy += 12; }
+        waitPage();
     }
 
     void saveGame() {
@@ -1223,20 +1533,10 @@ struct App {
         }
         game.newGame();
         game.resetTopTen(assets.defaultHighScores());
-        // Occupation
-        while (true) {
-            int c = menu("Choose your occupation", "Many kinds of people made the trip to Oregon.\nYou may:", {
-                "1. Be a banker from Boston", "2. Be a carpenter from Ohio",
-                "3. Be a farmer from Illinois", "4. Find out the differences between these choices"
-            });
-            if (c < 0) return;
-            if (c == 3) {
-                showMessage("Occupation", "Traveling to Oregon isn't easy!\nBut if you're a banker, you'll have more money for supplies and services than a carpenter or a farmer.\nHowever, the harder you have to try, the more points you deserve!  Therefore, the farmer earns the greatest number of points and the banker earns the least.");
-                continue;
-            }
-            game.setOccupation((Occupation)c);
-            break;
-        }
+        // Occupation (exact 0xd080:0x1f2 screen)
+        int occ = occupationMenu();
+        if (occ < 0) return;
+        game.setOccupation((Occupation)occ);
         // Names
         std::string leader = inputText("Names", "What is the first name of the wagon leader?", "", 12);
         if (leader.empty()) leader = "Zeke";
@@ -1262,18 +1562,10 @@ struct App {
             for (int i = 1; i < 5; ++i) ss << (i + 1) << ". " << names[i] << "\n";
             showMessage("Are these names correct?", ss.str(), "FAMILY");
         }
-        // Month
-        while (true) {
-            int c = menu("It is 1848.  Your jumping off place for Oregon is Independence, Missouri.", "You must decide which month to leave Independence.", {
-                "1. March", "2. April", "3. May", "4. June", "5. July", "6. Ask for advice"
-            });
-            if (c < 0) return;
-            if (c == 5) {
-                showMessage("Advice", "You attend a public meeting held for \"folks with the California - Oregon fever.\"  You're told:\nIf you leave too early, there won't be any grass for your oxen to eat.  If you leave too late, you may not get to Oregon before winter comes.  If you leave at just the right time, there will be green grass and the weather will still be cool.");
-                continue;
-            }
-            if (c >= 0 && c < 5) { game.month = c + 2; game.day = 1; break; }
-        }
+        // Month (exact 0xd080:0xa4f screen)
+        int monthSel = monthMenu();
+        if (monthSel < 0) return;
+        game.month = monthSel + 2;
         showMessage("Matt's General Store", "Before leaving Independence you should buy equipment and supplies.  You have " + money(game.cashCents) + " in cash, but you don't have to spend it all now.\nYou can buy whatever you need at Matt's General Store.\nHello, I'm Matt.  So you're going to Oregon!  I can fix you up with what you need:\n- a team of oxen to pull your wagon\n- clothing for both summer and winter\n- plenty of food for the trip\n- ammunition for your rifles\n- spare parts for your wagon");
         openStore(true);
         showMessage("Matt's General Store", "Well then, you're ready to start.  Good luck!\nYou have a long and difficult journey ahead of you.", "TRAVELOX");
@@ -1341,9 +1633,8 @@ struct App {
         // remaining menu + prompt drawn from Y=117.
         r.clear(0);
         if (auto* banner = assets.image("BANNER")) {
-            r.drawSprite(banner, 0, 0, 307, 30, 8, 0, true);
-            r.drawSprite(banner, 0, 36, 307, 20, 8, 30, true);
-            r.drawSprite(banner, 0, 36, 307, 20, 8, 165, true);
+            r.drawSprite(banner, 0, 0, 306, 29, 8, 0, true);
+            ornamentFrame(30, 165);
         }
         r.pascalText(36, 63,
             "You may:\\\\  1. Travel the trail\\  2. Learn about the trail\\  3. See the Oregon Top Ten\\  4. Turn sound ",

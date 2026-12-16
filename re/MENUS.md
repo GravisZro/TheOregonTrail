@@ -1,0 +1,73 @@
+# Menu / screen audit — original layout vs. SDL port
+
+Every interactive menu and menu-like screen reachable from the original
+executable (`re/oregon_annotated.asm`) is listed below.  The audit records the
+original drawing path, decoration/image source and text coordinates; the
+`status` column says whether the C++/SDL implementation now follows it.
+
+Decoration helpers shared by many screens:
+
+- **Ornament frame** — `0x10490:0x1df2(top,bottom)` blits the `BANNER.PCC`
+  crop `DS:0xc68 = (0,36,306,19)` at X=8, Y=top and Y=bottom.  It also sets
+  `DS:0x1582=top+19` and `DS:0x1584=bottom`.  `0x10490:0x1e43` then clears the
+  content viewport `(0,1582)-(319,1584)` between the strips.  `0x10490:0x155e`
+  is `setviewport(x1,y1,x2,y2,clip=1); clearviewport();` used to clear a
+  rectangular region (e.g. bottom panel over FAMILY.PCC).
+- **Text** — `0x10490:0x1855(X,Y,string)` splits Pascal strings on `\`,
+  9 px line pitch; it stores the final next-line Y in `DS:0x157c`, the start X
+  in `DS:0x157a`, and the end-of-last-line cursor in `DS:0x157e/DS:0x1580`.
+  `0x10490:0x1938` word-wraps to a pixel width; `0x10490:0x1b3c` centers a
+  string around X=160.
+- **Prompt** — `DS:0x684 = "What is your choice? "` is drawn by `0x1855` at
+  the screen's menu origin (usually X=36 or 26, bottom Y=152/192/etc.).
+- **Input** — numeric choices use `0x10490:0xd95` / `0x180b`; names use
+  `0x10490:0xd95` with allow lists and `0x10490:0x155e` input-box clears.
+
+| Screen / menu | Original code & decorations | Original layout (strings/coords) | Status in this port |
+|---|---|---|---|
+| Startup MECC logo | `0x10490:0x45ce`, `0x418c`, `0x182e0:0x12b1`, `LOGO.256` | PCX reveal scanlines, 100 INT 1Ch ticks or key | Implemented earlier (verified) |
+| Main menu | `0x00000:0x134`, `0x10490:0x2be1`; `BANNER.PCC` crops `(0,0,306,29)` at (8,0), `(0,36,306,19)` at (8,30)/(8,165) | Text at (36,63), sound state (164,108), rest/prompt from Y=117, cursor (204,144) | **Exact** |
+| Main menu → Learn about the trail | `0xc6b0:0x51b`; keeps main BANNER/ornament backdrop | Pages at `0x1582+0x12/0x1c` (X=36), centered Control-S/Esc headings, credits Y=70..160 | **Implemented from original strings/coords** (pages 1-4 + info/credits) |
+| Occupation selection | `0xd080:0x1f2`; `1df2(0,170)` ornaments; `FAMILY` not here | String (36,37) + dynamic “Find out the differences…”; prompt (36, finalY); advice overlay `0xd080:0x2dc` at (36,34) | **Exact** |
+| Wagon leader name | `0xd080:0x4d0`; `FAMILY.PCC` at (0,0), `155e(0,119,319,199)` clears bottom, input box clear via `155e` | Prompt (34,119), typed name cursor at end of line 2, allow list `"A-Za-z '.-"` max 10 | Approximate input screen (generic text input) — needs FAMILY image port |
+| Four other names | `0xd080:0x4d0`/`0x32e`; FAMILY image retained | Prompt (0,119), numbered list `"1. \\2. ..."` at (1,144), name column X=25, Y=144..180 | Approximate input screen |
+| “Are these names correct?” | `0xd080:0x4d0` at 0x6ff; `155e(0,189,319,199)` clears bottom | Prompt `(0,192)`, Y/N via `0x1bb3`, change-name list at (1,144) | Approximate (uses generic yes/no + text) |
+| Month to leave | `0xd080:0xa4f`; `1df2(0,181)` ornaments | Prompt text (36,34), list + prompt from stored Y (items Y=88..133, prompt Y=160) | **Exact** |
+| Month advice | `0xd080:0xaee`; `1df2(0,170)` ornaments | Heading (36,37), body from saved cursor | **Exact strings/coords** |
+| Store introduction | `0xd080:0xcff`; `1df2(20,170)` ornaments, `SUPPLIES.PCC` loaded `0x14c60:0x321`, displayed via `0x14c60:0x3ea` | Intro wrapped text at X=36; “Hello, I'm Matt…” screen with image at top and bullet lists at X=83/Y=20,80,64 etc | Approximate (text only, image not used on intro) |
+| Matt's General Store main | `0xd080:0x1938`; `SUPPLIES.PCC` left strip preserved, `155e(75,0,319,199)` clears right area, two `bar(75,43,319,45)` / `bar(75,98,319,100)` separators | Title (99,6), date (175,33), items 1-5 at X=85 Y=51..87, totals/prompt below, SPACE leaves | **Implemented layout + SUPPLIES image** (numeric subflows approximate) |
+| Store item purchase prompts | `0xd080:0xf5b/0x1122/0x12f0/0x13e7/0x14be/0x16ad` | Ornament frame; question at X=36 with current quantity, input `0xd95`, limit messages | Approximate (text/prompt only) |
+| Spare parts submenu | `0xd080:0x16ad` | Prices at X=36: wheel/axle/tongue $10 each; “How many wagon …” | Approximate (generic ornament menu) |
+| Checkout / over-budget / insufficient oxen | `0xd080:0x1938` at 0x1be2/0x1c57 | Clear inner region and print messages with ornament backdrop, wait key | Approximate text |
+| Management Options | `0xf340:0xfad`; centered title/version, line Y=22, heading Y=27, menu X=26 from Y=53, joystick state end of line 6 | Items 1-8, prompt (26,152) | **Exact** |
+| Management erase/joystick dialogs | `0xf340:0x9b/0x264/0x4b3/0x6ec/0x980/0xd54` | Ornament/dialog boxes with yes/no prompts and joystick screens | Approximate (generic helper) |
+| Travel status/menu | `0x320:0x3cb3`; white `bar(2,28,310,72)`, black-on-white status at (14,32), white-on-black menu at (2,78)/(32,96..), prompt (2,192) | Exact tables/strings `0x10490:0x2c1e/2d8b/2db7/2dfd/2e2a` | **Exact** |
+| Change pace | `0x7ce0:0x24bf`; `1df2(0,170)` ornaments | Centered title Y=27/current Y=36; menu (36,55), dynamic option 4; prompt stored Y; help wrapped at (10,10) with lines | **Exact** |
+| Change food rations | `0x7ce0:0x27cf`; `1df2(0,182)` ornaments | Centered title Y=24/current Y=33; menu (36,51) with three dynamic descriptions and prompt | **Exact** |
+| Stop to rest prompt | `0x7ce0:0x2950` | Original prompt “How many days would you\\like to rest? ” via ornament screen/input | Approximate |
+| River crossing menu | `0x4420:0x18bb`; `1df2(22,170)` ornaments; landmark title centered (160,0), date (160,9); description wrapped to 228 px at (36,80); inner clear via `1e43`; status at (4,45), options from stored Y, prompt (4,152) | Weather/width/depth at (4,45), options 1-6 dynamically numbered | **Exact** |
+| River “get more information” | `0x4420:0x126f` | Text pages about ford/caulk/ferry | Approximate |
+| River outcomes / ferry / guide offers | `0x4420` handlers | Event messages + yes/no prompts | Approximate text/helper |
+| The Dalles choice | `0x320:0x2ff5`; `1df2(20,170)` ornaments, inner clear, text at (26,55) + prompt | Options 1 float Columbia, 2 Barlow Toll Road | **Exact** |
+| Barlow toll prompt / raft game | `0x320:0x2ff5` / `0x320:0x31df`, `FLOAT.PCC` | Yes/no prompt and raft instructions/minigame | Approximate |
+| Trail divides branch menu | `0x320:0x2dbe`; popup window `0x10490:0x1e64(15,67,304,150)` saves background, clears/borders box; text from `[157a]/[157c]` | `"The trail divides here.  You may:\\\\ 1. head for <next>\\ 2. head for <alt>\\ 3. see the map\\\\"` + prompt | Approximate (ornament fallback, correct strings) |
+| Arrival / “look around?” | `0x320:0x3a6`; question via yes/no; landmark image `P<n>.PCC` | Prompt `"You are now at <name>.  Would you like to look around? "`; image screen with “Press SPACE BAR to continue” | Approximate (image shown, text layout approximate) |
+| Landmark distance message | `0x320:0x655`; `1df2(0,170)` ornaments | “Your party is now past … The next landmark is … away.” | Approximate |
+| Supplies screen | `0x320:0x3a82`; `SUPPLIES.PCC` | Image + wrapped inventory text | Approximate (image shown) |
+| Map screen | `0x320:0x2d16`; `MAP.PCX` | Map image with landmark markers/status | Approximate (image redrawn scaled/colored) |
+| Trade / talk | `0x7ce0:0x11c3`/`0x17eb`; `DIALOGS.REC` C array | Dialogue speaker/text at (12,?); trade yes/no at (36,?) | Approximate (uses raw DIALOGS.REC at runtime) |
+| Hunting instructions / game / result | `0x6060:0x3bf`/`0x5ae`/`0x1968`; `TERRAIN.PCC`, `ANIMALS.PCC`, `HUNTER.PCC` | Instructions screen, bitmap playfield, meat result + SUPPLIES.PCC | Approximate |
+| Landmark Top Ten list | `0xc000:0x433`/`0x10490:0x2a47`; `BANNER`/ornament + Top Ten table | Current/Original list headers and rows | Approximate |
+| Victory / points | `0x7ce0:0x39a/0x3e78`, `0xc000:0x0` | Congratulation screen, points breakdown, “Press SPACE BAR to continue”, name entry and Top Ten | Approximate |
+| Death / epitaph / tombstone | `0x7ce0:0xf37`, `0x7ce0:0xdb9` | Death message, yes/no epitaph, text input, tombstone display | Approximate |
+| Save game / erase games | `0xcdb0:0xdf`; `1df2(20,170)` ornaments | Save/erase screens, yes/no prompts, “Your game has been saved.” at center | Approximate (custom save file format) |
+| Joystick calibration | `0xf340:0x980`; `JOYCAL.REC` | Instructions/prompt screens with readings | Approximate |
+
+## Known remaining gaps
+
+Screens marked **Approximate** still use generic text-input/dialog helpers and
+do not yet reproduce every original coordinate, background image overlay,
+keyboard prompt or sub-dialog.  In particular the FAMILY.PCC name-entry
+screens, store item dialogs, yes/no confirmations, branch popup, arrival
+image captions, supplies/map/hunting screens and Top Ten tables still need the
+same instruction-level transcription applied to the exact screens above.
