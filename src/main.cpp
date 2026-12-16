@@ -24,6 +24,7 @@ struct Renderer {
     const Palette* pal = nullptr;
     const BitmapFont* font = nullptr;
     bool quit = false;
+    int clipX1 = 0, clipY1 = 0, clipX2 = SCR_W - 1, clipY2 = SCR_H - 1;
 
     bool init(const Palette* p, const BitmapFont* f) {
         pal = p;
@@ -44,13 +45,55 @@ struct Renderer {
         if (win) SDL_DestroyWindow(win);
         SDL_Quit();
     }
+    std::vector<uint8_t> popupSaved;
+    int popupX1 = 0, popupY1 = 0, popupX2 = -1, popupY2 = -1;
+    // 0x10490:0x1e64 popup window: save region, clear it, draw border.
+    void popupOpen(int x1, int y1, int x2, int y2, int borderColor = 3) {
+        popupX1 = std::max(0, x1); popupY1 = std::max(0, y1);
+        popupX2 = std::min(SCR_W - 1, x2); popupY2 = std::min(SCR_H - 1, y2);
+        int w = popupX2 - popupX1 + 1, h = popupY2 - popupY1 + 1;
+        popupSaved.resize((size_t)w * h);
+        for (int y = 0; y < h; ++y)
+            for (int x = 0; x < w; ++x)
+                popupSaved[(size_t)y * w + x] = fb[(popupY1 + y) * SCR_W + (popupX1 + x)];
+        resetClip();
+        fillRect(popupX1, popupY1, w, h, 0);
+        // 0x10490:0x1c5f draws a 3-px beveled frame around the popup.
+        setClip(popupX1, popupY1, popupX2, popupY2);
+        rRect(popupX1, popupY1, w, h, borderColor);
+        rRect(popupX1 + 1, popupY1 + 1, w - 2, h - 2, borderColor);
+        resetClip();
+    }
+    void rRect(int x, int y, int w, int h, int c) {
+        fillRect(x, y, w, 1, c); fillRect(x, y + h - 1, w, 1, c);
+        fillRect(x, y, 1, h, c); fillRect(x + w - 1, y, 1, h, c);
+    }
+    void popupClose() {
+        if (popupSaved.empty() || popupX2 < popupX1) return;
+        resetClip();
+        int w = popupX2 - popupX1 + 1, h = popupY2 - popupY1 + 1;
+        for (int y = 0; y < h; ++y)
+            for (int x = 0; x < w; ++x)
+                fb[(popupY1 + y) * SCR_W + (popupX1 + x)] = popupSaved[(size_t)y * w + x];
+        popupSaved.clear();
+    }
     void clear(int idx = 0) { std::memset(fb, idx, sizeof(fb)); }
+    void setClip(int x1, int y1, int x2, int y2) {
+        clipX1 = std::max(0, std::min(SCR_W - 1, x1));
+        clipY1 = std::max(0, std::min(SCR_H - 1, y1));
+        clipX2 = std::max(clipX1, std::min(SCR_W - 1, x2));
+        clipY2 = std::max(clipY1, std::min(SCR_H - 1, y2));
+    }
+    void resetClip() { clipX1 = 0; clipY1 = 0; clipX2 = SCR_W - 1; clipY2 = SCR_H - 1; }
     void pixel(int x, int y, int c) {
-        if (x >= 0 && x < SCR_W && y >= 0 && y < SCR_H) fb[y * SCR_W + x] = (uint8_t)c;
+        if (x >= clipX1 && x <= clipX2 && y >= clipY1 && y <= clipY2)
+            fb[y * SCR_W + x] = (uint8_t)c;
     }
     void fillRect(int x, int y, int w, int h, int c) {
-        for (int yy = std::max(0, y); yy < std::min(SCR_H, y + h); ++yy)
-            for (int xx = std::max(0, x); xx < std::min(SCR_W, x + w); ++xx)
+        int x0 = std::max({0, clipX1, x}), y0 = std::max({0, clipY1, y});
+        int x1 = std::min({SCR_W, clipX2 + 1, x + w}), y1 = std::min({SCR_H, clipY2 + 1, y + h});
+        for (int yy = y0; yy < y1; ++yy)
+            for (int xx = x0; xx < x1; ++xx)
                 fb[yy * SCR_W + xx] = (uint8_t)c;
     }
     void rect(int x, int y, int w, int h, int c) {
@@ -68,7 +111,8 @@ struct Renderer {
             if (sy < clipY || sy >= clipY + clipH || sy < 0 || sy >= SCR_H) continue;
             for (int x = 0; x < img->width; ++x) {
                 int sx = dx + x;
-                if (sx < clipX || sx >= clipX + clipW || sx < 0 || sx >= SCR_W) continue;
+                if (sx < clipX || sx >= clipX + clipW || sx < clipX1 || sx > clipX2) continue;
+                if (sy < clipY1 || sy > clipY2) continue;
                 uint8_t c = img->pixels[(size_t)y * img->width + x];
                 if (c != 0) fb[sy * SCR_W + sx] = c;
             }
@@ -93,10 +137,10 @@ struct Renderer {
         if (!img) return;
         for (int y = 0; y < img->height; ++y) {
             int sy = dy + y;
-            if (sy < 0 || sy >= SCR_H) continue;
+            if (sy < clipY1 || sy > clipY2) continue;
             for (int x = 0; x < img->width; ++x) {
                 int sx = dx + x;
-                if (sx < 0 || sx >= SCR_W) continue;
+                if (sx < clipX1 || sx > clipX2) continue;
                 fb[sy * SCR_W + sx] = img->pixels[(size_t)y * img->width + x];
             }
         }
@@ -106,10 +150,10 @@ struct Renderer {
         if (!img) return;
         for (int y = 0; y < sh; ++y) {
             int sy = sy0 + y, ty = dy + y;
-            if (sy < 0 || sy >= img->height || ty < 0 || ty >= SCR_H) continue;
+            if (sy < 0 || sy >= img->height || ty < clipY1 || ty > clipY2) continue;
             for (int x = 0; x < sw; ++x) {
                 int sx = sx0 + x, tx = dx + x;
-                if (sx < 0 || sx >= img->width || tx < 0 || tx >= SCR_W) continue;
+                if (sx < 0 || sx >= img->width || tx < clipX1 || tx > clipX2) continue;
                 uint8_t c = img->pixels[(size_t)sy * img->width + sx];
                 if (transparent && c == 0) continue;
                 fb[ty * SCR_W + tx] = c;
@@ -120,10 +164,10 @@ struct Renderer {
     void drawRawOpaque(const std::vector<uint8_t>& px, int w, int h, int dx, int dy) {
         for (int y = 0; y < h; ++y) {
             int sy = dy + y;
-            if (sy < 0 || sy >= SCR_H) continue;
+            if (sy < clipY1 || sy > clipY2) continue;
             for (int x = 0; x < w; ++x) {
                 int sx = dx + x;
-                if (sx < 0 || sx >= SCR_W) continue;
+                if (sx < clipX1 || sx > clipX2) continue;
                 fb[sy * SCR_W + sx] = px[(size_t)y * w + x];
             }
         }
@@ -1287,27 +1331,29 @@ struct App {
     }
 
     void restPrompt() {
-        // 0x7ce0:0x2950: popup window over the travel screen, prompt
-        // "How many days would you like to rest? " and a 1-digit 0-9 input,
-        // advancing the calendar day by day while the popup is open.
+        // 0x7ce0:0x2950: 1e64 popup(55,64,264,93) over the travel screen,
+        // prompt at the saved text cursor, 1-digit 0-9 input, calendar update
+        // redrawing the date strip, then 1ee3 restores the popup background.
         drawTravelScreen();
-        r.panel(55, 64, 210, 30, 0, 15);
+        r.popupOpen(55, 64, 264, 93, 3);
         int ex = 0, ey = 0;
-        int storedY = r.pascalTextEx(60, 68,
-            "How many days would you\\like to rest? ", 15, &ex, &ey);
-        (void)storedY;
+        r.pascalTextEx(60, 68, "How many days would you\\like to rest? ", 15, &ex, &ey);
         r.present();
         std::string in = readMenuInput(60 + 14 * 8, 68 + 9, "0123456789");
-        if (r.quit || in.empty()) return;
-        int days = in[0] - '0';
-        for (int i = 0; i < days; ++i) {
-            game.advanceDate(1);
-            r.clear(0);
-            ornamentFrame(20, 170);
-            centeredText(9, dateString());
-            r.present();
-            SDL_Delay(30);
+        if (r.quit) { r.popupClose(); return; }
+        if (!in.empty()) {
+            int days = in[0] - '0';
+            for (int i = 0; i < days; ++i) {
+                game.advanceDate(1);
+                r.resetClip();
+                r.fillRect(0, 9, SCR_W, 11, 0);
+                centeredText(9, dateString());
+                r.present();
+                SDL_Delay(30);
+            }
         }
+        r.popupClose();
+        r.present();
     }
 
     int riverMenu() {
@@ -1561,6 +1607,31 @@ struct App {
         }
     }
 
+    int branchMenu(const LandmarkDef& lm) {
+        // 0x320:0x2dbe: popup 1e64(15,67,304,150) over the current screen,
+        // dynamic landmark names, prompt input 1-3.
+        while (true) {
+            drawTravelScreen();
+            r.popupOpen(15, 67, 304, 150, 3);
+            std::string msg =
+                "The trail divides here.  You may:\\\\ 1. head for " +
+                std::string(kLandmarks[lm.next].name) + "\\ 2. head for " +
+                std::string(kLandmarks[lm.alt_next].name) + "\\ 3. see the map\\\\" +
+                "What is your choice? ";
+            int ex = 0, ey = 0;
+            r.pascalTextEx(30, 73, msg, 15, &ex, &ey);
+            r.present();
+            std::string in = readMenuInput(ex, ey, "123");
+            if (r.quit) { r.popupClose(); return -1; }
+            if (in.empty()) { r.popupClose(); return -1; }
+            int c = in[0] - '0';
+            if (c == 3) { r.popupClose(); showMap(); continue; }
+            r.popupClose();
+            r.present();
+            return c - 1;
+        }
+    }
+
     void handleArrival() {
         if (game.currentLandmark >= 17) return;
         const auto& lm = kLandmarks[game.currentLandmark];
@@ -1581,13 +1652,9 @@ struct App {
         }
         // Branch menu at South Pass / Blue Mountains.
         if (lm.alt_next != 0) {
-            int c = menu("The trail divides here.  You may:", "", {
-                std::string("1. head for ") + kLandmarks[lm.next].name,
-                std::string("2. head for ") + kLandmarks[lm.alt_next].name,
-                "3. see the map"
-            });
-            if (c == 2) { showMap(); return; }
-            if (c == 0) { game.chooseBranch(1); if (lm.alt_next) { /* choose default */ game.chooseBranch(1); } }
+            int c = branchMenu(lm);
+            if (c < 0) return;
+            if (c == 0) { game.chooseBranch(1); }
             else if (c == 1) { game.chooseBranch(2); }
             // override branch after landmark: next default is table.next (Iceland)
             if (c == 0) {
