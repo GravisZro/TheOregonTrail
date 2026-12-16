@@ -202,6 +202,17 @@ struct Renderer {
     }
     static bool isEnterKey(SDL_Keycode k) { return k == SDLK_RETURN || k == SDLK_KP_ENTER; }
 
+    // Discard stale keyboard/text events (especially the Enter that accepted
+    // the previous input) before starting a fresh text-entry screen.
+    void flushInputEvents() {
+        SDL_PumpEvents();
+        SDL_FlushEvent(SDL_TEXTINPUT);
+        SDL_FlushEvent(SDL_KEYDOWN);
+        SDL_FlushEvent(SDL_KEYUP);
+        SDL_PumpEvents();
+        SDL_FlushEvent(SDL_TEXTINPUT);
+    }
+
     int waitKey(bool* gotText = nullptr, std::string* textOut = nullptr) {
         const bool textMode = gotText && textOut;
         SDL_Event e;
@@ -410,6 +421,7 @@ struct App {
         const int maxChars = 38;
         auto titleLines = wrapDisplayLines(title, maxChars);
         auto promptLines = wrapDisplayLines(prompt, maxChars);
+        r.flushInputEvents();
         SDL_StartTextInput();
         while (true) {
             r.clear(0);
@@ -443,6 +455,7 @@ struct App {
                               const std::string& initial,
                               const std::vector<std::string>& listNames = {}) {
         std::string s = initial;
+        r.flushInputEvents();
         SDL_StartTextInput();
         while (true) {
             r.clear(0);
