@@ -2445,7 +2445,7 @@ struct App {
         // 0x5cd: second walkthrough page (drawn at base+0x12)
         backdrop();
         r.pascalText(36, base + 0x12,
-            "Try taking a journey by covered\\wagon across 2000 miles of\\plains, rivers, and mountains.\\Try!  On the plains, will you\\slosh your oxen through mud\\and water-filled ruts or will\\you plod through dust six\\inches deep?", 15);
+            "If for some reason you don't\\survive -- your wagon burns,\\or thieves steal your oxen, or\\you run out of provisions, or\\you die of cholera -- don't\\give up!  Try again...and\\again...until your name is up\\with the others on The Oregon\\Top Ten.", 15);
         if (!waitPage()) return;
         // Control-S page
         backdrop();
