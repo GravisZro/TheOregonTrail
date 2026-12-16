@@ -1004,6 +1004,12 @@ struct App {
         r.fillRect(75, 0, SCR_W - 75, SCR_H, 0);
     }
 
+    void storeNotice(const std::string& msg, int y = 130) {
+        storeBackdrop();
+        r.pascalText(85, y, otWrapText(msg, 220), 15);
+        waitSpacePrompt();
+    }
+
     // Exact 0xd080:0xcff store introduction screens before the main store.
     void storeIntro() {
         const int ex0 = 0;
@@ -1108,14 +1114,13 @@ struct App {
                     int total = costOf(p) - costOf(start);
                     int owed = game.cashCents + total;
                     (void)owed;
-                    showMessage("Matt's General Store",
-                        "Okay, that comes to a total of " + money(std::max(0, total)) +
-                        ".  But I see that you only have " + money(game.cashCents) +
-                        ".\nWe'd better go over the list again.");
+                    storeNotice("Okay, that comes to a total\\of " + money(std::max(0, total)) +
+                        ".  But I see that\\you only have " + money(game.cashCents) +
+                        ".\\We'd better go over the\\list again.", 130);
                     continue;
                 }
                 if (initial && p.oxen < 2) {
-                    showMessage("Matt's General Store", "Don't forget, you'll need oxen to pull your wagon.");
+                    storeNotice("Don't forget, you'll need\\oxen to pull your wagon.", 130);
                     continue;
                 }
                 // Commit the pending quantities and bill only on successful checkout.
@@ -1141,7 +1146,7 @@ struct App {
                 }, 38, "0123456789", 4, 1,
                     new int[4]{0,0,53,32}, 160, 148);
                 if (lbs < 0) return;
-                if (lbs > 2000) { showMessage("Matt's General Store", "Your wagon may only carry 2000 pounds of food."); lbs = 2000; }
+                if (lbs > 2000) { storeNotice("Your wagon may only carry\\2000 pounds of food.", 59); lbs = 2000; }
                 p.food = lbs;
             } else if (c == 2) {
                 // 0xd080:0x12f0
@@ -1183,7 +1188,7 @@ struct App {
                                           38, "0123456789", 1, 1,
                                           partCrops[i], 160, 134);
                     if (qty < 0) return;
-                    if (qty > 3) { showMessage("Matt's General Store", std::string("Your wagon may only carry 3 wagon ") + names[i] + "."); qty = 3; }
+                    if (qty > 3) { storeNotice(std::string("Your wagon may only carry 3\\wagon ") + names[i] + ".", 59); qty = 3; }
                     *stock[i] = qty;
                 }
             }
@@ -1701,7 +1706,11 @@ struct App {
         if (c < 0) return;
         if (c == 1) {
             if (game.cashCents < 900) {
-                showMessage("The Dalles", "You do not have enough cash.");
+                r.clear(0);
+                ornamentFrame(20, 170);
+                clearInner(20, 170);
+                r.pascalText(26, 78, "You do not have enough cash.", 15);
+                waitSpacePrompt();
                 return;
             }
             if (barlowPrompt()) {
@@ -2001,7 +2010,7 @@ struct App {
             if (!readTextFieldAt(36, ey + 9, 15, validNameChar, name)) return;
             if (blankName(name)) name = game.leaderName.empty() ? "Traveler" : game.leaderName;
             game.insertHighScore(name, score);
-            showTopTen(false, true);
+            showTopTenVictory();
         } else {
             r.clear(0);
             char buf[160];
@@ -2048,6 +2057,54 @@ struct App {
                 for (char c : add)
                     if (valid(c) && (int)s.size() < maxLen) s.push_back(c);
             }
+        }
+    }
+
+    void showTopTenVictory() {
+        // 0x7ce0:0x0c63: display updated Top Ten, then loop on
+        // "Would you like to make any changes? " with 1-10 rank editing.
+        while (true) {
+            r.clear(0);
+            r.fillRect(0, 0, SCR_W, 1, 1);
+            r.fillRect(0, 20, SCR_W, 1, 1);
+            centeredText(7, "The Oregon Top Ten", 15);
+            r.pascalText(0, 31, "  Name            Points    Rating\\\\", 15);
+            const int startY = 48;
+            for (int i = 0; i < 10 && i < (int)game.highScores.size(); ++i) {
+                int y = startY + i * 9;
+                r.text(8, y, game.highScores[i].name, 15);
+                char scoreBuf[32];
+                snprintf(scoreBuf, sizeof(scoreBuf), "%5d", (int)game.highScores[i].score);
+                std::string line = scoreBuf;
+                std::string rating = game.ratingForScore(game.highScores[i].score);
+                if (!rating.empty()) line += "   " + rating;
+                r.text(144, y, line, 15);
+            }
+            int cex = 0, cey = 0;
+            r.pascalTextEx(32, 157, "Would you like to make any\\   changes? ", 15, &cex, &cey);
+            r.present();
+            std::string ans;
+            while (true) {
+                ans = readMenuInput(cex, cey, "YESNOyesno", false, 3, 1);
+                if (r.quit || ans.empty()) return;
+                char c = ans[0];
+                if (c == 'Y' || c == 'y') break;
+                if (c == 'N' || c == 'n') return;
+                r.fillRect(cex, cey, 33, 8, 0); r.present();
+            }
+            r.fillRect(0, 150, SCR_W, 50, 0);
+            int qx = 0, qy = 0;
+            r.pascalTextEx(32, 157, "Change which name? ", 15, &qx, &qy);
+            r.present();
+            std::string which = readMenuInput(qx, qy, "1234567890");
+            if (r.quit || which.empty()) return;
+            int rank = std::atoi(which.c_str());
+            if (rank < 1 || rank > 10) continue;
+            if (rank > (int)game.highScores.size()) continue;
+            int lineY = startY + (rank - 1) * 9;
+            std::string newName;
+            if (!readTextFieldAt(8, lineY, 15, validNameChar, newName)) return;
+            if (!newName.empty() && !blankName(newName)) game.highScores[rank - 1].name = newName;
         }
     }
 
