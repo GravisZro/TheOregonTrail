@@ -205,6 +205,18 @@ struct Renderer {
     }
     static bool isEnterKey(SDL_Keycode k) { return k == SDLK_RETURN || k == SDLK_KP_ENTER; }
 
+    // Repaint the current framebuffer when the window is restored/exposed.
+    void handleWindowEvent(const SDL_Event& e) {
+        if (e.type == SDL_WINDOWEVENT) {
+            if (e.window.event == SDL_WINDOWEVENT_EXPOSED ||
+                e.window.event == SDL_WINDOWEVENT_SHOWN ||
+                e.window.event == SDL_WINDOWEVENT_RESTORED ||
+                e.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) {
+                present();
+            }
+        }
+    }
+
     // Discard stale keyboard/text events (especially the Enter that accepted
     // the previous input) before starting a fresh text-entry screen.
     void flushInputEvents() {
@@ -225,6 +237,7 @@ struct Renderer {
                 // Text input mode: let SDL generate SDL_TEXTINPUT for printable
                 // characters and only act on editing/control keys here.
                 if (!SDL_WaitEvent(&e)) continue;
+                if (e.type == SDL_WINDOWEVENT) { handleWindowEvent(e); continue; }
                 if (e.type == SDL_QUIT) { quit = true; return SDLK_ESCAPE; }
                 if (e.type == SDL_TEXTINPUT) {
                     std::string t = e.text.text;
@@ -254,6 +267,7 @@ struct Renderer {
                 }
             } else {
                 if (SDL_WaitEvent(&e)) {
+                    if (e.type == SDL_WINDOWEVENT) { handleWindowEvent(e); continue; }
                     if (e.type == SDL_QUIT) { quit = true; return SDLK_ESCAPE; }
                     if (e.type == SDL_KEYDOWN) {
                         SDL_Keycode k = e.key.keysym.sym;
@@ -1254,6 +1268,7 @@ struct App {
             r.present();
             SDL_Event e;
             while (SDL_PollEvent(&e)) {
+                if (e.type == SDL_WINDOWEVENT) { r.handleWindowEvent(e); continue; }
                 if (e.type == SDL_QUIT) { r.quit = true; break; }
                 if (e.type == SDL_KEYDOWN) {
                     int k = e.key.keysym.sym;
@@ -1337,6 +1352,7 @@ struct App {
                 r.present();
                 SDL_Event e;
                 while (SDL_PollEvent(&e)) {
+                    if (e.type == SDL_WINDOWEVENT) { r.handleWindowEvent(e); continue; }
                     if (e.type == SDL_QUIT) { r.quit = true; break; }
                     if (e.type == SDL_KEYDOWN) {
                         int k = e.key.keysym.sym;
@@ -1801,6 +1817,7 @@ struct App {
             }
             SDL_Event e;
             while (SDL_PollEvent(&e)) {
+                if (e.type == SDL_WINDOWEVENT) { r.handleWindowEvent(e); continue; }
                 if (e.type == SDL_QUIT) { r.quit = true; return; }
             }
             if (shownRows < h) SDL_Delay(10);
@@ -1816,6 +1833,7 @@ struct App {
         while (!r.quit) {
             SDL_Event e;
             while (SDL_PollEvent(&e)) {
+                if (e.type == SDL_WINDOWEVENT) { r.handleWindowEvent(e); continue; }
                 if (e.type == SDL_QUIT) { r.quit = true; return; }
                 if (e.type == SDL_KEYDOWN) return;
             }
