@@ -979,6 +979,36 @@ struct App {
         return otFormatMoneyCents(cents, false);
     }
 
+    // 0x320:0x0bd4 / 0x088e travel status screen used after "Continue on
+    // trail": scenery strip + TRAVELOX wagon, white panel (0,71)-(319,188),
+    // right-aligned labels at x=160 and values at x=168 (black on white).
+    void drawTravelStatus() {
+        r.clear(0);
+        if (auto* sc = assets.image("SCENERY"))
+            r.drawSprite(sc, 0, 0, 320, 20, 0, 16, true);
+        if (auto* tx = assets.image("TRAVELOX"))
+            r.drawSprite(tx, 88, 0, 81, 32, 212, 39, true);
+        r.fillRect(0, 71, SCR_W, 188 - 71 + 1, 3);
+        const char* labels[6] = {
+            "Date:", "Weather:", "Health:", "Food:",
+            "Next landmark:", "Miles traveled:"
+        };
+        std::string values[6] = {
+            dateString(),
+            Game::weatherName(game.weather),
+            game.healthName(),
+            std::to_string(game.food) + " pounds",
+            std::to_string(game.distanceRemaining) + " miles",
+            std::to_string(game.totalMiles) + " miles"
+        };
+        for (int i = 0; i < 6; ++i) {
+            int y = 132 + i * 9;
+            int lx = 160 - (int)std::strlen(labels[i]) * 8;
+            r.text(lx, y, labels[i], 0, 3);
+            r.text(168, y, values[i], 0, 3);
+        }
+    }
+
     void drawStatus() {
         // 0x320:0xbd4 status screen: scenery/background cleared, white panel
         // bar(0,115,319,188), centered labels at Y=132+9*i and values at X=168.
@@ -1625,6 +1655,7 @@ struct App {
         drawTradeScreen();
         // 0x7ce0:0x1272 calls 0x10490:0x3be4(0): advances date/health for the
         // spent day (and consumes one PRNG step).
+        game.advanceDate(1);
         (void)game.rngInt(1);
         r.present();
 
@@ -2530,6 +2561,37 @@ struct App {
                 saveGame();
                 return;
             } else if (k == '1') {
+                // 0x320:0x361a: on every Continue, first redraw the status
+                // screen, then show the leg-distance popup (0x1e64(36,71,
+                // 282,109), wrapped at 224px) and wait for SPACE.
+                drawTravelStatus();
+                {
+                    const auto& fromLm = kLandmarks[std::max(0, std::min(17, game.currentLandmark))];
+                    const auto& toLm = kLandmarks[std::max(0, std::min(17, game.nextLandmark))];
+                    std::string msg = std::string("From ") + fromLm.name +
+                        " it is " + std::to_string(game.distanceRemaining) +
+                        " miles to " + toLm.name + ".";
+                    r.popupOpen(36, 71, 282, 109, 3);
+                    int tex = 0, tey = 0;
+                    r.pascalTextEx(49, 78, otWrapText(msg, 224), 15, &tex, &tey);
+                    r.present();
+                    waitSpacePrompt();
+                    if (r.quit) return;
+                    r.popupClose();
+                    r.present();
+                }
+                // 0x320:0x3803..0x3812 initial motion screen: clear the black
+                // bar (0,115)-(319,127) and center the ENTER prompt at y=117.
+                drawTravelStatus();
+                r.fillRect(0, 115, SCR_W, 127 - 115 + 1, 0);
+                centeredText(117, "Press ENTER to size up the situation", 15);
+                r.present();
+                if (r.headless && r.replayKeys.empty()) {
+                    // Nonblocking poll loop has no further scripted input:
+                    // capture this motion frame as the final wait.
+                    r.waitKey();
+                    return;
+                }
                 // Continue on trail: travel day by day until event/landmark.
                 bool stop = false;
                 int guard = 0;

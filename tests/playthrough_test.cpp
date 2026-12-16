@@ -475,27 +475,17 @@ private:
                 break;
             }
             if (ah == 0x01 || ah == 0x11) {
-                // Game screens use kbhit-style consistency polling before a
-                // blocking read.  Expose the next scripted key without
-                // consuming it; the following AH=00 captures the frame and
-                // consumes the key once.
-                if (keyIndex_ < keys_.size()) {
-                    noKeyPolls_ = 0;
-                    int k = keys_[keyIndex_];
-                    uint16_t code = k >= 0x100 ? (uint16_t)((k - 0x100) << 8) : (uint16_t)(k & 0xff);
-                    setReg(UC_X86_REG_AX, code);
-                    setZF(false);
-                    break;
-                }
-                // No keys left.  Games often do one more kbhit check immediately
-                // after reading a key; let transient checks finish, then treat a
-                // repeated idle poll as the final blocking wait frame.
-                if (++noKeyPolls_ < 12) {
+                // Nonblocking kbhit polls (travel animation, etc.) must not
+                // consume keys intended for the next blocking prompt.  Only
+                // when the script is exhausted does a repeated idle poll act
+                // as the final captured wait frame.
+                if (keyIndex_ >= keys_.size() && ++noKeyPolls_ >= 12) {
+                    // fall through to capture final frame and stop
+                } else {
                     setReg(UC_X86_REG_AX, 0);
                     setZF(true);
                     break;
                 }
-                // fall through to capture final frame and stop
             }
             if (ah == 0x00 || ah == 0x10 || ah == 0x01 || ah == 0x11) {
                 if (std::getenv("OT_DEBUG")) {
@@ -836,8 +826,25 @@ int main(int argc, char** argv) {
     }
     {
         std::vector<int> keys = bankerSetupKeys();
+        keys.push_back('1'); keys.push_back(kKeyEnter);
+        scenarios.push_back({"travel_first_day", 0x12345678u, keys});
+    }
+    {
+        std::vector<int> keys = bankerSetupKeys();
         keys.push_back('7'); keys.push_back(kKeyEnter);
         scenarios.push_back({"travel_trade", 0x12345678u, keys});
+    }
+    {
+        std::vector<int> keys = bankerSetupKeys();
+        keys.push_back('7'); keys.push_back(kKeyEnter);
+        keys.push_back('N'); keys.push_back(kKeyEnter);
+        scenarios.push_back({"travel_trade_no", 0x12345678u, keys});
+    }
+    {
+        std::vector<int> keys = bankerSetupKeys();
+        keys.push_back('7'); keys.push_back(kKeyEnter);
+        keys.push_back('Y'); keys.push_back(kKeyEnter);
+        scenarios.push_back({"travel_trade_yes", 0x12345678u, keys});
     }
 
     bool ok = true;

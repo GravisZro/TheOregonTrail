@@ -84,11 +84,18 @@ port**.  This file records the honest status of each subsystem.
   Options (current/original Top Ten, joystick toggle), complete banker setup
   (occupation, five family names, month, Matt's store intro/items/spare parts,
   final message), initial Independence arrival scene, first travel menu with
-  its derived weather/zone state, Check supplies, Change pace, Change food
-  rations, Stop to rest popup (exact 3-px beveled frame), and the fort/store
-  entry screen.  The harness models DOS file I/O, conventional-memory
-  allocate/free, timer loops, VGA mode calls, and redirects the original
-  blocking landscape/music wait to the scripted key stream.
+  its derived weather/zone state, Check supplies, Look at map (native CGA
+  640x200 2-color mode captured from B800:0000/2000 and compared with the
+  reconstruction's CGA map surface), Change pace, Change food rations, Stop to
+  rest popup (exact 3-px beveled frame), Talk to people (landmark*3+cycle
+  dialogue selection, exact header/quoted body layout), Attempt to trade
+  (exact supplies backdrop, Real48 valuation/cap logic, offer layout, no/yes
+  outcomes), the fort/store entry screen, and the initial status screen +
+  leg-distance popup after Continue on trail.  The harness models DOS file
+  I/O (including TB-cache invalidation when BGI drivers are overlaid),
+  conventional-memory allocate/free, timer loops, VGA/CGA mode calls, and
+  redirects original blocking waits to the scripted key stream while keeping
+  nonblocking kbhit animation polls from consuming future prompt keys.
 
 ## Still approximate (requires further instruction-level porting)
 
