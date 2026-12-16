@@ -1607,6 +1607,46 @@ struct App {
         }
     }
 
+    // 0x320:0x3a6 arrival prompt popup: 1e64(36,71,282,109), message
+    // "You are now at <name>.  Would you like to look around? " wrapped to
+    // 228 px, then 1bb3 yes/no input.
+    bool arrivalPrompt(const LandmarkDef& lm) {
+        drawTravelScreen();
+        r.popupOpen(36, 71, 282, 109, 3);
+        std::string msg = std::string("You are now at ") + lm.name +
+                          ".  Would you like to look around? ";
+        std::string wrapped = otWrapText(msg, 228);
+        int ex = 0, ey = 0;
+        r.pascalTextEx(42, 77, wrapped, 15, &ex, &ey);
+        r.present();
+        while (true) {
+            std::string ans = readMenuInput(ex, ey, "YESNOyesno", false, 3, 1);
+            if (r.quit) { r.popupClose(); return false; }
+            if (ans.empty()) { r.popupClose(); return false; }
+            char c = ans[0];
+            if (c == 'Y' || c == 'y') { r.popupClose(); return true; }
+            if (c == 'N' || c == 'n') { r.popupClose(); return false; }
+            r.fillRect(ex, ey, 33, 8, 0);
+            r.present();
+        }
+    }
+
+    // 0x320:0x37ac distance popup: 1e64(36,71,282,109), 1938 wrap 224 px,
+    // SPACE wait, then 1ee3 restore.
+    void distancePopup(const std::string& msg) {
+        drawTravelScreen();
+        r.popupOpen(36, 71, 282, 109, 3);
+        r.pascalText(42, 77, otWrapText(msg, 224), 15);
+        r.present();
+        while (true) {
+            int k = r.waitKey();
+            if (r.quit) break;
+            if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break;
+        }
+        r.popupClose();
+        r.present();
+    }
+
     int branchMenu(const LandmarkDef& lm) {
         // 0x320:0x2dbe: popup 1e64(15,67,304,150) over the current screen,
         // dynamic landmark names, prompt input 1-3.
@@ -1635,19 +1675,18 @@ struct App {
     void handleArrival() {
         if (game.currentLandmark >= 17) return;
         const auto& lm = kLandmarks[game.currentLandmark];
-        std::string text = "You are now at " + std::string(lm.name) + ".  Would you like to look around?";
-        if (yesNo("Landmark", text)) {
+        if (arrivalPrompt(lm)) {
+            // Y branch sets DS:0x1617=0 and re-enters the travel loop, which
+            // displays the landmark scenery image (P<n>.PCC) with the original
+            // status overlay.
             std::string img = "P" + std::to_string(game.currentLandmark);
             if (assets.image(img)) {
                 r.clear(0);
                 r.drawImage(assets.image(img), 0, 0);
-                r.panel(0, 160, SCR_W, 40, 0, 15);
-                r.textWrapped(6, 163, std::string("You are now at ") + lm.name + ".", 15, 38, 9);
-                r.text(6, 186, "Press SPACE BAR to continue", 8);
+                drawStatus();
+                r.text(4, 188, "Press SPACE BAR to continue", 8);
                 r.present();
-                while (true) { int k = r.waitKey(); if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break; }
-            } else {
-                showMessage("Landmark", std::string("You are now at ") + lm.name + ".");
+                while (true) { int k = r.waitKey(); if (r.quit) return; if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break; }
             }
         }
         // Branch menu at South Pass / Blue Mountains.
@@ -1718,8 +1757,12 @@ struct App {
                         while (!game.pendingMessages.empty()) {
                             std::string m = game.pendingMessages.front();
                             game.pendingMessages.erase(game.pendingMessages.begin());
-                            drawStatus(); r.present();
-                            showMessage("Trail", m);
+                            if (m.rfind("From ", 0) == 0) {
+                                distancePopup(m);
+                            } else {
+                                drawStatus(); r.present();
+                                showMessage("Trail", m);
+                            }
                         }
                         stop = true;
                     }
