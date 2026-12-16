@@ -1747,14 +1747,17 @@ struct App {
             }
             if (sign >= 3) {
                 game.chooseBranch(1);
-                showMessage("The Dalles", "You arrive at the trail to the Willamette Valley.");
             } else {
+                // Original raft outcome strings 0x7ce0:0x2f29 / 0x2fa1 / 0x3017.
                 if (game.rngInt(3) == 0) {
                     game.food = std::max(0, game.food - 50);
-                    showMessage("The Dalles", "The raft has hit a rock.  You lose some supplies.");
-                } else {
+                    showMessage("The Dalles", "The raft has hit a rock.  You have lost:\n  50 pounds of food.");
+                } else if (game.rngInt(2) == 0) {
                     game.advanceDate(1);
                     showMessage("The Dalles", "The raft has hit the shore.");
+                } else {
+                    game.advanceDate(1);
+                    showMessage("The Dalles", "The raft has missed the landing.");
                 }
                 game.chooseBranch(1);
             }
