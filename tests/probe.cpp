@@ -38,6 +38,19 @@ int main(int argc, char** argv) {
                         g.ratingForScore(30000) == "Trail guide" && g.ratingForScore(30001).empty());
         check("weather", Game::weatherName(0) == "very cold" && Game::weatherName(5) == "very hot" &&
                          Game::weatherName(9) == "very snowy");
+        {
+            Game hg; hg.food = 0;
+            std::string m = hg.addFoodFromHunt(150);
+            check("hunt_carry", hg.food == 100 && m.find("only able to carry 100") != std::string::npos);
+            hg.food = 1950;
+            m = hg.addFoodFromHunt(75);
+            check("hunt_room", hg.food == 2000 && m.find("only hold another 50") != std::string::npos);
+            hg.food = 2000;
+            m = hg.addFoodFromHunt(40);
+            check("hunt_full", hg.food == 2000 && m.find("wagon is full") != std::string::npos);
+            hg.food = 0;
+            check("hunt_zero", hg.addFoodFromHunt(0) == "You were unable to shoot any food.");
+        }
         if (fails == 0) std::printf("all unit tests passed\n");
         return fails ? 1 : 0;
     }
