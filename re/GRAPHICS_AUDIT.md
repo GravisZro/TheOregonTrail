@@ -218,3 +218,9 @@ generic text wrapping/panels and invented placement rather than transcribed
 - PCX decoder supports 4-plane planar 16-color input.
 - Map screen renders native `MAP.PCX` full-screen with route overlay.
 - Supplies, store prompts, top ten, rest/branch/arrival/distance popups, victory, death/epitaph, talk, hunting instructions/result, and management erase/joystick screens use original layout/strings.
+- Renderer font cells now paint opaque background attributes (black-on-white status text uses bg=3), matching the original fg/bg attribute model.
+- 4-plane planar PCX decoding added; MAP.PCX now renders full-screen with route lines.
+- BGI equivalent fill patterns, line styles/thickness, bar3d, viewport clipping, fillpoly and self-describing image ops implemented.
+- Hunting instructions now use TERRAIN.PCC (DS:0x1404) with original rects; hunting result uses SUPPLIES.PCC crop (67,51,79,41) at (139,20) with 240px wrapped text.
+- Management screens (erase Top Ten, erase tombstones, erase saved games, joystick toggle/calibrate), rest/branch/arrival/distance popups, victory, death/epitaph, talk, Top Ten/points pages, supplies/store prompts ported to original layouts.
+- Rest timing uses original 1000ms/650ms delays.

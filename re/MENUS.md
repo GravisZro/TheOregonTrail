@@ -40,7 +40,7 @@ Decoration helpers shared by many screens:
 | Spare parts submenu | `0xd080:0x16ad` | Prices for wagon wheel/axle/tongue at $10 each; three sequential “How many wagon …” digit prompts, max 3 each | **Implemented exact flow** |
 | Checkout / over-budget / insufficient oxen | `0xd080:0x1938` at 0x1be2/0x1c57 | Clear inner region and print messages with ornament backdrop, wait key | Approximate text |
 | Management Options | `0xf340:0xfad`; centered title/version, line Y=22, heading Y=27, menu X=26 from Y=53, joystick state end of line 6 | Items 1-8, prompt (26,152) | **Exact** |
-| Management erase/joystick dialogs | `0xf340:0x9b/0x264/0x4b3/0x6ec/0x980/0xd54` | Ornament/dialog boxes with yes/no prompts and joystick screens | Approximate (generic helper) |
+| Management erase/joystick dialogs | `0xf340:0x9b/0x264/0x4b3/0x6ec/0x980/0xd54` | Title + separator + exact prompts; erase top ten/tombstones/saved games; joystick toggle/calibration message | **Implemented layouts** |
 | Travel status/menu | `0x320:0x3cb3`; white `bar(2,28,310,72)`, black-on-white status at (14,32), white-on-black menu at (2,78)/(32,96..), prompt (2,192) | Exact tables/strings `0x10490:0x2c1e/2d8b/2db7/2dfd/2e2a` | **Exact** |
 | Change pace | `0x7ce0:0x24bf`; `1df2(0,170)` ornaments | Centered title Y=27/current Y=36; menu (36,55), dynamic option 4; prompt stored Y; help wrapped at (10,10) with lines | **Exact** |
 | Change food rations | `0x7ce0:0x27cf`; `1df2(0,182)` ornaments | Centered title Y=24/current Y=33; menu (36,51) with three dynamic descriptions and prompt | **Exact** |
@@ -54,9 +54,9 @@ Decoration helpers shared by many screens:
 | Arrival / “look around?” | `0x320:0x3a6`; question via yes/no; landmark image `P<n>.PCC` | Prompt `"You are now at <name>.  Would you like to look around? "`; image screen with “Press SPACE BAR to continue” | Approximate (image shown, text layout approximate) |
 | Landmark distance message | `0x320:0x655`; `1df2(0,170)` ornaments | “Your party is now past … The next landmark is … away.” | Approximate |
 | Supplies screen | `0x320:0x3a82`, `0x10490:0x37d5`; `SUPPLIES.PCC` | Five sprite crops `DS:0xdd0/dc8/db0/db8/dc0` at exact positions; centered `Your Supplies` at (160,10); labels X=90 Y=30..93; values X=222 | **Exact implementation** |
-| Map screen | `0x320:0x2d16`; `MAP.PCX` | Map image with landmark markers/status | Approximate (image redrawn scaled/colored) |
+| Map screen | `0x320:0x2d16`; `MAP.PCX` | Full-screen MAP.PCX full geometry with visited route overlay and SPACE prompt | **Implemented** |
 | Trade / talk | `0x7ce0:0x11c3`/`0x17eb`; `DIALOGS.REC` C array | Dialogue speaker/text at (12,?); trade yes/no at (36,?) | Approximate (uses raw DIALOGS.REC at runtime) |
-| Hunting instructions / game / result | `0x6060:0x3bf`/`0x5ae`/`0x1968`; `TERRAIN.PCC`, `ANIMALS.PCC`, `HUNTER.PCC` | Instructions screen, bitmap playfield, meat result + SUPPLIES.PCC | Approximate |
+| Hunting instructions / game / result | `0x6060:0x3bf`/`0x5ae`/`0x1968`; `TERRAIN.PCC`, `ANIMALS.PCC`, `HUNTER.PCC` | Instructions (TERRAIN.PCC crops/text columns), playfield, result (SUPPLIES crop + 240px wrap) | **Instructions/result implemented; gameplay loop still approximate** |
 | Landmark Top Ten list | `0xc000:0x433`/`0x10490:0x2a47`; `BANNER`/ornament + Top Ten table | Current/Original list headers and rows | Approximate |
 | Victory / points | `0x7ce0:0x39a/0x3e78`, `0xc000:0x0` | Congratulation screen, points breakdown, “Press SPACE BAR to continue”, name entry and Top Ten | Approximate |
 | Death / epitaph / tombstone | `0x7ce0:0xf37`, `0x7ce0:0xdb9` | Death message, yes/no epitaph, text input, tombstone display | Approximate |
