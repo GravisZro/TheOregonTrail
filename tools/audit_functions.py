@@ -67,6 +67,7 @@ def map_game():
         (0x2ca2, "App::showMap", "map scaling helper"),
         (0x2d16, "App::showMap", "show MAP.PCX screen"),
         (0x2dbe, "App::handleArrival", "trail divides branch menu"),
+        (0x20ee, "App::startNewTravel", "continue saved game prompt and GAMES.REC load/remove"),
         (0x2ff5, "App::handleDalles", "The Dalles: Columbia River vs Barlow Road"),
         (0x31df, "App::handleDalles", "Columbia River raft mini-game"),
         (0x356a, "Game::paceMiles", "no-oxen check"),
@@ -87,7 +88,7 @@ def map_game():
         (0x09ef, "src/game.cpp", "Game::crossRiver", "ferry crossing"),
         (0x0e2c, "src/game.cpp", "Game::crossRiver", "Shoshoni guide crossing"),
         (0x1090, "src/game.cpp", "Game::waitAtRiver", "camp/wait at river"),
-        (0x126f, "src/main.cpp", "App::handleRiver", "river instructions/info"),
+        (0x126f, "src/main.cpp", "App::showRiverInfo", "river ford/caulk/ferry information pages"),
         (0x1321, "src/main.cpp", "App::handleRiver", "river choice input/loop"),
         (0x18bb, "src/main.cpp", "App::riverMenu", "river menu rendering"),
     ]
@@ -210,6 +211,22 @@ def map_library():
     def pick10490(ip, strs):
         s = " ".join(strs)
         low = s.lower()
+        if ip == 0x1f84:
+            return "src/save_format.cpp", "savefmt::readGameRecords", "read 40x143 GAMES.REC slots"
+        if ip == 0x202a:
+            return "src/save_format.cpp", "savefmt::writeGameRecords", "write 40x143 GAMES.REC slots"
+        if ip == 0x2110:
+            return "src/main.cpp", "App::savedGamesSelect", "saved-game chooser table (Leader/Current location)"
+        if ip == 0x246f:
+            return "src/save_format.cpp", "savefmt::readHighScores", "read HISCORES.REC (10x18 records)"
+        if ip == 0x2504:
+            return "src/save_format.cpp", "savefmt::writeHighScores", "write HISCORES.REC"
+        if ip == 0x2589:
+            return "src/save_format.cpp", "savefmt::makeTombstoneRecord", "read/write 55-byte TOMB.REC record slot"
+        if ip == 0x274e:
+            return "src/main.cpp", "App::handleDeath", "display tombstone record (name/epitaph)"
+        if ip == 0x4463:
+            return "src/save_format.cpp", "savefmt::readJoycal", "read/write JOYCAL.REC calibration bytes"
         if ip == 0x2e57:
             return "src/game.cpp", "Game::aliveCount", "alive party count helper (0x15de slots)"
         if ip == 0x2f2d:
@@ -398,6 +415,26 @@ def map_library():
         if (base, ip) in M:
             return M[(base, ip)]
         if base == 0x20a40:
+            real_map = {
+                0xa29: ("src/real48.cpp", "Real48::compare", "Real48 compare (parity tested)"),
+                0xa40: ("src/real48.cpp", "Real48::compare", "Real48 positive magnitude compare"),
+                0xa53: ("src/real48.cpp", "Real48::fromInt", "32-bit int -> Real48"),
+                0xa92: ("src/real48.cpp", "Real48::toIntTrunc", "Real48 -> int32 trunc/round core"),
+                0xb3a: ("src/game.cpp", "ot_random_int", "random(n) = high seed word mod n (parity tested)"),
+                0xb50: ("src/game.cpp", "ot_random_real", "Real48 uniform random (parity tested)"),
+                0xb89: ("src/game.cpp", "ot_seed_advance", "original PRNG seed advance (parity tested)"),
+                0xaee: ("src/real48.cpp", "Real48::add", "Real48 add (parity tested)"),
+                0xaf4: ("src/real48.cpp", "Real48::sub", "Real48 subtract (parity tested)"),
+                0xb00: ("src/real48.cpp", "Real48::mul", "Real48 multiply (parity tested)"),
+                0xb06: ("src/real48.cpp", "Real48::div", "Real48 divide (parity tested)"),
+                0xb10: ("src/real48.cpp", "Real48::compare", "Real48 compare helper"),
+                0xb14: ("src/real48.cpp", "Real48::fromInt", "int32 -> Real48 (parity tested)"),
+                0xb18: ("src/real48.cpp", "Real48::toIntTrunc", "Real48 -> int32 truncate (parity tested)"),
+                0xb20: ("src/real48.cpp", "Real48::toIntRound", "Real48 -> int32 round (parity tested)"),
+            }
+            if ip in real_map:
+                f, sym, note = real_map[ip]
+                return (f, sym, note)
             if ip in rt_rules:
                 return ("src/re_runtime.cpp", "re_runtime::" + rt_rules[ip], "CRT/runtime helper")
             if ip < 0x0100:

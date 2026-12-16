@@ -52,7 +52,7 @@ module_base	function_ip	image_offset	file	symbol	status	notes
 0x04420	0x09ef	0x004e0f	src/game.cpp	Game::crossRiver	reconstructed	ferry crossing
 0x04420	0x0e2c	0x00524c	src/game.cpp	Game::crossRiver	reconstructed	Shoshoni guide crossing
 0x04420	0x1090	0x0054b0	src/game.cpp	Game::waitAtRiver	reconstructed	camp/wait at river
-0x04420	0x126f	0x00568f	src/main.cpp	App::handleRiver	reconstructed	river instructions/info
+0x04420	0x126f	0x00568f	src/main.cpp	App::showRiverInfo	reconstructed	river ford/caulk/ferry information pages
 0x04420	0x1321	0x005741	src/main.cpp	App::handleRiver	reconstructed	river choice input/loop
 0x04420	0x18bb	0x005cdb	src/main.cpp	App::riverMenu	reconstructed	river menu rendering
 0x06060	0x0000	0x006060	src/hunting.cpp	hunting::huntOverlap	reconstructed	AABB overlap helper used by 0x131
@@ -175,13 +175,13 @@ module_base	function_ip	image_offset	file	symbol	status	notes
 0x10490	0x1e64	0x0122f4	src/main.cpp	App::showMessage	equivalent	dialog/text panel helpers
 0x10490	0x1ee3	0x012373	src/main.cpp	App::showMessage	equivalent	dialog/text panel helpers
 0x10490	0x1f1b	0x0123ab	src/main.cpp	App::showMessage	equivalent	dialog/text panel helpers
-0x10490	0x1f84	0x012414	src/main.cpp	App::saveGame	equivalent	GAMES.REC save/load dialog
-0x10490	0x202a	0x0124ba	src/main.cpp	App::saveGame	equivalent	GAMES.REC save/load dialog
-0x10490	0x2110	0x0125a0	src/main.cpp	App::loadGame	equivalent	saved game selection dialog
-0x10490	0x246f	0x0128ff	src/main.cpp	App::showTopTen	equivalent	HISCORES.REC top-ten IO
-0x10490	0x2504	0x012994	src/main.cpp	App::showTopTen	equivalent	HISCORES.REC top-ten IO
-0x10490	0x2589	0x012a19	src/main.cpp	App::handleDeath	equivalent	TOMB.REC tombstone IO
-0x10490	0x274e	0x012bde	src/main.cpp	App::handleDeath	equivalent	TOMB.REC tombstone IO
+0x10490	0x1f84	0x012414	src/save_format.cpp	savefmt::readGameRecords	equivalent	read 40x143 GAMES.REC slots
+0x10490	0x202a	0x0124ba	src/save_format.cpp	savefmt::writeGameRecords	equivalent	write 40x143 GAMES.REC slots
+0x10490	0x2110	0x0125a0	src/main.cpp	App::savedGamesSelect	equivalent	saved-game chooser table (Leader/Current location)
+0x10490	0x246f	0x0128ff	src/save_format.cpp	savefmt::readHighScores	equivalent	read HISCORES.REC (10x18 records)
+0x10490	0x2504	0x012994	src/save_format.cpp	savefmt::writeHighScores	equivalent	write HISCORES.REC
+0x10490	0x2589	0x012a19	src/save_format.cpp	savefmt::makeTombstoneRecord	equivalent	read/write 55-byte TOMB.REC record slot
+0x10490	0x274e	0x012bde	src/main.cpp	App::handleDeath	equivalent	display tombstone record (name/epitaph)
 0x10490	0x2a47	0x012ed7	src/main.cpp	App::showTopTen	equivalent	top-ten/tombstone display
 0x10490	0x2be1	0x013071	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
 0x10490	0x2c1e	0x0130ae	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
@@ -210,7 +210,7 @@ module_base	function_ip	image_offset	file	symbol	status	notes
 0x10490	0x3be4	0x014074	src/main.cpp	App::showSupplies	equivalent	status/supplies helper
 0x10490	0x418c	0x01461c	src/main.cpp	App::showSupplies	equivalent	status/supplies helper
 0x10490	0x42fb	0x01478b	src/main.cpp	Renderer::init	equivalent	graphics/memory bootstrap
-0x10490	0x4463	0x0148f3	src/main.cpp	App::management	equivalent	joystick manager hook
+0x10490	0x4463	0x0148f3	src/save_format.cpp	savefmt::readJoycal	equivalent	read/write JOYCAL.REC calibration bytes
 0x10490	0x45ce	0x014a5e	src/asset_loader.cpp	BitmapFont::decodeGft	equivalent	font file load/unload
 0x14c60	0x0000	0x014c60	src/re_graphics.cpp	re_graphics::detectgraph	equivalent	graphics driver probe / mode check
 0x14c60	0x007d	0x014cdd	src/re_graphics.cpp	re_graphics::initgraph	equivalent	video mode initialization helper
@@ -404,21 +404,21 @@ module_base	function_ip	image_offset	file	symbol	status	notes
 0x20a40	0x0900	0x021340	src/re_runtime.cpp	re_runtime::i32_mul	equivalent	CRT 32-bit math helper
 0x20a40	0x097d	0x0213bd	src/re_runtime.cpp	re_runtime::i32_mul	equivalent	CRT 32-bit math helper
 0x20a40	0x0a06	0x021446	src/re_runtime.cpp	re_runtime::i32_mul	equivalent	CRT 32-bit math helper
-0x20a40	0x0a29	0x021469	src/re_runtime.cpp	re_runtime::i32_mul	equivalent	CRT 32-bit math helper
-0x20a40	0x0a40	0x021480	src/re_runtime.cpp	re_runtime::i32_mul	equivalent	CRT 32-bit math helper
-0x20a40	0x0a53	0x021493	src/re_runtime.cpp	re_runtime::i32_mul	equivalent	CRT 32-bit math helper
-0x20a40	0x0a92	0x0214d2	src/re_runtime.cpp	re_runtime::i32_mul	equivalent	CRT 32-bit math helper
-0x20a40	0x0aee	0x02152e	src/re_runtime.cpp	re_runtime::format_number	equivalent	CRT/runtime helper
-0x20a40	0x0af4	0x021534	src/re_runtime.cpp	re_runtime::format_number	equivalent	CRT/runtime helper
-0x20a40	0x0b00	0x021540	src/re_runtime.cpp	re_runtime::i32_mul	equivalent	CRT/runtime helper
-0x20a40	0x0b06	0x021546	src/re_runtime.cpp	re_runtime::i32_div	equivalent	CRT/runtime helper
-0x20a40	0x0b10	0x021550	src/re_runtime.cpp	re_runtime::i32_mod	equivalent	CRT/runtime helper
-0x20a40	0x0b14	0x021554	src/re_runtime.cpp	re_runtime::i32_mul	equivalent	CRT/runtime helper
-0x20a40	0x0b18	0x021558	src/re_runtime.cpp	re_runtime::i32_div	equivalent	CRT/runtime helper
-0x20a40	0x0b20	0x021560	src/re_runtime.cpp	re_runtime::i32_mul	equivalent	CRT/runtime helper
-0x20a40	0x0b3a	0x02157a	src/re_runtime.cpp	re_runtime::u32_div	equivalent	CRT/runtime helper
-0x20a40	0x0b50	0x021590	src/re_runtime.cpp	re_runtime::u32_div	equivalent	CRT/runtime helper
-0x20a40	0x0b89	0x0215c9	src/re_runtime.cpp	re_runtime::alloc	equivalent	CRT allocator/conversion helper
+0x20a40	0x0a29	0x021469	src/real48.cpp	Real48::compare	equivalent	Real48 compare (parity tested)
+0x20a40	0x0a40	0x021480	src/real48.cpp	Real48::compare	equivalent	Real48 positive magnitude compare
+0x20a40	0x0a53	0x021493	src/real48.cpp	Real48::fromInt	equivalent	32-bit int -> Real48
+0x20a40	0x0a92	0x0214d2	src/real48.cpp	Real48::toIntTrunc	equivalent	Real48 -> int32 trunc/round core
+0x20a40	0x0aee	0x02152e	src/real48.cpp	Real48::add	equivalent	Real48 add (parity tested)
+0x20a40	0x0af4	0x021534	src/real48.cpp	Real48::sub	equivalent	Real48 subtract (parity tested)
+0x20a40	0x0b00	0x021540	src/real48.cpp	Real48::mul	equivalent	Real48 multiply (parity tested)
+0x20a40	0x0b06	0x021546	src/real48.cpp	Real48::div	equivalent	Real48 divide (parity tested)
+0x20a40	0x0b10	0x021550	src/real48.cpp	Real48::compare	equivalent	Real48 compare helper
+0x20a40	0x0b14	0x021554	src/real48.cpp	Real48::fromInt	equivalent	int32 -> Real48 (parity tested)
+0x20a40	0x0b18	0x021558	src/real48.cpp	Real48::toIntTrunc	equivalent	Real48 -> int32 truncate (parity tested)
+0x20a40	0x0b20	0x021560	src/real48.cpp	Real48::toIntRound	equivalent	Real48 -> int32 round (parity tested)
+0x20a40	0x0b3a	0x02157a	src/game.cpp	ot_random_int	equivalent	random(n) = high seed word mod n (parity tested)
+0x20a40	0x0b50	0x021590	src/game.cpp	ot_random_real	equivalent	Real48 uniform random (parity tested)
+0x20a40	0x0b89	0x0215c9	src/game.cpp	ot_seed_advance	equivalent	original PRNG seed advance (parity tested)
 0x20a40	0x0bc1	0x021601	src/re_runtime.cpp	re_runtime::alloc	equivalent	CRT allocator/conversion helper
 0x20a40	0x0bce	0x02160e	src/re_runtime.cpp	re_runtime::alloc	equivalent	CRT allocator/conversion helper
 0x20a40	0x0c48	0x021688	src/re_runtime.cpp	re_runtime::alloc	equivalent	CRT allocator/conversion helper

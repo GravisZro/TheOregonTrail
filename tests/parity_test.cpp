@@ -19,6 +19,7 @@
 #include "text_layout.h"
 #include "hunting.h"
 #include "raft.h"
+#include "real48.h"
 #include "asset_loader.h"
 #include "assets_data.h"
 #include <algorithm>
@@ -96,7 +97,8 @@ public:
 
     // Calls base:ip using the compiler's calling convention stack layout.
     // stack_low_words are written at [sp], [sp+2], ...
-    uint16_t call(uint32_t base, uint16_t ip, const std::vector<uint16_t>& stackWords) {
+    uint16_t call(uint32_t base, uint16_t ip, const std::vector<uint16_t>& stackWords,
+                  const std::vector<std::pair<int, uint32_t>>& regs = {}) {
         uint32_t cs = seg_of_image(base);
         uint32_t start = (cs << 4) + ip;
         uint32_t expected = kImageLinear + base + ip;
@@ -113,6 +115,7 @@ public:
         reg_write(UC_X86_REG_DS, kDsSegment);
         reg_write(UC_X86_REG_ES, kDsSegment);
         reg_write(UC_X86_REG_BP, 0);
+        for (auto& r : regs) reg_write(r.first, r.second);
 
         uint32_t sentinelLinear = (cs << 4) + kRetSentinel;
         SentinelState st{sentinelLinear, false};
@@ -453,6 +456,146 @@ static bool test_hunting_turn_and_meat(Original& orig) {
         }
     }
     std::printf("hunting 0xda4 turn step and result meat halving: ok\n");
+    return true;
+}
+
+static std::vector<std::pair<int, uint32_t>> realRegs(const Real48& r, bool second = false) {
+    auto w = [&](int i) -> uint16_t { return (uint16_t)(r.b[i] | (r.b[i + 1] << 8)); };
+    int axr = second ? UC_X86_REG_CX : UC_X86_REG_AX;
+    int bxr = second ? UC_X86_REG_SI : UC_X86_REG_BX;
+    int dxr = second ? UC_X86_REG_DI : UC_X86_REG_DX;
+    return {{axr, w(0)}, {bxr, w(2)}, {dxr, w(4)}};
+}
+static Real48 regsToReal(Original& orig) {
+    Real48 r;
+    r.b[0] = (uint8_t)(orig.reg_read(UC_X86_REG_AX) & 0xff);
+    r.b[1] = (uint8_t)((orig.reg_read(UC_X86_REG_AX) >> 8) & 0xff);
+    r.b[2] = (uint8_t)(orig.reg_read(UC_X86_REG_BX) & 0xff);
+    r.b[3] = (uint8_t)((orig.reg_read(UC_X86_REG_BX) >> 8) & 0xff);
+    r.b[4] = (uint8_t)(orig.reg_read(UC_X86_REG_DX) & 0xff);
+    r.b[5] = (uint8_t)((orig.reg_read(UC_X86_REG_DX) >> 8) & 0xff);
+    return r;
+}
+static bool test_real48_parity(Original& orig) {
+    std::mt19937 rng(31337);
+    const std::vector<uint16_t> ret = {kRetSentinel, (uint16_t)orig.seg_of_image(0x20a40)};
+    // Conversions int32 -> Real48 (0xb14).
+    std::uniform_int_distribution<int32_t> idist(-1000000, 1000000);
+    for (int i = 0; i < 100; ++i) {
+        int32_t v = (i == 0) ? 0 : (i == 1 ? 1 : (i == 2 ? -1 : idist(rng)));
+        auto regs = std::vector<std::pair<int, uint32_t>>{
+            {UC_X86_REG_AX, (uint32_t)((uint16_t)v)},
+            {UC_X86_REG_DX, (uint32_t)((uint16_t)(((uint32_t)v) >> 16))}};
+        orig.call(0x20a40, 0xb14, ret, regs);
+        Real48 o = regsToReal(orig);
+        Real48 c = Real48::fromInt(v);
+        if (o != c) {
+            std::fprintf(stderr, "real48 fromInt mismatch v=%d orig=%02x%02x%02x%02x%02x%02x cpp=%02x%02x%02x%02x%02x%02x\n",
+                         v, o.b[0],o.b[1],o.b[2],o.b[3],o.b[4],o.b[5],
+                         c.b[0],c.b[1],c.b[2],c.b[3],c.b[4],c.b[5]);
+            return false;
+        }
+    }
+    // Conversions Real48 -> int32 trunc/round (0xb18/0xb20).
+    std::uniform_real_distribution<double> ddist(-100000.0, 100000.0);
+    for (int i = 0; i < 150; ++i) {
+        double d = ddist(rng);
+        Real48 r = Real48::fromDouble(d);
+        auto regs = realRegs(r);
+        orig.call(0x20a40, 0xb18, ret, regs);
+        int32_t ot = (int32_t)((uint32_t)orig.reg_read(UC_X86_REG_AX) |
+                               ((uint32_t)(uint16_t)orig.reg_read(UC_X86_REG_DX) << 16));
+        int32_t ct = r.toIntTrunc();
+        regs = realRegs(r);
+        orig.call(0x20a40, 0xb20, ret, regs);
+        int32_t orr = (int32_t)((uint32_t)orig.reg_read(UC_X86_REG_AX) |
+                                ((uint32_t)(uint16_t)orig.reg_read(UC_X86_REG_DX) << 16));
+        int32_t crr = r.toIntRound();
+        if (ot != ct || orr != crr) {
+            std::fprintf(stderr, "real48 toInt mismatch d=%.6f trunc o=%d c=%d round o=%d c=%d\n",
+                         d, ot, ct, orr, crr);
+            return false;
+        }
+    }
+    // Arithmetic +,-,*,/.
+    for (int i = 0; i < 200; ++i) {
+        double x = ddist(rng), y = ddist(rng);
+        if (std::fabs(x) < 0.01) x = 1.5;
+        if (std::fabs(y) < 0.01) y = -2.25;
+        Real48 a = Real48::fromDouble(x), b = Real48::fromDouble(y);
+        struct Case { uint16_t fn; Real48 expected; const char* name; };
+        std::vector<Case> cases = {
+            {0xaee, Real48::add(a, b), "add"},
+            {0xaf4, Real48::sub(a, b), "sub"},
+            {0xb00, Real48::mul(a, b), "mul"},
+            {0xb06, Real48::div(a, b), "div"},
+        };
+        for (auto& cs : cases) {
+            auto regs = realRegs(a);
+            auto r2 = realRegs(b, true);
+            regs.insert(regs.end(), r2.begin(), r2.end());
+            orig.call(0x20a40, cs.fn, ret, regs);
+            Real48 o = regsToReal(orig);
+            if (o != cs.expected) {
+                std::fprintf(stderr, "real48 %s mismatch x=%.9g y=%.9g\n ORIG=%02x%02x%02x%02x%02x%02x (%.9g)\n CPP =%02x%02x%02x%02x%02x%02x (%.9g)\n",
+                    cs.name, x, y,
+                    o.b[0],o.b[1],o.b[2],o.b[3],o.b[4],o.b[5],o.toDouble(),
+                    cs.expected.b[0],cs.expected.b[1],cs.expected.b[2],cs.expected.b[3],cs.expected.b[4],cs.expected.b[5],cs.expected.toDouble());
+                return false;
+            }
+        }
+    }
+    std::printf("Real48 conversions/add/sub/mul/div: ok\n");
+    return true;
+}
+
+static bool test_prng_parity(Original& orig) {
+    std::mt19937 rng(4242);
+    uint32_t dsBase = kDsSegment * 16;
+    const std::vector<uint16_t> retNear = {kRetSentinel};
+    const std::vector<uint16_t> retFar = {kRetSentinel, (uint16_t)orig.seg_of_image(0x20a40)};
+    uint32_t seeds[] = {1u, 0x12345678u, 0xdeadbeefu, 0x0000ffffu, 0x80000001u};
+    for (auto s : seeds) {
+        orig.write16(dsBase + 0x13fa, (uint16_t)(s & 0xffff));
+        orig.write16(dsBase + 0x13fc, (uint16_t)(s >> 16));
+        orig.call(0x20a40, 0xb89, retNear);
+        uint32_t os = (uint32_t)orig.read16(dsBase + 0x13fa) |
+                      ((uint32_t)orig.read16(dsBase + 0x13fc) << 16);
+        uint32_t cs = ot_seed_advance(s);
+        if (os != cs) {
+            std::fprintf(stderr, "prng seed mismatch s=%08x orig=%08x cpp=%08x\n", s, os, cs);
+            return false;
+        }
+        // Integer random helper.
+        for (int n : {2, 3, 6, 10, 1000}) {
+            orig.write16(dsBase + 0x13fa, (uint16_t)(s & 0xffff));
+            orig.write16(dsBase + 0x13fc, (uint16_t)(s >> 16));
+            std::vector<uint16_t> rt = retFar;
+            rt.push_back((uint16_t)n);
+            uint16_t ax = orig.call(0x20a40, 0xb3a, rt);
+            int oi = (int16_t)ax;
+            uint32_t cseed = s;
+            int ci = ot_random_int(cseed, n);
+            if (oi != ci || cseed != ot_seed_advance(s)) {
+                std::fprintf(stderr, "prng int mismatch s=%08x n=%d orig=%d cpp=%d\n", s, n, oi, ci);
+                return false;
+            }
+        }
+        // Real random helper 0xb50.
+        orig.write16(dsBase + 0x13fa, (uint16_t)(s & 0xffff));
+        orig.write16(dsBase + 0x13fc, (uint16_t)(s >> 16));
+        orig.call(0x20a40, 0xb50, retFar);
+        Real48 o = regsToReal(orig);
+        uint32_t cseed = s;
+        Real48 c = ot_random_real(cseed);
+        if (o != c) {
+            std::fprintf(stderr, "prng real mismatch s=%08x\n ORIG=%02x%02x%02x%02x%02x%02x\n CPP =%02x%02x%02x%02x%02x%02x\n",
+                         s, o.b[0],o.b[1],o.b[2],o.b[3],o.b[4],o.b[5],
+                         c.b[0],c.b[1],c.b[2],c.b[3],c.b[4],c.b[5]);
+            return false;
+        }
+    }
+    std::printf("original PRNG seed/random int/Real48: ok\n");
     return true;
 }
 
@@ -990,6 +1133,8 @@ int main(int argc, char** argv) {
     ok = test_hunt_step(orig) && ok;
     ok = test_hunting_tables_and_helpers(orig) && ok;
     ok = test_hunting_turn_and_meat(orig) && ok;
+    ok = test_real48_parity(orig) && ok;
+    ok = test_prng_parity(orig) && ok;
     ok = test_raft_tables_and_collision(orig) && ok;
     ok = test_raft_move_parity(orig) && ok;
     ok = test_raft_formatting_and_wrap(orig) && ok;

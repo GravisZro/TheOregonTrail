@@ -1,4 +1,5 @@
 #include "game.h"
+#include <cstring>
 #include "game_data.h"
 #include <algorithm>
 #include <cmath>
@@ -67,17 +68,87 @@ void Game::newGame() {
     deathMessage.clear();
     lastEventText.clear();
     pendingMessages.clear();
+    totalMiles = 0;
+    std::memset(mapVisited, 0, sizeof(mapVisited));
+    mapFlag160a = 0;
+    std::memset(rawWeatherA, 0, sizeof(rawWeatherA));
+    std::memset(rawWeatherB, 0, sizeof(rawWeatherB));
+    std::memset(rawHealthPenalty, 0, sizeof(rawHealthPenalty));
+    std::memset(rawHealthAccum, 0, sizeof(rawHealthAccum));
 }
 
 void Game::setSeed(uint32_t s) {
     seed = s ? s : 1;
 }
 
+uint32_t ot_seed_advance(uint32_t s) {
+    // Exact port of runtime 0x20a40:0xb89 (17-bit? Borland-style LCG with
+    // split word arithmetic and lost byte carries in dh += bl).
+    uint16_t low = (uint16_t)(s & 0xffff);
+    uint16_t high = (uint16_t)(s >> 16);
+    uint32_t prod = (uint32_t)low * 0x8405u;
+    uint16_t ax = (uint16_t)(prod & 0xffff);
+    uint16_t dx = (uint16_t)(prod >> 16);
+    uint16_t cx = (uint16_t)(low << 3);
+    cx = (uint16_t)(cx + ((cx & 0xff) << 8)); // add ch, cl
+    dx = (uint16_t)(dx + cx);
+    dx = (uint16_t)(dx + high);
+    uint16_t bx = (uint16_t)(high << 2);
+    dx = (uint16_t)(dx + bx);
+    auto addDhBl = [](uint16_t d, uint16_t b) -> uint16_t {
+        uint16_t dh = (uint16_t)(((d >> 8) + (b & 0xff)) & 0xff);
+        return (uint16_t)((d & 0x00ff) | (dh << 8));
+    };
+    dx = addDhBl(dx, bx);
+    bx = (uint16_t)(bx << 5);
+    dx = addDhBl(dx, bx);
+    ax = (uint16_t)(ax + 1);
+    if (ax == 0) dx = (uint16_t)(dx + 1); // adc dx,0
+    return (uint32_t)ax | ((uint32_t)dx << 16);
+}
+
+int ot_random_int(uint32_t& seed, int n) {
+    if (n <= 0) return 0;
+    seed = ot_seed_advance(seed);
+    uint16_t rem = (uint16_t)((seed >> 16) % (uint32_t)(uint16_t)n);
+    // 0x10490:0x8c maps values >0x7fff into the signed 15-bit range.
+    if (rem > 0x7fff) rem = (uint16_t)(rem - 0x8000);
+    return (int)rem;
+}
+
+Real48 ot_random_real(uint32_t& seed) {
+    seed = ot_seed_advance(seed);
+    // 0x20a40:0xb50 normalizes the new 32-bit seed into a Real48 in [0,1).
+    uint16_t bx = (uint16_t)(seed & 0xffff);
+    uint16_t dx = (uint16_t)(seed >> 16);
+    uint8_t al = 0x80;
+    int loops = 0x20;
+    while ((dx & 0x8000) == 0 && loops > 0) {
+        uint16_t carry = bx >> 15;
+        bx = (uint16_t)(bx << 1);
+        dx = (uint16_t)((dx << 1) | carry);
+        --al;
+        --loops;
+    }
+    if (loops == 0) al = 0;
+    uint8_t dh = (uint8_t)((dx >> 8) & 0x7f);
+    Real48 r;
+    r.b[0] = al;                 // exponent
+    r.b[1] = 0;                  // ah is never set by 0xb50
+    r.b[2] = (uint8_t)(bx & 0xff);
+    r.b[3] = (uint8_t)(bx >> 8);
+    r.b[4] = (uint8_t)(dx & 0xff);
+    r.b[5] = dh;
+    return r;
+}
+
 int Game::rngInt(int n) {
     if (n <= 0) return 0;
-    // 32-bit LCG (Numerical Recipes constants) - deterministic core RNG.
-    seed = seed * 1664525u + 1013904223u;
-    return (int)((seed >> 8) % (uint32_t)n);
+    return ot_random_int(seed, n);
+}
+
+Real48 Game::rngReal() {
+    return ot_random_real(seed);
 }
 
 int Game::aliveCount() const {
@@ -309,18 +380,20 @@ void Game::arriveAtLandmark() {
 
 void Game::resetRiver() {
     riverCrossed = false;
-    riverHasFerry = rngInt(2) == 0;
-    riverHasGuide = rngInt(2) == 0;
-    guideClothingCost = rngRange(2, 8);
+    // 0x4420:0x18bb river flags: ferry on the Kansas and Green rivers
+    // (river indices 0 and 2); Shoshoni guide only at the Snake River
+    // (river index 3), asking rng(2)+2 sets of clothing (0x4420:0x0e3b).
+    riverHasFerry = (currentLandmark == 1 || currentLandmark == 9);
+    riverHasGuide = (currentLandmark == 12);
+    guideClothingCost = rngInt(2) + 2;
     switch (currentLandmark) {
-        case 1: riverWidth = rngRange(400, 800); riverDepth = rngRange(16, 40) / 10; break; // ~1.6-4.0 ft
+        case 1: riverWidth = rngRange(400, 800); riverDepth = rngRange(16, 40) / 10; break;
         case 2: riverWidth = rngRange(400, 1000); riverDepth = rngRange(15, 50) / 10; break;
         case 9: riverWidth = rngRange(600, 1200); riverDepth = rngRange(20, 60) / 10; break;
         case 12: riverWidth = rngRange(1000, 2000); riverDepth = rngRange(20, 70) / 10; break;
         default: riverWidth = 500; riverDepth = 3;
     }
     riverDepth = std::max(2, riverDepth);
-    if (riverHasFerry && currentLandmark == 12) riverHasFerry = false;
 }
 
 void Game::startRiverIfNeeded() {
@@ -387,10 +460,13 @@ std::string Game::crossRiver(int method) {
         return "The ferry got your party and wagon safely across.";
     } else if (method == 3) { // Indian guide
         if (!riverHasGuide) return "No Shoshoni guide is available here.";
-        if (clothing < guideClothingCost) return "You don't have " + std::to_string(guideClothingCost) + " sets of clothing.";
+        if (clothing < guideClothingCost)
+            return "You don't have " + std::to_string(guideClothingCost) + " sets of clothing.";
         clothing -= guideClothingCost;
         riverCrossed = true;
-        return "The Shoshoni guide will help you ford the river.";
+        if (riverDepth < 3)
+            return "The Shoshoni guide will help you ford the river.";
+        return "The Shoshoni guide will help you float your wagon across.";
     }
     return "";
 }

@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 #include "asset_loader.h"
+#include "real48.h"
 
 enum class Occupation { Banker = 0, Carpenter = 1, Farmer = 2 };
 enum class Pace { Steady = 0, Strenuous = 1, Grueling = 2 };
@@ -21,6 +22,9 @@ struct Rect {
 
 // Small pure functions mirrored from the original binary (tested against the
 // emulated executable in tests/test_against_original.py).
+uint32_t ot_seed_advance(uint32_t seed);    // 0x20a40:0xb89
+int ot_random_int(uint32_t& seed, int n);  // 0x10490:0x8c / 0x20a40:0xb3a
+Real48 ot_random_real(uint32_t& seed);      // 0x20a40:0xb50
 int ot_min(int a, int b);                 // 0x6060:0x7e8
 int ot_max(int a, int b);                 // 0x6060:0x815
 bool ot_rects_intersect(const Rect& a, const Rect& b); // 0x7ce0:0x2a16
@@ -33,8 +37,9 @@ public:
 
     void newGame();
     void setSeed(uint32_t seed);
-    int rngInt(int n);        // 0..n-1
+    int rngInt(int n);        // 0..n-1 (original PRNG high-word mod n)
     int rngRange(int lo, int hi) { return lo + rngInt(hi - lo + 1); }
+    Real48 rngReal();         // original Real48 random [0,1)
 
     // ----- setup -----
     Occupation occupation = Occupation::Banker;
@@ -80,6 +85,13 @@ public:
     uint32_t seed = 0x12345678;
     bool soundOn = true;
     bool debugTravel = false;
+    // Original saved-state / map state bytes (DS:0x15f8..0x1616).
+    uint8_t mapVisited[18]{};
+    uint8_t mapFlag160a = 0;
+    uint8_t rawWeatherA[6]{};
+    uint8_t rawWeatherB[6]{};
+    uint8_t rawHealthPenalty[6]{};
+    uint8_t rawHealthAccum[6]{};
 
     // ----- UI-facing logs -----
     std::string lastEventText;
@@ -130,6 +142,10 @@ public:
     std::string maybeEvent();
     std::string addFoodFromHunt(int pounds);
     std::string takeDamageOrLose(const std::string& what, int amount);
+
+    // ----- original save record helpers -----
+    void encodeSaveRecord(uint8_t out[143]) const;
+    bool decodeSaveRecord(const uint8_t in[143]);
 
     // ----- score / death -----
     int computeScore() const;

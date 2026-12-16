@@ -216,6 +216,13 @@ generic text wrapping/panels and invented placement rather than transcribed
 
 ## Progress log (recent fixes)
 
+- Real48 6-byte floating point library parity-tested against runtime helpers
+  0xa29..0xb20; GAMES.REC 40×143 snapshot, HISCORES.REC 10×18, TOMB.REC 2×55
+  (corrected name/epitaph offsets) and JOYCAL.REC 9-byte formats implemented;
+  month menu off-by-one fixed; original PRNG seed/integer/Real48 random
+  parity-tested and wired into Game::rngInt; river info pages/camp screen and
+  ferry/guide availability/cost match 0x4420 tables.
+
 - Renderer supports viewport/clip rectangles and save/restore popups with beveled borders.
 - BGI equivalent now implements viewport clipping/clearing, `fillpoly`, self-describing `getimage`/`putimage`, fill patterns, line styles and thickness, and improved `bar3d`.
 - PCX decoder supports 4-plane planar 16-color input.

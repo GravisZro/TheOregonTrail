@@ -40,6 +40,9 @@ emulator.
     Columbia River rafting mini-games, using the original images/font/palette
     without generated substitute assets.
   - `hunting.{h,cpp}` — explicit equivalents of the hunting module.
+  - `raft.{h,cpp}` — explicit port of the Columbia River raft module.
+  - `real48.{h,cpp}` — Borland 48-bit software real arithmetic (parity-tested).
+  - `save_format.{h,cpp}` — original GAMES.REC/HISCORES.REC/TOMB.REC/JOYCAL.REC formats.
   - `re_runtime.{h,cpp}`, `re_graphics.{h,cpp}` — C++ equivalents for the
     original runtime/string/math/file helpers and BGI graphics library.
   - `sound.{h,cpp}`, `opl_emu.cpp`, `nuked/` — OPL2/OPL3 emulation, used for
@@ -85,7 +88,9 @@ The CTest suite runs:
      256 glyphs (8 rows each) plus the width table,
    - string pixel-width (`0x10490:0x0e17`) and word-wrapping
      (`0x10490:0x1938`) against the original routines,
-   - menu/font layout metrics for the actual menu strings used by the UI.
+   - menu/font layout metrics for the actual menu strings used by the UI,
+   - Real48 conversions/add/subtract/multiply/divide against runtime helpers,
+   - hunting tables/aim/turn/meat rules and raft FLOAT tables/collision/movement/loss labels.
 2. `core_unit_tests` — sanity tests for calendar, scoring, assets and helpers.
 3. `assembly_audit` — verifies every one of the 463 disassembled functions
    (and all 36,007 decoded instructions) maps to an existing C++ source symbol

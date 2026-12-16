@@ -21,6 +21,20 @@ port**.  This file records the honest status of each subsystem.
   (`0x7ce0:0x2a16`), hunting aim step (`0x6060:0x0eec`), hunting facing update
   (`0x201`), collision/bounds test (`0x131`), aim velocity table (`0x2c9`),
   turn-animation step (`0xda4`), and the result meat halving rule (`0x1a13`).
+- **Real48 software floating point** — `src/real48.{h,cpp}` implements the
+  6-byte Borland real conversion, add/subtract/multiply/divide and int32
+  truncate/round routines `0x20a40:0xa29..0xb20`; parity-tested over random
+  values against the emulated runtime helpers.  The original PRNG seed
+  advance (`0x20a40:0xb89`), high-word integer `random(n)` (`0x10490:0x8c` /
+  `0x20a40:0xb3a`) and Real48 random (`0x20a40:0xb50`) are also implemented
+  and parity-tested; `Game::rngInt` now uses the original sequence.
+- **Record formats / save files** — `src/save_format.{h,cpp}` matches the
+  original `GAMES.REC` 40×143-byte DS:0x1588..0x1616 snapshot (including
+  Real48 oxen/cash/health/weather fields, names, health/illness arrays, map
+  flags, miles/landmark state), slot compaction/removal on continue/erase, the
+  `HISCORES.REC` 10×18-byte table, `TOMB.REC` 2×55-byte tombstone records
+  (fixed parser: name at +3/+4, epitaph at +14/+15, landmark/next/distance at
+  +0..2) and `JOYCAL.REC` 9-byte calibration data.
 - **Hunting tables and runtime** — hunter frames (`DS:0xda`, 24 frames),
   animal frames (`DS:0x1c2`, 48 frames), terrain objects (`DS:0x13a`), terrain
   spawn lists (`DS:0x364`), spawn/reward records (`DS:0x3a2`) and muzzle offsets
@@ -48,17 +62,20 @@ port**.  This file records the honest status of each subsystem.
 
 ## Still approximate (requires further instruction-level porting)
 
-- **Original numeric model** — the original is Turbo-Pascal-style code using
-  48-bit `Real` (6-byte software floating point) arithmetic for event
-  probabilities, travel/health/weather updates, prices and river odds.  The C++
-  simulation currently uses integer/LCG approximations instead of the original
-  Real48 sequences and the original global-variable layout.
+- **Original numeric model in gameplay** — the Real48 arithmetic library is
+  implemented and parity-tested (including the original PRNG), but the
+  gameplay simulation still uses simplified event probabilities, daily travel/
+  health/weather updates and river outcome rolls instead of the full original
+  Real48 sequences and global variable layout.
 - **Daily travel & events** — original event threshold construction at
   `0x320:0x27f3` and event handlers/effects are not transcribed instruction by
   instruction; probabilities, duration/health decrements and supplies losses
   differ from the binary.
-- **River crossings** — original river width/depth generation and ford/caulk/
-  ferry/guide outcome rolls in `0x4420` are approximated.
+- **River crossings** — ferry availability (Kansas/Green), Shoshoni guide
+  availability (Snake) and guide clothing cost (`rng(2)+2`), information pages,
+  camp/wait screen and offer text now follow `0x4420`; exact Real48 weather-
+  driven width/depth generation and ford/float/ferry outcome rolls are still
+  approximated.
 - **Screen layout and rendering** — main menu and travel status/menu screens
   now use exact coordinates and strings transcribed from the disassembly
   (`re/NOTES.md` section 7): exact `BANNER.PCC` crops at (8,0)/(8,30)/(8,165),
@@ -69,15 +86,16 @@ port**.  This file records the honest status of each subsystem.
   Other screens (occupation, month/advice, store main layout with SUPPLIES,
   river menu with landmark/date/ornament frame, pace/rations with ornament
   frames, Dalles choice, Learn-about-the-trail pages) now use original
-  strings/decorations/coordinates.  Remaining approximate menus/dialogs are
-  itemised in `re/MENUS.md` (name-entry family screens, store sub-dialogs,
-  yes/no dialogs, branch popup, map/supplies/hunting/Top Ten screens). Font glyphs
+  strings/decorations/coordinates.  Most remaining screens are listed in `re/MENUS.md`; save/continue/erase
+  screens now use GAMES.REC/HISCORES.REC/TOMB.REC/JOYCAL.REC, river information
+  and camp screens use the original 228px text pages, and family/store/branch/
+  arrival/supplies/map/top-ten/lifecycle screens use transcribed layouts. Font glyphs
   0x01-0x1f are rendered from the original GFT, not replaced.
-- **Save files** — `GAMES.REC` record layout is not yet matched; saving uses a
-  custom `ot_save.dat` format.
-- **Top Ten / tombstone / dialogue IO** — defaults and parsers are implemented,
-  but exact scoring/rating thresholds and file-update bytes are not all
-  verified against original routines.
+- **Top Ten / tombstone / dialogue IO** — HISCORES.REC, TOMB.REC and
+  JOYCAL.REC now use the original record layouts and read/write flows;
+  DIALOGS.REC remains the raw embedded byte array.  Scoring/rating thresholds
+  are implemented but individual event-score details still follow the
+  approximate travel/event simulation above.
 - **Sound** — OPL2 voice/jingle uses the vendored OPL3 core, but the original
   `SONGS.TXT` playback/control flow is not reproduced exactly.
 - **BGI/PCX/runtime equivalents** — `re_graphics.cpp` and `re_runtime.cpp`

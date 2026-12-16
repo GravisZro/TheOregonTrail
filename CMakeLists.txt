@@ -18,6 +18,8 @@ add_library(ot_core STATIC
     src/re_graphics.cpp
     src/hunting.cpp
     src/raft.cpp
+    src/real48.cpp
+    src/save_format.cpp
     src/asset_loader.cpp
     src/assets_data.cpp
     src/opl_emu.cpp

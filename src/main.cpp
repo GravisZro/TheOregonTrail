@@ -1,5 +1,6 @@
 #include <SDL.h>
 #include <algorithm>
+#include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -14,6 +15,8 @@
 #include "text_layout.h"
 #include "hunting.h"
 #include "raft.h"
+#include "save_format.h"
+#include "assets_data.h"
 
 static const int SCR_W = 320, SCR_H = 200;
 
@@ -328,6 +331,23 @@ struct App {
     OplSound sound;
     Game game;
     bool joystickOn = false; // DS:0x1411
+    std::array<savefmt::TombstoneRecord, 2> tombRecords_{};
+    void persistHighScores() { savefmt::writeHighScores(game.highScores, "HISCORES.REC"); }
+    void syncTombstonesFromRecords() {
+        game.tombstones.clear();
+        for (auto& r : tombRecords_) {
+            if (r[0] == 0 && r[1] == 0 && r[2] == 0 && r[3] == 0 && r[14] == 0) continue;
+            Tombstone t;
+            savefmt::decodeTombstoneRecord(r, t);
+            game.tombstones.push_back(t);
+        }
+    }
+    void storeTombstone(int slot, const std::string& name, const std::string& epitaph) {
+        if (slot < 0 || slot > 1) slot = 0;
+        tombRecords_[slot] = savefmt::makeTombstoneRecord(game, name, epitaph);
+        savefmt::writeTombstoneRecords(tombRecords_, "TOMB.REC");
+        syncTombstonesFromRecords();
+    }
 
     // 0x10490:0x1df2 draws the BANNER.PCC ornament strip
     // (rect DS:0xc68 = 0,36,306,19) at two Y positions (dest X=8).
@@ -1499,6 +1519,25 @@ struct App {
         return in[0] - '1';
     }
 
+    void showRiverInfo() {
+        // 0x4420:0x126f: three information pages inside the river ornament frame.
+        const char* pages[3] = {
+            "To ford a river means to pull your wagon across a shallow part of the river, with the oxen still attached.",
+            "To caulk the wagon means to seal it so that no water can get in.  The wagon can then be floated across like a boat.",
+            "To use a ferry means to put your wagon on top of a flat boat that belongs to someone else.  The owner of the ferry will take your wagon across the river."
+        };
+        for (int i = 0; i < 3; ++i) {
+            r.clear(0);
+            ornamentFrame(22, 170);
+            centeredText(0, landmarkDisplayName(game.currentLandmark));
+            centeredText(9, dateString());
+            clearInner(22, 170);
+            r.pascalText(36, 80, otWrapText(pages[i], 228), 15);
+            waitSpacePrompt();
+            if (r.quit) return;
+        }
+    }
+
     void handleRiver() {
         game.startRiverIfNeeded();
         while (!game.riverCrossed && !game.gameOver) {
@@ -1515,18 +1554,22 @@ struct App {
                 if (game.riverHasFerry && c == 2) {
                     showMessage("River Crossing", game.crossRiver(2), "FLOAT");
                 } else if (game.riverHasGuide && c == (game.riverHasFerry ? 3 : 2)) {
-                    std::string msg = "The Shoshoni guide says that he will take your wagon across the river in exchange for " +
-                        std::to_string(game.guideClothingCost) + " sets of clothing.  Will you accept this offer?";
+                    std::string msg = "A Shoshoni guide says that he will take your wagon across the river in exchange for " +
+                        std::to_string(game.guideClothingCost) + " sets of clothing.\nWill you accept this offer? ";
                     if (yesNo("River Crossing", msg)) showMessage("River Crossing", game.crossRiver(3), "FLOAT");
                 } else if (c == (int)riverMenuOptionsWaitIndex()) {
+                    r.clear(0);
+                    ornamentFrame(22, 170);
+                    centeredText(0, landmarkDisplayName(game.currentLandmark));
+                    centeredText(9, dateString());
+                    clearInner(22, 170);
+                    centeredText(100, "You camp near the river for a day.", 15);
+                    waitSpacePrompt();
+                    if (r.quit) return;
                     game.waitAtRiver();
-                    showMessage("River Crossing", "You camp near the river for a day.", "FLOAT");
                     if (game.gameOver) break;
                 } else {
-                    showMessage("River Crossing",
-                        "To ford a river means to pull your wagon across a shallow part of the river, with the oxen still attached.\n"
-                        "To caulk the wagon means to seal it so that no water can get in.  The wagon can then be floated across like a boat.\n"
-                        "To use a ferry means to put your wagon on top of a flat boat that belongs to someone else.", "FLOAT");
+                    showRiverInfo();
                 }
             }
         }
@@ -2045,10 +2088,8 @@ struct App {
             std::string travelIn = readMenuInput(170, 192, game.atFort ? "123456789" : "12345678");
             if (r.quit) return;
             int k = travelIn.empty() ? SDLK_ESCAPE : (int)travelIn[0];
-            if (k == SDLK_ESCAPE) { /* ESC quits to main */ 
-                if (menu("Leaving the Oregon Trail", "Do you want to save your game?", {"Yes", "No"}) == 0) {
-                    saveGame();
-                }
+            if (k == SDLK_ESCAPE) { /* ESC quits to main: original 0xcdb0 save screen */
+                saveGame();
                 return;
             } else if (k == '1') {
                 // Continue on trail: travel day by day until event/landmark.
@@ -2147,7 +2188,9 @@ struct App {
             if (!readTextFieldAt(36, ey + 9, 15, validNameChar, name)) return;
             if (blankName(name)) name = game.leaderName.empty() ? "Traveler" : game.leaderName;
             game.insertHighScore(name, score);
+            persistHighScores();
             showTopTenVictory();
+            persistHighScores();
         } else {
             r.clear(0);
             char buf[160];
@@ -2261,9 +2304,8 @@ struct App {
             char c = ans[0];
             if (c == 'Y' || c == 'y') break;
             if (c == 'N' || c == 'n') {
-                Tombstone t; t.name = name; t.epitaph = "";
-                if (game.tombstones.size() < 2) game.tombstones.push_back(t);
-                else game.tombstones[game.rngInt(2)] = t;
+                int slot = game.currentLandmark < 8 ? 0 : 1;
+                storeTombstone(slot, name, "");
                 showMessage("Here lies", name);
                 return;
             }
@@ -2293,9 +2335,8 @@ struct App {
             }
             if (!changes) break;
         }
-        Tombstone t; t.name = name; t.epitaph = epi;
-        if (game.tombstones.size() < 2) game.tombstones.push_back(t);
-        else game.tombstones[game.rngInt(2)] = t;
+        int slot = game.currentLandmark < 8 ? 0 : 1;
+        storeTombstone(slot, name, epi);
         showMessage("Here lies", name + (epi.empty() ? "" : "\n" + epi));
     }
 
@@ -2482,6 +2523,7 @@ struct App {
             char c = ans[0];
             if (c == 'Y' || c == 'y') {
                 game.resetTopTen(assets.defaultHighScores());
+                persistHighScores();
                 return;
             }
             if (c == 'N' || c == 'n') return;
@@ -2509,7 +2551,9 @@ struct App {
                 r.fillRect(0, 23, SCR_W, SCR_H - 23, 0);
                 r.text(36, 90, "Removing tombstones...", 15);
                 r.present();
-                game.tombstones = assets.tombstones();
+                for (auto& tr : tombRecords_) tr.fill(0);
+                savefmt::zeroTombstoneRecords("TOMB.REC");
+                game.tombstones.clear();
                 while (true) {
                     int k = r.waitKey();
                     if (r.quit) return;
@@ -2527,22 +2571,22 @@ struct App {
         // 0xf340:0x4b3 layout: title, y=22 separator, menu at X=26,Y=75,
         // yes/no all-games confirmation at (32,79), "Removing saved games..."
         // at (36,90).
+        auto recs = savefmt::readGameRecords("GAMES.REC");
+        bool any = false;
+        for (auto& rec : recs) if (!savefmt::gameRecordEmpty(rec)) any = true;
         r.clear(0);
         centeredText(0, "Erase saved games", 15);
         r.fillRect(0, 22, SCR_W, 1, 1);
-        std::ifstream test("ot_save.dat");
-        if (!test.good()) {
+        if (!any) {
             centeredText(90, "There are no saved games.", 15);
             r.present();
             while (true) { int k = r.waitKey(); if (r.quit) return; if (k == SDLK_SPACE) break; }
             return;
         }
-        test.close();
         int ex = 0, ey = 0;
-        int y = r.pascalTextEx(26, 75,
+        r.pascalTextEx(26, 75,
             "You may:\\\\  1. Erase a single game\\  2. Erase all saved games\\\\What is your choice? ",
             15, &ex, &ey);
-        (void)y;
         r.present();
         std::string in = readMenuInput(ex, ey, "12");
         if (r.quit || in.empty()) return;
@@ -2562,17 +2606,21 @@ struct App {
             r.clear(0);
             r.text(36, 90, "Removing saved games...", 15);
             r.present();
-            std::remove("ot_save.dat");
+            for (auto& rec : recs) rec.fill(0);
+            savefmt::writeGameRecords(recs, "GAMES.REC");
             waitSpacePrompt();
-        if (r.quit) return;
         } else {
+            int idx = savedGamesSelect(recs, "Erase ");
+            if (idx < 0 || r.quit) return;
             r.clear(0);
             r.text(36, 90, "One moment please...", 15);
             r.present();
-            std::remove("ot_save.dat");
+            for (int i = idx; i < savefmt::kGameSlots - 1; ++i) recs[i] = recs[i + 1];
+            recs[savefmt::kGameSlots - 1].fill(0);
+            savefmt::writeGameRecords(recs, "GAMES.REC");
             waitSpacePrompt();
-        if (r.quit) return;
         }
+        if (r.quit) return;
     }
 
     void management() {
@@ -2663,60 +2711,151 @@ struct App {
         waitPage();
     }
 
-    void saveGame() {
-        std::ofstream f("ot_save.dat");
-        if (!f) return;
-        f << occupationInt() << " " << game.month << " " << game.day << " " << game.year << " "
-          << game.cashCents << " " << game.oxen << " " << game.food << " " << game.clothing << " "
-          << game.bullets << " " << game.wheels << " " << game.axles << " " << game.tongues << " "
-          << game.currentLandmark << " " << game.nextLandmark << " " << game.distanceRemaining << " "
-          << game.milesTraveled << " " << game.totalMiles << " " << game.pace << " " << game.rations << " "
-          << game.weather << " " << game.daysOnTrail << " " << game.party.size() << "\n";
-        for (auto& p : game.party) {
-            f << p.alive << " " << p.health << " " << p.illnessDays << " " << p.name << "\n";
+    // 0x10490:0x2110 saved-game chooser. Lists occupied GAMES.REC slots
+    // (leader and current location) and returns the chosen record index or -1.
+    int savedGamesSelect(const std::vector<savefmt::GameRecord>& recs,
+                         const std::string& headingPrefix) {
+        std::vector<int> occupied;
+        for (int i = 0; i < savefmt::kGameSlots; ++i)
+            if (!savefmt::gameRecordEmpty(recs[i])) occupied.push_back(i);
+        if (occupied.empty()) return -1;
+        r.clear(0);
+        centeredText(0, headingPrefix + "Saved Games", 15);
+        r.fillRect(0, 20, SCR_W, 1, 1);
+        r.text(8, 24, "Leader", 15);
+        r.text(128, 24, "Current location", 15);
+        r.fillRect(0, 34, SCR_W, 1, 1);
+        int shown = 0;
+        for (int i : occupied) {
+            if (shown >= 20) break;
+            Game tmp;
+            tmp.decodeSaveRecord(recs[i].data());
+            int y = 38 + shown * 9;
+            r.text(8, y, tmp.leaderName, 15);
+            std::string loc = tmp.currentLandmarkName();
+            if (loc.size() > 22) loc.resize(22);
+            r.text(128, y, loc, 15);
+            ++shown;
         }
-    }
-    int occupationInt() const { return (int)game.occupation; }
-    bool loadGame() {
-        std::ifstream f("ot_save.dat");
-        if (!f) return false;
-        int occ; size_t np;
-        f >> occ >> game.month >> game.day >> game.year
-          >> game.cashCents >> game.oxen >> game.food >> game.clothing
-          >> game.bullets >> game.wheels >> game.axles >> game.tongues
-          >> game.currentLandmark >> game.nextLandmark >> game.distanceRemaining
-          >> game.milesTraveled >> game.totalMiles >> game.pace >> game.rations
-          >> game.weather >> game.daysOnTrail >> np;
-        if (!f) return false;
-        game.occupation = (Occupation)occ;
-        game.party.clear();
-        for (size_t i = 0; i < np; ++i) {
-            Person p; f >> p.alive >> p.health >> p.illnessDays >> p.name;
-            game.party.push_back(p);
+        int ex = 0, ey = 0;
+        r.pascalTextEx(8, 190, "\\Which game? ", 15, &ex, &ey);
+        r.present();
+        while (true) {
+            std::string in = readMenuInput(8 + 12 * 8, 190, "0123456789", false, 2, 1);
+            if (r.quit || in.empty()) return -1;
+            int n = std::atoi(in.c_str());
+            if (n >= 1 && n <= (int)occupied.size()) return occupied[n - 1];
+            r.fillRect(8 + 12 * 8, 190, 3 * 8 + 9, 8, 0);
+            r.present();
         }
-        game.arrivedAtLandmark = false;
-        game.riverCrossed = true;
-        game.atFort = (game.currentLandmark == 3 || game.currentLandmark == 5 || game.currentLandmark == 8 ||
-                       game.currentLandmark == 11 || game.currentLandmark == 13 || game.currentLandmark == 15);
-        if (game.currentLandmark == 1 || game.currentLandmark == 2 || game.currentLandmark == 9 || game.currentLandmark == 12) {
-            game.resetRiver();
-        }
-        if (!game.party.empty()) game.leaderName = game.party[0].name;
-        return true;
     }
 
+    void showSaveQuestion(const char* title, const char* question, int x, int y) {
+        r.clear(0);
+        if (title && *title) centeredText(0, title, 15);
+        ornamentFrame(20, 170);
+        r.pascalText(x, y, question, 15);
+    }
+
+    void saveGame() {
+        // 0x0cdb0:0x0df save-game flow with GAMES.REC 40x143 record slots.
+        showSaveQuestion("Leaving the Oregon Trail",
+                         "Do you want to save your game? ", 14, 96);
+        r.present();
+        int qx = 14 + 29 * 8, qy = 96;
+        while (true) {
+            std::string ans = readMenuInput(qx, qy, "YESNOyesno", false, 3, 1);
+            if (r.quit || ans.empty()) return;
+            char c = ans[0];
+            if (c == 'Y' || c == 'y') break;
+            if (c == 'N' || c == 'n') return;
+            r.fillRect(qx, qy, 33, 8, 0);
+            r.present();
+        }
+        auto recs = savefmt::readGameRecords("GAMES.REC");
+        int slot = -1;
+        for (int i = 0; i < savefmt::kGameSlots; ++i)
+            if (savefmt::gameRecordEmpty(recs[i])) { slot = i; break; }
+        if (slot < 0) {
+            r.clear(0);
+            ornamentFrame(20, 170);
+            std::string msg = otWrapText(
+                "There is not enough space on the\\disk to save your game, unless\\another game is erased first.\\\\Do you want to erase another\\game? ", 240);
+            int ex = 0, ey = 0;
+            r.pascalTextEx(14, 80, msg, 15, &ex, &ey);
+            r.present();
+            while (true) {
+                std::string ans = readMenuInput(ex, ey, "YESNOyesno", false, 3, 1);
+                if (r.quit || ans.empty()) return;
+                char c = ans[0];
+                if (c == 'Y' || c == 'y') break;
+                if (c == 'N' || c == 'n') return;
+                r.fillRect(ex, ey, 33, 8, 0);
+                r.present();
+            }
+            int eraseIdx = savedGamesSelect(recs, "Erase ");
+            if (eraseIdx < 0 || r.quit) return;
+            // 0x0cdb0:0x229..0x25f: compact records down by one and save
+            // the new game in the last slot (0x27).
+            for (int i = eraseIdx; i < savefmt::kGameSlots - 1; ++i)
+                recs[i] = recs[i + 1];
+            recs[savefmt::kGameSlots - 1].fill(0);
+            slot = savefmt::kGameSlots - 1;
+        }
+        uint8_t rec[143];
+        game.encodeSaveRecord(rec);
+        std::memcpy(recs[slot].data(), rec, 143);
+        savefmt::writeGameRecords(recs, "GAMES.REC");
+        r.clear(0);
+        ornamentFrame(20, 170);
+        centeredText(90, "Your game has been saved.", 15);
+        r.present();
+        waitSpacePrompt();
+    }
+
+    bool loadGame() {
+        // 0x0d080:0x20ee..0x21fc: choose a saved game, restore the
+        // DS:0x1588..0x1616 snapshot, and compact/remove the used slot.
+        auto recs = savefmt::readGameRecords("GAMES.REC");
+        int idx = savedGamesSelect(recs, "");
+        if (idx < 0 || r.quit) return false;
+        if (!game.decodeSaveRecord(recs[idx].data())) return false;
+        for (int i = idx; i < savefmt::kGameSlots - 1; ++i)
+            recs[i] = recs[i + 1];
+        recs[savefmt::kGameSlots - 1].fill(0);
+        savefmt::writeGameRecords(recs, "GAMES.REC");
+        return true;
+    }
+    int occupationInt() const { return (int)game.occupation; }
+
     void startNewTravel() {
-        int savedChoice = -1;
-        std::ifstream test("ot_save.dat");
-        if (test.good()) {
-            savedChoice = menu("The Oregon Trail", "Would you like to continue a saved game?", {"Yes", "No"});
-            if (savedChoice == 0 && loadGame()) {
-                travelLoop();
-                return;
+        auto recs = savefmt::readGameRecords("GAMES.REC");
+        bool anySaved = false;
+        for (auto& rec : recs) if (!savefmt::gameRecordEmpty(rec)) anySaved = true;
+        if (anySaved) {
+            r.clear(0);
+            ornamentFrame(20, 170);
+            int ex = 0, ey = 0;
+            r.pascalTextEx(16, 95, "Would you like to continue\\a saved game? ", 15, &ex, &ey);
+            r.present();
+            bool yes = false;
+            while (true) {
+                std::string ans = readMenuInput(ex, ey, "YESNOyesno", false, 3, 1);
+                if (r.quit || ans.empty()) return;
+                char c = ans[0];
+                if (c == 'Y' || c == 'y') { yes = true; break; }
+                if (c == 'N' || c == 'n') break;
+                r.fillRect(ex, ey, 33, 8, 0); r.present();
+            }
+            if (yes) {
+                if (loadGame()) {
+                    travelLoop();
+                    return;
+                }
+                if (r.quit) return;
             }
         }
         game.newGame();
-        game.resetTopTen(assets.defaultHighScores());
         // Occupation (exact 0xd080:0x1f2 screen)
         int occ = occupationMenu();
         if (occ < 0 || r.quit) return;
@@ -2753,7 +2892,7 @@ struct App {
         // Month (exact 0xd080:0xa4f screen)
         int monthSel = monthMenu();
         if (monthSel < 0 || r.quit) return;
-        game.month = monthSel + 2;
+        game.month = monthSel + 1; // 0-based Game month (March == 2)
         storeIntro();
         if (r.quit) return;
         openStore(true);
@@ -2825,8 +2964,21 @@ struct App {
         sound.init();
         sound.setEnabled(true);
         game.newGame();
-        game.resetTopTen(assets.defaultHighScores());
-        game.tombstones = assets.tombstones();
+        game.highScores = savefmt::readHighScores(assets.defaultHighScores(), "HISCORES.REC");
+        std::sort(game.highScores.begin(), game.highScores.end(),
+                  [](const HighScore& a, const HighScore& b) { return a.score > b.score; });
+        if (game.highScores.size() > 10) game.highScores.resize(10);
+        {
+            std::ifstream tf("TOMB.REC", std::ios::binary);
+            if (tf.good()) {
+                tombRecords_ = savefmt::readTombstoneRecords("TOMB.REC");
+            } else {
+                for (int i = 0; i < 2; ++i)
+                    std::memcpy(tombRecords_[i].data(), asset_tomb_rec + i * 55, 55);
+            }
+            syncTombstonesFromRecords();
+        }
+        joystickOn = savefmt::readJoycal("JOYCAL.REC")[8] != 0;
         while (!r.quit) {
             int c = mainMenu();
             if (c < 0 || c == 5) break;

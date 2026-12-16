@@ -45,8 +45,9 @@ Decoration helpers shared by many screens:
 | Change pace | `0x7ce0:0x24bf`; `1df2(0,170)` ornaments | Centered title Y=27/current Y=36; menu (36,55), dynamic option 4; prompt stored Y; help wrapped at (10,10) with lines | **Exact** |
 | Change food rations | `0x7ce0:0x27cf`; `1df2(0,182)` ornaments | Centered title Y=24/current Y=33; menu (36,51) with three dynamic descriptions and prompt | **Exact** |
 | Stop to rest prompt | `0x7ce0:0x2950` | Popup window `1e64(55,64,264,93)` over travel screen; prompt “How many days would you\\like to rest? ”, 1-digit 0-9 input, advances calendar day by day redrawing date at (160,9) | **Implemented popup/input/calendar update** |
+| River camp/wait | `0x4420:0x1090` | Centered “You camp near the river for a day.” at Y=100, SPACE wait, day advance/date redraw | **Exact text/flow** |
 | River crossing menu | `0x4420:0x18bb`; `1df2(22,170)` ornaments; landmark title centered (160,0), date (160,9); description wrapped to 228 px at (36,80); inner clear via `1e43`; status at (4,45), options from stored Y, prompt (4,152) | Weather/width/depth at (4,45), options 1-6 dynamically numbered | **Exact** |
-| River “get more information” | `0x4420:0x126f` | Text pages about ford/caulk/ferry | Approximate |
+| River “get more information” | `0x4420:0x126f` | Three 228px-wrapped pages at (36,80) about ford/caulk/ferry with SPACE waits | **Exact** |
 | River outcomes / ferry / guide offers | `0x4420` handlers | Event messages + yes/no prompts | Approximate text/helper |
 | The Dalles choice | `0x320:0x2ff5`; `1df2(20,170)` ornaments, inner clear, text at (26,55) + prompt | Options 1 float Columbia, 2 Barlow Toll Road | **Exact** |
 | Barlow toll prompt / raft game | `0x320:0x2ff5` / `0x320:0x31df`, `0x7ce0:0x412e`, `P16.PCC`, `FLOAT.PCC` | Yes/no prompt; P16 backdrop; two SPACE instructions overlays at (38,49)-(282,82) and (34,49)-(284,92) with 300/600 ms restores; exact raft sprites/banks/obstacles/signs/trail, steering, 600/2000/2015/2100 checkpoints, damage popups `(30,50)-(290,61+9*lines)` and all-dead `(62,80)-(258,109)`, 500 ms/1000 ms delays, landing transition to Willamette (17) | **Exact** |
@@ -60,7 +61,7 @@ Decoration helpers shared by many screens:
 | Landmark Top Ten list | `0xc000:0x433`/`0x10490:0x2a47`; `BANNER`/ornament + Top Ten table | Current/Original list headers and rows | Approximate |
 | Victory / points | `0x7ce0:0x39a/0x3e78`, `0xc000:0x0` | Congratulation screen, points breakdown, “Press SPACE BAR to continue”, name entry and Top Ten | Approximate |
 | Death / epitaph / tombstone | `0x7ce0:0xf37`, `0x7ce0:0xdb9` | Death message, yes/no epitaph, text input, tombstone display | Approximate |
-| Save game / erase games | `0xcdb0:0xdf`; `1df2(20,170)` ornaments | Save/erase screens, yes/no prompts, “Your game has been saved.” at center | Approximate (custom save file format) |
+| Save game / continue / erase games | `0xcdb0:0xdf`, `0xd080:0x20ee..0x21fc`, `0x10490:0x1f84/0x202a/0x2110`, `0xf340:0x4b3`; `1df2(20,170)` ornaments | Leaving the Oregon Trail save prompt, 40×143 GAMES.REC slots with scene snapshot Real48 fields, saved-games table (Leader / Current location), no-space erase compaction, slot removal on continue, single/all erase flows, “Your game has been saved.” centered | **Exact record format/flow** |
 | Joystick calibration | `0xf340:0x980`; `JOYCAL.REC` | Instructions/prompt screens with readings | Approximate |
 
 ## Known remaining gaps

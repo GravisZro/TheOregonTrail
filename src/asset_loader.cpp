@@ -175,14 +175,16 @@ void AssetStore::parseRecords() {
         size_t step = ((total + 142) / 143) * 143;
         off += step;
     }
-    // Tombstones: 2 records of 55 bytes: date/flags, name at +4, epitaph at +14.
+    // Tombstones: 2 records of 55 bytes: landmark/next/distance bytes at
+    // +0..2, Pascal name at +3 (length + 10 bytes), Pascal epitaph at +14
+    // (length + 40 bytes).
     const uint8_t* tb = asset_tomb_rec;
     for (int i = 0; i < 2 && (i + 1) * 55 <= (int)asset_tomb_rec_size; ++i) {
         const uint8_t* r = tb + i * 55;
         Tombstone t;
-        int nl = r[4];
-        if (nl > 9) nl = 9;
-        t.name.assign((const char*)r + 5, nl);
+        int nl = r[3];
+        if (nl > 10) nl = 10;
+        t.name.assign((const char*)r + 4, nl);
         int el = r[14];
         if (el > 40) el = 40;
         t.epitaph.assign((const char*)r + 15, el);

@@ -8,6 +8,9 @@
 #include "game_data.h"
 #include "hunting.h"
 #include "raft.h"
+#include "real48.h"
+#include "save_format.h"
+#include <fstream>
 
 int main(int argc, char** argv) {
     if (argc >= 2 && std::strcmp(argv[1], "unit") == 0) {
@@ -418,6 +421,119 @@ int main(int argc, char** argv) {
                 check("raft_land_time", lsim.frameNumber() >= 2015 &&
                       lsim.frameNumber() <= 2200);
             }
+        }
+        {
+            // Real48 representation / arithmetic checks.
+            Real48 r = Real48::fromDouble(1600.0);
+            check("real48_1600", r.b[0] == 0x8b && r.b[5] == 0x48 && r.toDouble() == 1600.0);
+            check("real48_frac", Real48::fromInt(-3).toIntTrunc() == -3 &&
+                  Real48::fromInt(-3).toIntRound() == -3);
+            Real48 half = Real48::fromDouble(0.5);
+            check("real48_half", half.b[0] == 0x80 && half.b[5] == 0);
+            Real48 sum = Real48::add(Real48::fromInt(2), Real48::fromInt(3));
+            Real48 prod = Real48::mul(Real48::fromInt(6), Real48::fromInt(7));
+            Real48 quot = Real48::div(Real48::fromInt(9), Real48::fromInt(2));
+            check("real48_ops", sum.toIntTrunc() == 5 && prod.toIntTrunc() == 42 &&
+                  quot.toDouble() == 4.5 && Real48::compare(sum, sum) == 0);
+            // DS:0x1588..0x1616 143-byte GAMES.REC snapshot layout.
+            Game sg;
+            sg.initParty({"Alice", "Bob", "Cara", "Dan", "Eve"});
+            sg.occupation = Occupation::Farmer;
+            sg.month = 2; sg.day = 14; sg.year = 1848;
+            sg.oxen = 8; sg.food = 321; sg.clothing = 3; sg.bullets = 42;
+            sg.wheels = 1; sg.axles = 2; sg.tongues = 0; sg.cashCents = 12350;
+            sg.pace = 1; sg.rations = 2; sg.currentLandmark = 5;
+            sg.nextLandmark = 6; sg.distanceRemaining = 77;
+            sg.totalMiles = 1234; sg.milesTraveled = 55;
+            sg.soundOn = false;
+            for (int i = 0; i < 18; ++i) sg.mapVisited[i] = (uint8_t)(i * 3);
+            sg.mapFlag160a = 0x55;
+            uint8_t rec[143]{};
+            sg.encodeSaveRecord(rec);
+            check("save_offsets",
+                  rec[0] == 3 && rec[0x38] == 14 && rec[0x39] == 3 &&
+                  rec[0x42] == 0x41 && rec[0x43] == 0x01 && rec[0x44] == 3 && rec[0x45] == 42 &&
+                  rec[0x47] == 1 && rec[0x48] == 2 && rec[0x60] == 1 &&
+                  rec[0x61] == 2 && rec[0x62] == 5 && rec[0x70] == 0 &&
+                  rec[0x71] == 3 && rec[0x82] == 0x55 &&
+                  rec[0x87] == 77 && rec[0x88] == 6);
+            Game lg;
+            check("save_decode", lg.decodeSaveRecord(rec) &&
+                  lg.occupation == Occupation::Farmer && lg.month == 2 &&
+                  lg.day == 14 && lg.year == 1848 && lg.oxen == 8 &&
+                  lg.food == 321 && lg.clothing == 3 && lg.bullets == 42 &&
+                  lg.wheels == 1 && lg.axles == 2 && lg.tongues == 0 &&
+                  lg.cashCents == 12350 && lg.pace == 1 && lg.rations == 2 &&
+                  lg.currentLandmark == 5 && lg.nextLandmark == 6 &&
+                  lg.distanceRemaining == 77 && lg.totalMiles == 1234 &&
+                  lg.milesTraveled == 55 && lg.party.size() == 5 &&
+                  lg.party[0].name == "Alice" && lg.party[4].name == "Eve");
+            // Slot file helpers (40 * 143 bytes, empty slots all zero).
+            std::string gp = "/tmp/opencode/test_games.rec";
+            std::vector<savefmt::GameRecord> recs(savefmt::kGameSlots);
+            for (auto& rr : recs) rr.fill(0);
+            std::memcpy(recs[3].data(), rec, 143);
+            check("save_file_write", savefmt::writeGameRecords(recs, gp));
+            auto rr2 = savefmt::readGameRecords(gp);
+            check("save_file_read", rr2.size() == 40 &&
+                  savefmt::gameRecordEmpty(rr2[0]) &&
+                  !savefmt::gameRecordEmpty(rr2[3]) &&
+                  rr2[3][0] == 3 && rr2[3][0x42] == 0x41 && rr2[3][0x43] == 0x01);
+            std::ifstream gtest(gp, std::ios::binary | std::ios::ate);
+            check("save_file_size", gtest.good() && gtest.tellg() == 40 * 143);
+            // High-score file read/write.
+            std::string hp = "/tmp/opencode/test_hiscores.rec";
+            std::vector<HighScore> hss = {{"Ada", 4200}, {"Bob", 3100}};
+            check("hiscores_write", savefmt::writeHighScores(hss, hp));
+            auto hss2 = savefmt::readHighScores({}, hp);
+            check("hiscores_read", hss2.size() == 10 && hss2[0].name == "Ada" &&
+                  hss2[0].score == 4200 && hss2[1].name == "Bob" &&
+                  hss2[1].score == 3100 && hss2[2].name.empty() &&
+                  hss2[2].score == 0);
+            // Tombstone record layout + file + embedded TOMB.REC parser.
+            std::string tp = "/tmp/opencode/test_tomb.rec";
+            Game tg; tg.currentLandmark = 11; tg.nextLandmark = 12;
+            tg.distanceRemaining = 99;
+            auto trec = savefmt::makeTombstoneRecord(tg, "Ed", "Rest in peace");
+            check("tomb_layout", trec[0] == 11 && trec[1] == 12 && trec[2] == 99 &&
+                  trec[3] == 2 && trec[4] == 'E' && trec[5] == 'd' &&
+                  trec[14] == 13 && std::string((const char*)trec.data() + 15, 13) == "Rest in peace");
+            std::array<savefmt::TombstoneRecord, 2> tw;
+            for (auto& x : tw) x.fill(0);
+            tw[1] = trec;
+            check("tomb_write", savefmt::writeTombstoneRecords(tw, tp));
+            auto tr2 = savefmt::readTombstoneRecords(tp);
+            Tombstone decoded;
+            savefmt::decodeTombstoneRecord(tr2[1], decoded);
+            check("tomb_read", decoded.name == "Ed" && decoded.epitaph == "Rest in peace");
+            AssetStore ta;
+            check("tomb_embedded_parse", ta.load() && ta.tombstones().size() == 2 &&
+                  ta.tombstones()[0].name == "Voland" &&
+                  ta.tombstones()[0].epitaph == "Hey Hey Hey! Come out and play" &&
+                  ta.tombstones()[1].name == "Jiffer" &&
+                  ta.tombstones()[1].epitaph.empty());
+            // JOYCAL.REC default calibration values.
+            std::string jp = "/tmp/opencode/test_joycal.rec";
+            std::remove(jp.c_str());
+            auto jc = savefmt::readJoycal(jp);
+            check("joycal_default", jc[0] == 200 && jc[4] == 200 && jc[8] == 1);
+            jc[8] = 0;
+            check("joycal_write", savefmt::writeJoycal(jc, jp) &&
+                  savefmt::readJoycal(jp)[8] == 0);
+        }
+        {
+            // River option/guide/ferry rules from 0x4420:0x18bb / 0x0e3b.
+            Game rg;
+            rg.currentLandmark = 1; rg.resetRiver();
+            check("river_kansas_flags", rg.riverHasFerry && !rg.riverHasGuide &&
+                  rg.guideClothingCost >= 2 && rg.guideClothingCost <= 3);
+            rg.currentLandmark = 2; rg.resetRiver();
+            check("river_bigblue_flags", !rg.riverHasFerry && !rg.riverHasGuide);
+            rg.currentLandmark = 9; rg.resetRiver();
+            check("river_green_flags", rg.riverHasFerry && !rg.riverHasGuide);
+            rg.currentLandmark = 12; rg.resetRiver();
+            check("river_snake_flags", !rg.riverHasFerry && rg.riverHasGuide &&
+                  rg.guideClothingCost >= 2 && rg.guideClothingCost <= 3);
         }
         if (fails == 0) std::printf("all unit tests passed\n");
         return fails ? 1 : 0;
