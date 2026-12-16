@@ -2539,39 +2539,15 @@ struct App {
     }
 
     void showMeccScreen() {
-        // Original startup displays LOGO.256 progressively from the top
-        // (the PCX RLE decoder writes the 200 scanlines in order), then calls
-        // the INT 1Ch wait loop for 100 timer ticks (18.2065 Hz) or a key.
+        // Original startup decodes/displays LOGO.256 via pcxLib (the decode
+        // completes without an invented frame delay) and then waits in the
+        // 0x10490:0x418c loop for 100 INT 1Ch ticks or a key press.
         const int w = assets.logoWidth(), h = assets.logoHeight();
         const auto& logo = assets.logo();
-        const uint32_t revealMs = 200; // visible top-to-bottom scanline reveal
-        uint32_t start = SDL_GetTicks();
-        int shownRows = 0;
-        while (!r.quit && shownRows < h) {
-            uint32_t elapsed = SDL_GetTicks() - start;
-            int rows = (int)((uint64_t)elapsed * (uint64_t)h / revealMs);
-            if (rows >= h) rows = h;
-            if (rows > shownRows) {
-                shownRows = rows;
-                r.clear(0);
-                if (logo.size() == (size_t)w * h)
-                    r.drawRawOpaque(logo, w, shownRows, 0, 0);
-                r.present();
-            }
-            SDL_Event e;
-            while (SDL_PollEvent(&e)) {
-                if (e.type == SDL_WINDOWEVENT) { r.handleWindowEvent(e); continue; }
-                if (e.type == SDL_QUIT) { r.quit = true; return; }
-            }
-            if (shownRows < h) SDL_Delay(10);
-        }
-        if (r.quit) return;
         r.clear(0);
         if (logo.size() == (size_t)w * h) r.drawRawOpaque(logo, w, h, 0, 0);
         r.present();
-        // INT 1Ch is incremented by the installed handler at 0x10490:0x28;
-        // the startup loop at 0x10490:0x418c waits for +100 ticks or a key.
-        start = SDL_GetTicks();
+        uint32_t start = SDL_GetTicks();
         const uint32_t durationMs = (uint32_t)(100.0 * 1000.0 / 18.2065);
         while (!r.quit) {
             SDL_Event e;
