@@ -489,8 +489,42 @@ struct App {
     }
 
     bool yesNo(const std::string& title, const std::string& text) {
-        int c = menu(title, text, {"Yes", "No"});
-        return c == 0;
+        // Original yes/no prompts print the question and read Y/N directly
+        // with 0x10490:0x1bb3 (YESNOyesno, 1..3 chars, Enter commits,
+        // first char normalized to uppercase).  No "Yes/No" option list is
+        // shown by the original helper.
+        const int maxChars = 38;
+        auto titleLines = wrapDisplayLines(title, maxChars);
+        auto lines = wrapDisplayLines(text, maxChars);
+        while (true) {
+            r.clear(0);
+            ornamentFrame(20, 170);
+            int y = 37;
+            if (!titleLines.empty()) {
+                y = 27;
+                for (auto& ln : titleLines) { centeredText(y, ln, 15); y += 9; }
+                y += 4;
+            }
+            int lastX = 36, lastY = y;
+            for (auto& ln : lines) {
+                r.text(36, y, ln, 15);
+                lastX = 36 + (int)ln.size() * 8;
+                lastY = y;
+                y += 9;
+            }
+            r.present();
+            std::string ans;
+            while (true) {
+                ans = readMenuInput(lastX, lastY, "YESNOyesno", false, 3, 1);
+                if (r.quit || ans.empty()) return false;
+                char c = ans[0];
+                if (c == 'Y' || c == 'y') return true;
+                if (c == 'N' || c == 'n') return false;
+                // 0x1bb3 re-prompts until first character is Y/y/N/n.
+                r.fillRect(lastX, lastY, 3 * 8 + 9, 8, 0);
+                r.present();
+            }
+        }
     }
 
     std::string inputText(const std::string& title, const std::string& prompt,
