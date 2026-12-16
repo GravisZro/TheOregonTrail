@@ -37,14 +37,17 @@ parity test or direct resource comparison backs it.
   pixels where the original overwrote/masked them.  Needs parity extraction of
   `0x14c60:0x3ea` and pcxLib putimage semantics.
 
-### G-02 — MAP.PCX and other images are rescaled/recolored
+### G-02 — MAP.PCX rendered at native 640×200 CGA geometry (resolved)
 - `MAP.PCX` is a 640×200 1-bit PCX decoded by original pcxLib and drawn at its
-  native geometry (`0x320:0x2d16`, `MAP.PCX`).
-- `App::showMap()` rescales the image to 220×150 using nearest-neighbor
-  sampling and replaces every non-zero pixel with palette color 15, then draws
-  synthetic landmark markers/legend text (`src/main.cpp`, `showMap`).
-- Impact: map screen is visibly not the original; also loses 1-bit pattern and
-  original landmark marker coordinates/strings.
+  native geometry (`0x320:0x2d16`, `MAP.PCX`) in BGI CGAHI mode.
+- `App::showMap()` now draws the original 1-bit map into the 640×200 CGA
+  surface and overlays the original visited-route segments and fractional
+  current-position marker.  The SDL presentation scales this 640×200 surface
+  to fill the same 960×600 window area as the 320×200 MCGA screens (rather
+  than letterboxing it to 960×300).
+- Libunicorn scenarios `map_history_route` and `map_blank_route` compare both
+  the raw 640×200 CGA buffer and the presented 960×600 scaled output against
+  the original emulator.
 
 ### G-03 — Raft and hunting sprite cuts/gameplay resolved
 - Hunting uses the original tables (`HUNTER` DS:0xda 24-frame table,

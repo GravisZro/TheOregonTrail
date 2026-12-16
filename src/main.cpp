@@ -38,6 +38,8 @@ struct Renderer {
     bool headless = false;
     std::deque<int> replayKeys;
     std::vector<std::vector<uint8_t>> replayFrames;
+    std::vector<std::vector<uint8_t>> replayPresentedCga;
+    std::vector<int> trailDelayTrace;
     bool replayExhausted = false;
     bool replayRaft = false;
     bool replayRaftStopAtEnd = false;
@@ -63,7 +65,7 @@ struct Renderer {
         SDL_RenderSetLogicalSize(ren, SCR_W, SCR_H);
         SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
         tex = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, SCR_W, SCR_H);
-        cgaTex = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, 640, 200);
+        cgaTex = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, SCR_W * 3, SCR_H * 3);
         return tex != nullptr && cgaTex != nullptr;
     }
     void shutdown() {
@@ -273,20 +275,49 @@ struct Renderer {
         for (auto& ln : lines) { text(x, y, ln, color); y += lineHeight; }
         return y;
     }
+    std::vector<uint8_t> composeCgaDisplay() const {
+        // The original CGAHI map mode is 640x200, which fills the same 4:3
+        // display area as the 320x200 MCGA screens (non-square pixels).  In
+        // the SDL window (960x600) it must therefore be stretched to the full
+        // window rather than letterboxed at 960x300.  Use deterministic
+        // nearest-neighbor sampling into 960x600.
+        const int OW = SCR_W * 3, OH = SCR_H * 3;
+        std::vector<uint8_t> out((size_t)OW * OH, 0);
+        for (int y = 0; y < OH; ++y) {
+            int sy = y * 200 / OH;
+            for (int x = 0; x < OW; ++x) {
+                int sx = x * 640 / OW;
+                out[(size_t)y * OW + x] = cgaFb[(size_t)sy * 640 + sx] ? 15 : 0;
+            }
+        }
+        return out;
+    }
+    void trailDelay(int ms) {
+        if (ms <= 0) return;
+        if (headless) {
+            trailDelayTrace.push_back(ms);
+            return;
+        }
+        SDL_Delay((Uint32)ms);
+    }
     void present() {
-        if (headless) return;
         if (cgaMode) {
-            for (int i = 0; i < 640 * 200; ++i) {
-                uint32_t rgb = cgaFb[i] ? 0x00fcfcfcu : 0x00000000u;
+            const int OW = SCR_W * 3, OH = SCR_H * 3;
+            std::vector<uint8_t> disp = composeCgaDisplay();
+            if (headless) return;
+            if ((int)cgaRgba.size() < OW * OH) cgaRgba.resize((size_t)OW * OH);
+            for (int i = 0; i < OW * OH; ++i) {
+                uint32_t rgb = disp[i] ? 0x00fcfcfcu : 0x00000000u;
                 cgaRgba[i] = 0xff000000u | rgb;
             }
-            SDL_RenderSetLogicalSize(ren, 640, 200);
-            SDL_UpdateTexture(cgaTex, nullptr, cgaRgba.data(), 640 * 4);
+            SDL_RenderSetLogicalSize(ren, 0, 0);
+            SDL_UpdateTexture(cgaTex, nullptr, cgaRgba.data(), OW * 4);
             SDL_RenderClear(ren);
             SDL_RenderCopy(ren, cgaTex, nullptr, nullptr);
             SDL_RenderPresent(ren);
             return;
         }
+        if (headless) return;
         SDL_RenderSetLogicalSize(ren, SCR_W, SCR_H);
         for (int i = 0; i < SCR_W * SCR_H; ++i) {
             uint8_t c = fb[i];
@@ -350,8 +381,10 @@ struct Renderer {
                 std::vector<uint8_t> frame(640 * 200);
                 for (size_t i = 0; i < frame.size(); ++i) frame[i] = cgaFb[i] ? 15 : 0;
                 replayFrames.push_back(std::move(frame));
+                replayPresentedCga.push_back(composeCgaDisplay());
             } else {
                 replayFrames.emplace_back(fb, fb + SCR_W * SCR_H);
+                replayPresentedCga.emplace_back();
             }
             if (replayKeys.empty()) {
                 replayExhausted = true;
@@ -1042,6 +1075,8 @@ struct App {
     }
 
     void drawTravelStatus() {
+        // 0x320:0xbd4 calls 0x88e (which includes the 50 ms pacing delay).
+        r.trailDelay(50);
         r.clear(0);
         if (auto* sc = assets.image("SCENERY")) {
             // 0x320:0xbd4: table DS:0xdd8 (landmarks 0..4) vs DS:0xde0
@@ -1079,6 +1114,7 @@ struct App {
     void redrawTravelStatusLower() {
         // 0x320:0x88e: refresh the weather-colored band and the white
         // status panel while preserving the top scenery/animation pixels.
+        r.trailDelay(50);
         int bandColor = currentStatusBandColor();
         r.fillRect(0, 71, SCR_W, 114 - 71 + 1, bandColor);
         r.fillRect(0, 128, SCR_W, 188 - 128 + 1, 3);
@@ -1106,6 +1142,7 @@ struct App {
         // 0x320:0x88e popup-open branch: fills only the right-hand value
         // column white and redraws the six status values, leaving the
         // weather-colored band and left labels untouched.
+        r.trailDelay(50);
         r.fillRect(168, 128, SCR_W - 168, 188 - 128 + 1, 3);
         const char* values[6] = {
             nullptr, nullptr, nullptr, nullptr, nullptr, nullptr
@@ -1145,7 +1182,12 @@ struct App {
         int panelY = 70 - kSecond[next] - srect[3];
         int phase = game.roughTrail ? 1 : 0;
         int bonus = (game.currentLandmark > 5) ? 5 : 0;
+        bool dustDelayPending = false;
         for (int i = 0; i <= moved; ++i) {
+            if (dustDelayPending) {
+                r.trailDelay(50); // 0x320:0x331d
+                dustDelayPending = false;
+            }
             int panelX = 212 - 8 - srect[2] - 2 * game.distanceRemaining + 2 * i;
             if (panelX >= 0) {
                 if (auto* sc = assets.image("SCENERY"))
@@ -1161,10 +1203,12 @@ struct App {
             int threshold = 1 + ((i < moved) ? (phase * 38 + bonus) : 0);
             int roll = game.rngInt(50);
             if (roll < threshold && i < moved) {
-                // Dust/sound flourishes; leave the visual fast path for now.
+                dustDelayPending = true;
             }
             (void)r.pollKeyNonBlocking();
             if (r.quit) return;
+            r.present();
+            r.trailDelay(60); // 0x320:0x34be
         }
         // 0x320:0x34da: restore the static ox frame after the loop.
         if (auto* tx = assets.image("TRAVELOX"))
@@ -3109,19 +3153,25 @@ struct App {
 
     void eventLoseDays(const std::string& msg, int maxDays) {
         // 0x320:0xd35: auto-sized centered popup "<msg>.  Lose N day[s]."
-        // followed by ccd(P, N) day updates and the event SPACE prompt.
+        // then ccd(P, N): 1000 ms initial wait, per-day dailyUpdate + 88e
+        // (50 ms) + 650 ms pacing, then 80d/36de event prompt.
         int days = game.rngInt(maxDays) + 1;
         std::string full = msg + ".  Lose " + std::to_string(days) +
             " day" + (days > 1 ? "s" : "") + ".";
-        for (int i = 0; i < days; ++i) game.dailyUpdate(0);
-        // 0x320:0xccd/0x88e: while the event popup is open, 88e only
-        // refreshes the right-hand status values (no band color change).
-        updateTravelStatusValuesOnly();
-        r.fillRect(0, 115, SCR_W, 128 - 115, 0);
-        centeredText(117, "Press ENTER to size up the situation", 15);
         int half = ((int)full.size() * 8 + 30) / 2;
         r.popupOpen(160 - half, 71, 160 + half, 90, 3);
         centeredText(78, full, 15);
+        r.present();
+        r.trailDelay(1000); // 0x320:0x0ced
+        for (int i = 0; i < days; ++i) {
+            game.dailyUpdate(0);
+            // 0x320:0xccd/0x88e: while the event popup is open, 88e only
+            // refreshes the right-hand status values (no band color change).
+            updateTravelStatusValuesOnly(); // includes 0x88e's 50 ms delay
+            r.trailDelay(650); // 0x320:0x0d0c
+        }
+        r.fillRect(0, 115, SCR_W, 128 - 115, 0);
+        centeredText(117, "Press ENTER to size up the situation", 15);
         r.present();
         waitEventPrompt();
         if (r.quit) { r.popupClose(); return; }
@@ -3226,9 +3276,18 @@ struct App {
             if (r.quit) { r.popupClose(); return; }
             r.popupClose();
             r.present();
-            // 0x320:0x1af6 calls 0xccd(P, 1): spend one repair day.
+            // 0x320:0x1af6 calls 0xccd(P, 1): 1000 ms wait, one day update
+            // via 3be4/88e (50 ms), then 650 ms pacing.
+            r.trailDelay(1000);
             game.dailyUpdate(0);
-            drawTravelStatus();
+            redrawTravelStatusLower();
+            r.trailDelay(650);
+            // 0x320:0x1b0e..0x1b52: restore white prompt bar, clear the dust
+            // strip and redraw the static ox frame.
+            r.fillRect(0, 115, SCR_W, 128 - 115, 3);
+            r.fillRect(212, 35, 319 - 212 + 1, 40 - 35 + 1, 0);
+            if (auto* tx = assets.image("TRAVELOX"))
+                r.drawSprite(tx, 88, 0, 81, 32, 212, 39, false);
             r.present();
             return;
         }
@@ -3620,7 +3679,6 @@ struct App {
                         waitEventPrompt();
                         if (r.quit) { r.popupClose(); return; }
                         r.popupClose();
-                        redrawTravelStatusLower();
                         r.present();
                     } else {
                         // 0x320:0x23fb A thief comes during the night.
@@ -3654,7 +3712,6 @@ struct App {
                             if (r.quit) { r.popupClose(); return; }
                             r.popupClose();
                             r.fillRect(293, 47, 319 - 293 + 1, 70 - 47 + 1, 0);
-                            redrawTravelStatusLower();
                             r.present();
                         } else {
                             // Nothing was stolen; no popup is shown.
@@ -3741,9 +3798,9 @@ struct App {
                     r.popupClose();
                     r.present();
                 }
-                // 0x320:0x3803..0x3812 initial motion screen: clear the black
-                // bar (0,115)-(319,127) and center the ENTER prompt at y=117.
-                drawTravelStatus();
+                // 0x320:0x3803..0x3812 initial motion screen: the leg popup
+                // close restored the status screen; now clear the black bar
+                // (0,115)-(319,127) and center the ENTER prompt at y=117.
                 r.fillRect(0, 115, SCR_W, 127 - 115 + 1, 0);
                 centeredText(117, "Press ENTER to size up the situation", 15);
                 r.present();
@@ -3759,6 +3816,8 @@ struct App {
                 eventTradeStop = false;
                 bool stopDayLoop = false;
                 while (!game.gameOver && !game.reachedOregon && !r.quit) {
+                    // 0x320:0x3812: 300 ms before checking input/events.
+                    r.trailDelay(300);
                     int k = r.pollKeyNonBlocking();
                     if (r.quit) return;
                     if (k == SDLK_RETURN || k == SDLK_ESCAPE) break;
@@ -3782,8 +3841,10 @@ struct App {
                     game.distanceRemaining -= moved;
                     game.totalMiles += moved;
                     game.milesTraveled += moved;
-                    redrawTravelStatusLower();
+                    redrawTravelStatusLower(); // includes 0x88e's 50 ms
                     r.present();
+                    // 0x320:0x3a2c: 500 ms status pacing unless stopped by Enter.
+                    if (!eventStopRequested) r.trailDelay(500);
                     if (game.distanceRemaining <= 0) break;
                 }
                 if (!stopDayLoop && game.distanceRemaining <= 0) {
@@ -4871,10 +4932,13 @@ struct App {
     }
 
     int runReplay(const std::vector<int>& keys, uint32_t seedValue, std::vector<std::vector<uint8_t>>* framesOut = nullptr,
-                  const ReplayRaftScript* raftScript = nullptr) {
+                  const ReplayRaftScript* raftScript = nullptr,
+                  ReplayExtras* extrasOut = nullptr) {
         r.headless = true;
         r.replayKeys.assign(keys.begin(), keys.end());
         r.replayFrames.clear();
+        r.replayPresentedCga.clear();
+        r.trailDelayTrace.clear();
         r.replayExhausted = false;
         r.replayRaft = raftScript != nullptr;
         r.replayRaftStopAtEnd = false;
@@ -4914,6 +4978,10 @@ struct App {
             else if (c == 4) management();
         }
         if (framesOut) *framesOut = r.replayFrames;
+        if (extrasOut) {
+            extrasOut->delays = r.trailDelayTrace;
+            extrasOut->presentedCga = r.replayPresentedCga;
+        }
         return 0;
     }
 
@@ -4964,7 +5032,7 @@ int runOregonTrailApp() {
 
 std::vector<std::vector<uint8_t>> runReconstructionReplay(
     const std::vector<int>& keys, uint32_t seed, const std::string& workDir,
-    const ReplayRaftScript* raftScript) {
+    const ReplayRaftScript* raftScript, ReplayExtras* extrasOut) {
     std::string oldDir;
     if (!workDir.empty()) {
         char buf[4096];
@@ -4973,7 +5041,7 @@ std::vector<std::vector<uint8_t>> runReconstructionReplay(
     }
     App app;
     std::vector<std::vector<uint8_t>> frames;
-    app.runReplay(keys, seed, &frames, raftScript);
+    app.runReplay(keys, seed, &frames, raftScript, extrasOut);
     if (!workDir.empty() && !oldDir.empty()) {
         if (chdir(oldDir.c_str()) != 0) {}
     }

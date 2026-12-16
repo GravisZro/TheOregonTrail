@@ -104,8 +104,20 @@ public:
     }
     bool exhausted() const { return exhausted_; }
     bool reachedEnd() const { return done_ && !exhausted_; }
+    const std::vector<int>& delayTrace() const { return delays_; }
 
 private:
+    static void delayCb(uc_engine* uc, uint64_t addr, uint32_t size, void* user) {
+        (void)uc; (void)addr; (void)size;
+        OriginalEmulator* self = static_cast<OriginalEmulator*>(user);
+        uint16_t ss = self->reg16(UC_X86_REG_SS), sp = self->reg16(UC_X86_REG_SP);
+        uint16_t ms = self->rd16((uint32_t)ss * 16 + sp + 4);
+        uint16_t retCs = self->rd16((uint32_t)ss * 16 + sp + 2);
+        // Record only delays initiated directly by the travel module
+        // (day-loop/animation/status/event pacing), excluding sound/menu
+        // pacing loops in other modules.
+        if (retCs == 0x1042) self->delays_.push_back((int)ms);
+    }
     static void intrCb(uc_engine* uc, uint32_t intno, void* user) {
         static_cast<OriginalEmulator*>(user)->onInterrupt(uc, intno);
     }
@@ -293,6 +305,9 @@ private:
                     (uint64_t)kImageLinear + 0x7ce0 + 0x4316);
         uc_hook_add(uc_, &hookBiosTick_, UC_HOOK_CODE, (void*)biosTickCb, this,
                     (uint64_t)0x30520 + 0x71, (uint64_t)0x30520 + 0x71);
+        uc_hook_add(uc_, &hookDelay_, UC_HOOK_CODE, (void*)delayCb, this,
+                    (uint64_t)kImageLinear + 0x20420 + 0x29e,
+                    (uint64_t)kImageLinear + 0x20420 + 0x29e);
         return true;
     }
 
@@ -642,6 +657,8 @@ private:
     std::map<uint16_t, uint16_t> allocations_;
     uc_engine* uc_ = nullptr;
     uc_hook hookIntr_ = 0, hookTime_ = 0, hookBiosTick_ = 0, hookRaft_ = 0;
+    uc_hook hookDelay_ = 0;
+    std::vector<int> delays_;
     std::map<int, int> raftKeys_;
     std::set<int> raftCaptures_;
     bool raftStopAtEnd_ = false;
@@ -679,6 +696,8 @@ struct Scenario {
     std::map<int, int> raftKeys;
     std::set<int> raftCaptures;
     bool raftStopAtEnd = false;
+    bool checkTrailTiming = false;
+    bool checkMapDisplay = false;
 };
 
 static std::vector<int> charKeys(const std::string& s) {
@@ -1151,6 +1170,7 @@ int main(int argc, char** argv) {
             auto gr = base;
             real48ToBytes(Real48::fromInt(31), &gr[0x6a]);
             scenarios.push_back({"event_snowbound", 0x12345678u, routeKeys, gr});
+            scenarios.back().checkTrailTiming = true;
         }
         {
             auto gr = base;
@@ -1346,9 +1366,11 @@ int main(int argc, char** argv) {
         std::vector<int> k = {'1', kKeyEnter, 'Y', kKeyEnter, kKeySpace,
                               '3', kKeyEnter};
         scenarios.push_back({"map_history_route", 0x12345678u, k, gr});
+        scenarios.back().checkMapDisplay = true;
         gr[0x70] = 0; gr[0x71] = 0; gr[0x72] = 0; gr[0x82] = 0;
         gr[0x85] = 0; gr[0x86] = 0; gr[0x87] = 83; gr[0x88] = 2;
         scenarios.push_back({"map_blank_route", 0x12345678u, k, gr});
+        scenarios.back().checkMapDisplay = true;
     }
 
     bool ok = true;
@@ -1374,11 +1396,87 @@ int main(int argc, char** argv) {
             raftScript.captures = sc.raftCaptures;
             raftScript.stopAtRaftEnd = sc.raftStopAtEnd;
         }
+        ReplayExtras extras;
         auto recFrames = runReconstructionReplay(
-            sc.keys, sc.seed, workDir, hasRaftScript ? &raftScript : nullptr);
+            sc.keys, sc.seed, workDir, hasRaftScript ? &raftScript : nullptr, &extras);
         char label[256];
         std::snprintf(label, sizeof(label), "%s", sc.name.c_str());
         if (!compareFrames(label, sc.seed, pal, origFrames, recFrames)) ok = false;
+        if (sc.checkTrailTiming) {
+            const auto& od = emu.delayTrace();
+            const auto& rd = extras.delays;
+            bool timingOk = !od.empty() && od.size() == rd.size();
+            // Exact ordered match of every on-trail pacing delay.
+            for (size_t i = 0; timingOk && i < od.size(); ++i)
+                if (od[i] != rd[i]) timingOk = false;
+            long long total = 0;
+            bool hasDayLoop = false, hasAnimStep = false, hasStatus = false;
+            bool hasPace500 = false, hasLoseDay = false;
+            for (int d : od) {
+                total += d;
+                if (d == 300) hasDayLoop = true;
+                if (d == 60) hasAnimStep = true;
+                if (d == 50) hasStatus = true;
+                if (d == 500) hasPace500 = true;
+                if (d == 1000 || d == 650) hasLoseDay = true;
+            }
+            if (total <= 0 || !hasDayLoop || !hasAnimStep || !hasStatus ||
+                !hasPace500 || !hasLoseDay) timingOk = false;
+            if (timingOk) {
+                std::printf("[%s] PASS: on-trail timing trace matches original (%zu delays, total %lld ms)\n",
+                            sc.name.c_str(), od.size(), total);
+            } else {
+                std::fprintf(stderr, "[%s] FAIL: on-trail delay trace mismatch (orig=%zu rec=%zu origTotal=%lld)\n",
+                             sc.name.c_str(), od.size(), rd.size(), total);
+                size_t lim = std::min(od.size(), rd.size());
+                for (size_t i = 0; i < lim; ++i) {
+                    if (od[i] != rd[i]) {
+                        std::fprintf(stderr, "  first diff at %zu: orig=%d rec=%d\n", i, od[i], rd[i]);
+                        break;
+                    }
+                }
+                timingOk = false;
+            }
+            if (!timingOk) ok = false;
+        }
+        if (sc.checkMapDisplay) {
+            // Libunicorn test for the map's displayed scaling: original CGA
+            // 640x200 frames must map pixel-perfectly onto the 960x600 SDL
+            // output (same 4:3 logical screen area as 320x200 screens), not
+            // be letterboxed/shrunk.  Compare reconstruction's presented CGA
+            // buffer against deterministic full-window nearest-neighbor
+            // scaling of the original emulator's captured map frame.
+            const int OW = 960, OH = 600;
+            bool mapOk = false, sawMap = false;
+            for (size_t fi = 0; fi < origFrames.size(); ++fi) {
+                if (origFrames[fi].size() != (size_t)640 * 200) continue;
+                sawMap = true;
+                if (fi >= extras.presentedCga.size() ||
+                    extras.presentedCga[fi].size() != (size_t)OW * OH) {
+                    mapOk = false;
+                    break;
+                }
+                std::vector<uint8_t> expected((size_t)OW * OH, 0);
+                for (int y = 0; y < OH; ++y) {
+                    int sy = y * 200 / OH;
+                    for (int x = 0; x < OW; ++x) {
+                        int sx = x * 640 / OW;
+                        expected[(size_t)y * OW + x] =
+                            origFrames[fi][(size_t)sy * 640 + sx] ? 15 : 0;
+                    }
+                }
+                if (expected != extras.presentedCga[fi]) { mapOk = false; break; }
+                mapOk = true;
+            }
+            if (sawMap && mapOk) {
+                std::printf("[%s] PASS: map display scaling pixel-perfect (960x600)\n",
+                            sc.name.c_str());
+            } else {
+                std::fprintf(stderr, "[%s] FAIL: map display scaling check (sawMap=%d)\n",
+                             sc.name.c_str(), (int)sawMap);
+                ok = false;
+            }
+        }
     }
     if (!ok) {
         std::fprintf(stderr, "playthrough validation found pixel differences\n");

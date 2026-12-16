@@ -152,6 +152,14 @@ port**.  This file records the honest status of each subsystem.
   thief branches, thunderstorm visual flash/delay, and the remaining rare
   event seeds/branches still need targeted differential coverage. Full
   ox-team animation flourishes (`0x31df`) also remain approximate.
+- **On-trail timing** — day-loop 300 ms pacing, ox-team animation 60 ms
+  steps + 50 ms dust delay, 50 ms status-band refresh, 500 ms post-day
+  pacing, and event day-loss 1000 ms / 50 ms / 650 ms delays are implemented;
+  the libunicorn `event_snowbound` test compares the full 212-delay timing
+  trace against the original (36850 ms total) alongside pixel parity.
+- **Map display scaling** — the 640×200 CGA map fills the 960×600 SDL window
+  instead of being aspect-letterboxed; libunicorn map scenarios verify both
+  the native 640×200 framebuffer and the 960×600 presented scaling.
 - **River crossings** — river geometry (Real48 weather-driven width/depth),
   intro/menu/info/wait screens, ford Real48 threshold rolls and loss helpers,
   float no-trouble outcome, ferry offer/decline/accept, guide offer/decline/
