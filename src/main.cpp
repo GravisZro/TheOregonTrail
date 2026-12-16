@@ -521,10 +521,13 @@ struct App {
         int y = y0;
         for (auto& ln : titleLines) { r.text(12, y, ln, 15); y += lineH; }
         for (auto& ln : lines) { r.text(12, y, ln, 15); y += lineH; }
+        // 0x10490:0x15a0 continuation prompt at (55,191).
+        r.text(55, 191, "Press SPACE BAR to continue", 15);
         r.present();
         while (true) {
             int k = r.waitKey();
-            if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break;
+            if (r.quit) return;
+            if (k == SDLK_SPACE) break;
         }
     }
 
