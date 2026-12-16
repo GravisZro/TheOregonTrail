@@ -495,6 +495,25 @@ static bool test_text_print_1855(Original& orig) {
     return true;
 }
 
+static bool test_date_format(Original& orig) {
+    // 0x10490:0x2c1e builds "<Month> <day>, <year>" from DS:15c1 (1-based
+    // month slot), DS:15c0 (day), DS:15c2 (year).
+    const uint16_t outSeg = 0x4000, outOff = 0x300;
+    uint32_t ds = kDsSegment * 16;
+    orig.write8(ds + 0x15c1, 3); // March
+    orig.write8(ds + 0x15c0, 1);
+    orig.write16(ds + 0x15c2, 1848);
+    orig.write8(outSeg * 16 + outOff, 0);
+    orig.call(0x10490, 0x2c1e, {kRetSentinel, 0x2059, outOff, outSeg});
+    std::string got = readPascal(orig, outSeg, outOff);
+    if (got != "March 1, 1848") {
+        std::fprintf(stderr, "date format mismatch: got '%s'\n", got.c_str());
+        return false;
+    }
+    std::printf("date formatter 0x2c1e: ok ('%s')\n", got.c_str());
+    return true;
+}
+
 static bool test_menu_layout(Original& orig) {
     const uint16_t strSeg = 0x4000, strOff = 0x100;
     const uint16_t outSeg = 0x4000, outOff = 0x1000;
@@ -576,6 +595,7 @@ int main(int argc, char** argv) {
     ok = test_text_wrap(orig) && ok;
     ok = test_menu_layout(orig) && ok;
     ok = test_text_print_1855(orig) && ok;
+    ok = test_date_format(orig) && ok;
     if (!ok) return 1;
     std::printf("all comparisons against original binary passed\n");
     return 0;
