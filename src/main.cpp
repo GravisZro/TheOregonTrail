@@ -2163,6 +2163,40 @@ struct App {
         return in[0] - '0';
     }
 
+    void eraseTombstonesScreen() {
+        // Exact 0xf340:0x264 erase tombstone messages screen.
+        r.clear(0);
+        centeredText(0, "Erase tombstone messages", 15);
+        r.fillRect(0, 22, SCR_W, 1, 1);
+        std::string body =
+            "There may be one tombstone on the first half of the trail and one tombstone on the second half.  "
+            "If you erase the tombstone messages, they will not be replaced until team leaders die along the trail.";
+        int ex = 0, ey = 0;
+        int y = r.pascalTextEx(34, 48, otWrapText(body, 248), 15, &ex, &ey);
+        y = r.pascalTextEx(34, y, "\\Do you want to do this? ", 15, &ex, &ey);
+        r.present();
+        while (true) {
+            std::string ans = readMenuInput(ex, ey, "YESNOyesno", false, 3, 1);
+            if (r.quit || ans.empty()) return;
+            char c = ans[0];
+            if (c == 'Y' || c == 'y') {
+                r.fillRect(0, 23, SCR_W, SCR_H - 23, 0);
+                r.text(36, 90, "Removing tombstones...", 15);
+                r.present();
+                game.tombstones = assets.tombstones();
+                while (true) {
+                    int k = r.waitKey();
+                    if (r.quit) return;
+                    if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break;
+                }
+                return;
+            }
+            if (c == 'N' || c == 'n') return;
+            r.fillRect(ex, ey, 33, 8, 0);
+            r.present();
+        }
+    }
+
     void management() {
         while (true) {
             int c = managementMenu();
@@ -2175,10 +2209,7 @@ struct App {
                     showMessage("Erase Top Ten list", "The original list has been restored.");
                 }
             } else if (c == 4) {
-                if (yesNo("Erase tombstone messages", "There may be one tombstone on the first half of the trail and one tombstone on the second half.  If you erase the tombstone messages, they will not be replaced until team leaders die along the trail.\nDo you want to do this?")) {
-                    game.tombstones = assets.tombstones();
-                    showMessage("Erase tombstone messages", "Removing tombstones...");
-                }
+                eraseTombstonesScreen();
             } else if (c == 5) {
                 if (yesNo("Erase saved games", "Are you sure you want to erase ALL saved games?")) {
                     std::remove("ot_save.dat");
