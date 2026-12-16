@@ -36,15 +36,15 @@ Decoration helpers shared by many screens:
 | Month advice | `0xd080:0xaee`; `1df2(0,170)` ornaments | Heading (36,37), body from saved cursor | **Exact strings/coords** |
 | Store introduction | `0xd080:0xcff`; `1df2(20,170)` ornaments, `SUPPLIES.PCC` loaded `0x14c60:0x321`, displayed via `0x14c60:0x3ea` | Intro wrapped text at X=36; “Hello, I'm Matt…” screen with image at top and bullet lists at X=83/Y=20,80,64 etc | Approximate (text only, image not used on intro) |
 | Matt's General Store main | `0xd080:0x1938`; `SUPPLIES.PCC` left strip preserved, `155e(75,0,319,199)` clears right area, two `bar(75,43,319,45)` / `bar(75,98,319,100)` separators | Title (99,6), date (175,33), items 1-5 at X=85 Y=51..87, totals/prompt below, SPACE leaves | **Implemented layout + SUPPLIES image** (numeric subflows approximate) |
-| Store item purchase prompts | `0xd080:0xf5b/0x1122/0x12f0/0x13e7/0x14be/0x16ad` | Ornament frame; question at X=36 with current quantity, input `0xd95`, limit messages | Approximate (text/prompt only) |
-| Spare parts submenu | `0xd080:0x16ad` | Prices at X=36: wheel/axle/tongue $10 each; “How many wagon …” | Approximate (generic ornament menu) |
+| Store item purchase prompts | `0xd080:0xf5b/0x1122/0x12f0/0x13e7/0x14be/0x16ad` | SUPPLIES backdrop, exact prompt strings at X=85, Y=38/41/59, original allowed digit ranges/lengths (`1-9` max 1, `0-9` max 4/2/1), limit messages | **Implemented exact prompts and input constraints** |
+| Spare parts submenu | `0xd080:0x16ad` | Prices for wagon wheel/axle/tongue at $10 each; three sequential “How many wagon …” digit prompts, max 3 each | **Implemented exact flow** |
 | Checkout / over-budget / insufficient oxen | `0xd080:0x1938` at 0x1be2/0x1c57 | Clear inner region and print messages with ornament backdrop, wait key | Approximate text |
 | Management Options | `0xf340:0xfad`; centered title/version, line Y=22, heading Y=27, menu X=26 from Y=53, joystick state end of line 6 | Items 1-8, prompt (26,152) | **Exact** |
 | Management erase/joystick dialogs | `0xf340:0x9b/0x264/0x4b3/0x6ec/0x980/0xd54` | Ornament/dialog boxes with yes/no prompts and joystick screens | Approximate (generic helper) |
 | Travel status/menu | `0x320:0x3cb3`; white `bar(2,28,310,72)`, black-on-white status at (14,32), white-on-black menu at (2,78)/(32,96..), prompt (2,192) | Exact tables/strings `0x10490:0x2c1e/2d8b/2db7/2dfd/2e2a` | **Exact** |
 | Change pace | `0x7ce0:0x24bf`; `1df2(0,170)` ornaments | Centered title Y=27/current Y=36; menu (36,55), dynamic option 4; prompt stored Y; help wrapped at (10,10) with lines | **Exact** |
 | Change food rations | `0x7ce0:0x27cf`; `1df2(0,182)` ornaments | Centered title Y=24/current Y=33; menu (36,51) with three dynamic descriptions and prompt | **Exact** |
-| Stop to rest prompt | `0x7ce0:0x2950` | Original prompt “How many days would you\\like to rest? ” via ornament screen/input | Approximate |
+| Stop to rest prompt | `0x7ce0:0x2950` | Popup window `1e64(55,64,264,93)` over travel screen; prompt “How many days would you\\like to rest? ”, 1-digit 0-9 input, advances calendar day by day redrawing date at (160,9) | **Implemented popup/input/calendar update** |
 | River crossing menu | `0x4420:0x18bb`; `1df2(22,170)` ornaments; landmark title centered (160,0), date (160,9); description wrapped to 228 px at (36,80); inner clear via `1e43`; status at (4,45), options from stored Y, prompt (4,152) | Weather/width/depth at (4,45), options 1-6 dynamically numbered | **Exact** |
 | River “get more information” | `0x4420:0x126f` | Text pages about ford/caulk/ferry | Approximate |
 | River outcomes / ferry / guide offers | `0x4420` handlers | Event messages + yes/no prompts | Approximate text/helper |
