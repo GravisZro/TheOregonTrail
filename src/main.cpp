@@ -1482,14 +1482,38 @@ struct App {
         if (game.bullets <= 0) { showMessage("Hunting", "You have no ammunition."); return 0; }
         int meat = 0;
         int aimX = 160, aimY = 90;
+        // Original ANIMALS.PCC sprite rect table at DS:0x1c2: 8 columns x 6
+        // rows; each row has 4 left-facing frames followed at +24 by the
+        // matching 4 right-facing frames.
+        static const int kAnimalRects[48][4] = {
+            {36,44,28,21},{80,45,28,21},{120,46,28,21},{4,45,28,21},
+            {36,24,32,14},{80,25,32,14},{116,25,32,14},{4,25,32,14},
+            {40,3,28,17},{80,3,28,17},{120,3,28,17},{4,2,28,17},
+            {40,71,32,21},{76,71,32,21},{112,71,32,21},{4,73,32,21},
+            {32,98,16,10},{64,100,16,10},{92,100,16,10},{4,99,16,10},
+            {4,114,28,8},{32,116,28,8},{72,117,28,8},{112,119,28,8},
+            {156,46,28,21},{196,45,28,21},{236,44,28,21},{268,45,28,21},
+            {156,25,32,14},{192,25,32,14},{232,24,32,14},{268,25,32,14},
+            {152,3,28,17},{192,3,28,17},{232,3,28,17},{268,2,28,17},
+            {156,71,32,21},{192,71,32,21},{228,71,32,21},{264,73,32,21},
+            {116,99,16,10},{144,99,16,10},{172,97,16,10},{280,100,16,10},
+            {216,115,28,8},{184,116,28,8},{148,118,28,8},{270,116,28,8}
+        };
+        // Original HUNTER.PCC frame rects at DS:0xda (8 frames, 24x26).
+        static const int kHunterRects[8][4] = {
+            {144,125,24,26},{188,125,24,26},{232,125,24,26},{232,88,24,26},
+            {188,88,24,26},{144,88,24,26},{232,50,24,26},{188,50,24,26}
+        };
         struct Animal { int x, y, vx, w, h, meat; int type; };
         std::vector<Animal> animals;
         for (int i = 0; i < 4; ++i) {
             Animal a;
             a.x = game.rngRange(20, 260); a.y = game.rngRange(55, 120);
             a.vx = game.rngInt(2) ? 1 : -1;
-            a.w = 14; a.h = 8;
             a.type = game.rngInt(4);
+            int r = a.type * 4;
+            a.w = kAnimalRects[r][2];
+            a.h = kAnimalRects[r][3];
             static const int meats[4] = {40, 90, 180, 400};
             a.meat = meats[a.type];
             animals.push_back(a);
@@ -1499,17 +1523,20 @@ struct App {
             r.clear(0);
             if (auto* tl = assets.image("TERRAIN")) r.drawSprite(tl, 0, 0, tl->width, tl->height, 0, 0, true);
             if (auto* hn = assets.image("HUNTER")) {
-                // hunter.pcc is a 6x4 sprite sheet; use one original frame cell.
-                int fw = hn->width / 6, fh = hn->height / 4;
-                r.drawSprite(hn, 0, 0, fw, fh, 8, 132, true);
+                // Use the original DS:0xda hunter frame (24x26) instead of a
+                // guessed sheet grid. Frame changes with the walk timer.
+                int hf = (timer / 8) % 8;
+                const int* hr = kHunterRects[hf];
+                r.drawSprite(hn, hr[0], hr[1], hr[2], hr[3], 8, 132, true);
             }
             if (auto* an = assets.image("ANIMALS")) {
-                int aw = an->width / 8, ah = an->height / 5;
                 for (auto& a : animals) {
                     if (a.vx > 0) a.x += 1; else a.x -= 1;
                     if (a.x < 10) a.vx = 1; if (a.x > 290) a.vx = -1;
-                    int row = std::max(0, std::min(4, a.type));
-                    r.drawSprite(an, 0, row * ah, aw, ah, a.x, a.y, true);
+                    int idx = a.type * 4 + (a.vx > 0 ? 24 : 0);
+                    const int* ar = kAnimalRects[idx];
+                    a.w = ar[2]; a.h = ar[3];
+                    r.drawSprite(an, ar[0], ar[1], ar[2], ar[3], a.x, a.y, true);
                 }
             } else {
                 for (auto& a : animals) {
