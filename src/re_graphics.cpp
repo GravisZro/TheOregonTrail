@@ -10,6 +10,8 @@ namespace {
 std::vector<uint8_t> g_fb(kWidth * kHeight, 0);
 int g_color = 15, g_bkcolor = 0, g_x = 0, g_y = 0;
 int g_fillStyle = 1, g_fillColor = 15;
+int g_lineStyle = 0, g_lineThickness = 1;
+unsigned g_linePattern = 0xffff;
 uint8_t g_palette[256][3]{};
 int g_vx1 = 0, g_vy1 = 0, g_vx2 = kWidth - 1, g_vy2 = kHeight - 1;
 bool g_vclip = false;
@@ -18,6 +20,24 @@ void plot(int x, int y, int c) {
         if (x < g_vx1 || x > g_vx2 || y < g_vy1 || y > g_vy2) return;
     }
     if (x >= 0 && x < kWidth && y >= 0 && y < kHeight) g_fb[(size_t)y * kWidth + x] = (uint8_t)c;
+}
+bool fillPatternBit(int style, int x, int y) {
+    if (style == 0) return false;
+    if (style == 1) return true;
+    int row = ((y % 8) + 8) % 8, col = ((x % 8) + 8) % 8;
+    switch (style) {
+        case 2: return row == 0;
+        case 3: return (row + col) % 4 == 0;
+        case 4: return (row + col) % 2 == 0;
+        case 5: return (row - col + 8) % 2 == 0;
+        case 6: return (row - col + 8) % 4 == 0;
+        case 7: return (row % 2 == 0) || (col % 2 == 0);
+        case 8: return ((row ^ col) & 1) == 0;
+        case 9: return (row % 2 == 0) && (col % 2 == 0);
+        case 10: return row == 0 && (col % 2 == 0);
+        case 11: return row == 0 && col == 0;
+        default: return true;
+    }
 }
 }
 void initgraph(int, int, const std::string&) { cleardevice(); }
@@ -29,14 +49,20 @@ void setpalette(int index, Color c) { if (index >= 0 && index < 256) { g_palette
 void setrgbpalette(int index, int r, int g, int b) { if (index >= 0 && index < 256) { g_palette[index][0] = (uint8_t)r; g_palette[index][1] = (uint8_t)g; g_palette[index][2] = (uint8_t)b; } }
 void getpalette(int index, Color& out) { if (index >= 0 && index < 256) { out.r = g_palette[index][0]; out.g = g_palette[index][1]; out.b = g_palette[index][2]; } }
 void setfillstyle(int style, int color) { g_fillStyle = style; g_fillColor = color; }
-void setlinestyle(int, unsigned, int) {}
+void setlinestyle(int style, unsigned pattern, int thickness) { g_lineStyle = style; g_linePattern = (unsigned short)pattern; g_lineThickness = std::max(1, thickness); }
 void moveto(int x, int y) { g_x = x; g_y = y; }
 void line(int x1, int y1, int x2, int y2) {
     int dx = std::abs(x2 - x1), sx = x1 < x2 ? 1 : -1;
     int dy = -std::abs(y2 - y1), sy = y1 < y2 ? 1 : -1;
     int err = dx + dy;
+    int step = 0;
     while (true) {
-        plot(x1, y1, g_color);
+        bool on = true;
+        if (g_lineStyle == 2) on = (g_linePattern & (1u << (15 - (step & 15)))) != 0;
+        else if (g_lineStyle == 3) on = (step & 1) == 0;
+        else if (g_lineStyle == 4) on = (step & 1) != 0;
+        if (on) for (int t = 0; t < g_lineThickness; ++t) plot(x1, y1 + t, g_color);
+        ++step;
         if (x1 == x2 && y1 == y2) break;
         int e2 = 2 * err;
         if (e2 >= dy) { err += dy; x1 += sx; }
@@ -52,7 +78,7 @@ void bar(int x1, int y1, int x2, int y2) {
     if (x1 > x2) std::swap(x1, x2);
     if (y1 > y2) std::swap(y1, y2);
     for (int y = std::max(0, y1); y <= std::min(kHeight - 1, y2); ++y)
-        for (int x = std::max(0, x1); x <= std::min(kWidth - 1, x2); ++x) plot(x, y, g_fillColor);
+        for (int x = std::max(0, x1); x <= std::min(kWidth - 1, x2); ++x) if (fillPatternBit(g_fillStyle, x, y)) plot(x, y, g_fillColor);
 }
 void bar3d(int x1, int y1, int x2, int y2, int depth, int top) {
     bar(x1, y1, x2, y2);
@@ -148,7 +174,7 @@ void putimage(int x, int y, const void* src, int op) {
 int installuserdriver(const std::string&) { return 0; }
 void registerbgidriver(void*) {}
 const char* getdrivername() { return "SDL2"; }
-void graphdefaults() { g_color = 15; g_bkcolor = 0; g_x = g_y = 0; g_fillStyle = 1; g_fillColor = 15; setviewport(0, 0, kWidth - 1, kHeight - 1, 1); }
+void graphdefaults() { g_color = 15; g_bkcolor = 0; g_x = g_y = 0; g_fillStyle = 1; g_fillColor = 15; g_lineStyle = 0; g_linePattern = 0xffff; g_lineThickness = 1; setviewport(0, 0, kWidth - 1, kHeight - 1, 1); }
 void detectgraph(int& driver, int& mode) { driver = 9; mode = 2; }
 uint8_t* framebuffer() { return g_fb.data(); }
 }
