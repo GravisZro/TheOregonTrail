@@ -2163,6 +2163,38 @@ struct App {
         return in[0] - '0';
     }
 
+    void calibrateJoystickScreen() {
+        // 0xf340:0x980: title/separator, wrapped calibration question,
+        // Y/N then centered "Can't detect joystick "A"." (no joystick
+        // hardware in the SDL port; original checks joystick port here).
+        r.clear(0);
+        centeredText(0, "Calibrate joystick", 15);
+        r.fillRect(0, 22, SCR_W, 1, 1);
+        std::string q =
+            "You may calibrate joystick \"A\" for use with this program.";
+        int ex = 0, ey = 0;
+        int y = r.pascalTextEx(34, 48, otWrapText(q, 248), 15, &ex, &ey);
+        y = r.pascalTextEx(34, y, "\\Do you want to do this? ", 15, &ex, &ey);
+        (void)y;
+        r.present();
+        while (true) {
+            std::string ans = readMenuInput(ex, ey, "YESNOyesno", false, 3, 1);
+            if (r.quit || ans.empty()) return;
+            char c = ans[0];
+            if (c == 'Y' || c == 'y') break;
+            if (c == 'N' || c == 'n') return;
+            r.fillRect(ex, ey, 33, 8, 0); r.present();
+        }
+        r.clear(0);
+        centeredText(90, "Can't detect joystick \"A\".", 15);
+        r.present();
+        while (true) {
+            int k = r.waitKey();
+            if (r.quit) return;
+            if (k == SDLK_SPACE) break;
+        }
+    }
+
     void eraseTopTenScreen() {
         // 0xf340:0x9b: title/separator, wrapped prompt at (16,67), Y/N then
         // restore original high-score table if confirmed.
@@ -2301,7 +2333,7 @@ struct App {
                     if (k == SDLK_SPACE) break;
                 }
             } else if (c == 7) {
-                showMessage("Calibrate joystick", "You may calibrate joystick \"A\" for use with this program.\nCan't detect joystick \"A\".");
+                calibrateJoystickScreen();
             }
         }
     }
