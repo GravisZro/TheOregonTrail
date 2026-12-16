@@ -53,7 +53,7 @@ Decoration helpers shared by many screens:
 | Trail divides branch menu | `0x320:0x2dbe`; popup window `0x10490:0x1e64(15,67,304,150)` saves background, clears/borders box; text from `[157a]/[157c]` | `"The trail divides here.  You may:\\\\ 1. head for <next>\\ 2. head for <alt>\\ 3. see the map\\\\"` + prompt | Approximate (ornament fallback, correct strings) |
 | Arrival / “look around?” | `0x320:0x3a6`; question via yes/no; landmark image `P<n>.PCC` | Prompt `"You are now at <name>.  Would you like to look around? "`; image screen with “Press SPACE BAR to continue” | Approximate (image shown, text layout approximate) |
 | Landmark distance message | `0x320:0x655`; `1df2(0,170)` ornaments | “Your party is now past … The next landmark is … away.” | Approximate |
-| Supplies screen | `0x320:0x3a82`; `SUPPLIES.PCC` | Image + wrapped inventory text | Approximate (image shown) |
+| Supplies screen | `0x320:0x3a82`, `0x10490:0x37d5`; `SUPPLIES.PCC` | Five sprite crops `DS:0xdd0/dc8/db0/db8/dc0` at exact positions; centered `Your Supplies` at (160,10); labels X=90 Y=30..93; values X=222 | **Exact implementation** |
 | Map screen | `0x320:0x2d16`; `MAP.PCX` | Map image with landmark markers/status | Approximate (image redrawn scaled/colored) |
 | Trade / talk | `0x7ce0:0x11c3`/`0x17eb`; `DIALOGS.REC` C array | Dialogue speaker/text at (12,?); trade yes/no at (36,?) | Approximate (uses raw DIALOGS.REC at runtime) |
 | Hunting instructions / game / result | `0x6060:0x3bf`/`0x5ae`/`0x1968`; `TERRAIN.PCC`, `ANIMALS.PCC`, `HUNTER.PCC` | Instructions screen, bitmap playfield, meat result + SUPPLIES.PCC | Approximate |
