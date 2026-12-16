@@ -210,3 +210,11 @@ generic text wrapping/panels and invented placement rather than transcribed
    (events `EVENTS.PCC`, `P<n>.PCC` captions, supplies/top-ten, map at native
    640×200, hunting/raft sprite rects) and use the raw C-array resources
    verbatim.
+
+## Progress log (recent fixes)
+
+- Renderer supports viewport/clip rectangles and save/restore popups with beveled borders.
+- BGI equivalent now implements viewport clipping/clearing, `fillpoly`, self-describing `getimage`/`putimage`, fill patterns, line styles and thickness, and improved `bar3d`.
+- PCX decoder supports 4-plane planar 16-color input.
+- Map screen renders native `MAP.PCX` full-screen with route overlay.
+- Supplies, store prompts, top ten, rest/branch/arrival/distance popups, victory, death/epitaph, talk, hunting instructions/result, and management erase/joystick screens use original layout/strings.

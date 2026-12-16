@@ -82,8 +82,19 @@ void bar(int x1, int y1, int x2, int y2) {
 }
 void bar3d(int x1, int y1, int x2, int y2, int depth, int top) {
     bar(x1, y1, x2, y2);
-    if (depth) { line(x2, y1, x2 + depth, y1 - depth); line(x2 + depth, y1 - depth, x2 + depth, y2 - depth); line(x2, y2, x2 + depth, y2 - depth); }
-    (void)top;
+    if (depth > 0) {
+        line(x1, y1, x2, y1);
+        line(x2, y1, x2 + depth, y1 - depth);
+        line(x2, y2, x2 + depth, y2 - depth);
+        line(x2 + depth, y1 - depth, x2 + depth, y2 - depth);
+        line(x2, y2, x1, y2);
+        line(x1, y1, x1, y2);
+        if (top) {
+            line(x2, y1, x2 + depth, y1 - depth);
+            line(x1, y1, x1 + depth, y1 - depth);
+            line(x1 + depth, y1 - depth, x2 + depth, y1 - depth);
+        }
+    }
 }
 void circle(int x, int y, int r) { ellipse(x, y, 0, 360, r, r); }
 void ellipse(int x, int y, int, int, int xr, int yr) {
