@@ -83,8 +83,8 @@ module_base	function_ip	image_offset	file	symbol	status	notes
 0x07ce0	0x0f37	0x008c17	src/main.cpp	App::handleDeath	reconstructed	epitaph/tombstone input
 0x07ce0	0x11c3	0x008ea3	src/main.cpp	App::showTopTen	reconstructed	top-ten qualification/store list
 0x07ce0	0x17eb	0x0094cb	src/main.cpp	App::talkToPeople	reconstructed	DIALOGS.REC speaker
-0x07ce0	0x19cf	0x0096af	src/main.cpp	App::openStore	reconstructed	store purchase validation
-0x07ce0	0x1d3c	0x009a1c	src/main.cpp	App::openStore	reconstructed	buy menu and prices
+0x07ce0	0x19cf	0x0096af	src/main.cpp	App::openFortStore	reconstructed	fort store price/cap/affordability validation
+0x07ce0	0x1d3c	0x009a1c	src/main.cpp	App::openFortStore	reconstructed	fort trading-post layout/prices/purchase loop
 0x07ce0	0x24bf	0x00a19f	src/main.cpp	App::changePace	reconstructed	change pace menu
 0x07ce0	0x27cf	0x00a4af	src/main.cpp	App::changeRations	reconstructed	change food rations menu
 0x07ce0	0x2950	0x00a630	src/main.cpp	App::restPrompt	reconstructed	stop to rest prompt
@@ -166,7 +166,7 @@ module_base	function_ip	image_offset	file	symbol	status	notes
 0x10490	0x180b	0x011c9b	src/main.cpp	App::inputText	equivalent	line input/menu helper
 0x10490	0x1855	0x011ce5	src/main.cpp	Renderer::pascalTextEx	equivalent	text print with 9px backslash line breaks
 0x10490	0x1938	0x011dc8	src/text_layout.cpp	otWrapText	equivalent	word wrap routine (parity tested)
-0x10490	0x1b3c	0x011fcc	src/main.cpp	App::inputText	equivalent	line input/menu helper
+0x10490	0x1b3c	0x011fcc	src/main.cpp	App::centeredText	equivalent	centered single-line text at X=160
 0x10490	0x1bb3	0x012043	src/main.cpp	App::yesNo	equivalent	YES/NO prompt input
 0x10490	0x1c5f	0x0120ef	src/main.cpp	App::showMessage	equivalent	dialog/text panel helpers
 0x10490	0x1d7e	0x01220e	src/main.cpp	App::showMessage	equivalent	dialog/text panel helpers
@@ -429,7 +429,7 @@ module_base	function_ip	image_offset	file	symbol	status	notes
 0x20a40	0x0fcd	0x021a0d	src/re_runtime.cpp	re_runtime::alloc	equivalent	CRT allocator/conversion helper
 0x20a40	0x1000	0x021a40	src/re_runtime.cpp	re_runtime::file_read	equivalent	CRT file/format output helper
 0x20a40	0x104b	0x021a8b	src/re_runtime.cpp	re_runtime::file_read	equivalent	CRT file/format output helper
-0x20a40	0x107c	0x021abc	src/re_runtime.cpp	re_runtime::file_read	equivalent	CRT file/format output helper
+0x20a40	0x107c	0x021abc	src/text_layout.cpp	otFormatMoneyCents	equivalent	fixed-decimal Real formatter width/decimals (parity tested)
 0x20a40	0x1112	0x021b52	src/re_runtime.cpp	re_runtime::file_read	equivalent	CRT file/format output helper
 0x20a40	0x1182	0x021bc2	src/re_runtime.cpp	re_runtime::file_read	equivalent	CRT file/format output helper
 0x20a40	0x1187	0x021bc7	src/re_runtime.cpp	re_runtime::file_read	equivalent	CRT file/format output helper

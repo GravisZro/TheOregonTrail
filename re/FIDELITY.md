@@ -63,6 +63,15 @@ port**.  This file records the honest status of each subsystem.
   and coordinates, food >2000 and spare-parts >3 clear/waits/re-ask flows,
   `Bill so far`, dynamic input cursor, and checkout validation for oxen and
   cash before deduction.
+- **Fort trading-post stores** — `0x7ce0:0x1d3c`/`0x19cf` ported separately
+  from Matt's store: per-landmark Real48 price multipliers (1.25x Fort Kearney
+  through 2.5x Fort Walla Walla), white header box with centered location/date,
+  8-item menu with width-5 two-decimal price column at X=164, per-purchase cash
+  deduction, inventory snapshot restored via `0x318d` on exit, exact
+  affordability/cap validation order and error strings (including `" many"`
+  suffix and 270px wrapped food/parts errors), and option-9 travel routing to
+  the fort store.  Price formatting parity-tested against `0x20a40:0x107c` and
+  store rules covered by unit tests.
 
 ## Still approximate (requires further instruction-level porting)
 

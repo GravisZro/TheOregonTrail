@@ -19,7 +19,7 @@ parity test or direct resource comparison backs it.
 | Text metrics / wrapping | `e17` (`len*8`) and `0x1938` wrap parity-tested against original in Unicorn | Match for those helpers |
 | PCX decoding | 8-bit 1-plane, 1-bit, 2-bit, 4-bit RLE paths; PAL.256 6-bit DAC values scaled to 8-bit | Partial (see G-09) |
 | MECC startup image | `LOGO.256` decoded and displayed; reveal animation top-to-bottom and 100-tick/key wait | Approximate timing (see G-12) |
-| Main menu / travel / management / occupation / month / pace / rations / river / Dalles / store dialogs | Exact ornament crops, strings/coordinates transcribed from assembly (see `re/NOTES.md` §7, `re/MENUS.md`); store intro/main/item overlays, crops, color-40 bars, money formatter and error prompts match `0xd080` | Match; see per-screen rows in `re/MENUS.md` |
+| Main menu / travel / management / occupation / month / pace / rations / river / Dalles / store dialogs | Exact ornament crops, strings/coordinates transcribed from assembly (see `re/NOTES.md` §7, `re/MENUS.md`); store intro/main/item overlays, crops, color-40 bars, money formatter and error prompts match `0xd080`; fort trading posts (`0x7ce0:0x1d3c`) use their own white header box, centered landmark/date, 8-item menu, price column and validation prompts | Match; see per-screen rows in `re/MENUS.md` |
 | Window expose/restore | `SDL_WINDOWEVENT_EXPOSED/SHOWN/RESTORED/SIZE_CHANGED` now calls `present()` | Fixed |
 
 ## Mismatches identified

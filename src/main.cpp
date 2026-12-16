@@ -15,6 +15,7 @@
 #include "text_layout.h"
 #include "hunting.h"
 #include "raft.h"
+#include "fort_store.h"
 #include "save_format.h"
 #include "assets_data.h"
 
@@ -1339,6 +1340,105 @@ struct App {
         }
     }
 
+    // Exact port of the fort trading-post store at 0x7ce0:0x19cf/0x1d3c.
+    void openFortStore() {
+        const int landmark = game.currentLandmark;
+        const int kWhite = 3;
+        const int kBlack = 0;
+        fortstore::Inventory inv;
+        inv.oxen = game.oxen;
+        inv.clothing = game.clothing;
+        inv.bullets = game.bullets;
+        inv.wheels = game.wheels;
+        inv.axles = game.axles;
+        inv.tongues = game.tongues;
+        inv.food = game.food;
+        int cash = game.cashCents;
+
+        // 0x7ce0:0x1d55..0x1e87: header, centered location/date, menu and
+        // price list; the bottom prompt is cleared/reprinted after purchases.
+        r.clear(0);
+        r.fillRect(86, 0, 234 - 86 + 1, 23 - 0 + 1, kWhite);
+
+        std::string title = kLandmarks[std::max(0, std::min(17, landmark))].name;
+        if (title.size() >= 4 && title.compare(0, 4, "the ") == 0) title.erase(0, 4);
+        if (title.size() > 27) title.resize(27);
+        r.pascalText(160 - (int)title.size() * 4, 3, title, kBlack, kWhite);
+        std::string date = dateString();
+        r.pascalText(160 - (int)date.size() * 4, 12, date, kBlack, kWhite);
+
+        int y = r.pascalText(0, 38, "You may buy:\\", kWhite, kBlack);
+        int itemY = r.pascalText(20, y, "1. Oxen           ", kWhite, kBlack);
+        r.pascalText(20, itemY,
+            "2. Clothing\\3. Ammunition\\4. Wagon wheels\\5. Wagon axles\\"
+            "6. Wagon tongues\\7. Food\\8. Leave store", kWhite, kBlack);
+        for (int i = 0; i < 7; ++i) {
+            r.pascalText(164, y + i * 9, fortstore::priceText(i, landmark), kWhite, kBlack);
+        }
+
+        auto showError = [&](const std::string& msg, bool wrap) {
+            r.fillRect(0, 160, SCR_W, SCR_H - 160, kBlack);
+            if (wrap)
+                r.pascalText(0, 160, otWrapText(msg, 270), kWhite, kBlack);
+            else
+                r.pascalText(0, 160, msg, kWhite, kBlack);
+            r.present();
+            waitSpacePrompt();
+        };
+        auto validateAndReport = [&](int item, int qty, bool quantityEntered) -> bool {
+            std::string err = fortstore::validate(item, qty, inv, cash, landmark,
+                                                  quantityEntered);
+            if (err.empty()) return true;
+            bool wrap = (item == fortstore::Food) ||
+                        (item >= fortstore::Wheels && item <= fortstore::Tongues);
+            showError(err, wrap);
+            return false;
+        };
+
+        while (!r.quit) {
+            // 0x7ce0:0x1f8f clears only the lower prompt area (y133..199).
+            r.fillRect(0, 133, SCR_W, SCR_H - 133, kBlack);
+            std::string prompt = "You have " + money(cash) +
+                                 " to spend.\\Which number? ";
+            int ex = 0, ey = 0;
+            r.pascalTextEx(0, 135, prompt, kWhite, &ex, &ey);
+            r.present();
+            std::string in = readMenuInput(ex, ey, "12345678", false, 1, 1);
+            if (r.quit) return;
+            if (in.empty()) continue;
+            if (in[0] == '8') {
+                game.oxen = inv.oxen;
+                game.clothing = inv.clothing;
+                game.bullets = inv.bullets;
+                game.wheels = inv.wheels;
+                game.axles = inv.axles;
+                game.tongues = inv.tongues;
+                game.food = inv.food;
+                game.cashCents = cash;
+                return;
+            }
+            int item = in[0] - '1';
+            // 0x7ce0:0x2056 pre-validates quantity 1 with no error suffix.
+            if (!validateAndReport(item, 1, false)) {
+                if (r.quit) return;
+                continue;
+            }
+            std::string qprompt = fortstore::quantityPrompt(item);
+            int qex = 0, qey = 0;
+            r.pascalTextEx(0, 160, qprompt, kWhite, &qex, &qey);
+            r.present();
+            int maxLen = (item == fortstore::Food) ? 4 : 3;
+            std::string qin = readMenuInput(qex, qey, "0123456789", false, maxLen, 1);
+            if (r.quit) return;
+            int qty = qin.empty() ? 0 : std::atoi(qin.c_str());
+            if (!validateAndReport(item, qty, true)) {
+                if (r.quit) return;
+                continue;
+            }
+            fortstore::applyPurchase(item, qty, inv, cash, landmark);
+        }
+    }
+
     bool doTrade() {
         if (assets.dialogues().empty()) return false;
         int r = game.rngInt(4);
@@ -2224,7 +2324,7 @@ struct App {
                 if (game.atFort) talkToPeople();
                 else handleHunt();
             } else if (k == '9') {
-                if (game.atFort) openStore(false);
+                if (game.atFort) openFortStore();
                 else handleHunt();
             }
         }

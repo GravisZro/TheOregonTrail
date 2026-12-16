@@ -131,8 +131,8 @@ def map_game():
         (0x0f37, "src/main.cpp", "App::handleDeath", "epitaph/tombstone input"),
         (0x11c3, "src/main.cpp", "App::showTopTen", "top-ten qualification/store list"),
         (0x17eb, "src/main.cpp", "App::talkToPeople", "DIALOGS.REC speaker"),
-        (0x19cf, "src/main.cpp", "App::openStore", "store purchase validation"),
-        (0x1d3c, "src/main.cpp", "App::openStore", "buy menu and prices"),
+        (0x19cf, "src/main.cpp", "App::openFortStore", "fort store price/cap/affordability validation"),
+        (0x1d3c, "src/main.cpp", "App::openFortStore", "fort trading-post layout/prices/purchase loop"),
         (0x24bf, "src/main.cpp", "App::changePace", "change pace menu"),
         (0x27cf, "src/main.cpp", "App::changeRations", "change food rations menu"),
         (0x2950, "src/main.cpp", "App::restPrompt", "stop to rest prompt"),
@@ -282,8 +282,14 @@ def map_library():
                 return "src/text_layout.cpp", "otStringWidthPx", "string length wrapper"
             return "src/main.cpp", "Renderer::textWrapped", "text output/window wrapper"
         if 0x1160 <= ip < 0x1c00:
+            if ip == 0xe9b:
+                return "src/main.cpp", "Renderer::text", "text foreground/background color selection"
             if ip == 0x1855:
                 return "src/main.cpp", "Renderer::pascalTextEx", "text print with 9px backslash line breaks"
+            if ip == 0x1b3c:
+                return "src/main.cpp", "App::centeredText", "centered single-line text at X=160"
+            if ip == 0x1f1b:
+                return "src/main.cpp", "App::landmarkDisplayName", "landmark name stripping leading the "
             if ip == 0x1938:
                 return "src/text_layout.cpp", "otWrapText", "word wrap routine (parity tested)"
             if ip == 0x1bb3:
@@ -424,6 +430,7 @@ def map_library():
             return M[(base, ip)]
         if base == 0x20a40:
             real_map = {
+                0x107c: ("src/text_layout.cpp", "otFormatMoneyCents", "fixed-decimal Real formatter width/decimals (parity tested)"),
                 0xa29: ("src/real48.cpp", "Real48::compare", "Real48 compare (parity tested)"),
                 0xa40: ("src/real48.cpp", "Real48::compare", "Real48 positive magnitude compare"),
                 0xa53: ("src/real48.cpp", "Real48::fromInt", "32-bit int -> Real48"),

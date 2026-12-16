@@ -943,6 +943,38 @@ static bool test_money_format(Original& orig) {
     return true;
 }
 
+static bool test_fort_price_format(Original& orig) {
+    const uint16_t outSeg = 0x4000, outOff = 0x300;
+    struct Case { double v; int width; int decimals; int bufSize; };
+    std::vector<Case> cases = {
+        {0.0, 5, 2, 6}, {0.25, 5, 2, 6}, {0.5, 5, 2, 6}, {2.5, 5, 2, 6},
+        {12.5, 5, 2, 6}, {25.0, 5, 2, 6}, {50.0, 5, 2, 6},
+        {0.0, 8, 2, 8}, {25.0, 8, 2, 8}, {105.0, 8, 2, 8}, {1234.56, 8, 2, 8}
+    };
+    for (const auto& c : cases) {
+        Real48 r = Real48::fromDouble(c.v);
+        uint16_t lo = (uint16_t)(r.b[0] | (r.b[1] << 8));
+        uint16_t mi = (uint16_t)(r.b[2] | (r.b[3] << 8));
+        uint16_t hi = (uint16_t)(r.b[4] | (r.b[5] << 8));
+        writePascal(orig, outSeg, outOff, "");
+        orig.call(0x20a40, 0x107c,
+            {kRetSentinel, 0x30b4, (uint16_t)c.bufSize, outOff, outSeg,
+             (uint16_t)c.decimals, (uint16_t)c.width, lo, mi, hi});
+        std::string got = readPascal(orig, outSeg, outOff);
+        long long cents = (long long)std::llround(c.v * 100.0);
+        std::string num = std::to_string(cents / 100) + "." +
+                          (cents % 100 < 10 ? "0" : "") + std::to_string(cents % 100);
+        if ((int)num.size() < c.width) num = std::string(c.width - num.size(), ' ') + num;
+        if (got != num) {
+            std::fprintf(stderr, "fort format mismatch v=%g width=%d ORIG=[%s] CPP=[%s]\n",
+                         c.v, c.width, got.c_str(), num.c_str());
+            return false;
+        }
+    }
+    std::printf("fort real formatter 0x20a40:0x107c: ok (%zu cases)\n", cases.size());
+    return true;
+}
+
 static bool test_text_metrics(Original& orig) {
     const uint16_t strSeg = 0x4000, strOff = 0x100;
     std::vector<std::string> samples = {
@@ -1163,6 +1195,7 @@ int main(int argc, char** argv) {
     ok = test_real48_parity(orig) && ok;
     ok = test_prng_parity(orig) && ok;
     ok = test_money_format(orig) && ok;
+    ok = test_fort_price_format(orig) && ok;
     ok = test_raft_tables_and_collision(orig) && ok;
     ok = test_raft_move_parity(orig) && ok;
     ok = test_raft_formatting_and_wrap(orig) && ok;

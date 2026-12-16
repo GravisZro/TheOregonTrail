@@ -11,6 +11,7 @@
 #include "real48.h"
 #include "save_format.h"
 #include "text_layout.h"
+#include "fort_store.h"
 #include <fstream>
 
 int main(int argc, char** argv) {
@@ -29,6 +30,56 @@ int main(int argc, char** argv) {
               otFormatMoneyCents(5000, true) == "  $50.00" &&
               otFormatMoneyCents(10500, true) == " $105.00" &&
               otFormatMoneyCents(160000, true) == "$1600.00");
+        {
+            using namespace fortstore;
+            check("fort_mult", multiplierPercent(2) == 100 && multiplierPercent(3) == 125 &&
+                  multiplierPercent(4) == 125 && multiplierPercent(5) == 150 &&
+                  multiplierPercent(7) == 150 && multiplierPercent(8) == 175 &&
+                  multiplierPercent(10) == 175 && multiplierPercent(11) == 200 &&
+                  multiplierPercent(12) == 200 && multiplierPercent(13) == 225 &&
+                  multiplierPercent(14) == 250 && multiplierPercent(15) == 250 &&
+                  multiplierPercent(17) == 250);
+            check("fort_prices", priceCents(Oxen, 3) == 2500 &&
+                  priceCents(Clothing, 5) == 1500 && priceCents(Ammunition, 11) == 400 &&
+                  priceCents(Wheels, 8) == 1750 && priceCents(Food, 15) == 50 &&
+                  priceCents(Oxen, 3) == 2500 && priceCents(Food, 3) == 25);
+            check("fort_price_text", priceText(Oxen, 3) == "25.00 per ox" &&
+                  priceText(Clothing, 5) == "15.00 per set" &&
+                  priceText(Ammunition, 3) == " 2.50 per box" &&
+                  priceText(Wheels, 8) == "17.50 per wheel" &&
+                  priceText(Food, 3) == " 0.25 per pound" &&
+                  priceText(Oxen, 15) == "50.00 per ox");
+            check("fort_prompts", quantityPrompt(Oxen) == "How many oxen? " &&
+                  quantityPrompt(Clothing) == "How many sets? " &&
+                  quantityPrompt(Ammunition) == "How many boxes? " &&
+                  quantityPrompt(Wheels) == "How many wheels? " &&
+                  quantityPrompt(Axles) == "How many axles? " &&
+                  quantityPrompt(Tongues) == "How many tongues? " &&
+                  quantityPrompt(Food) == "How many pounds? ");
+            Inventory inv;
+            inv.oxen = 18; inv.food = 1990; inv.wheels = 2;
+            check("fort_validate_cash",
+                  validate(Oxen, 1, Inventory{}, 2400, 3, false) == "You cannot afford that." &&
+                  validate(Oxen, 1, Inventory{}, 2400, 3, true) == "You cannot afford that many." &&
+                  validate(Oxen, 1, Inventory{}, 2500, 3, false).empty());
+            check("fort_validate_caps",
+                  validate(Oxen, 3, inv, 100000, 3, true) == "You may only take 20 oxen." &&
+                  validate(Oxen, 2, inv, 100000, 3, true).empty() &&
+                  validate(Food, 11, inv, 100000, 3, true) ==
+                      "Your wagon may only carry 2000 pounds of food." &&
+                  validate(Food, 10, inv, 100000, 3, true).empty() &&
+                  validate(Wheels, 2, inv, 100000, 3, true) ==
+                      "Your wagon may only carry 3 wagon wheels." &&
+                  validate(Wheels, 1, inv, 100000, 3, true).empty());
+            Inventory bought;
+            int cash = 100000;
+            applyPurchase(Ammunition, 2, bought, cash, 3);
+            check("fort_buy_ammo", bought.bullets == 40 && cash == 99500);
+            applyPurchase(Oxen, 3, bought, cash, 3);
+            applyPurchase(Food, 100, bought, cash, 3);
+            check("fort_buy_other", bought.oxen == 3 && bought.food == 100 &&
+                  cash == 100000 - 500 - 7500 - 2500);
+        }
         check("min", ot_min(3, 5) == 3 && ot_min(5, 3) == 3 && ot_min(2, 2) == 2);
         check("max", ot_max(3, 5) == 5 && ot_max(5, 3) == 5 && ot_max(2, 2) == 2);
         Rect a{0, 5, 10, 3}, b{2, 8, 10, 5};

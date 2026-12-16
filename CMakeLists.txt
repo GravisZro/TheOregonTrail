@@ -14,6 +14,7 @@ enable_language(C)
 add_library(ot_core STATIC
     src/game.cpp
     src/text_layout.cpp
+    src/fort_store.cpp
     src/re_runtime.cpp
     src/re_graphics.cpp
     src/hunting.cpp
