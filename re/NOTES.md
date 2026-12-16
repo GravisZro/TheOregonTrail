@@ -152,7 +152,7 @@ image; the game uses the global `PAL.256` palette for 8-bit MCGA images.
 
 ## 5. Reconstructed routines and Unicorn tests
 
-Tested against the original machine code in `tests/test_against_original.py`:
+Tested against the original machine code in `tests/parity_test.cpp` (C++ with libunicorn):
 
 | Reconstructed function | Original location | Calling convention notes |
 |---|---|---|

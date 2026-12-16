@@ -36,8 +36,8 @@ emulator.
     Columbia River rafting mini-games.
   - `sound.{h,cpp}`, `opl_emu.cpp`, `nuked/` — OPL2/OPL3 emulation, used for
     OPL sound effects/jingle.
-- `tests/` — C++ core unit tests (`probe.cpp`) and a Python/Unicorn comparison
-  suite (`test_against_original.py`).
+- `tests/` — C++ core unit tests (`probe.cpp`) and C++ parity tests using
+  libunicorn directly (`parity_test.cpp`, `/usr/include/unicorn/x86.h`).
 
 ## Build
 
@@ -47,9 +47,10 @@ cmake --build build -j
 ./build/oregontrail
 ```
 
-Dependencies: CMake ≥ 3.16, a C++17 compiler, SDL2 (`pkg-config sdl2`).
-Python 3 with `unicorn` and `capstone` is only needed to regenerate `re/` or run
-the original-binary comparison test.
+Dependencies: CMake ≥ 3.16, a C++17 compiler, SDL2 (`pkg-config sdl2`) and
+libunicorn (`libunicorn.so` + `/usr/include/unicorn/`) for the parity test.
+Python 3 with `capstone` is only needed to regenerate the annotated `re/`
+disassembly; Python 3 with `unicorn` is only needed to re-run `tools/unpack_lzexe.py`.
 
 ## Tests
 
@@ -59,8 +60,9 @@ cd build && ctest --output-on-failure
 
 The CTest suite runs:
 
-1. `original_comparison` — `tests/test_against_original.py` emulates the
-   original 16-bit routines in Unicorn and compares them against `ot_probe`:
+1. `original_comparison` — `tests/parity_test.cpp` links libunicorn directly,
+   emulates the original 16-bit routines, and compares them against the
+   reconstructed C++ functions:
    - `min`/`max` helpers (`0x6060:0x7e8`, `0x6060:0x815`) over 80 random pairs,
    - AABB intersection predicate (`0x7ce0:0x2a16`) over 100 random rectangles,
    - hunting target step/facing update (`0x6060:0xeec`) over 100 random cases,

@@ -29,15 +29,17 @@ target_link_libraries(oregontrail PRIVATE ot_core ${SDL2_LIBRARIES})
 target_link_directories(oregontrail PRIVATE ${SDL2_LIBRARY_DIRS})
 target_compile_options(oregontrail PRIVATE ${SDL2_CFLAGS_OTHER})
 
-# Test probe executable exposes reconstructed pure functions to the Python
-# Unicorn comparison harness.
+# Core unit tests and C++ parity tests using libunicorn directly.
 add_executable(ot_probe tests/probe.cpp)
 target_link_libraries(ot_probe PRIVATE ot_core)
 
+find_library(UNICORN_LIBRARY NAMES unicorn REQUIRED)
+find_path(UNICORN_INCLUDE_DIR NAMES unicorn/unicorn.h REQUIRED)
+add_executable(ot_parity tests/parity_test.cpp)
+target_include_directories(ot_parity PRIVATE ${UNICORN_INCLUDE_DIR})
+target_link_libraries(ot_parity PRIVATE ot_core ${UNICORN_LIBRARY})
+
 enable_testing()
 add_test(NAME original_comparison
-         COMMAND ${CMAKE_COMMAND} -E env
-                 OT_PROBE=$<TARGET_FILE:ot_probe>
-                 OT_UNPACKED=${CMAKE_SOURCE_DIR}/re/oregon_unpacked.bin
-                 python3 ${CMAKE_SOURCE_DIR}/tests/test_against_original.py)
+         COMMAND $<TARGET_FILE:ot_parity> ${CMAKE_SOURCE_DIR}/re/oregon_unpacked.bin)
 add_test(NAME core_unit_tests COMMAND $<TARGET_FILE:ot_probe> unit)
