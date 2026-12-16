@@ -300,6 +300,12 @@ void Game::dailyUpdate(int arg) {
     real48ToBytes(hp, rawHealthPenalty);
     weather172b = 0;
     weather = std::max(0, std::min(9, weather172e));
+    // Keep the higher-level party view synchronized with the original
+    // DS:0x15de/0x15e3 illness/death flags used by events and save records.
+    for (int i = 0; i < 5 && i < (int)party.size(); ++i) {
+        party[i].alive = rawIllness[i] != 0xff;
+        party[i].illnessDays = rawIllnessDays[i];
+    }
 }
 
 int Game::rngInt(int n) {
@@ -326,8 +332,14 @@ int Game::overallHealth() const {
 }
 
 std::string Game::healthName() const {
-    static const char* names[4] = {"very poor", "poor", "fair", "good"};
-    return names[overallHealth()];
+    // 0x10490:0x2db7: trunc(rawHealthPenalty / 35) indexes the original table
+    // good/fair/poor/very poor (0..3).
+    static const char* names[4] = {"good", "fair", "poor", "very poor"};
+    Real48 hp = real48FromBytes(rawHealthPenalty);
+    int idx = Real48::div(hp, Real48::fromInt(35)).toIntTrunc();
+    if (idx < 0) idx = 0;
+    if (idx > 3) idx = 3;
+    return names[idx];
 }
 
 std::string Game::weatherName(int w) {

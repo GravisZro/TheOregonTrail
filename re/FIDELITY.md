@@ -135,16 +135,23 @@ port**.  This file records the honest status of each subsystem.
   Broken wagon wheel prompt/repair/spare consumption (`0x320:0x1711` including
   the answer-Y success path and answer-N replacement path), Heavy fog,
   Rough/Impassable trail, and the arrival-victory/points/Top Ten insertion and
-  name-entry flow (`0x7ce0:0x39a`) are transcribed and pixel-parity tested on
-  the Barlow route scenarios. Handlers for Snow bound, snakebite, illness,
-  gravesite prompt, Indians food, severe blizzard/thunderstorm, hail storm,
-  ox death/injury, broken arm/leg, lost/wrong trail, wild fruit, fire/ox
-  wandering/person lost, abandoned wagon/thief, and Bad Water/Very little
-  water/Inadequate grass are now ported at the gameplay/message level, but
-  their exact image-overlay/popup geometry, multi-line event layout, tombstone
-  display, and some RNG/state edge cases still need targeted differential
-  validation. Full ox-team animation flourishes (`0x31df`) also remain
-  approximate.
+  name-entry flow (`0x7ce0:0x39a`), including non-banker explanation and
+  multiplied redraw, are transcribed and pixel-parity tested on the Barlow
+  route and carpenter-victory scenarios. Event prompt Enter-stop behavior
+  (`DS:0x1618`), day-loop stop flags (`DS:0x177c`), and the landmark-talk flag
+  (`DS:0x1729`) are now modeled, and health/illness state is synchronized
+  between the original DS:0x15d8/0x15de/0x15e3 globals and party state.
+  Handlers for Snow bound, snakebite, illness, gravesite prompt, Indians food,
+  severe blizzard/thunderstorm, hail storm, ox death/injury, broken arm/leg,
+  lost/wrong trail, wild fruit, fire/ox wandering/person lost, abandoned
+  wagon/thief, and Bad Water/Very little water/Inadequate grass are ported.
+  Pixel-perfect differential scenarios now cover Snow bound, abandoned-wagon
+  empty popup, Heavy fog, illness offset popup, Severe blizzard, Impassable
+  trail, Bad Water, Broken wagon no-spare trade, and non-banker victory.
+  Remaining gaps: gravesite tombstone screen details, non-empty wagon/fire/
+  thief branches, thunderstorm visual flash/delay, and the remaining rare
+  event seeds/branches still need targeted differential coverage. Full
+  ox-team animation flourishes (`0x31df`) also remain approximate.
 - **River crossings** — river geometry (Real48 weather-driven width/depth),
   intro/menu/info/wait screens, ford Real48 threshold rolls and loss helpers,
   float no-trouble outcome, ferry offer/decline/accept, guide offer/decline/

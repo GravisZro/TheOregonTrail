@@ -454,6 +454,10 @@ struct Renderer {
 };
 
 struct App {
+    // Original DS:0x1618 / DS:0x177c day-loop stop flags.
+    bool eventStopRequested = false;
+    bool eventTradeStop = false;
+    bool landmarkTalk = true; // original DS:0x1729
     Renderer r;
     AssetStore assets;
     OplSound sound;
@@ -1098,6 +1102,27 @@ struct App {
         }
     }
 
+    void updateTravelStatusValuesOnly() {
+        // 0x320:0x88e popup-open branch: fills only the right-hand value
+        // column white and redraws the six status values, leaving the
+        // weather-colored band and left labels untouched.
+        r.fillRect(168, 128, SCR_W - 168, 188 - 128 + 1, 3);
+        const char* values[6] = {
+            nullptr, nullptr, nullptr, nullptr, nullptr, nullptr
+        };
+        std::string vs[6] = {
+            dateString(),
+            Game::weatherName(game.weather),
+            game.healthName(),
+            std::to_string(game.food) + " pounds",
+            std::to_string(game.distanceRemaining) + " miles",
+            std::to_string(game.totalMiles) + " miles"
+        };
+        (void)values;
+        for (int i = 0; i < 6; ++i)
+            r.text(168, 132 + i * 9, vs[i], 0, 3);
+    }
+
     void drawTravelAnimation(int moved) {
         // 0x320:0x31df ox-team/landscape scroll animation.  Draw the
         // inclusive 3ea crops and consume/use the original per-step RNG.
@@ -1175,7 +1200,7 @@ struct App {
         // Exact port of the travel status/menu screen at 0x320:0x3cb3
         // (0x10490:0x1b3c/0x1855/0x2c1e and BGI setfillstyle/bar).
         r.clear(0);
-        bool atPeople = game.atFort;
+        bool atPeople = landmarkTalk;
         if (atPeople) {
             // 0x10490:0x1f1b hashes landmark name; strips leading "the ".
             std::string title = kLandmarks[std::max(0, std::min(17, game.currentLandmark))].name;
@@ -3023,11 +3048,11 @@ struct App {
         game.arrivedAtLandmark = false;
     }
 
-    void eventPopupMessage(const std::string& msg) {
+    void eventPopupMessage(const std::string& msg, int yOffset = 0) {
         int half = ((int)msg.size() * 8 + 30) / 2;
         int x1 = 160 - half, x2 = 160 + half;
-        r.popupOpen(x1, 71, x2, 90, 3);
-        centeredText(78, msg, 15);
+        r.popupOpen(x1, 71 + yOffset, x2, 90 + yOffset, 3);
+        centeredText(78 + yOffset, msg, 15);
         r.present();
         // 0x10490:0x36de event prompt draws at (55,192) (one pixel lower
         // than the 15a0 continuation prompt at 191).
@@ -3043,7 +3068,10 @@ struct App {
         while (true) {
             int k = r.waitKey();
             if (r.quit) { r.popupClose(); return; }
-            if (k == SDLK_SPACE || k == SDLK_RETURN) break;
+            if (k == SDLK_SPACE || k == SDLK_RETURN) {
+                if (k == SDLK_RETURN) eventStopRequested = true;
+                break;
+            }
         }
         for (int yy = 0; yy < ph; ++yy)
             for (int xx = 0; xx < pw; ++xx)
@@ -3068,7 +3096,10 @@ struct App {
         while (true) {
             int k = r.waitKey();
             if (r.quit) break;
-            if (k == SDLK_SPACE || k == SDLK_RETURN) break;
+            if (k == SDLK_SPACE || k == SDLK_RETURN) {
+                if (k == SDLK_RETURN) eventStopRequested = true;
+                break;
+            }
         }
         for (int yy = 0; yy < ph; ++yy)
             for (int xx = 0; xx < pw; ++xx)
@@ -3083,7 +3114,9 @@ struct App {
         std::string full = msg + ".  Lose " + std::to_string(days) +
             " day" + (days > 1 ? "s" : "") + ".";
         for (int i = 0; i < days; ++i) game.dailyUpdate(0);
-        redrawTravelStatusLower();
+        // 0x320:0xccd/0x88e: while the event popup is open, 88e only
+        // refreshes the right-hand status values (no band color change).
+        updateTravelStatusValuesOnly();
         r.fillRect(0, 115, SCR_W, 128 - 115, 0);
         centeredText(117, "Press ENTER to size up the situation", 15);
         int half = ((int)full.size() * 8 + 30) / 2;
@@ -3108,6 +3141,27 @@ struct App {
         }
         if (idx == 0 && n > 1) return 1;
         return idx;
+    }
+
+    void eventSetIllness(int idx, int kind, int days) {
+        if (idx >= 0 && idx < 5) {
+            game.rawIllness[idx] = (uint8_t)kind;
+            game.rawIllnessDays[idx] = (uint8_t)days;
+        }
+        if (idx >= 0 && idx < (int)game.party.size()) {
+            game.party[idx].illnessDays = days;
+        }
+    }
+    void eventKillPartyMember(int idx) {
+        if (idx >= 0 && idx < 5) {
+            game.rawIllness[idx] = 0xff;
+            game.rawIllnessDays[idx] = 0;
+        }
+        if (idx >= 0 && idx < (int)game.party.size()) {
+            game.party[idx].alive = false;
+            game.party[idx].health = 0;
+            game.party[idx].illnessDays = 0;
+        }
     }
 
     void drawEventsCrop(int which, int dx, int dy) {
@@ -3184,6 +3238,7 @@ struct App {
             partName + ".  You must replace it with a spare part.";
         refreshPopup(rep);
         bool needTrade = false;
+        eventTradeStop = false;
         std::string aPart = (part == 0) ? "a wheel" : (part == 1 ? "an axle" : "a tongue");
         if (part == 0) {
             if (game.wheels > 0) --game.wheels;
@@ -3195,13 +3250,14 @@ struct App {
             if (game.tongues > 0) --game.tongues;
             else needTrade = true;
         }
+        if (needTrade) eventTradeStop = true;
         if (!needTrade) {
             waitEventPrompt();
             if (r.quit) { r.popupClose(); return; }
         } else {
             waitSpacePrompt();
             if (r.quit) { r.popupClose(); return; }
-            std::string tradeMsg = "Since you don't have a spare " + aPart +
+            std::string tradeMsg = "Since you don't have a spare " + partName +
                 ", you must trade for one.";
             refreshPopup(tradeMsg);
             waitSpacePrompt();
@@ -3247,7 +3303,7 @@ struct App {
         th[12] = r6(0x7a,0x71,0x3d,0x0a,0xd7,0x23); // 0.01
         th[13] = r6(0x7b,0x71,0x3d,0x0a,0xd7,0x23); // 0.02
         th[14] = (Real48::compare(wA, r6(0x7d,0xcd,0xcc,0xcc,0xcc,0x4c)) < 0) ? r6(0x80,0,0,0,0,0) : zero; // rawWeatherA < 0.1 -> 0.5
-        for (int idx = 0; idx < 15 && !r.quit; ++idx) {
+        for (int idx = 0; idx < 15 && !r.quit && !eventStopRequested; ++idx) {
             Real48 rv = game.rngReal();
             if (Real48::compare(rv, th[idx]) < 0) {
                 if (idx == 0) {
@@ -3262,7 +3318,7 @@ struct App {
                     if (game.weather1730 > 2) {
                         int pi = pickEventPartyMember();
                         if (pi >= 0) {
-                            game.party[pi].illnessDays = 10;
+                            eventSetIllness(pi, 2, 10);
                             eventPopupMessage(game.party[pi].name + " has a snakebite.");
                             if (r.quit) return;
                         }
@@ -3277,18 +3333,19 @@ struct App {
                     };
                     int pi = pickEventPartyMember();
                     if (pi >= 0) {
+                        bool already = pi < 5 && game.rawIllness[pi] > 0 &&
+                                       game.rawIllness[pi] < 0xff;
                         std::string msg = game.party[pi].name + " has ";
-                        if (game.party[pi].illnessDays > 0) {
+                        if (already) {
                             msg += "died.";
-                            game.party[pi].alive = false;
-                            game.party[pi].health = 0;
-                            game.party[pi].illnessDays = 0;
+                            eventKillPartyMember(pi);
                         } else {
                             msg += kIll[std::max(0, std::min(5, kind))];
                             msg += ".";
-                            game.party[pi].illnessDays = 10;
+                            eventSetIllness(pi, kind + 3, 10);
                         }
-                        eventPopupMessage(msg);
+                        // 0x10490:0x3b73 calls 3910 with vertical offset 0x13.
+                        eventPopupMessage(msg, 19);
                         if (r.quit) return;
                     }
                 } else if (idx == 4) {
@@ -3395,14 +3452,14 @@ struct App {
                             }
                             if (r.quit) return;
                             if (game.oxen == 0) {
-                                // trade flag for an ox
+                                eventTradeStop = true;
                             }
                         } else {
                             // 0x320:0x1b71 party broken arm / leg.
                             int kind = game.rngInt(2);
                             int pi = pickEventPartyMember();
                             if (pi >= 0) {
-                                game.party[pi].illnessDays = 30;
+                                eventSetIllness(pi, kind, 30);
                                 std::string msg = game.party[pi].name +
                                     " has a broken " + (kind == 0 ? "arm." : "leg.");
                                 eventPopupMessage(msg);
@@ -3494,9 +3551,17 @@ struct App {
                         }
                         (void)kNames;
                         if (losses > 0) {
-                            eventPopupMessage(msg);
-                            if (r.quit) return;
-                            redrawTravelStatusLower();
+                            // 0x320:0x132f custom multiline popup; 80d([663])
+                            // clears the ENTER prompt bar to white.
+                            r.fillRect(0, 115, SCR_W, 128 - 115, 3);
+                            int y2 = 82 + 9 * (2 + losses);
+                            r.popupOpen(30, 71, 290, y2, 3);
+                            r.pascalText(43, 78, msg, 15, 0);
+                            r.present();
+                            waitEventPrompt();
+                            if (r.quit) { r.popupClose(); return; }
+                            r.popupClose();
+                            drawTravelStatus();
                             r.present();
                         }
                     } else if (kind == 1) {
@@ -3545,8 +3610,16 @@ struct App {
                         std::string msg = "You find an abandoned wagon";
                         if (found == 0) msg += ",\\but it is empty.";
                         else msg += "\\with the following:" + lines;
-                        eventPopupMessage(msg);
-                        if (r.quit) return;
+                        // 0x320:0x267d: clear ENTER bar, popup x26..294,
+                        // message left-aligned at x35,y78.
+                        r.fillRect(0, 115, SCR_W, 128 - 115, 3);
+                        int y2 = 81 + 9 * (2 + found);
+                        r.popupOpen(26, 71, 294, y2, 3);
+                        r.pascalText(35, 78, msg, 15, 0);
+                        r.present();
+                        waitEventPrompt();
+                        if (r.quit) { r.popupClose(); return; }
+                        r.popupClose();
                         redrawTravelStatusLower();
                         r.present();
                     } else {
@@ -3573,8 +3646,13 @@ struct App {
                             // (DS:2+0x56, DS:0-0x16) = (298,48); restored
                             // after the popup closes.
                             drawEventsCrop(5, 298, 48);
-                            eventPopupMessage(msg);
-                            if (r.quit) return;
+                            r.fillRect(0, 115, SCR_W, 128 - 115, 3);
+                            r.popupOpen(26, 71, 294, 99, 3);
+                            r.pascalText(35, 78, msg, 15, 0);
+                            r.present();
+                            waitEventPrompt();
+                            if (r.quit) { r.popupClose(); return; }
+                            r.popupClose();
                             r.fillRect(293, 47, 319 - 293 + 1, 70 - 47 + 1, 0);
                             redrawTravelStatusLower();
                             r.present();
@@ -3677,12 +3755,22 @@ struct App {
                 }
                 // 0x320:0x3812 day loop: nonblocking key poll -> events ->
                 // daily update -> movement -> animation -> 88e status.
+                eventStopRequested = false;
+                eventTradeStop = false;
+                bool stopDayLoop = false;
                 while (!game.gameOver && !game.reachedOregon && !r.quit) {
                     int k = r.pollKeyNonBlocking();
                     if (r.quit) return;
                     if (k == SDLK_RETURN || k == SDLK_ESCAPE) break;
+                    eventStopRequested = false;
                     processDailyEvents();
                     if (r.quit) return;
+                    // 0x320:0x3882 clears DS:0x1729 after event processing.
+                    landmarkTalk = false;
+                    if (eventStopRequested || eventTradeStop) {
+                        stopDayLoop = true;
+                        break;
+                    }
                     game.dailyUpdate(1);
                     int moved = game.computeTravelDayMiles();
                     if (moved < 0) moved = 0;
@@ -3698,7 +3786,7 @@ struct App {
                     r.present();
                     if (game.distanceRemaining <= 0) break;
                 }
-                if (game.distanceRemaining <= 0) {
+                if (!stopDayLoop && game.distanceRemaining <= 0) {
                     if (!game.arrivedAtLandmark && game.currentLandmark < 17) {
                         int prev = game.currentLandmark;
                         game.currentLandmark = game.nextLandmark;
@@ -3720,6 +3808,7 @@ struct App {
                             game.atFort = (game.currentLandmark == 3 || game.currentLandmark == 5 ||
                                            game.currentLandmark == 8 || game.currentLandmark == 11 ||
                                            game.currentLandmark == 13 || game.currentLandmark == 15);
+                            landmarkTalk = true;
                         }
                         (void)prev;
                     }
@@ -4631,6 +4720,7 @@ struct App {
                     // Continued game at the saved landmark re-enters the arrival
                     // state (0x320:0x4d4 sets DS:0x1729 = 1).
                     game.atFort = true;
+                    landmarkTalk = true;
                     travelLoop();
                     return;
                 }
@@ -4724,6 +4814,7 @@ struct App {
         real48ToBytes(wA, game.rawWeatherA);
         real48ToBytes(wB, game.rawWeatherB);
         game.atFort = true;
+        landmarkTalk = true;
         // 0x320:0x4d4 rolls rngInt(3) into DS:0x1740 (Talk to people cycle).
         talkCycle = game.rngInt(3);
         travelLoop();

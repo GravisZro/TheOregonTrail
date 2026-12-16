@@ -1139,6 +1139,36 @@ int main(int argc, char** argv) {
         for (int i = 0; i < 12; ++i) keys.push_back(kKeySpace);
         scenarios.push_back({"event_badwater", 0x12345678u, keys, gr});
     }
+    // Targeted event/victory scenarios exercising exact event handlers.
+    {
+        auto base = makeSave(16, 17, kLandmarks[16].distance);
+        std::vector<int> keys = {'1', kKeyEnter, 'Y', kKeyEnter, kKeySpace,
+                                 '1', kKeyEnter,
+                                 '2', kKeyEnter, 'Y', kKeyEnter, kKeySpace};
+        auto routeKeys = keys;
+        for (int i = 0; i < 12; ++i) routeKeys.push_back(kKeySpace);
+        {
+            auto gr = base;
+            real48ToBytes(Real48::fromInt(31), &gr[0x6a]);
+            scenarios.push_back({"event_snowbound", 0x12345678u, routeKeys, gr});
+        }
+        {
+            auto gr = base;
+            gr[0x47] = gr[0x48] = gr[0x49] = 0;
+            auto k2 = keys;
+            k2.push_back(kKeySpace); // pass Heavy fog prompt
+            k2.push_back('N'); k2.push_back(kKeyEnter);
+            for (int i = 0; i < 16; ++i) k2.push_back(kKeySpace);
+            scenarios.push_back({"event_wheel_nospare", 0x12345678u, k2, gr});
+        }
+        {
+            auto gr = makeSave(17, 17, 0);
+            gr[0] = 1; // carpenter multiplier/top-ten victory path
+            std::vector<int> k = {'1', kKeyEnter, 'Y', kKeyEnter, kKeySpace};
+            for (int i = 0; i < 10; ++i) k.push_back(kKeySpace);
+            scenarios.push_back({"victory_carpenter", 0x12345678u, k, gr});
+        }
+    }
     // Columbia River raft mini-game: complete successful landing (raw
     // frame-timed steering script, every rendered raft frame captured) and
     // failure with no steering (shore/rock collisions drown the whole party).
