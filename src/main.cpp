@@ -1841,9 +1841,8 @@ struct App {
                 r.clear(0);
                 r.drawImage(assets.image(img), 0, 0);
                 drawStatus();
-                r.text(4, 188, "Press SPACE BAR to continue", 8);
-                r.present();
-                while (true) { int k = r.waitKey(); if (r.quit) return; if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break; }
+                waitSpacePrompt();
+                if (r.quit) return;
             }
         }
         // Branch menu at South Pass / Blue Mountains.
@@ -1955,13 +1954,9 @@ struct App {
         r.popupOpen(36, 65, 284, 115, 3);
         r.pascalText(42, 71,
             "Congratulations!  You have\\made it to Oregon!  Let's\\see how many points you have\\received.", 15);
-        r.present();
-        while (true) {
-            int k = r.waitKey();
-            if (r.quit) return;
-            if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break;
-        }
+        waitSpacePrompt();
         r.popupClose();
+        if (r.quit) return;
 
         int score = game.computeScore();
         std::stringstream ss;
