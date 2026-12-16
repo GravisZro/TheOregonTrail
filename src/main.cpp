@@ -1817,37 +1817,72 @@ struct App {
     }
 
     void handleVictory() {
+        // 0x7ce0:0x39a opening popup: 1e64(36,65,284,115), congrats message,
+        // SPACE wait, then 1ee3 restore.
         r.clear(0);
-        if (auto* img = assets.image("SCENERY")) r.drawImage(img, 0, 0);
-        r.panel(4, 115, SCR_W - 8, 80, 0, 15);
-        r.textWrapped(10, 120, "Congratulations!  You have made it to Oregon!  Let's see how many points you have received.", 15, 36, 9);
-        r.text(10, 160, "Press SPACE BAR to continue", 8);
+        r.popupOpen(36, 65, 284, 115, 3);
+        r.pascalText(42, 71,
+            "Congratulations!  You have\\made it to Oregon!  Let's\\see how many points you have\\received.", 15);
         r.present();
-        while (true) { int k = r.waitKey(); if (k == SDLK_SPACE || k == SDLK_RETURN) break; }
+        while (true) {
+            int k = r.waitKey();
+            if (r.quit) return;
+            if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break;
+        }
+        r.popupClose();
+
         int score = game.computeScore();
         std::stringstream ss;
-        ss << "Points for arriving in Oregon\n";
         for (auto& p : game.party) if (p.alive) {
             static const char* hn[4] = {"very poor", "poor", "fair", "good"};
             ss << "  " << p.name << " in " << hn[std::max(0, std::min(3, p.health))] << " health\n";
         }
-        ss << "  1 wagon\n  " << game.oxen << " oxen\n  " << game.spareParts() << " spare wagon parts\n";
-        ss << "  " << game.clothing << " sets of clothing\n  " << game.bullets << " bullets\n  " << game.food << " pounds of food\n";
-        ss << "  " << money(game.cashCents) << " cash\n";
+        ss << "    1 wagon\n";
+        ss << "    " << game.oxen << " oxen\n";
+        ss << "    " << game.spareParts() << " spare wagon parts\n";
+        ss << "    " << game.clothing << " sets of clothing\n";
+        ss << "    " << game.bullets << " bullets\n";
+        ss << "    " << game.food << " pounds of food\n";
+        ss << "    " << money(game.cashCents) << " cash\n";
         ss << "For going as a " << Game::occupationName(game.occupation) << ", your points are ";
         int mult = game.occupationMultiplier();
         if (mult == 1) ss << "not multiplied"; else if (mult == 2) ss << "doubled"; else ss << "tripled";
         ss << ".\nTotal: " << score << " points.";
-        showMessage("The Oregon Top Ten", ss.str(), "SCENERY");
+
+        while (true) {
+            r.clear(0);
+            centeredText(4, "Points for arriving in Oregon", 15);
+            int y = 18;
+            auto lines = wrapDisplayLines(ss.str(), 38);
+            for (auto& ln : lines) { r.text(4, y, ln, 15); y += 9; }
+            r.present();
+            int k = r.waitKey();
+            if (r.quit) return;
+            if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break;
+        }
         if (game.qualifiesForTopTen(score)) {
-            showMessage("The Oregon Top Ten", "Congratulations!  Type your name as you would like to see it on the Oregon Top Ten list.");
+            r.clear(0);
+            r.pascalText(36, 24,
+                "Congratulations!  Type your\\name as you would like to see\\it on the Oregon Top Ten list.", 15);
+            r.present();
             std::string name = inputText("The Oregon Top Ten", "What is your name?", game.leaderName.empty() ? "Traveler" : game.leaderName, 15);
+            if (r.quit) return;
             if (name.empty()) name = "Traveler";
             game.insertHighScore(name, score);
+            showTopTen(false, true);
         } else {
-            showMessage("The Oregon Top Ten", "You have accumulated " + std::to_string(score) + " points.\nThis is not enough to qualify for the Oregon Top Ten.");
+            r.clear(0);
+            char buf[160];
+            snprintf(buf, sizeof(buf),
+                "You have accumulated %d points.  This is not enough to qualify for the Oregon Top Ten.", score);
+            r.pascalText(36, 40, otWrapText(buf, 38 * 8), 15);
+            r.present();
+            while (true) {
+                int k = r.waitKey();
+                if (r.quit) return;
+                if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break;
+            }
         }
-        showTopTen(false);
     }
 
     void handleDeath() {
