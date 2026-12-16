@@ -1,0 +1,464 @@
+module_base	function_ip	image_offset	file	symbol	status	notes
+0x00000	0x010a	0x00010a	src/main.cpp	main	reconstructed	program entry -> SDL app main / App::run
+0x00320	0x0005	0x000325	src/main.cpp	App::handleArrival	reconstructed	landmark/look-around state check
+0x00320	0x0051	0x000371	src/main.cpp	App::handleArrival	reconstructed	landmark prompt helper
+0x00320	0x011d	0x00043d	src/main.cpp	App::travelLoop	reconstructed	travel module main loop
+0x00320	0x03a6	0x0006c6	src/main.cpp	App::handleArrival	reconstructed	arrival at landmark prompt
+0x00320	0x04d4	0x0007f4	src/main.cpp	App::handleArrival	reconstructed	look-around landmark screen
+0x00320	0x0655	0x000975	src/game.cpp	Game::travelOneDay	reconstructed	miles past landmark description
+0x00320	0x080d	0x000b2d	src/main.cpp	App::showMessage	reconstructed	press-enter status prompt
+0x00320	0x088e	0x000bae	src/main.cpp	App::startNewTravel	reconstructed	party/occupation/status overview
+0x00320	0x0b47	0x000e67	src/main.cpp	Renderer::text	reconstructed	aligned text label helper
+0x00320	0x0bd4	0x000ef4	src/main.cpp	App::drawStatus	reconstructed	travel status panel rendering
+0x00320	0x0ccd	0x000fed	src/main.cpp	App::showMessage	reconstructed	pause/wait helper
+0x00320	0x0d35	0x001055	src/game.cpp	Game::advanceDate	reconstructed	lose N days helper
+0x00320	0x0e77	0x001197	src/game.cpp	Game::maybeEvent	reconstructed	Snow bound event
+0x00320	0x0f05	0x001225	src/game.cpp	Game::maybeEvent	reconstructed	snakebite event
+0x00320	0x0fca	0x0012ea	src/game.cpp	Game::maybeEvent	reconstructed	gravesite event
+0x00320	0x1096	0x0013b6	src/game.cpp	Game::maybeEvent	reconstructed	Indians help find food event
+0x00320	0x10f6	0x001416	src/game.cpp	Game::maybeEvent	reconstructed	rough/impassable trail events
+0x00320	0x1168	0x001488	src/game.cpp	Game::maybeEvent	reconstructed	lose/wrong trail events
+0x00320	0x11da	0x0014fa	src/game.cpp	Game::maybeEvent	reconstructed	fire in wagon event
+0x00320	0x13e0	0x001700	src/game.cpp	Game::maybeEvent	reconstructed	ox wanders off event
+0x00320	0x140b	0x00172b	src/game.cpp	Game::maybeEvent	reconstructed	ox lost event
+0x00320	0x145e	0x00177e	src/main.cpp	App::showMessage	reconstructed	generic event message
+0x00320	0x14cd	0x0017ed	src/game.cpp	Game::maybeEvent	reconstructed	ox died/injured events
+0x00320	0x1711	0x001a31	src/game.cpp	Game::maybeEvent	reconstructed	broken wagon/repair flow
+0x00320	0x1b71	0x001e91	src/game.cpp	Game::maybeEvent	reconstructed	broken arm/leg events
+0x00320	0x1c72	0x001f92	src/main.cpp	App::showMessage	reconstructed	event dialog helper
+0x00320	0x1cdf	0x001fff	src/game.cpp	Game::maybeEvent	reconstructed	heavy fog/hail storm events
+0x00320	0x1df8	0x002118	src/game.cpp	Game::maybeEvent	reconstructed	severe blizzard/thunderstorm events
+0x00320	0x2046	0x002366	src/game.cpp	Game::maybeEvent	reconstructed	find wild fruit event
+0x00320	0x21a7	0x0024c7	src/game.cpp	Game::maybeEvent	reconstructed	abandoned wagon event
+0x00320	0x23fb	0x00271b	src/game.cpp	Game::maybeEvent	reconstructed	thief event
+0x00320	0x267d	0x00299d	src/game.cpp	Game::maybeEvent	reconstructed	random event dispatcher
+0x00320	0x2786	0x002aa6	src/game.cpp	Game::consumeFood	reconstructed	food/water/grass starvation checks
+0x00320	0x27f3	0x002b13	src/game.cpp	Game::travelOneDay	reconstructed	daily travel/weather/health update
+0x00320	0x2ab6	0x002dd6	src/main.cpp	App::showMap	reconstructed	draw landmark route on map
+0x00320	0x2ca2	0x002fc2	src/main.cpp	App::showMap	reconstructed	map scaling helper
+0x00320	0x2d16	0x003036	src/main.cpp	App::showMap	reconstructed	show MAP.PCX screen
+0x00320	0x2dbe	0x0030de	src/main.cpp	App::handleArrival	reconstructed	trail divides branch menu
+0x00320	0x2ff5	0x003315	src/main.cpp	App::handleDalles	reconstructed	The Dalles: Columbia River vs Barlow Road
+0x00320	0x31df	0x0034ff	src/main.cpp	App::handleDalles	reconstructed	Columbia River raft mini-game
+0x00320	0x356a	0x00388a	src/game.cpp	Game::paceMiles	reconstructed	no-oxen check
+0x00320	0x361a	0x00393a	src/main.cpp	App::handleArrival	reconstructed	fort/landmark arrival handling
+0x00320	0x3a82	0x003da2	src/main.cpp	App::showSupplies	reconstructed	supplies screen
+0x00320	0x3b68	0x003e88	src/main.cpp	App::doTrade	reconstructed	must-trade-for-needed-supplies flow
+0x00320	0x3cb3	0x003fd3	src/main.cpp	App::drawTravelScreen	reconstructed	travel menu/status rendering
+0x00320	0x3f93	0x0042b3	src/main.cpp	App::drawTravelScreen	reconstructed	travel scene/travelox drawing
+0x04420	0x0000	0x004420	src/main.cpp	App::handleRiver	reconstructed	river crossing main loop
+0x04420	0x02be	0x0046de	src/game.cpp	Game::crossRiver	reconstructed	ford river outcome
+0x04420	0x0695	0x004ab5	src/game.cpp	Game::crossRiver	reconstructed	caulk/float outcome
+0x04420	0x09ef	0x004e0f	src/game.cpp	Game::crossRiver	reconstructed	ferry crossing
+0x04420	0x0e2c	0x00524c	src/game.cpp	Game::crossRiver	reconstructed	Shoshoni guide crossing
+0x04420	0x1090	0x0054b0	src/game.cpp	Game::waitAtRiver	reconstructed	camp/wait at river
+0x04420	0x126f	0x00568f	src/main.cpp	App::handleRiver	reconstructed	river instructions/info
+0x04420	0x1321	0x005741	src/main.cpp	App::handleRiver	reconstructed	river choice input/loop
+0x04420	0x18bb	0x005cdb	src/main.cpp	App::riverMenu	reconstructed	river menu rendering
+0x06060	0x0000	0x006060	src/hunting.cpp	hunting::animal_bounds	reconstructed	animal rectangle bounds
+0x06060	0x0131	0x006191	src/hunting.cpp	hunting::update_animals	reconstructed	animal list update/collision scan
+0x06060	0x0201	0x006261	src/hunting.cpp	hunting::animal_hit	reconstructed	hit test against animals
+0x06060	0x02c9	0x006329	src/hunting.cpp	hunting::apply_velocity	reconstructed	apply DS:0x354 velocity table
+0x06060	0x03bf	0x00641f	src/hunting.cpp	hunting::instructions_text	reconstructed	hunting instructions screen
+0x06060	0x044c	0x0064ac	src/hunting.cpp	hunting::spawn_animals	reconstructed	spawn/seed animals
+0x06060	0x05ae	0x00660e	src/main.cpp	App::runHuntingGame	reconstructed	hunting mini-game initialization
+0x06060	0x07e8	0x006848	src/game.cpp	ot_min	reconstructed	min helper (parity tested)
+0x06060	0x0815	0x006875	src/game.cpp	ot_max	reconstructed	max helper (parity tested)
+0x06060	0x0842	0x0068a2	src/hunting.cpp	hunting::animal_bounds	reconstructed	clamp rectangle helper
+0x06060	0x0881	0x0068e1	src/hunting.cpp	hunting::shoot	reconstructed	rifle aim/fire check
+0x06060	0x0b8c	0x006bec	src/hunting.cpp	hunting::update_animals	reconstructed	animal movement update
+0x06060	0x0c0d	0x006c6d	src/hunting.cpp	hunting::update_animals	reconstructed	animal collision/edge clamp
+0x06060	0x0cce	0x006d2e	src/hunting.cpp	hunting::apply_velocity	reconstructed	velocity lookup
+0x06060	0x0da4	0x006e04	src/hunting.cpp	hunting::animal_hit	reconstructed	target/animal proximity
+0x06060	0x0e98	0x006ef8	src/hunting.cpp	hunting::update_animals	reconstructed	facing/step update
+0x06060	0x0eec	0x006f4c	src/game.cpp	ot_hunt_step	reconstructed	hunting target step helper (parity tested)
+0x06060	0x0f61	0x006fc1	src/hunting.cpp	hunting::update_animals	reconstructed	animal spawn/movement step
+0x06060	0x10b2	0x007112	src/hunting.cpp	hunting::update_animals	reconstructed	input/aim handling
+0x06060	0x11ed	0x00724d	src/hunting.cpp	hunting::animal_hit	reconstructed	shot collision resolution
+0x06060	0x1480	0x0074e0	src/main.cpp	App::runHuntingGame	reconstructed	hunting loop/rendering
+0x06060	0x1968	0x0079c8	src/main.cpp	App::handleHunt	reconstructed	hunting completion/meat result
+0x07ce0	0x0009	0x007ce9	src/game.cpp	Game::computeScore	reconstructed	score table summation
+0x07ce0	0x039a	0x00807a	src/main.cpp	App::handleVictory	reconstructed	arrival in Oregon sequence
+0x07ce0	0x0db9	0x008a99	src/main.cpp	App::showMessage	reconstructed	press-space continue
+0x07ce0	0x0f37	0x008c17	src/main.cpp	App::handleDeath	reconstructed	epitaph/tombstone input
+0x07ce0	0x11c3	0x008ea3	src/main.cpp	App::showTopTen	reconstructed	top-ten qualification/store list
+0x07ce0	0x17eb	0x0094cb	src/main.cpp	App::talkToPeople	reconstructed	DIALOGS.REC speaker
+0x07ce0	0x19cf	0x0096af	src/main.cpp	App::openStore	reconstructed	store purchase validation
+0x07ce0	0x1d3c	0x009a1c	src/main.cpp	App::openStore	reconstructed	buy menu and prices
+0x07ce0	0x24bf	0x00a19f	src/main.cpp	App::changePace	reconstructed	change pace menu
+0x07ce0	0x27cf	0x00a4af	src/main.cpp	App::changeRations	reconstructed	change food rations menu
+0x07ce0	0x2950	0x00a630	src/main.cpp	App::restPrompt	reconstructed	stop to rest prompt
+0x07ce0	0x2a16	0x00a6f6	src/game.cpp	ot_rects_intersect	reconstructed	AABB intersection (parity tested)
+0x07ce0	0x2a83	0x00a763	src/main.cpp	App::drawTravelScreen	reconstructed	landmark/terrain drawing
+0x07ce0	0x2d9d	0x00aa7d	src/game.cpp	Game::travelOneDay	reconstructed	daily travel/mileage update
+0x07ce0	0x2f03	0x00abe3	src/main.cpp	App::handleDalles	reconstructed	raft collision/hit messages
+0x07ce0	0x31ec	0x00aecc	src/main.cpp	App::handleDalles	reconstructed	raft steering update
+0x07ce0	0x32fa	0x00afda	src/main.cpp	App::handleDalles	reconstructed	raft landing/outcome
+0x07ce0	0x3399	0x00b079	src/main.cpp	App::showSupplies	reconstructed	supplies list rendering
+0x07ce0	0x3554	0x00b234	src/game.cpp	Game::continueJourney	reconstructed	continue on trail/selected branch
+0x07ce0	0x3602	0x00b2e2	src/main.cpp	App::changePace	reconstructed	pace description text
+0x07ce0	0x38e6	0x00b5c6	src/game.cpp	Game::computeScore	reconstructed	score multiplier/occupation
+0x07ce0	0x3b21	0x00b801	src/main.cpp	App::handleVictory	reconstructed	final Oregon score summary
+0x07ce0	0x3d89	0x00ba69	src/game.cpp	Game::computeScore	reconstructed	resource score helper
+0x07ce0	0x3e78	0x00bb58	src/game.cpp	Game::computeScore	reconstructed	points for party/resources
+0x07ce0	0x412e	0x00be0e	src/main.cpp	App::handleDalles	reconstructed	Columbia River raft instructions/loop
+0x0c000	0x0000	0x00c000	src/main.cpp	App::management	reconstructed	management options menu
+0x0c000	0x0433	0x00c433	src/main.cpp	App::learnAboutTrail	reconstructed	how points are earned screen
+0x0c6b0	0x051b	0x00cbcb	src/main.cpp	App::learnAboutTrail	reconstructed	learn about the trail pages
+0x0cdb0	0x00df	0x00ce8f	src/main.cpp	App::saveGame	reconstructed	save game / GAMES.REC flow
+0x0d080	0x01f2	0x00d272	src/main.cpp	App::startNewTravel	reconstructed	occupation choice screen
+0x0d080	0x032e	0x00d3ae	src/main.cpp	App::inputText	reconstructed	validated name input
+0x0d080	0x04d0	0x00d550	src/main.cpp	App::startNewTravel	reconstructed	family/party names screen
+0x0d080	0x0a4f	0x00dacf	src/main.cpp	App::startNewTravel	reconstructed	month choice/advice
+0x0d080	0x0cff	0x00dd7f	src/main.cpp	App::startNewTravel	reconstructed	intro / Matt's General Store intro
+0x0d080	0x0e90	0x00df10	src/main.cpp	App::openStore	reconstructed	bill so far display
+0x0d080	0x0f5b	0x00dfdb	src/main.cpp	App::openStore	reconstructed	buy oxen prompt
+0x0d080	0x1122	0x00e1a2	src/main.cpp	App::openStore	reconstructed	buy food prompt
+0x0d080	0x12f0	0x00e370	src/main.cpp	App::openStore	reconstructed	buy clothing prompt
+0x0d080	0x13e7	0x00e467	src/main.cpp	App::openStore	reconstructed	buy ammunition prompt
+0x0d080	0x14be	0x00e53e	src/main.cpp	App::openStore	reconstructed	spare wagon parts prompt
+0x0d080	0x16ad	0x00e72d	src/main.cpp	App::openStore	reconstructed	spare parts price menu
+0x0d080	0x1938	0x00e9b8	src/main.cpp	App::startNewTravel	reconstructed	confirm purchase/continue prompt
+0x0d080	0x1e78	0x00eef8	src/main.cpp	App::openStore	reconstructed	store main menu
+0x0d080	0x1f7c	0x00effc	src/main.cpp	App::startNewTravel	reconstructed	store validation/checkout
+0x0d080	0x20ee	0x00f16e	src/main.cpp	App::openStore	reconstructed	store item description helper
+0x0d080	0x2217	0x00f297	src/main.cpp	App::startNewTravel	reconstructed	saved game/start journey
+0x0f340	0x009b	0x00f3db	src/main.cpp	App::management	reconstructed	management menu dispatcher
+0x0f340	0x0264	0x00f5a4	src/main.cpp	App::management	reconstructed	erase tombstone messages
+0x0f340	0x04b3	0x00f7f3	src/main.cpp	App::management	reconstructed	erase saved games
+0x0f340	0x06ec	0x00fa2c	src/main.cpp	App::management	reconstructed	JOYCAL.REC read/write
+0x0f340	0x0980	0x00fcc0	src/main.cpp	App::management	reconstructed	calibrate joystick
+0x0f340	0x0d54	0x010094	src/main.cpp	App::management	reconstructed	toggle joystick input
+0x0f340	0x0fad	0x0102ed	src/main.cpp	App::management	reconstructed	main menu / management options
+0x10490	0x0002	0x010492	src/main.cpp	App::inputText	equivalent	text window/keyboard wrapper
+0x10490	0x0057	0x0104e7	src/main.cpp	App::inputText	equivalent	text window/keyboard wrapper
+0x10490	0x008c	0x01051c	src/main.cpp	App::inputText	equivalent	text window/keyboard wrapper
+0x10490	0x00c5	0x010555	src/main.cpp	App::inputText	equivalent	text window/keyboard wrapper
+0x10490	0x0154	0x0105e4	src/main.cpp	App::inputText	equivalent	text window/keyboard wrapper
+0x10490	0x020a	0x01069a	src/main.cpp	App::inputText	equivalent	text window/keyboard wrapper
+0x10490	0x0358	0x0107e8	src/main.cpp	App::inputText	equivalent	text window/keyboard wrapper
+0x10490	0x0496	0x010926	src/main.cpp	App::inputText	equivalent	text window/keyboard wrapper
+0x10490	0x04df	0x01096f	src/main.cpp	App::inputText	equivalent	text window/keyboard wrapper
+0x10490	0x0945	0x010dd5	src/main.cpp	App::inputText	equivalent	text window/keyboard wrapper
+0x10490	0x0a73	0x010f03	src/main.cpp	App::inputText	equivalent	text window/keyboard wrapper
+0x10490	0x0ad7	0x010f67	src/main.cpp	App::inputText	equivalent	text window/keyboard wrapper
+0x10490	0x0b4e	0x010fde	src/main.cpp	Renderer::textWrapped	equivalent	text output/window wrapper
+0x10490	0x0c12	0x0110a2	src/main.cpp	Renderer::textWrapped	equivalent	text output/window wrapper
+0x10490	0x0d95	0x011225	src/main.cpp	Renderer::textWrapped	equivalent	text output/window wrapper
+0x10490	0x0e17	0x0112a7	src/text_layout.cpp	otStringWidthPx	equivalent	pixel width helper (parity tested)
+0x10490	0x0e3e	0x0112ce	src/text_layout.cpp	otWrapText	equivalent	text cursor read
+0x10490	0x0e60	0x0112f0	src/text_layout.cpp	otWrapText	equivalent	text cursor/layout state
+0x10490	0x0e7c	0x01130c	src/text_layout.cpp	otStringWidthPx	equivalent	string length wrapper
+0x10490	0x0e9b	0x01132b	src/main.cpp	Renderer::textWrapped	equivalent	text output/window wrapper
+0x10490	0x0ebd	0x01134d	src/main.cpp	Renderer::textWrapped	equivalent	text output/window wrapper
+0x10490	0x0f15	0x0113a5	src/main.cpp	Renderer::textWrapped	equivalent	text output/window wrapper
+0x10490	0x0f90	0x011420	src/asset_loader.cpp	BitmapFont::decodeGft	equivalent	font file load/unload
+0x10490	0x0fbd	0x01144d	src/main.cpp	Renderer::textWrapped	equivalent	text output/window wrapper
+0x10490	0x1161	0x0115f1	src/main.cpp	App::inputText	equivalent	line input/menu helper
+0x10490	0x11d7	0x011667	src/main.cpp	App::inputText	equivalent	line input/menu helper
+0x10490	0x12da	0x01176a	src/main.cpp	App::inputText	equivalent	line input/menu helper
+0x10490	0x13bb	0x01184b	src/re_runtime.cpp	re_runtime::file_read	equivalent	DOS disk/file error dialog
+0x10490	0x14a6	0x011936	src/main.cpp	App::inputText	equivalent	line input/menu helper
+0x10490	0x1521	0x0119b1	src/main.cpp	App::inputText	equivalent	line input/menu helper
+0x10490	0x155e	0x0119ee	src/main.cpp	App::inputText	equivalent	line input/menu helper
+0x10490	0x15a0	0x011a30	src/main.cpp	App::inputText	equivalent	line input/menu helper
+0x10490	0x165c	0x011aec	src/main.cpp	App::inputText	equivalent	line input/menu helper
+0x10490	0x180b	0x011c9b	src/main.cpp	App::inputText	equivalent	line input/menu helper
+0x10490	0x1855	0x011ce5	src/text_layout.cpp	otWrapText	equivalent	text print with line breaks
+0x10490	0x1938	0x011dc8	src/text_layout.cpp	otWrapText	equivalent	word wrap routine (parity tested)
+0x10490	0x1b3c	0x011fcc	src/main.cpp	App::inputText	equivalent	line input/menu helper
+0x10490	0x1bb3	0x012043	src/main.cpp	App::yesNo	equivalent	YES/NO prompt input
+0x10490	0x1c5f	0x0120ef	src/main.cpp	App::showMessage	equivalent	dialog/text panel helpers
+0x10490	0x1d7e	0x01220e	src/main.cpp	App::showMessage	equivalent	dialog/text panel helpers
+0x10490	0x1df2	0x012282	src/main.cpp	App::showMessage	equivalent	dialog/text panel helpers
+0x10490	0x1e43	0x0122d3	src/main.cpp	App::showMessage	equivalent	dialog/text panel helpers
+0x10490	0x1e64	0x0122f4	src/main.cpp	App::showMessage	equivalent	dialog/text panel helpers
+0x10490	0x1ee3	0x012373	src/main.cpp	App::showMessage	equivalent	dialog/text panel helpers
+0x10490	0x1f1b	0x0123ab	src/main.cpp	App::showMessage	equivalent	dialog/text panel helpers
+0x10490	0x1f84	0x012414	src/main.cpp	App::saveGame	equivalent	GAMES.REC save/load dialog
+0x10490	0x202a	0x0124ba	src/main.cpp	App::saveGame	equivalent	GAMES.REC save/load dialog
+0x10490	0x2110	0x0125a0	src/main.cpp	App::loadGame	equivalent	saved game selection dialog
+0x10490	0x246f	0x0128ff	src/main.cpp	App::showTopTen	equivalent	HISCORES.REC top-ten IO
+0x10490	0x2504	0x012994	src/main.cpp	App::showTopTen	equivalent	HISCORES.REC top-ten IO
+0x10490	0x2589	0x012a19	src/main.cpp	App::handleDeath	equivalent	TOMB.REC tombstone IO
+0x10490	0x274e	0x012bde	src/main.cpp	App::handleDeath	equivalent	TOMB.REC tombstone IO
+0x10490	0x2a47	0x012ed7	src/main.cpp	App::showTopTen	equivalent	top-ten/tombstone display
+0x10490	0x2be1	0x013071	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
+0x10490	0x2c1e	0x0130ae	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
+0x10490	0x2ccc	0x01315c	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
+0x10490	0x2d8b	0x01321b	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
+0x10490	0x2db7	0x013247	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
+0x10490	0x2dfd	0x01328d	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
+0x10490	0x2e2a	0x0132ba	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
+0x10490	0x2e57	0x0132e7	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
+0x10490	0x2e9c	0x01332c	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
+0x10490	0x2ed5	0x013365	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
+0x10490	0x2f2d	0x0133bd	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
+0x10490	0x2fcb	0x01345b	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
+0x10490	0x30c8	0x013558	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
+0x10490	0x318d	0x01361d	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
+0x10490	0x3244	0x0136d4	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
+0x10490	0x3325	0x0137b5	src/main.cpp	App::handleDeath	equivalent	death/tombstone text helpers
+0x10490	0x3426	0x0138b6	src/main.cpp	App::handleDeath	equivalent	death/tombstone text helpers
+0x10490	0x358f	0x013a1f	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
+0x10490	0x36de	0x013b6e	src/main.cpp	App::showSupplies	equivalent	status/supplies helper
+0x10490	0x37d5	0x013c65	src/main.cpp	App::showSupplies	equivalent	supplies panel rendering
+0x10490	0x3910	0x013da0	src/main.cpp	App::showSupplies	equivalent	status/supplies helper
+0x10490	0x39b9	0x013e49	src/main.cpp	App::showSupplies	equivalent	status/supplies helper
+0x10490	0x3a3b	0x013ecb	src/main.cpp	App::showSupplies	equivalent	status/supplies helper
+0x10490	0x3bb5	0x014045	src/main.cpp	App::showSupplies	equivalent	status/supplies helper
+0x10490	0x3be4	0x014074	src/main.cpp	App::showSupplies	equivalent	status/supplies helper
+0x10490	0x418c	0x01461c	src/main.cpp	App::showSupplies	equivalent	status/supplies helper
+0x10490	0x42fb	0x01478b	src/main.cpp	Renderer::init	equivalent	graphics/memory bootstrap
+0x10490	0x4463	0x0148f3	src/main.cpp	App::management	equivalent	joystick manager hook
+0x10490	0x45ce	0x014a5e	src/asset_loader.cpp	BitmapFont::decodeGft	equivalent	font file load/unload
+0x14c60	0x0000	0x014c60	src/re_runtime.cpp	re_runtime::string_copy	equivalent	C++/stream runtime helper
+0x14c60	0x007d	0x014cdd	src/re_runtime.cpp	re_runtime::string_length	equivalent	C++/stream runtime helper
+0x14c60	0x021a	0x014e7a	src/re_runtime.cpp	re_runtime::format_string	equivalent	C++/stream runtime helper
+0x14c60	0x0321	0x014f81	src/re_runtime.cpp	re_runtime::format_number	equivalent	C++/stream runtime helper
+0x14c60	0x03ea	0x01504a	src/re_runtime.cpp	re_runtime::string_copy	equivalent	C++/stream runtime helper
+0x14c60	0x043c	0x01509c	src/re_runtime.cpp	re_runtime::format_string	equivalent	C++/stream runtime helper
+0x150c0	0x0000	0x0150c0	src/asset_loader.cpp	BitmapFont::decodeGft	equivalent	font library init
+0x150c0	0x000b	0x0150cb	src/asset_loader.cpp	BitmapFont::charWidth	equivalent	set/get char spacing
+0x150c0	0x0043	0x015103	src/asset_loader.cpp	BitmapFont::charWidth	equivalent	get char spacing
+0x150c0	0x010a	0x0151ca	src/asset_loader.cpp	BitmapFont::decodeGft	equivalent	font defaults/version
+0x150c0	0x019d	0x01525d	src/asset_loader.cpp	BitmapFont::glyphRow	equivalent	resolve font handle to object
+0x150c0	0x0237	0x0152f7	src/asset_loader.cpp	BitmapFont::decodeGft	equivalent	font library startup
+0x150c0	0x09ab	0x015a6b	src/asset_loader.cpp	BitmapFont::decodeGft	equivalent	load/validate font object
+0x150c0	0x09f7	0x015ab7	src/asset_loader.cpp	BitmapFont::decodeGft	equivalent	release font object
+0x150c0	0x0a6e	0x015b2e	src/asset_loader.cpp	BitmapFont::decodeGft	equivalent	activate font
+0x150c0	0x0aad	0x015b6d	src/asset_loader.cpp	BitmapFont::decodeGft	equivalent	register font object
+0x150c0	0x0ba8	0x015c68	src/asset_loader.cpp	BitmapFont::decodeGft	equivalent	unregister font object
+0x150c0	0x0c44	0x015d04	src/asset_loader.cpp	AssetStore::load	equivalent	open font file
+0x150c0	0x0d3d	0x015dfd	src/asset_loader.cpp	AssetStore::load	equivalent	font file size/seek helper
+0x150c0	0x0d98	0x015e58	src/asset_loader.cpp	BitmapFont::decodeGft	equivalent	read font header
+0x150c0	0x0e55	0x015f15	src/asset_loader.cpp	BitmapFont::decodeGft	equivalent	free font allocation
+0x150c0	0x0ea4	0x015f64	src/re_runtime.cpp	re_runtime::alloc	equivalent	allocate font memory block
+0x150c0	0x0f32	0x015ff2	src/asset_loader.cpp	BitmapFont::decodeGft	equivalent	font file header/bitmap loader (parity tested)
+0x150c0	0x1155	0x016215	src/asset_loader.cpp	AssetStore::load	equivalent	high-level font load/open
+0x150c0	0x13be	0x01647e	src/asset_loader.cpp	BitmapFont::decodeGft	equivalent	font unload
+0x150c0	0x1427	0x0164e7	src/asset_loader.cpp	BitmapFont::charWidth	equivalent	select font height/width
+0x150c0	0x160a	0x0166ca	src/asset_loader.cpp	BitmapFont::decodeGft	equivalent	set default font
+0x150c0	0x164d	0x01670d	src/asset_loader.cpp	BitmapFont::decodeGft	equivalent	font error status
+0x150c0	0x174a	0x01680a	src/text_layout.cpp	otStringWidthPx	equivalent	measure string in font
+0x150c0	0x301f	0x0180df	src/main.cpp	Renderer::text	equivalent	draw string with loaded font
+0x182e0	0x0000	0x0182e0	src/asset_loader.cpp	decodePcxAt	equivalent	PCX open/decode entry
+0x182e0	0x000f	0x0182ef	src/asset_loader.cpp	AssetStore::parsePcl	equivalent	PCL archive image lookup
+0x182e0	0x00eb	0x0183cb	src/asset_loader.cpp	AssetStore::load	equivalent	PCX library initialization
+0x182e0	0x01ac	0x01848c	src/main.cpp	Renderer::drawImageRect	equivalent	PCX blit to framebuffer
+0x182e0	0x026b	0x01854b	src/main.cpp	Renderer::drawRaw	equivalent	raw image blit helper
+0x182e0	0x0cf4	0x018fd4	src/asset_loader.cpp	decodePcxAt	equivalent	PCX RLE/plane decoder
+0x182e0	0x0d28	0x019008	src/asset_loader.cpp	decodePcxAt	equivalent	PCX open/decode entry
+0x182e0	0x0dc2	0x0190a2	src/asset_loader.cpp	AssetStore::parsePcl	equivalent	PCL archive image lookup
+0x182e0	0x1a20	0x019d00	src/asset_loader.cpp	AssetStore::load	equivalent	PCX library initialization
+0x182e0	0x1ce4	0x019fc4	src/main.cpp	Renderer::drawImageRect	equivalent	PCX blit to framebuffer
+0x182e0	0x1db1	0x01a091	src/main.cpp	Renderer::drawRaw	equivalent	raw image blit helper
+0x182e0	0x1e2d	0x01a10d	src/asset_loader.cpp	decodePcxAt	equivalent	PCX RLE/plane decoder
+0x182e0	0x1f53	0x01a233	src/asset_loader.cpp	decodePcxAt	equivalent	PCX open/decode entry
+0x182e0	0x22a0	0x01a580	src/asset_loader.cpp	AssetStore::parsePcl	equivalent	PCL archive image lookup
+0x182e0	0x23e8	0x01a6c8	src/asset_loader.cpp	AssetStore::load	equivalent	PCX library initialization
+0x182e0	0x25e5	0x01a8c5	src/main.cpp	Renderer::drawImageRect	equivalent	PCX blit to framebuffer
+0x182e0	0x297e	0x01ac5e	src/main.cpp	Renderer::drawRaw	equivalent	raw image blit helper
+0x182e0	0x383c	0x01bb1c	src/asset_loader.cpp	decodePcxAt	equivalent	PCX RLE/plane decoder
+0x182e0	0x3aaf	0x01bd8f	src/asset_loader.cpp	decodePcxAt	equivalent	PCX open/decode entry
+0x182e0	0x3b6d	0x01be4d	src/asset_loader.cpp	AssetStore::parsePcl	equivalent	PCL archive image lookup
+0x182e0	0x3c35	0x01bf15	src/asset_loader.cpp	AssetStore::load	equivalent	PCX library initialization
+0x182e0	0x3c84	0x01bf64	src/main.cpp	Renderer::drawImageRect	equivalent	PCX blit to framebuffer
+0x182e0	0x3df1	0x01c0d1	src/main.cpp	Renderer::drawRaw	equivalent	raw image blit helper
+0x182e0	0x3e46	0x01c126	src/asset_loader.cpp	decodePcxAt	equivalent	PCX RLE/plane decoder
+0x182e0	0x3f65	0x01c245	src/asset_loader.cpp	decodePcxAt	equivalent	PCX open/decode entry
+0x182e0	0x4069	0x01c349	src/asset_loader.cpp	AssetStore::parsePcl	equivalent	PCL archive image lookup
+0x1ce10	0x0000	0x01ce10	src/re_runtime.cpp	re_runtime::mem_copy	equivalent	runtime helper
+0x1ce10	0x0018	0x01ce28	src/re_runtime.cpp	re_runtime::mem_copy	equivalent	runtime helper
+0x1ce10	0x002b	0x01ce3b	src/re_runtime.cpp	re_runtime::mem_set	equivalent	runtime helper
+0x1ceb0	0x0055	0x01cf05	src/re_graphics.cpp	re_graphics::initgraph	equivalent	BGI driver primitive
+0x1ceb0	0x00a5	0x01cf55	src/re_graphics.cpp	re_graphics::closegraph	equivalent	BGI driver primitive
+0x1ceb0	0x0115	0x01cfc5	src/re_graphics.cpp	re_graphics::cleardevice	equivalent	BGI driver primitive
+0x1ceb0	0x017e	0x01d02e	src/re_graphics.cpp	re_graphics::setcolor	equivalent	BGI driver primitive
+0x1ceb0	0x0279	0x01d129	src/re_graphics.cpp	re_graphics::setbkcolor	equivalent	BGI driver primitive
+0x1ceb0	0x03c8	0x01d278	src/re_graphics.cpp	re_graphics::setpalette	equivalent	BGI driver primitive
+0x1ceb0	0x03f9	0x01d2a9	src/re_graphics.cpp	re_graphics::setrgbpalette	equivalent	BGI driver primitive
+0x1ceb0	0x046f	0x01d31f	src/re_graphics.cpp	re_graphics::getpalette	equivalent	BGI driver primitive
+0x1ceb0	0x0564	0x01d414	src/re_graphics.cpp	re_graphics::setfillstyle	equivalent	BGI driver primitive
+0x1ceb0	0x06d9	0x01d589	src/re_graphics.cpp	re_graphics::setlinestyle	equivalent	BGI driver primitive
+0x1ceb0	0x0799	0x01d649	src/re_graphics.cpp	re_graphics::moveto	equivalent	BGI driver primitive
+0x1ceb0	0x0a75	0x01d925	src/re_graphics.cpp	re_graphics::lineto	equivalent	BGI driver primitive
+0x1ceb0	0x0aa3	0x01d953	src/re_graphics.cpp	re_graphics::linerel	equivalent	BGI driver primitive
+0x1ceb0	0x0b71	0x01da21	src/re_graphics.cpp	re_graphics::line	equivalent	BGI driver primitive
+0x1ceb0	0x0b86	0x01da36	src/re_graphics.cpp	re_graphics::rectangle	equivalent	BGI driver primitive
+0x1ceb0	0x0c1d	0x01dacd	src/re_graphics.cpp	re_graphics::bar	equivalent	BGI driver primitive
+0x1ceb0	0x0c7f	0x01db2f	src/re_graphics.cpp	re_graphics::bar3d	equivalent	BGI driver primitive
+0x1ceb0	0x0c9e	0x01db4e	src/re_graphics.cpp	re_graphics::circle	equivalent	BGI driver primitive
+0x1ceb0	0x0cda	0x01db8a	src/re_graphics.cpp	re_graphics::ellipse	equivalent	BGI driver primitive
+0x1ceb0	0x0d07	0x01dbb7	src/re_graphics.cpp	re_graphics::fillellipse	equivalent	BGI driver primitive
+0x1ceb0	0x0d62	0x01dc12	src/re_graphics.cpp	re_graphics::drawpoly	equivalent	BGI driver primitive
+0x1ceb0	0x0d95	0x01dc45	src/re_graphics.cpp	re_graphics::fillpoly	equivalent	BGI driver primitive
+0x1ceb0	0x0db8	0x01dc68	src/re_graphics.cpp	re_graphics::outtextxy	equivalent	BGI driver primitive
+0x1ceb0	0x0def	0x01dc9f	src/re_graphics.cpp	re_graphics::outtext	equivalent	BGI driver primitive
+0x1ceb0	0x0e97	0x01dd47	src/re_graphics.cpp	re_graphics::textwidth	equivalent	BGI driver primitive
+0x1ceb0	0x0eb8	0x01dd68	src/re_graphics.cpp	re_graphics::textheight	equivalent	BGI driver primitive
+0x1ceb0	0x0eec	0x01dd9c	src/re_graphics.cpp	re_graphics::getmaxx	equivalent	BGI driver primitive
+0x1ceb0	0x0fa7	0x01de57	src/re_graphics.cpp	re_graphics::getmaxy	equivalent	BGI driver primitive
+0x1ceb0	0x0feb	0x01de9b	src/re_graphics.cpp	re_graphics::setviewport	equivalent	BGI driver primitive
+0x1ceb0	0x123a	0x01e0ea	src/re_graphics.cpp	re_graphics::clearviewport	equivalent	BGI driver primitive
+0x1ceb0	0x1357	0x01e207	src/re_graphics.cpp	re_graphics::getpixel	equivalent	BGI driver primitive
+0x1ceb0	0x13b8	0x01e268	src/re_graphics.cpp	re_graphics::putpixel	equivalent	BGI driver primitive
+0x1ceb0	0x13bb	0x01e26b	src/re_graphics.cpp	re_graphics::imagesize	equivalent	BGI driver primitive
+0x1ceb0	0x1406	0x01e2b6	src/re_graphics.cpp	re_graphics::getimage	equivalent	BGI driver primitive
+0x1ceb0	0x1446	0x01e2f6	src/re_graphics.cpp	re_graphics::putimage	equivalent	BGI driver primitive
+0x1ceb0	0x1495	0x01e345	src/re_graphics.cpp	re_graphics::installuserdriver	equivalent	BGI driver primitive
+0x1ceb0	0x1501	0x01e3b1	src/re_graphics.cpp	re_graphics::registerbgidriver	equivalent	BGI driver primitive
+0x1ceb0	0x151b	0x01e3cb	src/re_graphics.cpp	re_graphics::getdrivername	equivalent	BGI driver primitive
+0x1ceb0	0x1545	0x01e3f5	src/re_graphics.cpp	re_graphics::graphdefaults	equivalent	BGI driver primitive
+0x1ceb0	0x1559	0x01e409	src/re_graphics.cpp	re_graphics::detectgraph	equivalent	BGI driver primitive
+0x1ceb0	0x15a3	0x01e453	src/re_graphics.cpp	re_graphics::initgraph	equivalent	BGI driver primitive
+0x1ceb0	0x15fb	0x01e4ab	src/re_graphics.cpp	re_graphics::closegraph	equivalent	BGI driver primitive
+0x1ceb0	0x160d	0x01e4bd	src/re_graphics.cpp	re_graphics::cleardevice	equivalent	BGI driver primitive
+0x1ceb0	0x162f	0x01e4df	src/re_graphics.cpp	re_graphics::setcolor	equivalent	BGI driver primitive
+0x1ceb0	0x1651	0x01e501	src/re_graphics.cpp	re_graphics::setbkcolor	equivalent	BGI driver primitive
+0x1ceb0	0x166d	0x01e51d	src/re_graphics.cpp	re_graphics::setpalette	equivalent	BGI driver primitive
+0x1ceb0	0x1679	0x01e529	src/re_graphics.cpp	re_graphics::setrgbpalette	equivalent	BGI driver primitive
+0x1ceb0	0x16a1	0x01e551	src/re_graphics.cpp	re_graphics::getpalette	equivalent	BGI driver primitive
+0x1ceb0	0x16d2	0x01e582	src/re_graphics.cpp	re_graphics::setfillstyle	equivalent	BGI driver primitive
+0x1ceb0	0x16e9	0x01e599	src/re_graphics.cpp	re_graphics::setlinestyle	equivalent	BGI driver primitive
+0x1ceb0	0x1794	0x01e644	src/re_graphics.cpp	re_graphics::moveto	equivalent	BGI driver primitive
+0x1ceb0	0x17db	0x01e68b	src/re_graphics.cpp	re_graphics::lineto	equivalent	BGI driver primitive
+0x1ceb0	0x17f3	0x01e6a3	src/re_graphics.cpp	re_graphics::linerel	equivalent	BGI driver primitive
+0x1ceb0	0x1803	0x01e6b3	src/re_graphics.cpp	re_graphics::line	equivalent	BGI driver primitive
+0x1ceb0	0x1813	0x01e6c3	src/re_graphics.cpp	re_graphics::rectangle	equivalent	BGI driver primitive
+0x1ceb0	0x183c	0x01e6ec	src/re_graphics.cpp	re_graphics::bar	equivalent	BGI driver primitive
+0x1ceb0	0x184d	0x01e6fd	src/re_graphics.cpp	re_graphics::bar3d	equivalent	BGI driver primitive
+0x1ceb0	0x1863	0x01e713	src/re_graphics.cpp	re_graphics::circle	equivalent	BGI driver primitive
+0x1ceb0	0x1896	0x01e746	src/re_graphics.cpp	re_graphics::ellipse	equivalent	BGI driver primitive
+0x1ceb0	0x18a8	0x01e758	src/re_graphics.cpp	re_graphics::fillellipse	equivalent	BGI driver primitive
+0x1ceb0	0x1904	0x01e7b4	src/re_graphics.cpp	re_graphics::drawpoly	equivalent	BGI driver primitive
+0x1ceb0	0x194f	0x01e7ff	src/re_graphics.cpp	re_graphics::fillpoly	equivalent	BGI driver primitive
+0x1ceb0	0x19fd	0x01e8ad	src/re_graphics.cpp	re_graphics::outtextxy	equivalent	BGI driver primitive
+0x1ceb0	0x1a14	0x01e8c4	src/re_graphics.cpp	re_graphics::outtext	equivalent	BGI driver primitive
+0x1ceb0	0x1a48	0x01e8f8	src/re_graphics.cpp	re_graphics::textwidth	equivalent	BGI driver primitive
+0x1ceb0	0x1a8c	0x01e93c	src/re_graphics.cpp	re_graphics::textheight	equivalent	BGI driver primitive
+0x1ceb0	0x1ac2	0x01e972	src/re_graphics.cpp	re_graphics::getmaxx	equivalent	BGI driver primitive
+0x1ceb0	0x1b29	0x01e9d9	src/re_graphics.cpp	re_graphics::getmaxy	equivalent	BGI driver primitive
+0x1ceb0	0x1b47	0x01e9f7	src/re_graphics.cpp	re_graphics::setviewport	equivalent	BGI driver primitive
+0x1ceb0	0x1b87	0x01ea37	src/re_graphics.cpp	re_graphics::clearviewport	equivalent	BGI driver primitive
+0x1ceb0	0x1b96	0x01ea46	src/re_graphics.cpp	re_graphics::getpixel	equivalent	BGI driver primitive
+0x1ceb0	0x1bb7	0x01ea67	src/re_graphics.cpp	re_graphics::putpixel	equivalent	BGI driver primitive
+0x1ceb0	0x1bba	0x01ea6a	src/re_graphics.cpp	re_graphics::imagesize	equivalent	BGI driver primitive
+0x1ceb0	0x1bec	0x01ea9c	src/re_graphics.cpp	re_graphics::getimage	equivalent	BGI driver primitive
+0x20420	0x0000	0x020420	src/re_runtime.cpp	re_runtime::format_string	equivalent	runtime/indirect-call helper
+0x20420	0x0030	0x020450	src/re_runtime.cpp	re_runtime::i32_mul	equivalent	runtime/indirect-call helper
+0x20420	0x0099	0x0204b9	src/re_runtime.cpp	re_runtime::format_string	equivalent	runtime/indirect-call helper
+0x20420	0x00e7	0x020507	src/re_runtime.cpp	re_runtime::mem_copy	equivalent	runtime/indirect-call helper
+0x20420	0x0145	0x020565	src/re_runtime.cpp	re_runtime::string_concat	equivalent	runtime/indirect-call helper
+0x20420	0x0215	0x020635	src/re_runtime.cpp	re_runtime::string_copy	equivalent	runtime/indirect-call helper
+0x20420	0x029e	0x0206be	src/re_runtime.cpp	re_runtime::far_compare	equivalent	runtime/indirect-call helper
+0x20420	0x02be	0x0206de	src/re_runtime.cpp	re_runtime::format_string	equivalent	runtime/indirect-call helper
+0x20420	0x02c6	0x0206e6	src/re_runtime.cpp	re_runtime::file_read	equivalent	runtime/indirect-call helper
+0x20420	0x02f3	0x020713	src/re_runtime.cpp	re_runtime::file_read	equivalent	runtime/indirect-call helper
+0x20420	0x02fa	0x02071a	src/re_runtime.cpp	re_runtime::mem_copy	equivalent	runtime/indirect-call helper
+0x20420	0x030c	0x02072c	src/re_runtime.cpp	re_runtime::mem_copy	equivalent	runtime/indirect-call helper
+0x20420	0x032e	0x02074e	src/re_runtime.cpp	re_runtime::far_compare	equivalent	runtime/indirect-call helper
+0x20420	0x0474	0x020894	src/re_runtime.cpp	re_runtime::mem_copy	equivalent	runtime/indirect-call helper
+0x20420	0x047b	0x02089b	src/re_runtime.cpp	re_runtime::far_compare	equivalent	runtime/indirect-call helper
+0x20420	0x04d4	0x0208f4	src/re_runtime.cpp	re_runtime::i32_mul	equivalent	runtime/indirect-call helper
+0x20420	0x04f5	0x020915	src/re_runtime.cpp	re_runtime::format_string	equivalent	runtime/indirect-call helper
+0x20420	0x04fc	0x02091c	src/re_runtime.cpp	re_runtime::interrupt_dispatch	equivalent	runtime/indirect-call helper
+0x20420	0x0608	0x020a28	src/re_runtime.cpp	re_runtime::format_number	equivalent	runtime/indirect-call helper
+0x20a40	0x0000	0x020a40	src/re_runtime.cpp	re_runtime::startup_init	equivalent	CRT/runtime helper
+0x20a40	0x00d8	0x020b18	src/re_runtime.cpp	re_runtime::startup_init	equivalent	CRT/runtime helper
+0x20a40	0x0194	0x020bd4	src/re_runtime.cpp	re_runtime::interrupt_dispatch	equivalent	CRT interrupt dispatch helper
+0x20a40	0x01a2	0x020be2	src/re_runtime.cpp	re_runtime::interrupt_dispatch	equivalent	CRT interrupt dispatch helper
+0x20a40	0x01ae	0x020bee	src/re_runtime.cpp	re_runtime::interrupt_dispatch	equivalent	CRT interrupt dispatch helper
+0x20a40	0x01bc	0x020bfc	src/re_runtime.cpp	re_runtime::interrupt_dispatch	equivalent	CRT interrupt dispatch helper
+0x20a40	0x01c3	0x020c03	src/re_runtime.cpp	re_runtime::interrupt_dispatch	equivalent	CRT interrupt dispatch helper
+0x20a40	0x01ce	0x020c0e	src/re_runtime.cpp	re_runtime::interrupt_dispatch	equivalent	CRT interrupt dispatch helper
+0x20a40	0x01d6	0x020c16	src/re_runtime.cpp	re_runtime::interrupt_dispatch	equivalent	CRT interrupt dispatch helper
+0x20a40	0x0207	0x020c47	src/re_runtime.cpp	re_runtime::interrupt_dispatch	equivalent	CRT interrupt dispatch helper
+0x20a40	0x020e	0x020c4e	src/re_runtime.cpp	re_runtime::interrupt_dispatch	equivalent	CRT interrupt dispatch helper
+0x20a40	0x0244	0x020c84	src/re_runtime.cpp	re_runtime::stack_check	equivalent	CRT/runtime helper
+0x20a40	0x025d	0x020c9d	src/re_runtime.cpp	re_runtime::mem_copy	equivalent	CRT memory/data helper
+0x20a40	0x0279	0x020cb9	src/re_runtime.cpp	re_runtime::mem_copy	equivalent	CRT memory/data helper
+0x20a40	0x0294	0x020cd4	src/re_runtime.cpp	re_runtime::mem_copy	equivalent	CRT memory/data helper
+0x20a40	0x0329	0x020d69	src/re_runtime.cpp	re_runtime::mem_copy	equivalent	CRT memory/data helper
+0x20a40	0x0364	0x020da4	src/re_runtime.cpp	re_runtime::mem_copy	equivalent	CRT memory/data helper
+0x20a40	0x03b5	0x020df5	src/re_runtime.cpp	re_runtime::mem_copy	equivalent	CRT memory/data helper
+0x20a40	0x0446	0x020e86	src/re_runtime.cpp	re_runtime::mem_copy	equivalent	CRT memory/data helper
+0x20a40	0x04e2	0x020f22	src/re_runtime.cpp	re_runtime::mem_copy	equivalent	CRT memory/data helper
+0x20a40	0x0595	0x020fd5	src/re_runtime.cpp	re_runtime::mem_copy	equivalent	CRT memory/data helper
+0x20a40	0x05b9	0x020ff9	src/re_runtime.cpp	re_runtime::mem_copy	equivalent	CRT memory/data helper
+0x20a40	0x05ce	0x02100e	src/re_runtime.cpp	re_runtime::mem_copy	equivalent	CRT memory/data helper
+0x20a40	0x0617	0x021057	src/re_runtime.cpp	re_runtime::string_copy	equivalent	CRT string/format helper
+0x20a40	0x0625	0x021065	src/re_runtime.cpp	re_runtime::string_copy	equivalent	CRT string/format helper
+0x20a40	0x0634	0x021074	src/re_runtime.cpp	re_runtime::string_copy	equivalent	CRT/runtime helper
+0x20a40	0x064e	0x02108e	src/re_runtime.cpp	re_runtime::string_copy	equivalent	CRT/runtime helper
+0x20a40	0x0680	0x0210c0	src/re_runtime.cpp	re_runtime::string_substr	equivalent	CRT/runtime helper
+0x20a40	0x06c1	0x021101	src/re_runtime.cpp	re_runtime::string_concat	equivalent	CRT/runtime helper
+0x20a40	0x06ed	0x02112d	src/re_runtime.cpp	re_runtime::string_search	equivalent	CRT/runtime helper
+0x20a40	0x0724	0x021164	src/re_runtime.cpp	re_runtime::string_compare	equivalent	CRT/runtime helper
+0x20a40	0x074f	0x02118f	src/re_runtime.cpp	re_runtime::string_copy	equivalent	CRT string/format helper
+0x20a40	0x0761	0x0211a1	src/re_runtime.cpp	re_runtime::string_copy	equivalent	CRT string/format helper
+0x20a40	0x077c	0x0211bc	src/re_runtime.cpp	re_runtime::string_insert	equivalent	CRT/runtime helper
+0x20a40	0x07d0	0x021210	src/re_runtime.cpp	re_runtime::string_delete	equivalent	CRT/runtime helper
+0x20a40	0x0826	0x021266	src/re_runtime.cpp	re_runtime::string_copy	equivalent	CRT string/format helper
+0x20a40	0x082a	0x02126a	src/re_runtime.cpp	re_runtime::string_copy	equivalent	CRT string/format helper
+0x20a40	0x0900	0x021340	src/re_runtime.cpp	re_runtime::i32_mul	equivalent	CRT 32-bit math helper
+0x20a40	0x097d	0x0213bd	src/re_runtime.cpp	re_runtime::i32_mul	equivalent	CRT 32-bit math helper
+0x20a40	0x0a06	0x021446	src/re_runtime.cpp	re_runtime::i32_mul	equivalent	CRT 32-bit math helper
+0x20a40	0x0a29	0x021469	src/re_runtime.cpp	re_runtime::i32_mul	equivalent	CRT 32-bit math helper
+0x20a40	0x0a40	0x021480	src/re_runtime.cpp	re_runtime::i32_mul	equivalent	CRT 32-bit math helper
+0x20a40	0x0a53	0x021493	src/re_runtime.cpp	re_runtime::i32_mul	equivalent	CRT 32-bit math helper
+0x20a40	0x0a92	0x0214d2	src/re_runtime.cpp	re_runtime::i32_mul	equivalent	CRT 32-bit math helper
+0x20a40	0x0aee	0x02152e	src/re_runtime.cpp	re_runtime::format_number	equivalent	CRT/runtime helper
+0x20a40	0x0af4	0x021534	src/re_runtime.cpp	re_runtime::format_number	equivalent	CRT/runtime helper
+0x20a40	0x0b00	0x021540	src/re_runtime.cpp	re_runtime::i32_mul	equivalent	CRT/runtime helper
+0x20a40	0x0b06	0x021546	src/re_runtime.cpp	re_runtime::i32_div	equivalent	CRT/runtime helper
+0x20a40	0x0b10	0x021550	src/re_runtime.cpp	re_runtime::i32_mod	equivalent	CRT/runtime helper
+0x20a40	0x0b14	0x021554	src/re_runtime.cpp	re_runtime::i32_mul	equivalent	CRT/runtime helper
+0x20a40	0x0b18	0x021558	src/re_runtime.cpp	re_runtime::i32_div	equivalent	CRT/runtime helper
+0x20a40	0x0b20	0x021560	src/re_runtime.cpp	re_runtime::i32_mul	equivalent	CRT/runtime helper
+0x20a40	0x0b3a	0x02157a	src/re_runtime.cpp	re_runtime::u32_div	equivalent	CRT/runtime helper
+0x20a40	0x0b50	0x021590	src/re_runtime.cpp	re_runtime::u32_div	equivalent	CRT/runtime helper
+0x20a40	0x0b89	0x0215c9	src/re_runtime.cpp	re_runtime::alloc	equivalent	CRT allocator/conversion helper
+0x20a40	0x0bc1	0x021601	src/re_runtime.cpp	re_runtime::alloc	equivalent	CRT allocator/conversion helper
+0x20a40	0x0bce	0x02160e	src/re_runtime.cpp	re_runtime::alloc	equivalent	CRT allocator/conversion helper
+0x20a40	0x0c48	0x021688	src/re_runtime.cpp	re_runtime::alloc	equivalent	CRT allocator/conversion helper
+0x20a40	0x0ce0	0x021720	src/re_runtime.cpp	re_runtime::alloc	equivalent	CRT allocator/conversion helper
+0x20a40	0x0dcc	0x02180c	src/re_runtime.cpp	re_runtime::alloc	equivalent	CRT allocator/conversion helper
+0x20a40	0x0dd8	0x021818	src/re_runtime.cpp	re_runtime::alloc	equivalent	CRT allocator/conversion helper
+0x20a40	0x0f41	0x021981	src/re_runtime.cpp	re_runtime::alloc	equivalent	CRT allocator/conversion helper
+0x20a40	0x0fcd	0x021a0d	src/re_runtime.cpp	re_runtime::alloc	equivalent	CRT allocator/conversion helper
+0x20a40	0x1000	0x021a40	src/re_runtime.cpp	re_runtime::file_read	equivalent	CRT file/format output helper
+0x20a40	0x104b	0x021a8b	src/re_runtime.cpp	re_runtime::file_read	equivalent	CRT file/format output helper
+0x20a40	0x107c	0x021abc	src/re_runtime.cpp	re_runtime::file_read	equivalent	CRT file/format output helper
+0x20a40	0x1112	0x021b52	src/re_runtime.cpp	re_runtime::file_read	equivalent	CRT file/format output helper
+0x20a40	0x1182	0x021bc2	src/re_runtime.cpp	re_runtime::file_read	equivalent	CRT file/format output helper
+0x20a40	0x1187	0x021bc7	src/re_runtime.cpp	re_runtime::file_read	equivalent	CRT file/format output helper
+0x20a40	0x11db	0x021c1b	src/re_runtime.cpp	re_runtime::file_read	equivalent	CRT file/format output helper
+0x20a40	0x1216	0x021c56	src/re_runtime.cpp	re_runtime::file_read	equivalent	CRT file/format output helper
+0x20a40	0x1391	0x021dd1	src/re_runtime.cpp	re_runtime::file_read	equivalent	CRT file/format output helper
+0x20a40	0x13b5	0x021df5	src/re_runtime.cpp	re_runtime::file_read	equivalent	CRT file/format output helper
+0x20a40	0x13d1	0x021e11	src/re_runtime.cpp	re_runtime::file_read	equivalent	CRT file/format output helper
+0x20a40	0x13f5	0x021e35	src/re_runtime.cpp	re_runtime::file_read	equivalent	CRT file/format output helper
+0x20a40	0x1404	0x021e44	src/re_runtime.cpp	re_runtime::file_read	equivalent	CRT file/format output helper
+0x20a40	0x1435	0x021e75	src/re_runtime.cpp	re_runtime::file_read	equivalent	CRT file/format output helper
+0x20a40	0x145e	0x021e9e	src/re_runtime.cpp	re_runtime::file_read	equivalent	CRT file/format output helper
+0x20a40	0x14a3	0x021ee3	src/re_runtime.cpp	re_runtime::file_read	equivalent	CRT file/format output helper
+0x20a40	0x14db	0x021f1b	src/re_runtime.cpp	re_runtime::file_read	equivalent	CRT file/format output helper
+0x20a40	0x1571	0x021fb1	src/re_runtime.cpp	re_runtime::file_read	equivalent	CRT file/format output helper
+0x20a40	0x15ba	0x021ffa	src/re_runtime.cpp	re_runtime::file_read	equivalent	CRT file/format output helper
+0x20a40	0x15e8	0x022028	src/re_runtime.cpp	re_runtime::file_read	equivalent	CRT file/format output helper
+0x20a40	0x15f1	0x022031	src/re_runtime.cpp	re_runtime::file_read	equivalent	CRT file/format output helper
+0x20a40	0x1669	0x0220a9	src/re_runtime.cpp	re_runtime::interrupt_dispatch	equivalent	CRT service/helper
+0x20a40	0x168e	0x0220ce	src/re_runtime.cpp	re_runtime::interrupt_dispatch	equivalent	CRT service/helper
+0x20a40	0x169d	0x0220dd	src/re_runtime.cpp	re_runtime::interrupt_dispatch	equivalent	CRT service/helper
+0x20a40	0x16a4	0x0220e4	src/re_runtime.cpp	re_runtime::interrupt_dispatch	equivalent	CRT service/helper
+0x20a40	0x16d3	0x022113	src/re_runtime.cpp	re_runtime::interrupt_dispatch	equivalent	CRT service/helper
+0x20a40	0x173b	0x02217b	src/re_runtime.cpp	re_runtime::interrupt_dispatch	equivalent	CRT service/helper
+0x20a40	0x1782	0x0221c2	src/re_runtime.cpp	re_runtime::interrupt_dispatch	equivalent	CRT service/helper
+0x20a40	0x17b2	0x0221f2	src/re_runtime.cpp	re_runtime::interrupt_dispatch	equivalent	CRT service/helper
+0x20a40	0x17f7	0x022237	src/re_runtime.cpp	re_runtime::interrupt_dispatch	equivalent	CRT service/helper
+0x20a40	0x181a	0x02225a	src/re_runtime.cpp	re_runtime::interrupt_dispatch	equivalent	CRT service/helper
+0x20a40	0x182e	0x02226e	src/re_runtime.cpp	re_runtime::interrupt_dispatch	equivalent	CRT service/helper
+0x20a40	0x187d	0x0222bd	src/re_runtime.cpp	re_runtime::interrupt_dispatch	equivalent	CRT service/helper
+0x20a40	0x1884	0x0222c4	src/re_runtime.cpp	re_runtime::interrupt_dispatch	equivalent	CRT service/helper
+0x20a40	0x18b6	0x0222f6	src/re_runtime.cpp	re_runtime::interrupt_dispatch	equivalent	CRT service/helper

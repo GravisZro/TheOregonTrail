@@ -24,7 +24,8 @@ emulator.
   - `generate_font.py` generates a fallback 8x8 bitmap font; at runtime the
     SDL renderer loads the decoded original `BIT8X8.GFT` font.
 - `re/` — unpacked image, full NASM disassembly, annotated disassembly, function
-  map and reverse-engineering notes (`re/NOTES.md`).
+  map, complete audit (`re/AUDIT.md`, `re/function_map.tsv`) and reverse-
+  engineering notes (`re/NOTES.md`).
 - `src/` — reconstruction:
   - `game.{h,cpp}` — calendar, party, resources, travel, weather, health,
     events, river crossings, trade/dialogue hooks, hunting results, scoring,
@@ -35,10 +36,14 @@ emulator.
   - `game_data.h` — landmark table extracted from `DS:0x896` of the original.
   - `main.cpp` — SDL2 320x200 UI, menus, store, travel loop, map, hunting and
     Columbia River rafting mini-games.
+  - `hunting.{h,cpp}` — explicit equivalents of the hunting module.
+  - `re_runtime.{h,cpp}`, `re_graphics.{h,cpp}` — C++ equivalents for the
+    original runtime/string/math/file helpers and BGI graphics library.
   - `sound.{h,cpp}`, `opl_emu.cpp`, `nuked/` — OPL2/OPL3 emulation, used for
     OPL sound effects/jingle.
-- `tests/` — C++ core unit tests (`probe.cpp`) and C++ parity tests using
-  libunicorn directly (`parity_test.cpp`, `/usr/include/unicorn/x86.h`).
+- `tests/` — C++ core unit tests (`probe.cpp`), C++ parity tests using
+  libunicorn directly (`parity_test.cpp`, `/usr/include/unicorn/x86.h`), and
+  the complete assembly-to-C++ coverage auditor (`audit_test.cpp`).
 
 ## Build
 
@@ -75,6 +80,9 @@ The CTest suite runs:
      (`0x10490:0x1938`) against the original routines,
    - menu/font layout metrics for the actual menu strings used by the UI.
 2. `core_unit_tests` — sanity tests for calendar, scoring, assets and helpers.
+3. `assembly_audit` — verifies every one of the 463 disassembled functions
+   (and all 36,007 decoded instructions) maps to an existing C++ source symbol
+   listed in `re/function_map.tsv` (`re/AUDIT.md`).
 
 ## Regenerating derived files
 

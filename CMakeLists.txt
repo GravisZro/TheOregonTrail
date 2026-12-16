@@ -14,6 +14,9 @@ enable_language(C)
 add_library(ot_core STATIC
     src/game.cpp
     src/text_layout.cpp
+    src/re_runtime.cpp
+    src/re_graphics.cpp
+    src/hunting.cpp
     src/asset_loader.cpp
     src/assets_data.cpp
     src/opl_emu.cpp
@@ -41,6 +44,8 @@ target_include_directories(ot_parity PRIVATE ${UNICORN_INCLUDE_DIR})
 target_link_libraries(ot_parity PRIVATE ot_core ${UNICORN_LIBRARY})
 
 enable_testing()
+add_executable(ot_audit tests/audit_test.cpp)
 add_test(NAME original_comparison
          COMMAND $<TARGET_FILE:ot_parity> ${CMAKE_SOURCE_DIR}/re/oregon_unpacked.bin)
 add_test(NAME core_unit_tests COMMAND $<TARGET_FILE:ot_probe> unit)
+add_test(NAME assembly_audit COMMAND $<TARGET_FILE:ot_audit> ${CMAKE_SOURCE_DIR})
