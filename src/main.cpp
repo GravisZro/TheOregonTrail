@@ -1664,7 +1664,7 @@ struct App {
         // X=36,Y=50, wait for key.
         r.clear(0);
         if (auto* sup = assets.image("SUPPLIES"))
-            r.drawSprite(sup, 67, 51, 79, 41, 139, 20, true);
+            r.drawSprite(sup, 67, 51, 79, 41, 139, 20, false);
         r.pascalText(36, 50, otWrapText(msg, 240), 15);
         // 0x6060:0x1c4a draws the 15a0 prompt, then 0x1c5c delays 500 ms
         // before accepting SPACE/ENTER via allow-list " \r".
