@@ -478,16 +478,25 @@ bool Game::continueJourney() {
 }
 
 std::string Game::addFoodFromHunt(int pounds) {
+    // Exact message/cap flow from 0x6060:0x1a36..0x1bc0.
     if (pounds <= 0) return "You were unable to shoot any food.";
-    int room = 2000 - food;
-    int carry = std::min(pounds, 100);
-    if (room <= 0) return "However, your wagon is full.";
-    int added = std::min(carry, room);
-    food += added;
     std::stringstream ss;
-    ss << "From the animals you shot, you got " << pounds << " pounds of meat.  ";
-    if (pounds > 100) ss << "However, you were only able to carry 100 pounds back to the wagon.";
-    else if (added < pounds) ss << "However, your wagon will only hold another " << room << " pounds of food.";
+    ss << "From the animals you shot, you got " << pounds << " pound"
+       << (pounds == 1 ? "" : "s") << " of meat.  ";
+    if (food >= 2000) {
+        ss << "However, your wagon is full.";
+        return ss.str();
+    }
+    if (food + pounds > 2000) {
+        pounds = 2000 - food;
+        if (pounds <= 100)
+            ss << "However, your wagon will only hold another " << pounds << " pounds of food.";
+    }
+    if (pounds > 100) {
+        pounds = 100;
+        ss << "However, you were only able to carry 100 pounds back to the wagon.";
+    }
+    food += pounds;
     return ss.str();
 }
 
