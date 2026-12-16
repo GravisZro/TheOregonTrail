@@ -403,7 +403,6 @@ void Game::resetRiver() {
     else if (currentLandmark != 1) ri = -1;
     if (ri >= 0) {
         Real48 weatherA = real48FromBytes(rawWeatherA);
-        if (weatherA.isZero()) weatherA = Real48::fromInt(weather);
         Real48 w = Real48::add(
             Real48::mul(Real48::fromDouble(15.0), weatherA),
             Real48::fromInt(kRiverTable[ri][1]));
@@ -414,9 +413,15 @@ void Game::resetRiver() {
         d = Real48::mul(d, Real48::fromDouble(10.0));
         d = Real48::add(d, Real48::fromDouble(0.5));
         riverDepth10 = d.toIntTrunc();
+        riverDepthReal = Real48::div(Real48::fromInt(riverDepth10),
+                                     Real48::fromDouble(10.0));
+        riverSpeedReal = Real48::add(
+            Real48::fromInt(kRiverTable[ri][2]), weatherA);
         riverDepth = riverDepth10 / 10;
     } else {
         riverWidth = 500; riverDepth = 3; riverDepth10 = 30;
+        riverDepthReal = Real48::fromInt(3);
+        riverSpeedReal = Real48::fromInt(1);
     }
     if (riverDepth10 < 0) riverDepth10 = 0;
 }

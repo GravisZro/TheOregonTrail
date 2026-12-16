@@ -274,8 +274,22 @@ bool Game::decodeSaveRecord(const uint8_t in[143]) {
     currentLandmark = (int)get16(in + 0x62);
     std::memcpy(rawWeatherA, in + 0x64, 6);
     std::memcpy(rawWeatherB, in + 0x6a, 6);
-    weather = getReal(in + 0x64).toIntRound();
-    if (weather < 0 || weather > 9) weather = 3;
+    // 0x320:0x4d4 initializes the weather index from the month/zone
+    // temperature table at DS:0xb2f (stride 0x18, entries at 2*month-1):
+    // index = trunc((tableByte - 0x32 + 0x0a) / 20).
+    static const uint8_t kTempTable[5][12] = {
+        {59, 63, 73, 86, 95, 105, 110, 108, 100, 89, 75, 64},
+        {53, 58, 66, 79, 89, 99, 105, 103, 93, 81, 67, 57},
+        {53, 57, 62, 72, 82, 92, 101, 99, 88, 77, 63, 56},
+        {49, 54, 62, 73, 82, 91, 99, 97, 87, 76, 61, 51},
+        {60, 66, 72, 80, 88, 95, 104, 102, 93, 82, 70, 62},
+    };
+    int zone = (currentLandmark <= 2) ? 0 : (currentLandmark <= 5) ? 1 :
+               (currentLandmark <= 10) ? 2 : (currentLandmark <= 13) ? 3 : 4;
+    int tv = kTempTable[zone][std::max(0, std::min(11, month))];
+    weather = (tv - 40) / 20;
+    if (weather < 0) weather = 0;
+    if (weather > 9) weather = 9;
     std::memcpy(mapVisited, in + 0x70, 18);
     mapFlag160a = in[0x82];
     totalMiles = (int)get16(in + 0x83);
@@ -290,7 +304,7 @@ bool Game::decodeSaveRecord(const uint8_t in[143]) {
     // Runtime/transient flags reconstructed from saved position.
     arrivedAtLandmark = false;
     gameOver = false;
-    reachedOregon = currentLandmark >= 17;
+    reachedOregon = false;
     won = false;
     branchChoice = -1;
     int alt = currentLandmark >= 0 && currentLandmark < 18 ? kLandmarks[currentLandmark].alt_next : 0;

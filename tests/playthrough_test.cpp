@@ -933,13 +933,31 @@ int main(int argc, char** argv) {
         std::snprintf(nm, sizeof(nm), "continue_lm_%02d", lm);
         scenarios.push_back({nm, 0x12345678u, keys, gr});
     }
-    for (int lm : {1, 7, 16}) {
+    for (int lm : {1, 2, 7, 9, 12, 16}) {
         auto gr = makeSave(lm, kLandmarks[lm].next, kLandmarks[lm].distance);
         std::vector<int> keys = {'1', kKeyEnter, 'Y', kKeyEnter, kKeySpace,
                                  '1', kKeyEnter};
         char nm[64];
         std::snprintf(nm, sizeof(nm), "continue_lm_%02d_go", lm);
         scenarios.push_back({nm, 0x12345678u, keys, gr});
+        if (lm == 2 || lm == 9 || lm == 12) {
+            auto k2 = keys; k2.push_back(kKeySpace);
+            std::snprintf(nm, sizeof(nm), "continue_lm_%02d_rivermenu", lm);
+            scenarios.push_back({nm, 0x12345678u, k2, gr});
+            for (int opt : {1, 2, 3}) {
+                auto k3 = k2; k3.push_back((char)('0' + opt)); k3.push_back(kKeyEnter);
+                std::snprintf(nm, sizeof(nm), "continue_lm_%02d_river_opt%d", lm, opt);
+                scenarios.push_back({nm, 0x12345678u, k3, gr});
+                if (lm == 12 && opt == 3) {
+                    auto k4 = k3; k4.push_back('N'); k4.push_back(kKeyEnter);
+                    scenarios.push_back({"continue_lm_12_guide_no", 0x12345678u, k4, gr});
+                    auto k5 = k3; k5.push_back('Y'); k5.push_back(kKeyEnter);
+                    scenarios.push_back({"continue_lm_12_guide_yes", 0x12345678u, k5, gr});
+                    k5.push_back(kKeySpace);
+                    scenarios.push_back({"continue_lm_12_guide_accept", 0x12345678u, k5, gr});
+                }
+            }
+        }
     }
     {
         auto gr = makeSave(1, kLandmarks[1].next, kLandmarks[1].distance);
@@ -1007,6 +1025,56 @@ int main(int argc, char** argv) {
             k.push_back(kKeySpace);
             scenarios.push_back({"dalles_barlow_motion", 0x12345678u, k, gr});
         }
+    }
+
+    {
+        auto gr = makeSave(17, 17, 0);
+        std::vector<int> keys = {'1', kKeyEnter, 'Y', kKeyEnter, kKeySpace};
+        scenarios.push_back({"victory_from_save_lm17", 0x12345678u, keys, gr});
+    }
+    // Shallow Kansas River (weather Real48 = 0 => depth 1.0) branches.
+    {
+        auto gr = makeSave(1, kLandmarks[1].next, kLandmarks[1].distance);
+        real48ToBytes(Real48::fromInt(0), &gr[0x64]);
+        real48ToBytes(Real48::fromInt(0), &gr[0x6a]);
+        std::vector<int> base = {'1', kKeyEnter, 'Y', kKeyEnter, kKeySpace,
+                                 '1', kKeyEnter, kKeySpace};
+        for (auto pr : std::vector<std::pair<const char*, int>>{
+                 {"ford", '1'}, {"caulk", '2'}, {"ferry", '3'}}) {
+            auto k = base; k.push_back(pr.second); k.push_back(kKeyEnter);
+            scenarios.push_back({std::string("shallow_kansas_") + pr.first,
+                                 0x12345678u, k, gr});
+        }
+    }
+    // Ferry with no cash: insufficient-money message.
+    {
+        auto gr = makeSave(1, kLandmarks[1].next, kLandmarks[1].distance);
+        real48ToBytes(Real48::fromInt(0), &gr[0x4a]);
+        std::vector<int> k = {'1', kKeyEnter, 'Y', kKeyEnter, kKeySpace,
+                              '1', kKeyEnter, kKeySpace,
+                              '3', kKeyEnter, 'Y', kKeyEnter};
+        scenarios.push_back({"ferry_no_cash", 0x12345678u, k, gr});
+    }
+    // Guide with no clothing: insufficient-clothing message.
+    {
+        auto gr = makeSave(12, kLandmarks[12].next, kLandmarks[12].distance);
+        gr[0x44] = 0;
+        std::vector<int> k = {'1', kKeyEnter, 'Y', kKeyEnter, kKeySpace,
+                              '1', kKeyEnter, kKeySpace, '3', kKeyEnter};
+        scenarios.push_back({"guide_no_clothing", 0x12345678u, k, gr});
+    }
+    // Map screen with visited history and partial leg progress.
+    {
+        auto gr = makeSave(1, 2, 83);
+        gr[0x70] = 0; gr[0x71] = 1; gr[0x72] = 0; gr[0x82] = 2;
+        gr[0x85] = 0; gr[0x86] = 0;
+        gr[0x87] = 83; gr[0x88] = 2;
+        std::vector<int> k = {'1', kKeyEnter, 'Y', kKeyEnter, kKeySpace,
+                              '3', kKeyEnter};
+        scenarios.push_back({"map_history_route", 0x12345678u, k, gr});
+        gr[0x70] = 0; gr[0x71] = 0; gr[0x72] = 0; gr[0x82] = 0;
+        gr[0x85] = 0; gr[0x86] = 0; gr[0x87] = 83; gr[0x88] = 2;
+        scenarios.push_back({"map_blank_route", 0x12345678u, k, gr});
     }
 
     bool ok = true;

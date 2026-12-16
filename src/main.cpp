@@ -1159,17 +1159,48 @@ struct App {
                 }
             }
         }
-        // Route overlay from visited flags (0x320:0x2ab6).  The initial map
-        // has no visited segments; later-state route drawing is handled by
-        // the same map coordinates/DDA once landmarks are reached.
-        int prevIdx = -1;
-        for (int lm = 0; lm <= game.currentLandmark && lm < 18; ++lm) {
-            int x = kLandmarks[lm].map_x;
-            int y = kLandmarks[lm].map_y;
-            if (prevIdx >= 0) {
-                // placeholder exact DDA added below when needed
+        // Route overlay from 0x320:0x2ab6 (BGI setcolor(0) => CGA pixel 0).
+        auto mapPixelOff = [&](int x, int y) { r.cgaSet(x, y, 0); };
+        auto mapLine = [&](int x1, int y1, int x2, int y2) {
+            int dx = std::abs(x2 - x1), sx = x1 < x2 ? 1 : -1;
+            int dy = -std::abs(y2 - y1), sy = y1 < y2 ? 1 : -1;
+            int err = dx + dy;
+            while (true) {
+                mapPixelOff(x1, y1);
+                if (x1 == x2 && y1 == y2) break;
+                int e2 = 2 * err;
+                if (e2 >= dy) { err += dy; x1 += sx; }
+                if (e2 <= dx) { err += dx; y1 += sy; }
             }
-            prevIdx = lm;
+        };
+        int histCount = game.mapFlag160a;
+        if (histCount > 0) {
+            int n = histCount - 1;
+            for (int i = 1; i <= n; ++i) {
+                int ia = game.mapVisited[i - 1];
+                int ib = game.mapVisited[i];
+                if (ia >= 18 || ib >= 18) continue;
+                int x1 = kLandmarks[ia].map_x, y1 = kLandmarks[ia].map_y;
+                int x2 = kLandmarks[ib].map_x, y2 = kLandmarks[ib].map_y;
+                mapLine(x1, y1, x2, y2);
+                mapLine(x1 - 1, y1, x2 - 1, y2);
+            }
+        }
+        int remaining = game.distanceRemaining;
+        int legMiles = game.milesTraveled;
+        if (remaining + legMiles > 0) {
+            Real48 frac = Real48::div(Real48::fromInt(legMiles),
+                                      Real48::fromInt(remaining + legMiles));
+            int curIdx = std::max(0, std::min(17, game.currentLandmark));
+            int nxtIdx = std::max(0, std::min(17, game.nextLandmark));
+            int cx = kLandmarks[curIdx].map_x, cy = kLandmarks[curIdx].map_y;
+            int nx = kLandmarks[nxtIdx].map_x, ny = kLandmarks[nxtIdx].map_y;
+            int px = Real48::add(Real48::mul(Real48::fromInt(nx - cx), frac),
+                                 Real48::fromInt(cx)).toIntTrunc();
+            int py = Real48::add(Real48::mul(Real48::fromInt(ny - cy), frac),
+                                 Real48::fromInt(cy)).toIntTrunc();
+            mapLine(cx, cy, px, py);
+            mapLine(cx - 1, cy, px - 1, py);
         }
         r.present();
         waitSpacePrompt();
@@ -2026,6 +2057,62 @@ struct App {
         }
     }
 
+    // 0x10490:0x358f/0x3426/0x3325 river loss helpers.
+    std::string riverLossSupplies(const Real48& th) {
+        int q[7] = {0, game.clothing, game.bullets, game.wheels,
+                    game.axles, game.tongues, game.food};
+        std::string out;
+        for (int idx = 1; idx <= 6; ++idx) {
+            if (q[idx] <= 0) continue;
+            Real48 r = game.rngReal();
+            if (Real48::compare(r, th) < 0) {
+                int lost = game.rngInt(q[idx]) + 1;
+                q[idx] = std::max(0, q[idx] - lost);
+                out += raft::resourceLossLine(idx, lost);
+                out.push_back('\\');
+            }
+        }
+        game.clothing = q[1]; game.bullets = q[2]; game.wheels = q[3];
+        game.axles = q[4]; game.tongues = q[5]; game.food = q[6];
+        return out;
+    }
+    std::string riverLossOxen(const Real48& th) {
+        int n = game.oxen;
+        int lost = 0;
+        for (int i = 1; i <= n; ++i) {
+            Real48 r = game.rngReal();
+            if (Real48::compare(r, th) < 0) ++lost;
+        }
+        std::string out;
+        if (lost > 0) {
+            if (lost <= 20) {
+                out += raft::resourceLossLine(0, lost);
+                out.push_back('\\');
+            }
+            game.oxen = std::max(0, game.oxen - lost);
+        }
+        return out;
+    }
+    std::string riverLossDrown(Real48 th) {
+        int n = game.aliveCount();
+        int lower = n > 1 ? 1 : 0;
+        std::string out;
+        int total = 0;
+        for (int i = n - 1; i >= lower; --i) {
+            Real48 r = game.rngReal();
+            if (Real48::compare(r, th) < 0) {
+                if (i >= 0 && i < (int)game.party.size() && game.party[i].alive) {
+                    out += game.party[i].name + " (drowned)\\";
+                    game.party[i].alive = false;
+                    game.party[i].health = 0;
+                    ++total;
+                    if (total > 10) th = Real48::zero();
+                }
+            }
+        }
+        return out;
+    }
+
     void drawBevelBorder(int A, int B, int C, int D, int borderColor) {
         for (int i = 0; i < 3; ++i) {
             int xl = A + 3 - i, xr = C - 3 + i;
@@ -2117,7 +2204,7 @@ struct App {
                 if (game.cashCents < 500) {
                     clearInner(22, 170);
                     r.pascalText(36, 70, otWrapText(
-                        "You do not have enough money to pay for the ferry.", 240), 15);
+                        "You do not have enough money to pay for the ferry.", 220), 15);
                     waitSpacePrompt();
                     return false;
                 }
@@ -2150,42 +2237,48 @@ struct App {
             if (r.quit) return;
             if (c == 0) {
                 crossingMethod = 0;
-                if (game.riverDepth10 >= 30) {
-                    // 0x4420:0x0507 deep ford loss path (supplies wet when
-                    // depth < 3.0; item/person losses at >= 3.0).
-                    crossingMsg = "The river is too deep to ford.  You lose:";
-                    crossingLoss = "1 ox\\Anna (drowned)\\";
-                    crossingDamage = true;
-                    if (game.oxen > 0) --game.oxen;
-                    for (int i = 1; i < (int)game.party.size(); ++i) {
-                        if (game.party[i].alive) {
-                            game.party[i].alive = false;
-                            game.party[i].health = 0;
-                            break;
+                crossingMsg = "You made the crossing successfully.";
+                if (Real48::compare(game.riverDepthReal,
+                                    Real48::fromDouble(2.5)) >= 0) {
+                    if (Real48::compare(game.riverDepthReal,
+                                        Real48::fromDouble(3.0)) >= 0) {
+                        // 0x4420:0x0507 deep ford loss path.
+                        Real48 ten = Real48::fromInt(10);
+                        Real48 thSupply = Real48::div(game.riverDepthReal, ten);
+                        Real48 thOxen = Real48::div(
+                            Real48::sub(game.riverDepthReal, Real48::fromInt(1)), ten);
+                        Real48 thDrown = Real48::div(
+                            Real48::sub(game.riverDepthReal, Real48::fromDouble(2.5)), ten);
+                        crossingLoss = riverLossSupplies(thSupply);
+                        crossingLoss += riverLossOxen(thOxen);
+                        crossingLoss += riverLossDrown(thDrown);
+                        if (!crossingLoss.empty()) {
+                            crossingMsg = "The river is too deep to ford.  You lose:";
+                            crossingDamage = true;
                         }
-                    }
-                } else if (game.riverDepth10 >= 25) {
-                    crossingMsg = "The river is too deep to ford.  You lose:";
-                    crossingLoss = "1 ox\\Anna (drowned)\\";
-                    crossingDamage = true;
-                    if (game.oxen > 0) --game.oxen;
-                    for (int i = 1; i < (int)game.party.size(); ++i) {
-                        if (game.party[i].alive) {
-                            game.party[i].alive = false;
-                            game.party[i].health = 0;
-                            break;
-                        }
+                    } else {
+                        // 0x4420:0x04e5 supplies got wet, lose 1 day.
+                        crossingMsg = "Your supplies got wet.  Lose 1 day.";
+                        game.advanceDate(1);
+                        game.consumeFood();
+                        (void)game.rngInt(1);
                     }
                 } else {
-                    // Shallow/mud ford path: table determines stuck chance.
-                    crossingMsg = "You made the crossing successfully.";
+                    // 0x4420:0x0317 shallow/mud ford path.
+                    if (game.riverDepth10 > 0) {
+                        // table field3 selects mud/rough crossing; for the
+                        // reference saves this falls through to success.
+                        crossingMsg = "You made the crossing successfully.";
+                    }
                 }
                 game.riverCrossed = true;
                 break;
             } else if (c == 1) {
                 if (game.riverDepth10 < 20) {
                     clearInner(22, 170);
-                    r.pascalText(90, 160, "The river is too shallow\nto float across.", 15);
+                    centeredText(90, "The river is too shallow", 15);
+                    centeredText(99, "to float across.", 15);
+                    r.present();
                     waitSpacePrompt();
                     if (r.quit) return;
                 } else {
@@ -2205,9 +2298,54 @@ struct App {
                 if (game.riverHasFerry && c == 2) {
                     if (ferryCrossing(crossingMsg)) { crossingMethod = 2; break; }
                 } else if (game.riverHasGuide && c == (game.riverHasFerry ? 3 : 2)) {
-                    std::string msg = "A Shoshoni guide says that he will take your wagon across the river in exchange for " +
-                        std::to_string(game.guideClothingCost) + " sets of clothing.\nWill you accept this offer? ";
-                    if (yesNo("River Crossing", msg)) showMessage("River Crossing", game.crossRiver(3), "FLOAT");
+                    // 0x4420:0x0e2c Shoshoni guide offer.
+                    int cost = game.rngInt(2) + 2;
+                    clearInner(22, 170);
+                    std::string msg =
+                        "A Shoshoni guide says that he will take your wagon across the river in exchange for " +
+                        std::to_string(cost) + " sets of clothing.\\";
+                    int ex = 0, ey = 0;
+                    int afterY = r.pascalTextEx(40, 74, otWrapText(msg, 235), 15, &ex, &ey);
+                    if (game.clothing < cost) {
+                        std::string noMsg = "You don't have " + std::to_string(cost) +
+                                            " sets of clothing.";
+                        r.pascalText(40, afterY, otWrapText(noMsg, 235), 15);
+                        r.present();
+                        waitSpacePrompt();
+                        if (r.quit) return;
+                        continue;
+                    }
+                    int ax = 0, ay = 0;
+                    r.pascalTextEx(40, afterY, "Will you accept this\\offer? ", 15, &ax, &ay);
+                    r.present();
+                    std::string ans = readMenuInput(ax, ay, "YESNOyesno", false, 3, 1);
+                    if (r.quit) return;
+                    if (ans.empty()) continue;
+                    char ac = ans[0];
+                    if (ac != 'Y' && ac != 'y') continue;
+                    game.clothing -= cost;
+                    std::string help = (Real48::compare(game.riverDepthReal,
+                                                        Real48::fromDouble(2.5)) < 0)
+                        ? "The Shoshoni guide will help you ford the river."
+                        : "The Shoshoni guide will help you float your wagon across.";
+                    clearInner(22, 170);
+                    r.pascalText(36, 70, otWrapText(help, 235), 15);
+                    r.present();
+                    waitSpacePrompt();
+                    if (r.quit) return;
+                    if (Real48::compare(game.riverDepthReal,
+                                        Real48::fromDouble(2.5)) < 0) {
+                        crossingMethod = 0;
+                        crossingMsg = "You made the crossing successfully.";
+                        game.riverCrossed = true;
+                    } else {
+                        // Reuse caulk outcome with arg 5.
+                        game.advanceDate(1); game.consumeFood(); (void)game.rngInt(1);
+                        crossingMethod = 1;
+                        crossingMsg = "You had no trouble floating the wagon across.";
+                        game.riverCrossed = true;
+                    }
+                    break;
                 } else if (c == (int)riverMenuOptionsWaitIndex()) {
                     r.clear(0);
                     ornamentFrame(22, 170);

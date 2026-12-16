@@ -92,7 +92,17 @@ port**.  This file records the honest status of each subsystem.
   (exact supplies backdrop, Real48 valuation/cap logic, offer layout, no/yes
   outcomes, supplies-after-trade, rest-day food/date updates, the fort/store
   entry screen, and the initial status screen + leg-distance popup + motion
-  screen after Continue on trail.  The harness models DOS file
+  screen after Continue on trail. Further scenarios validate every saved-game
+  landmark arrival/menu (Independence through The Dalles), travel scenery
+  crop switching at Fort Kearney, all four river crossings (Kansas, Big Blue,
+  Green, Snake) including exact weather Real48 width/depth generation, river
+  intro/menu/info/wait screens, Real48 ford loss thresholds and loss helpers
+  (supplies/oxen/drowning), float/caulk no-trouble outcome frame,
+  ferry offer/decline/accept outcome, Shoshoni guide offer/decline/accept
+  outcome, South Pass and Blue Mountains trail-divide choices, The Dalles
+  choice menu, Barlow toll prompt/decline/accept/motion screen, shallow-river
+  ford/float/ferry branches, failed ferry/guide offers (no cash / no clothing),
+  and map route overlay with saved landmark history. The harness models DOS file
   I/O (including TB-cache invalidation when BGI drivers are overlaid),
   conventional-memory allocate/free, timer loops, VGA/CGA mode calls, and
   redirects original blocking waits to the scripted key stream while keeping
@@ -114,11 +124,13 @@ port**.  This file records the honest status of each subsystem.
   `0x320:0x27f3` and event handlers/effects are not transcribed instruction by
   instruction; probabilities, duration/health decrements and supplies losses
   differ from the binary.
-- **River crossings** — ferry availability (Kansas/Green), Shoshoni guide
-  availability (Snake) and guide clothing cost (`rng(2)+2`), information pages,
-  camp/wait screen and offer text now follow `0x4420`; exact Real48 weather-
-  driven width/depth generation and ford/float/ferry outcome rolls are still
-  approximated.
+- **River crossings** — river geometry (Real48 weather-driven width/depth),
+  intro/menu/info/wait screens, ford Real48 threshold rolls and loss helpers,
+  float no-trouble outcome, ferry offer/decline/accept, guide offer/decline/
+  accept and river crossing animation/outcome popups are now transcribed from
+  `0x4420` and validated pixel-perfect for the shared-seed scenarios. Shallow/
+  damaged river outcome branches, subsequent-day rerolls and exact daily
+  `0x3be4` effects inside ferry/guide day waits still need full coverage.
 - **Screen layout and rendering** — main menu and travel status/menu screens
   now use exact coordinates and strings transcribed from the disassembly
   (`re/NOTES.md` section 7): exact `BANNER.PCC` crops at (8,0)/(8,30)/(8,165),
