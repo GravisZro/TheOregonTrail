@@ -76,3 +76,5 @@ port**.  This file records the honest status of each subsystem.
    outcomes, store checkout and scoring.
 4. Match original record formats (`GAMES.REC`, `HISCORES.REC`, `TOMB.REC`,
    `DIALOGS.REC`) and playback of `SONGS.TXT`.
+
+See `re/GRAPHICS_AUDIT.md` for the graphics-rendering mismatch audit (font color/background/XOR, PCX blit transparency, BGI primitives, map/sprite layout, timing, palette).
