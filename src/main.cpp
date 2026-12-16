@@ -1603,7 +1603,7 @@ struct App {
         if (leader.empty()) leader = "Zeke";
         std::string others = inputOnFamily(
             "What are the first names of the\\four other members in your party?\\\\",
-            0, 119, 25, 144, 60, "", {leader});
+            0, 119, 0, 189, 60, "", {leader});
         if (r.quit) return;
         if (others.empty()) others = "Anna, Mary, Joey, Beth";
         std::vector<std::string> names;
