@@ -2197,6 +2197,56 @@ struct App {
         }
     }
 
+    void eraseSavedGamesScreen() {
+        // 0xf340:0x4b3 layout: title, y=22 separator, menu at X=26,Y=75,
+        // yes/no all-games confirmation at (32,79), "Removing saved games..."
+        // at (36,90).
+        r.clear(0);
+        centeredText(0, "Erase saved games", 15);
+        r.fillRect(0, 22, SCR_W, 1, 1);
+        std::ifstream test("ot_save.dat");
+        if (!test.good()) {
+            centeredText(90, "There are no saved games.", 15);
+            r.present();
+            while (true) { int k = r.waitKey(); if (r.quit) return; if (k == SDLK_SPACE) break; }
+            return;
+        }
+        test.close();
+        int ex = 0, ey = 0;
+        int y = r.pascalTextEx(26, 75,
+            "You may:\\\\  1. Erase a single game\\  2. Erase all saved games\\\\What is your choice? ",
+            15, &ex, &ey);
+        (void)y;
+        r.present();
+        std::string in = readMenuInput(ex, ey, "12");
+        if (r.quit || in.empty()) return;
+        if (in[0] == '2') {
+            r.clear(0);
+            int pex = 0, pey = 0;
+            r.pascalTextEx(32, 79, "Are you sure you want to erase\\ALL saved games? ", 15, &pex, &pey);
+            r.present();
+            while (true) {
+                std::string ans = readMenuInput(pex, pey, "YESNOyesno", false, 3, 1);
+                if (r.quit || ans.empty()) return;
+                char c = ans[0];
+                if (c == 'Y' || c == 'y') break;
+                if (c == 'N' || c == 'n') return;
+                r.fillRect(pex, pey, 33, 8, 0); r.present();
+            }
+            r.clear(0);
+            r.text(36, 90, "Removing saved games...", 15);
+            r.present();
+            std::remove("ot_save.dat");
+            while (true) { int k = r.waitKey(); if (r.quit) return; if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break; }
+        } else {
+            r.clear(0);
+            r.text(36, 90, "One moment please...", 15);
+            r.present();
+            std::remove("ot_save.dat");
+            while (true) { int k = r.waitKey(); if (r.quit) return; if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break; }
+        }
+    }
+
     void management() {
         while (true) {
             int c = managementMenu();
@@ -2211,10 +2261,7 @@ struct App {
             } else if (c == 4) {
                 eraseTombstonesScreen();
             } else if (c == 5) {
-                if (yesNo("Erase saved games", "Are you sure you want to erase ALL saved games?")) {
-                    std::remove("ot_save.dat");
-                    showMessage("Erase saved games", "Removing saved games...");
-                }
+                eraseSavedGamesScreen();
             } else if (c == 6) {
                 joystickOn = !joystickOn;
                 showMessage("Joystick", joystickOn ? "The joystick is now turned on." : "The joystick is now turned off.");
