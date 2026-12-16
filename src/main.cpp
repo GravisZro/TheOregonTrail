@@ -1679,6 +1679,10 @@ struct App {
             }
         } else {
             showMessage("The Dalles", "Use the arrow keys to guide your raft through the rushing waters of the Columbia River. After passing the third direction sign, land your raft at the trail to the Willamette Valley.", "FLOAT");
+            // 0x7ce0:0x41ec / 0x4292 original intro timing delays.
+            if (r.quit) return;
+            SDL_Delay(300);
+            SDL_Delay(600);
             // Simple raft minigame
             int x = 110; int sign = 0; int timer = 1000;
             while (sign < 3 && timer > 0) {
