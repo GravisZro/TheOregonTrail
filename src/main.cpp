@@ -1167,7 +1167,23 @@ struct App {
     void talkToPeople() {
         if (assets.dialogues().empty()) { showMessage("Talk", "There is no one here to talk to."); return; }
         const auto& d = assets.dialogues()[game.rngInt((int)assets.dialogues().size())];
-        showMessage(d.speaker, d.text);
+        // Exact 0x7ce0:0x17eb dialogue screen: 1df2(0,170) ornament frame,
+        // wrapped " speaker tells you: " at (36,45), then wrapped text at the
+        // saved cursor, SPACE wait.
+        r.clear(0);
+        ornamentFrame(0, 170);
+        std::string header = " " + d.speaker + " tells you:";
+        std::string wrappedHeader = otWrapText(header, 248);
+        int ex = 0, ey = 0;
+        int y = r.pascalTextEx(36, 45, wrappedHeader, 15, &ex, &ey);
+        std::string wrappedBody = otWrapText(d.text, 248);
+        r.pascalText(36, y, wrappedBody, 15);
+        r.present();
+        while (true) {
+            int k = r.waitKey();
+            if (r.quit) return;
+            if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break;
+        }
     }
 
     int occupationMenu() {
