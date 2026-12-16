@@ -2263,8 +2263,21 @@ struct App {
             } else if (c == 5) {
                 eraseSavedGamesScreen();
             } else if (c == 6) {
+                // 0xf340:0xd54 joystick toggle screen: clear content below the
+                // header line, print message at (10,75), wait SPACE.
                 joystickOn = !joystickOn;
-                showMessage("Joystick", joystickOn ? "The joystick is now turned on." : "The joystick is now turned off.");
+                r.fillRect(0, 23, SCR_W, SCR_H - 23, 0);
+                std::string msg = std::string("The joystick is now turned ") +
+                    (joystickOn ? "on." : "off.") +
+                    "\\The computer will " + (joystickOn ? "use" : "ignore") +
+                    " input from\your joystick during hunting and \floating games.";
+                r.pascalText(10, 75, msg, 15);
+                r.present();
+                while (true) {
+                    int k = r.waitKey();
+                    if (r.quit) return;
+                    if (k == SDLK_SPACE) break;
+                }
             } else if (c == 7) {
                 showMessage("Calibrate joystick", "You may calibrate joystick \"A\" for use with this program.\nCan't detect joystick \"A\".");
             }
