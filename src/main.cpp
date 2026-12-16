@@ -1548,12 +1548,37 @@ struct App {
         return in[0] - '1';
     }
 
+    bool barlowPrompt() {
+        // 0x320:0x30e2: ornament frame, inner clear, exact Barlow question at
+        // X=26,Y=78, inline Y/N input at the saved cursor.
+        r.clear(0);
+        ornamentFrame(20, 170);
+        clearInner(20, 170);
+        std::string msg = "You must pay " + money(900) +
+            " to travel the\\Barlow road.  Are you willing to do\\this?\\";
+        int ex = 0, ey = 0;
+        r.pascalTextEx(26, 78, msg, 15, &ex, &ey);
+        r.present();
+        while (true) {
+            std::string ans = readMenuInput(ex, ey, "YESNOyesno", false, 3, 1);
+            if (r.quit || ans.empty()) return false;
+            char c = ans[0];
+            if (c == 'Y' || c == 'y') return true;
+            if (c == 'N' || c == 'n') return false;
+            r.fillRect(ex, ey, 33, 8, 0);
+            r.present();
+        }
+    }
+
     void handleDalles() {
         int c = dallesMenu();
         if (c < 0) return;
         if (c == 1) {
-            if (game.cashCents < 900) { showMessage("The Dalles", "You do not have enough cash."); return; }
-            if (yesNo("The Dalles", "You must pay $9 to travel the Barlow road.  Are you willing to do this?")) {
+            if (game.cashCents < 900) {
+                showMessage("The Dalles", "You do not have enough cash.");
+                return;
+            }
+            if (barlowPrompt()) {
                 game.cashCents -= 900;
                 game.chooseBranch(2);
                 showMessage("The Dalles", "You take the Barlow Toll Road.");
