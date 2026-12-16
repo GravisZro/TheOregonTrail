@@ -649,6 +649,84 @@ struct App {
         return out;
     }
 
+    // In-place name editor used by the confirmation screen's "Change which
+    // name?" path (0xd080:0x7a0..0x807), clearing/replacing the selected slot.
+    std::string readNameFieldAt(int x, int y, int maxLen) {
+        std::string s;
+        r.flushInputEvents();
+        SDL_StartTextInput();
+        while (true) {
+            if (r.quit) { SDL_StopTextInput(); return ""; }
+            r.fillRect(x, y, maxLen * 8 + 9, 8, 0);
+            r.text(x, y, s + "_", 15);
+            r.present();
+            bool gotText = true; std::string add;
+            int k = r.waitKey(&gotText, &add);
+            if (r.quit) { SDL_StopTextInput(); return ""; }
+            if (!gotText) {
+                if (k == SDLK_BACKSPACE) { if (!s.empty()) s.pop_back(); }
+                else if (k == SDLK_RETURN) { SDL_StopTextInput(); return s; }
+                else if (k == SDLK_ESCAPE) { SDL_StopTextInput(); return ""; }
+            } else {
+                for (char c : add) {
+                    if (validNameChar(c) && (int)s.size() < maxLen) s.push_back(c);
+                }
+            }
+        }
+    }
+
+    // Exact port of the "Are these names correct?" loop at 0xd080:0x6ff..0x81d.
+    bool nameConfirmation(std::vector<std::string>& names) {
+        auto drawScreen = [&]() {
+            r.clear(0);
+            if (auto* img = assets.image("FAMILY"))
+                r.drawSprite(img, 0, 0, img->width, img->height, 0, 0, false);
+            r.fillRect(0, 119, SCR_W, SCR_H - 119, 0);
+            r.pascalText(0, 119,
+                "What are the first names of the\\four other members in your party?\\\\", 15);
+            r.pascalText(1, 144, "1. \\2. \\3. \\4. \\5. ", 15);
+            for (int i = 0; i < 5 && i < (int)names.size(); ++i)
+                r.text(25, 144 + 9 * i, names[i], 15);
+            // 155e(0,189,319,199) clears the hint strip, then ask at (0,192).
+            r.fillRect(0, 189, SCR_W, 11, 0);
+            r.pascalText(0, 192, "Are these names correct? ", 15);
+            r.present();
+        };
+        while (true) {
+            drawScreen();
+            // 0x1bb3 normalizes YES/NO/Y/N to a single uppercase Y or N.
+            std::string ans;
+            while (true) {
+                ans = readMenuInput(200, 192, "YESNOyesno", false, 3, 1);
+                if (r.quit || ans.empty()) return false;
+                char c = ans[0];
+                if (c == 'Y' || c == 'y') { ans = "Y"; break; }
+                if (c == 'N' || c == 'n') { ans = "N"; break; }
+            }
+            if (ans == "Y") {
+                r.clear(0);
+                return true;
+            }
+            // 0xd080:0x74e: clear bottom strip, ask "Change which name?" at
+            // (0,192), accept 1-5, move cursor to that name line (X=25,
+            // Y=144+9*idx), blank the old name, and read a replacement.
+            r.fillRect(0, 189, SCR_W, 11, 0);
+            r.pascalText(0, 192, "Change which name? ", 15);
+            r.present();
+            std::string which = readMenuInput(0 + 19 * 8, 192, "12345");
+            if (r.quit || which.empty()) return false;
+            int idx = which[0] - '1';
+            if (idx < 0 || idx > 4) continue;
+            int lineY = 144 + 9 * idx;
+            r.fillRect(25, lineY, 80, 8, 0);
+            r.present();
+            std::string replacement = readNameFieldAt(25, lineY, 10);
+            if (r.quit) return false;
+            if (!replacement.empty() && !blankName(replacement))
+                names[idx] = replacement;
+        }
+    }
+
     int numberInput(const std::string& title, const std::string& prompt, int maxLen = 4) {
         std::string s = inputText(title, prompt, "", maxLen);
         if (s.empty()) return 0;
@@ -1771,13 +1849,9 @@ struct App {
             }
             while (names.size() < 5) names.push_back("Traveler" + std::to_string(names.size()));
         }
+        if (r.quit) return;
+        if (!nameConfirmation(names)) { if (r.quit) return; }
         game.initParty(names);
-        {
-            std::stringstream ss;
-            ss << "1. " << names[0] << "\n";
-            for (int i = 1; i < 5; ++i) ss << (i + 1) << ". " << names[i] << "\n";
-            showMessage("Are these names correct?", ss.str(), "FAMILY");
-        }
         // Month (exact 0xd080:0xa4f screen)
         int monthSel = monthMenu();
         if (monthSel < 0 || r.quit) return;
