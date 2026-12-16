@@ -238,3 +238,17 @@ inside the emulator.
   `8. Talk to people` at 159 and, if `0x320:5` is true, `9. Buy supplies` at
   168; otherwise `8. Hunt for food` at 159. Prompt `"What is your choice? "`
   is printed at `(2,192)`, exactly filling rows 192..199.
+
+### Management Options screen (`0xf340:0xfad`)
+
+- `cleardevice`; centered title `"The Oregon Trail"` at X=160,Y=0 and
+  `"Version 2.0"` at X=160,Y=10 (`0x10490:0x1b3c`).
+- `0x1ceb0:0x17db(1)` + `0x1ceb0:0x16a1(0,22,319,22)` draws the horizontal
+  separator line at Y=22; centered heading `"Management Options"` at Y=27.
+- Menu block `0x1855(26,53, ...)` (X = `DS:0x6a0 - 0x0a` = 26): lines at
+  Y=53 ("You may:"), 71..116 (items 1..6), with joystick state string
+  `"on"`/`"off"` (CS:0xf40/0xf43 selected by flag `DS:0x1411`) appended at the
+  saved end-of-line cursor `(178,116)`. Second `0x1855(26,125, suffix+prompt)`
+  draws item 7 at 125, item 8 at 134, blank 143, prompt `"What is your choice? "`
+  at 152; input cursor `(194,152)`. Accepts keys 1-8, loop redraws after each
+  operation (clear screen before action at `0xf340:0x109f`).

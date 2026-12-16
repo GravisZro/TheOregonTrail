@@ -231,6 +231,7 @@ struct App {
     AssetStore assets;
     OplSound sound;
     Game game;
+    bool joystickOn = false; // DS:0x1411
 
     int menu(const std::string& title, const std::string& intro,
              const std::vector<std::string>& options, const std::string& imgName = "",
@@ -1078,35 +1079,64 @@ struct App {
         while (true) { int k = r.waitKey(); if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break; }
     }
 
+    int managementMenu() {
+        // Exact port of 0xf340:0xfad (Management Options screen).
+        r.clear(0);
+        auto centered = [&](int y, const std::string& t, int color) {
+            r.text(160 - (int)t.size() * 4, y, t, color);
+        };
+        centered(0, "The Oregon Trail", 15);
+        centered(10, "Version 2.0", 15);
+        // 0x1ceb0:0x17db(1) + 0x1ceb0:0x16a1(0,22,319,22): separator line.
+        r.fillRect(0, 22, SCR_W, 1, 1);
+        centered(27, "Management Options", 15);
+        int y = r.pascalText(26, 53,
+            "You may:\\\\  1. See the current Top Ten list\\  2. See the original Top Ten list\\"
+            "  3. Erase the current Top Ten list\\  4. Erase the tombstone messages\\"
+            "  5. Erase saved games\\  6. Turn joystick ",
+            15);
+        // 0x1855 saved cursor (157e,1580) at end of line 6 (116) and stored
+        // next-line Y in 157c (125).
+        r.pascalText(26 + 19 * 8, 116, joystickOn ? "on" : "off", 15);
+        r.pascalText(26, y,
+            "  7. Calibrate joystick\\  8. Return to the main menu\\\\What is your choice? ",
+            15);
+        r.pascalText(26 + 21 * 8, 152, "_", 15);
+        r.present();
+        while (true) {
+            int k = r.waitKey();
+            if (r.quit) return 8;
+            if (k == SDLK_ESCAPE) return 8;
+            if (k >= '1' && k <= '8') return k - '0';
+            if (k == SDLK_RETURN || k == SDLK_SPACE) continue;
+        }
+    }
+
     void management() {
         while (true) {
-            int c = menu("Management Options", "You may:", {
-                "1. See the current Top Ten list", "2. See the original Top Ten list",
-                "3. Erase the current Top Ten list", "4. Erase the tombstone messages",
-                "5. Erase saved games", "6. Turn joystick on/off",
-                "7. Calibrate joystick", "8. Return to the main menu"
-            }, "BANNER");
-            if (c < 0 || c == 7) return;
-            if (c == 0) showTopTen(false);
-            else if (c == 1) showTopTen(true);
-            else if (c == 2) {
+            int c = managementMenu();
+            if (c == 8) return;
+            if (c == 1) showTopTen(false);
+            else if (c == 2) showTopTen(true);
+            else if (c == 3) {
                 if (yesNo("Erase Top Ten list", "If you erase the current Top Ten list, the names and scores will be replaced by those on the original list.\nDo you want to do this?")) {
                     game.resetTopTen(assets.defaultHighScores());
                     showMessage("Erase Top Ten list", "The original list has been restored.");
                 }
-            } else if (c == 3) {
+            } else if (c == 4) {
                 if (yesNo("Erase tombstone messages", "There may be one tombstone on the first half of the trail and one tombstone on the second half.  If you erase the tombstone messages, they will not be replaced until team leaders die along the trail.\nDo you want to do this?")) {
                     game.tombstones = assets.tombstones();
                     showMessage("Erase tombstone messages", "Removing tombstones...");
                 }
-            } else if (c == 4) {
+            } else if (c == 5) {
                 if (yesNo("Erase saved games", "Are you sure you want to erase ALL saved games?")) {
                     std::remove("ot_save.dat");
                     showMessage("Erase saved games", "Removing saved games...");
                 }
-            } else if (c == 5) {
-                showMessage("Joystick", "The joystick is now turned off.");
             } else if (c == 6) {
+                joystickOn = !joystickOn;
+                showMessage("Joystick", joystickOn ? "The joystick is now turned on." : "The joystick is now turned off.");
+            } else if (c == 7) {
                 showMessage("Calibrate joystick", "You may calibrate joystick \"A\" for use with this program.\nCan't detect joystick \"A\".");
             }
         }
