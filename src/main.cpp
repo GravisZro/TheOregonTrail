@@ -1018,10 +1018,45 @@ struct App {
     }
 
     void storeBackdrop() {
+        // The store screens keep Matt's portrait (SUPPLIES.PCC crop
+        // DS:0xda8 = 200,0,48,109 at (0,52)) on the left; 155e clears only
+        // the right-hand menu area x=75..319.
         r.clear(0);
-        if (auto* img = assets.image("SUPPLIES"))
-            r.drawImageOpaque(img, 0, 0);
+        if (auto* img = assets.image("SUPPLIES")) {
+            r.drawSprite(img, 200, 0, 48, 109, 0, 52, true);
+        }
         r.fillRect(75, 0, SCR_W - 75, SCR_H, 0);
+    }
+
+    // Exact 0xd080:0xcff store introduction screens before the main store.
+    void storeIntro() {
+        const int ex0 = 0;
+        (void)ex0;
+        r.clear(0);
+        ornamentFrame(20, 170);
+        std::string intro1 = "Before leaving Independence you should buy equipment and supplies.  You have " +
+            money(game.cashCents) + " in cash, but you don't have to spend it all now.";
+        int ex = 0, ey = 0;
+        r.pascalTextEx(30, 82, otWrapText(intro1, 260), 15, &ex, &ey);
+        waitSpacePrompt();
+        if (r.quit) return;
+        clearInner(20, 170);
+        r.pascalTextEx(24, 90, otWrapText("You can buy whatever you need at Matt's General Store.", 270), 15, &ex, &ey);
+        waitSpacePrompt();
+        if (r.quit) return;
+        r.clear(0);
+        if (auto* sup = assets.image("SUPPLIES"))
+            r.drawSprite(sup, 200, 0, 48, 109, 0, 52, true);
+        r.pascalText(36, 20,
+            "Hello, I'm Matt.  So you're going\to Oregon!  I can fix you up with\what you need:", 15);
+        r.pascalText(83, 80,
+            "- a team of oxen to pull\  your wagon\\- clothing for both\  summer and winter", 15);
+        waitSpacePrompt();
+        if (r.quit) return;
+        r.fillRect(75, 66, SCR_W - 75, 191 - 66 + 1, 0);
+        r.pascalText(83, 64,
+            "- plenty of food for the\  trip\\- ammunition for your\  rifles\\- spare parts for your\  wagon", 15);
+        waitSpacePrompt();
     }
     // Store item prompt screen (0xd080:0xf5b/0x1122/0x12f0/0x13e7): the
     // SUPPLIES backdrop with prompt printed at X=85 and the allowed line
@@ -1042,12 +1077,7 @@ struct App {
 
     int storeMenu(int oxen, int food, int clothing, int bullets, int billCents) {
         // Exact port of the main store screen layout at 0xd080:0x1938.
-        r.clear(0);
-        if (auto* img = assets.image("SUPPLIES"))
-            r.drawImageOpaque(img, 0, 0);
-        // 155e(75,0,319,199) clears the right-hand menu area, preserving the
-        // left decorative strip of supplies.pcc as in the original.
-        r.fillRect(75, 0, SCR_W - 75, SCR_H, 0);
+        storeBackdrop();
         r.fillRect(75, 43, SCR_W - 75, 3, 15);
         r.fillRect(75, 98, SCR_W - 75, 3, 15);
         int ex = 0, ey = 0;
@@ -2535,7 +2565,8 @@ struct App {
         int monthSel = monthMenu();
         if (monthSel < 0 || r.quit) return;
         game.month = monthSel + 2;
-        showMessage("Matt's General Store", "Before leaving Independence you should buy equipment and supplies.  You have " + money(game.cashCents) + " in cash, but you don't have to spend it all now.\nYou can buy whatever you need at Matt's General Store.\nHello, I'm Matt.  So you're going to Oregon!  I can fix you up with what you need:\n- a team of oxen to pull your wagon\n- clothing for both summer and winter\n- plenty of food for the trip\n- ammunition for your rifles\n- spare parts for your wagon");
+        storeIntro();
+        if (r.quit) return;
         openStore(true);
         showMessage("Matt's General Store", "Well then, you're ready to start.  Good luck!\nYou have a long and difficult journey ahead of you.", "TRAVELOX");
         game.currentLandmark = 0;
