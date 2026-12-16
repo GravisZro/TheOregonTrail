@@ -2270,7 +2270,7 @@ struct App {
                 std::string msg = std::string("The joystick is now turned ") +
                     (joystickOn ? "on." : "off.") +
                     "\\The computer will " + (joystickOn ? "use" : "ignore") +
-                    " input from\your joystick during hunting and \floating games.";
+                    " input from\\your joystick during hunting and \\floating games.";
                 r.pascalText(10, 75, msg, 15);
                 r.present();
                 while (true) {
