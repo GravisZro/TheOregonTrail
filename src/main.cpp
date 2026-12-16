@@ -2015,12 +2015,16 @@ struct App {
         }
         if (game.qualifiesForTopTen(score)) {
             r.clear(0);
-            r.pascalText(36, 24,
-                "Congratulations!  Type your\\name as you would like to see\\it on the Oregon Top Ten list.", 15);
+            centeredText(7, "The Oregon Top Ten", 15);
+            int ex = 0, ey = 0;
+            int y = r.pascalTextEx(36, 24,
+                "Congratulations!  Type your\\name as you would like to see\\it on the Oregon Top Ten list.", 15, &ex, &ey);
+            (void)y;
             r.present();
-            std::string name = inputText("The Oregon Top Ten", "What is your name?", game.leaderName.empty() ? "Traveler" : game.leaderName, 15);
-            if (r.quit) return;
-            if (name.empty()) name = "Traveler";
+            // 0x7ce0:0x0bfe d95 max 15 chars, allow-list "A-Za-z '.-".
+            std::string name;
+            if (!readTextFieldAt(36, ey + 9, 15, validNameChar, name)) return;
+            if (blankName(name)) name = game.leaderName.empty() ? "Traveler" : game.leaderName;
             game.insertHighScore(name, score);
             showTopTen(false, true);
         } else {
