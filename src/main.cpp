@@ -1553,6 +1553,7 @@ struct App {
             animals.push_back(a);
         }
         int timer = 600; // iterations ~18 seconds at 30ms
+        bool walking = true;
         while (timer > 0) {
             r.clear(0);
             if (auto* tl = assets.image("TERRAIN")) r.drawSprite(tl, 0, 0, tl->width, tl->height, 0, 0, true);
@@ -1563,10 +1564,14 @@ struct App {
                 const int* hr = kHunterRects[hf];
                 r.drawSprite(hn, hr[0], hr[1], hr[2], hr[3], 8, 132, true);
             }
-            if (auto* an = assets.image("ANIMALS")) {
+            if (walking) {
                 for (auto& a : animals) {
                     if (a.vx > 0) a.x += 1; else a.x -= 1;
                     if (a.x < 10) a.vx = 1; if (a.x > 290) a.vx = -1;
+                }
+            }
+            if (auto* an = assets.image("ANIMALS")) {
+                for (auto& a : animals) {
                     int idx = a.type * 4 + (a.vx > 0 ? 24 : 0);
                     const int* ar = kAnimalRects[idx];
                     a.w = ar[2]; a.h = ar[3];
@@ -1574,8 +1579,6 @@ struct App {
                 }
             } else {
                 for (auto& a : animals) {
-                    if (a.vx > 0) a.x += 1; else a.x -= 1;
-                    if (a.x < 10) a.vx = 1; if (a.x > 290) a.vx = -1;
                     r.fillRect(a.x, a.y, a.w, a.h, 6 + a.type);
                 }
             }
@@ -1595,7 +1598,8 @@ struct App {
                     else if (k == SDLK_RIGHT) aimX += 6;
                     else if (k == SDLK_UP) aimY -= 6;
                     else if (k == SDLK_DOWN) aimY += 6;
-                    else if (k == SDLK_RETURN || k == SDLK_ESCAPE) { timer = 0; }
+                    else if (k == SDLK_RETURN || k == SDLK_KP_ENTER) { walking = !walking; }
+                    else if (k == SDLK_ESCAPE) { timer = 0; }
                     else if (k == SDLK_SPACE) {
                         if (game.bullets > 0) {
                             game.bullets--;
