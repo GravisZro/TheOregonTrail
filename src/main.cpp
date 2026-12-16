@@ -851,22 +851,49 @@ struct App {
     }
 
     void showSupplies() {
-        const int maxChars = 38;
-        char buf[160];
-        std::string text;
-        snprintf(buf, sizeof(buf), "Oxen: %d     Food: %d pounds     Clothing: %d sets\n", game.oxen, game.food, game.clothing); text += buf;
-        snprintf(buf, sizeof(buf), "Bullets: %d   Wheels: %d   Axles: %d   Tongues: %d\n", game.bullets, game.wheels, game.axles, game.tongues); text += buf;
-        snprintf(buf, sizeof(buf), "Money left: %s", money(game.cashCents).c_str()); text += buf;
-        auto lines = wrapDisplayLines(text, maxChars);
+        // Exact port of 0x320:0x3a82 and the supplies summary renderer at
+        // 0x10490:0x37d5.
         r.clear(0);
-        if (auto* img = assets.image("SUPPLIES")) {
-            // supplies.pcc shown unscaled and uncropped at its original size.
-            r.drawSprite(img, 0, 0, img->width, img->height, 0, 0, true);
+        if (auto* sup = assets.image("SUPPLIES")) {
+            // 0x14c60:0x3ea crops from supplies.pcc using the DS:0xd.. rects.
+            struct Crop { int sx, sy, w, h, dx, dy; };
+            static const Crop crops[5] = {
+                {0,   0, 53, 32, 10,  28},
+                {59,  0, 45, 44, 24,  76},
+                {109, 0, 71, 49, 30, 131},
+                {0,  49, 60, 36, 130, 114},
+                {67, 51, 79, 41, 210, 129}
+            };
+            for (auto& c : crops)
+                r.drawSprite(sup, c.sx, c.sy, c.w, c.h, c.dx, c.dy, true);
         }
-        int y = 122;
-        for (auto& ln : lines) { r.text(12, y, ln, 15); y += 9; }
+        centeredText(10, "Your Supplies", 15);
+        // Left labels at X=90, starting Y=30, one per 9-px line.
+        const char* labels[8] = {
+            "oxen", "sets of clothing", "bullets", "wagon wheels",
+            "wagon axles", "wagon tongues", "pounds of food", "money left"
+        };
+        for (int i = 0; i < 8; ++i)
+            r.text(90, 30 + i * 9, labels[i], 15);
+        // Right-aligned numeric column starts at X=222, Y=30.
+        int vals[7] = {
+            game.oxen, game.clothing, game.bullets,
+            game.wheels, game.axles, game.tongues, game.food
+        };
+        for (int i = 0; i < 7; ++i) {
+            char buf[32];
+            snprintf(buf, sizeof(buf), "%8d", vals[i]);
+            r.text(222, 30 + i * 9, buf, 15);
+        }
+        std::string m = money(game.cashCents);
+        if (m.size() > 8) m = m.substr(0, 8);
+        r.text(212 + (8 - (int)m.size()) * 8, 30 + 7 * 9, m, 15);
         r.present();
-        while (true) { int k = r.waitKey(); if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break; }
+        while (true) {
+            int k = r.waitKey();
+            if (r.quit) return;
+            if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break;
+        }
     }
 
     void showMap() {
