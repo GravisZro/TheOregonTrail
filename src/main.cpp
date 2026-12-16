@@ -307,6 +307,45 @@ struct App {
         r.pascalText(x + 21 * 8, y, "_", 15);
     }
 
+    // Original 0xd95/0xc12 line-input semantics for one-line choice fields:
+    // only allowed characters are accepted, the input is echoed with a
+    // cursor, Backspace edits, and Enter commits a non-empty line (bounded by
+    // min/max length).  spaceLeaves models the store's terminator=0x20.
+    std::string readMenuInput(int cursorX, int cursorY, const std::string& allowed,
+                              bool spaceLeaves = false, int maxLen = 1,
+                              int minLen = 1) {
+        std::string s;
+        auto drawField = [&]() {
+            r.fillRect(cursorX, cursorY, maxLen * 8 + 9, 8, 0);
+            r.text(cursorX, cursorY, s + "_", 15);
+            r.present();
+        };
+        drawField();
+        while (true) {
+            if (r.quit) return "";
+            int k = r.waitKey();
+            if (r.quit) return "";
+            if (k == SDLK_BACKSPACE) {
+                if (!s.empty()) s.pop_back();
+                drawField();
+                continue;
+            }
+            if (k == SDLK_ESCAPE) return "";
+            if (k == SDLK_RETURN) {
+                if ((int)s.size() >= minLen && (int)s.size() <= maxLen) return s;
+                continue;
+            }
+            if (spaceLeaves && k == SDLK_SPACE) return " ";
+            if (k >= 32 && k < 127) {
+                char c = (char)k;
+                if (allowed.find(c) != std::string::npos && (int)s.size() < maxLen) {
+                    s.push_back(c);
+                    drawField();
+                }
+            }
+        }
+    }
+
     int menu(const std::string& title, const std::string& intro,
              const std::vector<std::string>& options, const std::string& imgName = "",
              int clipY = 0, int clipH = 200) {
@@ -361,21 +400,27 @@ struct App {
                 int color = (i == sel) ? 15 : 15;
                 for (auto& ln : optLines[i]) { r.text(tx, y, ln, color); y += lineH; }
             }
+            int py = std::min(180, y + 4);
             if (ornament) {
-                int py = std::min(180, y + 4);
                 r.pascalText(36, py, "What is your choice? ", 15);
                 r.pascalText(36 + 21 * 8, py, "_", 15);
             }
             r.present();
-            int k = r.waitKey();
-            if (k == SDLK_ESCAPE) return -1;
-            if (k == SDLK_UP) sel = (sel + (int)options.size() - 1) % (int)options.size();
-            else if (k == SDLK_DOWN) sel = (sel + 1) % (int)options.size();
-            else if (k == SDLK_RETURN || k == SDLK_SPACE) return sel;
-            else if (k >= '1' && k <= '9') {
-                int n = k - '1';
-                if (n < (int)options.size()) { sound.playTone(660, 25); return n; }
+            bool isYesNo = options.size() == 2 && options[0] == "Yes" && options[1] == "No";
+            if (isYesNo) {
+                // 0x10490:0x1bb3: accept YES/NO/Y/N (case-insensitive, 1..3
+                // chars) and commit with Enter; first char selects the answer.
+                std::string in = readMenuInput(36 + 21 * 8, py, "YESNOyesno", false, 3, 1);
+                if (r.quit || in.empty()) return -1;
+                char c0 = in[0];
+                return (c0 == 'Y' || c0 == 'y') ? 0 : 1;
             }
+            std::string allowed;
+            int nopts = std::min<int>(9, (int)options.size());
+            for (int i = 1; i <= nopts; ++i) allowed.push_back((char)('0' + i));
+            std::string in = readMenuInput(tx + 21 * 8, py, allowed);
+            if (r.quit || in.empty()) return -1;
+            return in[0] - '1';
         }
     }
 
@@ -751,16 +796,15 @@ struct App {
         (void)oxen; (void)food; (void)clothing; (void)bullets;
         std::string totals = "Total bill: $" + std::to_string(std::max(0, billCents) / 100) + "\\";
         y = r.pascalTextEx(85, y, totals, 15, &ex, &ey);
+        int promptY = y;
         y = r.pascalTextEx(85, y,
             "Which item would you\\like to buy?\\Press SPACE BAR to\\leave store", 15, &ex, &ey);
+        (void)y;
+        // Cursor after "like to buy? " on the second line (0x1b5f..0x1b97).
         r.present();
-        while (true) {
-            int k = r.waitKey();
-            if (r.quit) return 5;
-            if (k == SDLK_SPACE || k == SDLK_ESCAPE || k == SDLK_RETURN) return 5;
-            if (k >= '1' && k <= '5') return k - '1';
-            if (k == '6') return 5;
-        }
+        std::string in = readMenuInput(85 + 12 * 8, promptY + 9, "12345", true);
+        if (r.quit || in.empty() || in[0] == ' ') return 5;
+        return in[0] - '1';
     }
 
     void openStore(bool initial) {
@@ -908,10 +952,10 @@ struct App {
             storedY = r.pascalTextEx(ex, ey, diffStr, 15, &ex2, &ey2);
             promptAt(36, storedY);
             r.present();
-            int k = r.waitKey();
-            if (r.quit || k == SDLK_ESCAPE) return -1;
-            if (k >= '1' && k <= '4') {
-                int c = k - '0';
+            std::string in = readMenuInput(204, storedY, "1234");
+            if (r.quit || in.empty()) return -1;
+            {
+                int c = in[0] - '0';
                 if (c < 4) return c - 1;
                 int x = 36, y = 34;
                 int e1x, e1y;
@@ -954,12 +998,11 @@ struct App {
             int y = r.pascalTextEx(36, 34, monthStr, 15, &ex, &ey);
             int ex2 = 0, ey2 = 0;
             y = r.pascalTextEx(36, y, listStr + "What is your choice? ", 15, &ex2, &ey2);
-            r.pascalText(36 + 21 * 8, ey2, "_", 15);
             r.present();
-            int k = r.waitKey();
-            if (r.quit || k == SDLK_ESCAPE) return -1;
-            if (k >= '1' && k <= '6') {
-                int c = k - '0';
+            std::string in = readMenuInput(204, ey2, "123456");
+            if (r.quit || in.empty()) return -1;
+            {
+                int c = in[0] - '0';
                 if (c < 6) return c;
                 r.clear(0);
                 ornamentFrame(0, 170);
@@ -992,10 +1035,10 @@ struct App {
             storedY = r.pascalTextEx(ex, ey, dynStr, 15, &ex, &ey);
             promptAt(36, storedY);
             r.present();
-            int k = r.waitKey();
-            if (r.quit || k == SDLK_ESCAPE) return;
-            if (k >= '1' && k <= '4') {
-                int c = k - '0';
+            std::string in = readMenuInput(204, storedY, "1234");
+            if (r.quit || in.empty()) return;
+            {
+                int c = in[0] - '0';
                 if (c <= 3) { game.pace = c - 1; return; }
                 r.clear(0);
                 int y = 10;
@@ -1045,9 +1088,10 @@ struct App {
             storedY = r.pascalTextEx(descX, ey, s3, 15, &ex, &ey);
             promptAt(36, storedY);
             r.present();
-            int k = r.waitKey();
-            if (r.quit || k == SDLK_ESCAPE) return;
-            if (k >= '1' && k <= '3') { game.rations = k - '1'; return; }
+            std::string in = readMenuInput(204, storedY, "123");
+            if (r.quit || in.empty()) return;
+            game.rations = in[0] - '1';
+            return;
         }
     }
 
@@ -1099,12 +1143,12 @@ struct App {
         (void)storedY;
         promptAt(4, 152);
         r.present();
-        while (true) {
-            int k = r.waitKey();
-            if (r.quit || k == SDLK_ESCAPE) return 0;
-            int maxOpt = waitNum + 1;
-            if (k >= '1' && k <= '0' + maxOpt) return k - '1';
-        }
+        std::string allowed;
+        int maxOpt = waitNum + 1;
+        for (int i = 1; i <= maxOpt; ++i) allowed.push_back((char)('0' + i));
+        std::string in = readMenuInput(4 + 21 * 8, 152, allowed);
+        if (r.quit || in.empty()) return 0;
+        return in[0] - '1';
     }
 
     void handleRiver() {
@@ -1244,14 +1288,10 @@ struct App {
         clearInner(20, 170);
         int ex = 0, ey = 0;
         r.pascalTextEx(26, 55, sDalles, 15, &ex, &ey);
-        r.pascalText(26 + 21 * 8, ey, "_", 15);
         r.present();
-        while (true) {
-            int k = r.waitKey();
-            if (r.quit || k == SDLK_ESCAPE) return -1;
-            if (k == '1') return 0;
-            if (k == '2') return 1;
-        }
+        std::string in = readMenuInput(26 + 21 * 8, ey, "12");
+        if (r.quit || in.empty()) return -1;
+        return in[0] - '1';
     }
 
     void handleDalles() {
@@ -1384,9 +1424,10 @@ struct App {
             }
             drawTravelScreen();
             r.present();
-            int k = r.waitKey();
+            std::string travelIn = readMenuInput(170, 192, game.atFort ? "123456789" : "12345678");
             if (r.quit) return;
-            if (k == SDLK_ESCAPE) { /* ESC twice quits to main */ 
+            int k = travelIn.empty() ? SDLK_ESCAPE : (int)travelIn[0];
+            if (k == SDLK_ESCAPE) { /* ESC quits to main */ 
                 if (menu("Leaving the Oregon Trail", "Do you want to save your game?", {"Yes", "No"}) == 0) {
                     saveGame();
                 }
@@ -1521,15 +1562,10 @@ struct App {
         r.pascalText(26, y,
             "  7. Calibrate joystick\\  8. Return to the main menu\\\\What is your choice? ",
             15);
-        r.pascalText(26 + 21 * 8, 152, "_", 15);
         r.present();
-        while (true) {
-            int k = r.waitKey();
-            if (r.quit) return 8;
-            if (k == SDLK_ESCAPE) return 8;
-            if (k >= '1' && k <= '8') return k - '0';
-            if (k == SDLK_RETURN || k == SDLK_SPACE) continue;
-        }
+        std::string in = readMenuInput(26 + 21 * 8, 152, "12345678");
+        if (r.quit || in.empty()) return 8;
+        return in[0] - '0';
     }
 
     void management() {
@@ -1792,16 +1828,11 @@ struct App {
         r.pascalText(36, 117,
             "  5. Choose Management Options\\  6. End\\\\What is your choice? ",
             15);
-        // Blinking input cursor at the saved end-of-prompt cursor (204,144).
-        r.pascalText(204, 144, "_", 15);
         r.present();
-        while (true) {
-            int k = r.waitKey();
-            if (r.quit) return 5;
-            if (k == SDLK_ESCAPE) return -1;
-            if (k >= '1' && k <= '6') return k - '1';
-            if (k == SDLK_RETURN || k == SDLK_SPACE) continue;
-        }
+        std::string in = readMenuInput(204, 144, "123456");
+        if (r.quit) return 5;
+        if (in.empty()) return -1;
+        return in[0] - '1';
     }
 
     int run() {
