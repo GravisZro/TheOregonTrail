@@ -843,22 +843,28 @@ struct App {
     }
 
     void drawStatus() {
-        r.fillRect(0, 0, SCR_W, 58, 0);
-        char buf[160];
-        std::string d = game.monthName(game.month) + " " + std::to_string(game.day) + ", " + std::to_string(game.year);
-        snprintf(buf, sizeof(buf), "Date: %s", d.c_str());
-        r.text(4, 2, buf, 15);
-        snprintf(buf, sizeof(buf), "Weather: %-10s Health: %s", Game::weatherName(game.weather).c_str(), game.healthName().c_str());
-        r.text(4, 11, buf, 15);
-        snprintf(buf, sizeof(buf), "Food: %d lbs   Pace: %s", game.food, Game::paceName(game.pace).c_str());
-        r.text(4, 20, buf, 15);
-        snprintf(buf, sizeof(buf), "Rations: %s", Game::rationName(game.rations).c_str());
-        r.text(4, 29, buf, 15);
-        std::string nl = kLandmarks[std::max(0, std::min(17, game.nextLandmark))].name;
-        snprintf(buf, sizeof(buf), "Next: %s", nl.c_str());
-        r.text(4, 38, buf, 15);
-        snprintf(buf, sizeof(buf), "Miles traveled: %d", game.totalMiles);
-        r.text(4, 47, buf, 15);
+        // 0x320:0xbd4 status screen: scenery/background cleared, white panel
+        // bar(0,115,319,188), centered labels at Y=132+9*i and values at X=168.
+        r.clear(0);
+        r.fillRect(0, 115, SCR_W, 188 - 115 + 1, 3);
+        const char* labels[6] = {
+            "Date:", "Weather:", "Health:", "Food:",
+            "Next landmark:", "Miles traveled:"
+        };
+        std::string values[6] = {
+            dateString(),
+            Game::weatherName(game.weather),
+            game.healthName(),
+            std::to_string(game.food) + " pounds",
+            kLandmarks[std::max(0, std::min(17, game.nextLandmark))].name,
+            std::to_string(game.totalMiles) + " miles"
+        };
+        for (int i = 0; i < 6; ++i) {
+            int y = 132 + i * 9;
+            int lx = 160 - (int)strlen(labels[i]) * 8;
+            r.text(lx, y, labels[i], 0, 3);
+            r.text(168, y, values[i], 0, 3);
+        }
     }
 
     void drawTravelScreen() {
