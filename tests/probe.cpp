@@ -27,6 +27,7 @@ int main(int argc, char** argv) {
         check("date", g.month == 0 && g.day == 1 && g.year == 1849);
         AssetStore assets;
         check("assets", assets.load() && assets.image("TRAVELOX") && assets.image("P0") && assets.defaultHighScores().size() == 10);
+        check("mecc_logo", assets.logo().size() == 320u * 200u && assets.palette().rgb[15][0] == 255);
         check("font", assets.font().valid && assets.font().glyphRow('A', 0) == 0x38 && assets.font().charWidth('A') == 8);
         if (fails == 0) std::printf("all unit tests passed\n");
         return fails ? 1 : 0;

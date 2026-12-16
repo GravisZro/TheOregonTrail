@@ -113,6 +113,18 @@ struct Renderer {
         }
     }
 
+    void drawRawOpaque(const std::vector<uint8_t>& px, int w, int h, int dx, int dy) {
+        for (int y = 0; y < h; ++y) {
+            int sy = dy + y;
+            if (sy < 0 || sy >= SCR_H) continue;
+            for (int x = 0; x < w; ++x) {
+                int sx = dx + x;
+                if (sx < 0 || sx >= SCR_W) continue;
+                fb[sy * SCR_W + sx] = px[(size_t)y * w + x];
+            }
+        }
+    }
+
     void glyph(int x, int y, unsigned char ch, int color) {
         if (!font || !font->valid) return;
         for (int row = 0; row < 8; ++row) {
@@ -1187,9 +1199,32 @@ struct App {
         travelLoop();
     }
 
+    void showMeccScreen() {
+        // Original startup displays LOGO.256 full-screen and waits for 100
+        // BIOS timer ticks (18.2065 Hz) or any key press.
+        r.clear(0);
+        if (assets.logo().size() == (size_t)assets.logoWidth() * assets.logoHeight()) {
+            r.drawRawOpaque(assets.logo(), assets.logoWidth(), assets.logoHeight(), 0, 0);
+        }
+        r.present();
+        uint32_t start = SDL_GetTicks();
+        const uint32_t durationMs = (uint32_t)(100.0 * 1000.0 / 18.2065); // 100 INT 1Ch ticks
+        while (!r.quit) {
+            SDL_Event e;
+            while (SDL_PollEvent(&e)) {
+                if (e.type == SDL_QUIT) { r.quit = true; return; }
+                if (e.type == SDL_KEYDOWN) return;
+            }
+            if (SDL_GetTicks() - start >= durationMs) break;
+            SDL_Delay(10);
+        }
+    }
+
     int run() {
         if (!assets.load()) { fprintf(stderr, "Failed to load assets\n"); return 1; }
         if (!r.init(&assets.palette(), &assets.font())) { fprintf(stderr, "SDL init failed: %s\n", SDL_GetError()); return 1; }
+        showMeccScreen();
+        if (r.quit) { r.shutdown(); return 0; }
         sound.init();
         sound.setEnabled(true);
         sound.playJingle();

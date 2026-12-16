@@ -236,7 +236,13 @@ bool BitmapFont::decodeGft(const uint8_t* data, size_t len) {
 bool AssetStore::load() {
     // Palette from PAL.256: last 768 bytes (preceded by 0x0c marker).
     if (asset_pal_256_size >= 768) {
-        std::memcpy(palette_.rgb, asset_pal_256 + asset_pal_256_size - 768, 768);
+        const uint8_t* src = asset_pal_256 + asset_pal_256_size - 768;
+        // PCX stores 6-bit VGA DAC values in the upper 6 bits; the original
+        // VGA hardware displays each 6-bit component scaled across 0..255.
+        for (int i = 0; i < 768; ++i) {
+            uint8_t v6 = (uint8_t)(src[i] >> 2);
+            palette_.rgb[i / 3][i % 3] = (uint8_t)((v6 << 2) | (v6 >> 4));
+        }
     }
     font_.decodeGft(asset_bit8x8_gft, asset_bit8x8_gft_size);
     // Logo PCX.
