@@ -998,7 +998,20 @@ struct App {
         }
         if (auto* tx = assets.image("TRAVELOX"))
             r.drawSprite(tx, 88, 0, 81, 32, 212, 39, true);
-        r.fillRect(0, 71, SCR_W, 188 - 71 + 1, 3);
+        // 0x320:0x88e upper status band color.
+        int bandColor = 3;
+        {
+            Real48 wa = real48FromBytes(game.rawWeatherA);
+            Real48 wb = real48FromBytes(game.rawWeatherB);
+            Real48 one; one.b[0] = 0x81; one.b[1] = one.b[2] = one.b[3] = one.b[4] = one.b[5] = 0;
+            Real48 c02; c02.b[0] = 0x7e; c02.b[1] = 0xcd; c02.b[2] = 0xcc;
+            c02.b[3] = 0xcc; c02.b[4] = 0xcc; c02.b[5] = 0x4c;
+            if (Real48::compare(wb, one) < 0) {
+                bandColor = (Real48::compare(wa, c02) <= 0) ? 196 : 106;
+            }
+        }
+        r.fillRect(0, 71, SCR_W, 114 - 71 + 1, bandColor);
+        r.fillRect(0, 115, SCR_W, 188 - 115 + 1, 3);
         const char* labels[6] = {
             "Date:", "Weather:", "Health:", "Food:",
             "Next landmark:", "Miles traveled:"
@@ -3830,11 +3843,26 @@ struct App {
         game.weather = (temp - 40) / 20;
         if (game.weather < 0) game.weather = 0;
         if (game.weather > 9) game.weather = 9;
+        game.weatherZone = 0;
+        game.weather172e = game.weather;
+        game.weather1730 = game.weather;
+        game.weather1732 = 0;
+        game.weather172b = 0;
+        game.weatherAdjustA = Real48::zero();
+        game.weatherAdjustB = Real48::zero();
+        // 0xd080:0x1f7c new-game Real48 weather-state initialization.
+        Real48 wB = Real48::zero();
+        if (baseWeather < 4) {
+            Real48 r = game.rngReal();
+            Real48 c12; c12.b[0]=0x84; c12.b[1]=0; c12.b[2]=0; c12.b[3]=0; c12.b[4]=0; c12.b[5]=0x40;
+            wB = Real48::mul(r, c12);
+        }
+        Real48 wA = Real48::add(Real48::fromInt(7 - baseWeather), game.rngReal());
+        real48ToBytes(wA, game.rawWeatherA);
+        real48ToBytes(wB, game.rawWeatherB);
         game.atFort = true;
-        // Original travel setup at 0x320:0x4d4 is reached three times while
-        // leaving the store / Independence arrival screens; each call rolls
-        // rngInt(3) into DS:0x1740 (used by Talk to people).
-        for (int i = 0; i < 3; ++i) talkCycle = game.rngInt(3);
+        // 0x320:0x4d4 rolls rngInt(3) into DS:0x1740 (Talk to people cycle).
+        talkCycle = game.rngInt(3);
         travelLoop();
     }
 

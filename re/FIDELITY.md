@@ -105,7 +105,8 @@ port**.  This file records the honest status of each subsystem.
   and map route overlay with saved landmark history, plus multi-day rest status
   updates (3-day and 7-day rest runs validate calendar rollover, weather index
   changes, Real48 weather state, food consumption and health penalty updates
-  from the exact `0x10490:0x3be4` port). The harness models DOS file
+  from the exact `0x10490:0x3be4` port, plus new-game `0xd080:0x1f7c`
+  Real48 weather-state initialization). The harness models DOS file
   I/O (including TB-cache invalidation when BGI drivers are overlaid),
   conventional-memory allocate/free, timer loops, VGA/CGA mode calls, and
   redirects original blocking waits to the scripted key stream while keeping

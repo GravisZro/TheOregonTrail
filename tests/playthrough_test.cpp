@@ -889,7 +889,7 @@ int main(int argc, char** argv) {
         keys.push_back('1'); keys.push_back(kKeyEnter);
         scenarios.push_back({"travel_rest_one_status", 0x12345678u, keys});
     }
-    for (char days : {'3', '7'}) {
+    for (char days : {'3', '7', '9'}) {
         std::vector<int> keys = bankerSetupKeys();
         keys.push_back('6'); keys.push_back(kKeyEnter);
         keys.push_back(days); keys.push_back(kKeyEnter);
