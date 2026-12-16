@@ -98,11 +98,42 @@ void bar3d(int x1, int y1, int x2, int y2, int depth, int top) {
 }
 void circle(int x, int y, int r) { ellipse(x, y, 0, 360, r, r); }
 void ellipse(int x, int y, int, int, int xr, int yr) {
-    for (int a = 0; a < 360; ++a) plot(x + (int)(xr * std::cos(a * 3.14159265 / 180.0)), y + (int)(yr * std::sin(a * 3.14159265 / 180.0)), g_color);
+    if (xr < 0) xr = -xr;
+    if (yr < 0) yr = -yr;
+    if (xr == 0 && yr == 0) { plot(x, y, g_color); return; }
+    // Midpoint ellipse rasterization (connected 4-symmetric octants).
+    long long x0 = 0, y0 = yr;
+    long long a2 = (long long)xr * xr, b2 = (long long)yr * yr;
+    long long d1 = b2 - a2 * yr + a2 / 4;
+    long long dx = 0, dy = 2 * a2 * y0;
+    auto p4 = [&](long long px, long long py) {
+        plot(x + (int)px, y + (int)py, g_color);
+        plot(x - (int)px, y + (int)py, g_color);
+        plot(x + (int)px, y - (int)py, g_color);
+        plot(x - (int)px, y - (int)py, g_color);
+    };
+    while (dx < dy) {
+        p4(x0, y0);
+        if (d1 < 0) { ++x0; dx += 2 * b2; d1 += dx + b2; }
+        else { ++x0; --y0; dx += 2 * b2; dy -= 2 * a2; d1 += dx - dy + b2; }
+    }
+    long long d2 = b2 * (x0 + 1) * (x0 + 1) + a2 * (y0 - 1) * (y0 - 1) - a2 * b2;
+    while (y0 >= 0) {
+        p4(x0, y0);
+        if (d2 > 0) { --y0; dy -= 2 * a2; d2 += a2 - dy; }
+        else { --y0; ++x0; dx += 2 * b2; dy -= 2 * a2; d2 += dx - dy + a2; }
+    }
 }
 void fillellipse(int x, int y, int xr, int yr) {
-    for (int yy = -yr; yy <= yr; ++yy) for (int xx = -xr; xx <= xr; ++xx)
-        if ((xr && yr) && (xx * xx * yr * yr + yy * yy * xr * xr <= xr * xr * yr * yr)) plot(x + xx, y + yy, g_fillColor);
+    if (xr < 0) xr = -xr;
+    if (yr < 0) yr = -yr;
+    for (int yy = -yr; yy <= yr; ++yy) {
+        for (int xx = -xr; xx <= xr; ++xx) {
+            if ((long long)xx * xx * yr * yr + (long long)yy * yy * xr * xr <= (long long)xr * xr * yr * yr)
+                if (fillPatternBit(g_fillStyle, x + xx, y + yy))
+                    plot(x + xx, y + yy, g_fillColor);
+        }
+    }
 }
 void drawpoly(int count, const int* pts) {
     for (int i = 0; i + 2 < count; i += 2) line(pts[i], pts[i + 1], pts[(i + 2) % count], pts[(i + 3) % count]);
