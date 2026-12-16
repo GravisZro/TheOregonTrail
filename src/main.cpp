@@ -1525,8 +1525,31 @@ struct App {
         return meat;
     }
 
+    void showHuntingInstructions() {
+        // Exact layout from 0x6060:0x3bf.
+        r.clear(0);
+        centeredText(9, "Hunting Instructions", 15);
+        r.pascalText(20, 33,
+            "Enter Key\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\Space Bar", 15);
+        r.pascalText(120, 33,
+            "To start or stop walking\\\\\\\\\\\\To point the rifle\\\\(novice hunters)\\\\\\\\\\\\\\\\"
+            "To point the rifle\\\\(expert hunters)\\\\\\\\\\\\\\\\To fire the rifle", 15);
+        if (auto* hn = assets.image("HUNTER")) {
+            r.drawSprite(hn, 144, 1, 56, 48, 28, 89, true);
+            r.drawSprite(hn, 144, 63, 36, 14, 39, 59, true);
+        }
+        r.present();
+        while (true) {
+            int k = r.waitKey();
+            if (r.quit) return;
+            if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break;
+        }
+    }
+
     void handleHunt() {
         if (game.bullets <= 0) { showMessage("Hunting", "You have no ammunition."); return; }
+        showHuntingInstructions();
+        if (r.quit) return;
         int meat = runHuntingGame();
         std::string msg = game.addFoodFromHunt(meat);
         showMessage("Hunting", msg, "ANIMALS");
