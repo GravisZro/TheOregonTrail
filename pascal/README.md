@@ -47,13 +47,35 @@ program (`program OregonTrail`); all other files are units. `TPC` emits a
 `.TPU` for units and an `.EXE` (plus `.MAP` when `/GP` is given) for a program.
 `UFONT.C` is a reference C reconstruction and is not compiled by Turbo Pascal.
 
-A complete link of the raw units currently requires minimal interface-only
-stubs for a few cross-unit identifiers because the independently reconstructed
-units do not all use the exact same historical unit/member names (for example
-`UUI.PAS` calls `UFONT`/`UImage` members whose names differ in the standalone
-`UFONT.PAS`/`UIMAGE.PAS` interfaces). The standalone compilation setup,
-interface stubs and instruction-parity verification results are documented in
-`other/RECONSTRUCTION.md`.
+The cross-unit interfaces are reconciled, so the full program links once all
+units have been compiled in dependency order:
+
+```bat
+TPC UGDATA.PAS
+TPC UMEM.PAS
+TPC UFONT.PAS
+TPC UPCX.PAS
+TPC USOUND.PAS
+
+rem UUI and UIMAGE reference each other in their implementation sections.
+rem Bootstrap with an interface-compatible UIMAGE.TPU, compile UUI, then
+rem compile the real UIMAGE and recompile UUI so both TPUs use the real units.
+
+TPC UARRIVAL.PAS
+TPC UHUNT.PAS
+TPC URIVER.PAS
+TPC USETUP.PAS
+TPC USAVE.PAS
+TPC ULEARN.PAS
+TPC UMGMT.PAS
+TPC UOPTIONS.PAS
+TPC UTRAVEL.PAS
+TPC OREGON.PAS /GP
+```
+
+Because of the `UUI`/`UIMAGE` implementation cycle, a clean command-line build
+needs a two-pass bootstrap for those two units (or an existing matching
+`UIMAGE.TPU`/`UUI.TPU` pair); the other units compile in the order shown.
 
 ## Files
 
@@ -74,6 +96,7 @@ interface stubs and instruction-parity verification results are documented in
 | `UFONT.PAS` | `0x150c0` | Genus GFT font library reconstruct: font slot management, EMS/DOS memory handling, GFT loader, font attribute/style setters, glyph rasterisers for the supported video modes and `DrawString`. |
 | `UFONT.C` | `0x150c0` | Companion C source reconstruction of the same font library module, kept as an additional reference/alternate representation alongside `UFONT.PAS`. It is not compiled by the Pascal build. |
 | `UPCX.PAS` | `0x182e0` | Genus PCX/PCL image library reconstruct: archive open/read, image info/load/decode/blit, palette handling, video-mode setup, printer/raw helper routines and display initialization. |
+| `USOUND.PAS` | external sound unit | Minimal interface-compatible stub for the original `USound` unit: `SoundCommand(id: Byte; p: Pointer)`, called by the hunting module. |
 | `UMEM.PAS` | `0x1ce10` | Low-level memory/interrupt helpers: `GetInterruptVector`, `SetInterruptVector` and `ResolveFilePath`, implemented with original machine-code `inline` fragments. |
 | `UGDATA.PAS` | shared `DS` data | Reconstructed game data tables from the shared data segment: landmark records and distances/map coordinates, months/calendar, climate/temperature tables, pace/ration/illness names, hunting tables and related constants. This is a data-only unit with no code segment. |
 
@@ -81,10 +104,10 @@ interface stubs and instruction-parity verification results are documented in
 
 - `OREGON.PAS` is the Turbo Pascal main program; the other `.PAS` files are
   units whose names correspond to the original game modules.
-- Several units require interface stubs when compiled in isolation because
-  independently reconstructed modules use historical unit/member names that
-  are not fully consistent across files. The reconstruction and verification
-  details are recorded in `other/RECONSTRUCTION.md`.
+- `USOUND.PAS` is a minimal interface-compatible stub for the original
+  external sound unit; the reconstructed game units otherwise compile against
+  each other's real interfaces. Reconstruction and verification details are
+  recorded in `other/RECONSTRUCTION.md`.
 - `UFONT.C` is the only non-Pascal source file in this directory; it is a
   companion reconstruction of `UFONT.PAS`’s module and is not part of the
   Turbo Pascal compilation.

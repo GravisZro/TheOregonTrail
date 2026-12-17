@@ -23,11 +23,6 @@ type
     A, B, C, D: Integer;
   end;
 
-  TScore = record
-    Name: string[15];
-    Score: Integer;
-  end;
-
   TObstacle = record
     A, B, C, D: Integer;
     Kind: Integer;
@@ -231,15 +226,15 @@ var
   DrownedCount: Integer;         { DS:0x177A }
   EventFlag: Byte;               { DS:0x177C }
   EventItem: string[10];         { DS:0x177E }
-  HighScores: array[1..10] of TScore; { DS:0x1674 }
+  HighScores: TScoreTable; { DS:0x1674 }
   KeyWaitText: string;            { DS:0x03D8 }
   KeyResult: Char;                { DS:0x1789 }
   TalkCounter: Integer;           { DS:0x1740 }
 
 procedure ArrivalInOregon;
 var
-  ScoreLines: string[255];
-  TmpStr: string[255];
+  ScoreLines: string;
+  TmpStr: string;
   PeopleStr: string[6];
   OxenStr: string[6];
   PartsStr: string[6];
@@ -288,8 +283,8 @@ begin
   UUI.PascalText($A0 - SaveY, 4, ScoreLines);
   UUI.SetTextAttr(3, 0);
 
-  Str(UUI.GetPartySize:5, PeopleStr);
-  ScoreValues[0] := UUI.GetPartySize * (500 - Trunc(Health / 35.0) * 100);
+  Str(UUI.AliveCount:5, PeopleStr);
+  ScoreValues[0] := UUI.AliveCount * (500 - Trunc(Health / 35.0) * 100);
   ScoreValues[1] := 50;
   Str(Trunc(Oxen + 0.5):5, OxenStr);
   ScoreValues[2] := Trunc(Oxen + 0.5) * 4;
@@ -303,7 +298,7 @@ begin
   ScoreValues[6] := Trunc(Food / 25.0);
   ScoreValues[7] := Trunc(Money / 5.0);
 
-  if UUI.GetPartySize > 1 then
+  if UUI.AliveCount > 1 then
     TmpStr := S_People
   else
     TmpStr := S_Person;
@@ -336,7 +331,7 @@ begin
     TmpStr := TmpStr + S_S;
   ScoreLines := ScoreLines + FoodStr + TmpStr + S_OfFood;
 
-  ScoreLines := ScoreLines + S_SixSpaces + UUI.FormatMoney(Money, 0) + S_Cash;
+  ScoreLines := ScoreLines + S_SixSpaces + UUI.FormatMoney(Money, False) + S_Cash;
 
   UUI.PascalText(0, $24, ScoreLines);
   SaveY := CursorY;
@@ -377,7 +372,7 @@ begin
       begin
         for J := 10 downto I + 1 do
           HighScores[J] := HighScores[J - 1];
-        Move(EmptyScore, HighScores[I], SizeOf(TScore));
+        Move(EmptyScore, HighScores[I], SizeOf(TScoreRecord));
         Rank := I;
       end;
 
@@ -425,11 +420,7 @@ end;
 
 procedure HandleDeath;
 var
-  Tomb: record
-    A, B, C: Byte;
-    Name: string[10];
-    Epitaph: string[40];
-  end;
+  Tomb: TTombstone;
 
   procedure PressSpaceBar;
   var
@@ -441,8 +432,8 @@ var
     GetImage(1, $BE, $13E, $C7, Bitmap^);
     ClearRegion(1, $BE, $13E, $C6);
     GotoXY(1, $19);
-    UUI.TextAt($37, $C0, S_PressSpace);
-    UUI.WaitForChoice(KeyWaitText, S_CrSpace, KeyResult);
+    UUI.PascalTextXY($37, $C0, S_PressSpace);
+    UUI.PlayMusicAndWait(KeyWaitText, S_CrSpace, KeyResult);
     if KeyResult = #0 then
       UUI.WaitSpace;
     PutImage(1, $BE, Bitmap^, 0);
@@ -450,9 +441,9 @@ var
   end;
 
 begin
-  Tomb.A := Lo(CurrentLandmark);
-  Tomb.B := DeathPlaceByte;
-  Tomb.C := DeathDateByte;
+  Tomb.F0 := Lo(CurrentLandmark);
+  Tomb.F1 := DeathPlaceByte;
+  Tomb.F2 := DeathDateByte;
   Tomb.Name := LeaderName;
   Tomb.Epitaph := '';
   ClearDevice;
@@ -490,7 +481,7 @@ begin
       end;
     until Answer = S_N;
   end;
-  UUI.SaveTombstone(Tomb, 1);
+  UUI.ReadWriteTombstone(Tomb, True);
   UUI.ClearRegion(0, $AC, $13F, $C7);
   UUI.CenteredText(S_AllPeople, $A0, $AC);
   UUI.CenteredText(S_PartyDied, $A0, $B5);
@@ -499,7 +490,7 @@ end;
 
 procedure TradeWithEmigrant;
 var
-  Supplies: array[0..6] of Real;
+  Supplies: TResourceRecord;
   Pad10: string[9];
   SexStr: string[5];
   RType, GType: Integer;
@@ -516,7 +507,7 @@ var
   Pad1b: Byte;
   ImageData: Pointer;
 begin
-  UUI.LoadSupplies(Supplies);
+  UUI.LoadResourceRecord(Supplies);
   ClearDevice;
   UImage.LoadImage(S_SuppliesPcc, ImageData);
   UImage.DrawImage(ImageData, TradeRect1, $0A, $26);
@@ -578,7 +569,7 @@ begin
     Exit;
   end;
 
-  MessageText := S_Meet + UUI.ItemText(RType, Want) + S_DotTwo;
+  MessageText := S_Meet + UUI.ResourceLossLine(RType, Want) + S_DotTwo;
   if HaveCount < Want then
   begin
     MessageText := MessageText + S_DontHave;
@@ -591,7 +582,7 @@ begin
     SexStr := S_She
   else
     SexStr := S_He;
-  MessageText := MessageText + SexStr + S_WillTrade + UUI.ItemText(GType, Give) + S_Dot;
+  MessageText := MessageText + SexStr + S_WillTrade + UUI.ResourceLossLine(GType, Give) + S_Dot;
   UUI.PascalText($0E, $9B, UUI.WrapText($112, MessageText));
   UUI.PascalText($0E, $C0, S_Willing);
   GotoXY($1C, $19);
@@ -608,7 +599,7 @@ begin
 
   Supplies[GType] := Give + Supplies[GType] - Ord(SpecialFlag);
   Supplies[RType] := HaveCount - Want;
-  UUI.SaveSupplies(Supplies);
+  UUI.StoreResourceRecord(Supplies);
   if EventFlag <> 0 then
     if ((Pos(S_OxItem, EventItem) > 0) and (GType = 0)) or SpecialFlag then
     begin
@@ -638,7 +629,7 @@ begin
   {$I-}
   repeat
     Reset(DlgFile);
-    IOResultCode := UUI.CheckDiskError;
+    IOResultCode := UUI.HandleDiskError;
   until (IOResultCode = 1) or (IOResultCode = 3);
   {$I+}
   if IOResultCode = 3 then
@@ -662,7 +653,7 @@ end;
 
 procedure FortStore;
 var
-  Supplies: array[0..6] of Real;
+  Supplies: TResourceRecord;
   Prices: array[0..6] of Real;
   LoopI: Integer;
   SavedX, SavedY: Integer;
@@ -702,7 +693,7 @@ var
       if Supplies[ItemIndex] + Amount > 3.0 then
       begin
         UUI.ClearRegion(0, SavedY, $13F, $C7);
-        Answer := UUI.ItemText(ItemIndex, 3);
+        Answer := UUI.ResourceLossLine(ItemIndex, 3);
         Delete(Answer, 1, 2);
         UUI.PascalText(0, SavedY,
           UUI.WrapText($10E, S_MaxParts + Answer + S_Period));
@@ -713,7 +704,7 @@ var
   end;
 
 begin
-  UUI.LoadSupplies(Supplies);
+  UUI.LoadResourceRecord(Supplies);
   case CurrentLandmark of
     0..2: PriceMult := 1.0;
     3..4: PriceMult := 1.25;
@@ -751,14 +742,14 @@ begin
   while True do
   begin
     UUI.ClearRegion(0, $85, $13F, $C7);
-    UUI.PascalText(0, $87, S_YouHave + UUI.FormatMoney(Money, 0) + S_ToSpend);
+    UUI.PascalText(0, $87, S_YouHave + UUI.FormatMoney(Money, False) + S_ToSpend);
     GotoXY($0F, $13);
     UUI.ReadChoice(1, 1, S_Choices18, Answer);
     if QuitRequested <> 0 then
       Exit;
     if Answer = S_Choice8 then
     begin
-      UUI.SaveSupplies(Supplies);
+      UUI.StoreResourceRecord(Supplies);
       Exit;
     end;
     ItemIndex := UUI.ParseChoice(Answer) - 1;
@@ -983,7 +974,7 @@ var
     LossText: string[255];
   begin
     if SlotIndex <> 8 then
-      UUI.PlayCrashSound;
+      UUI.LossAnimation;
     if (SlotIndex >= 2) and (SlotIndex <= 5) then
     begin
       MessageText := S_Rock;
@@ -1421,9 +1412,9 @@ begin
   UImage.LoadImage(S_FloatPcc, FloatImage);
   CaptureFrames(True);
   InitSimulation;
-  UMem.SetInterruptVector($1C, IntVec3, IntVec2);
+  UMem.SetInterruptVector($1C, Ptr(IntVec3, IntVec2));
   FrameStep;
-  UMem.SetInterruptVector($1C, IntVec1, IntVec0);
+  UMem.SetInterruptVector($1C, Ptr(IntVec1, IntVec0));
   CaptureFrames(False);
   UImage.FreeImage(FloatImage);
   if (AbortFlag <> 0) or (QuitRequested <> 0) then

@@ -45,12 +45,12 @@ begin
     EscapeCount := 0;
 
     UUI.DrawMainMenu;
-    UUI.SelectFont(1);
+    UUI.SetTextMode(1);
     UUI.PascalText(ScreenMargin, $3F, MainMenuText);
     if SoundEnabled then
-      UUI.TextAt(EndCursorX, EndCursorY, SoundOffText)
+      UUI.PascalTextXY(EndCursorX, EndCursorY, SoundOffText)
     else
-      UUI.TextAt(EndCursorX, EndCursorY, SoundOnText);
+      UUI.PascalTextXY(EndCursorX, EndCursorY, SoundOnText);
     UUI.PascalText(CursorX, CursorY, MenuFooter + LocationPrompt);
 
     GotoXY($1A, $13);
@@ -70,7 +70,7 @@ begin
             StartNewTravel;
             if QuitRequested = 0 then
             begin
-              Travel;
+              TravelTheTrail;
               if QuitRequested <> 0 then
                 if (WaitAbortFlag = 0) and (Flag1587 = 0) then
                 begin

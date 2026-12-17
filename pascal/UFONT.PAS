@@ -20,7 +20,7 @@ function GetVersionString(var Buffer): Integer;          { 0x150C0:0162 }
 function SetPage(Page: Word): Integer;                   { 0x150C0:01E8 }
 function SelectFont(Handle: Word): Integer;              { 0x150C0:09AB }
 function GetActiveFont: Integer;                         { 0x150C0:09F7 }
-function LoadFont(FileName: string; Mode: Word): Integer; { 0x150C0:1155 }
+function LoadFont(Mode: Word; FileName: string): Integer; { 0x150C0:1155 }
 function CreateBuiltinFont(FontType, Mode: Word): Integer; { 0x150C0:1226 }
 function UnloadFont(Handle: Word): Integer;              { 0x150C0:13BE }
 function SetFontColors(FG, BG: Word): Integer;           { 0x150C0:1427 }
@@ -1203,7 +1203,7 @@ end;
 { 0x150C0:1155 -- High-level LoadFont: pick free slot, get size, allocate,  }
 { decode the GFT and register the font object.                              }
 { ------------------------------------------------------------------------- }
-function LoadFont(FileName: string; Mode: Word): Integer;
+function LoadFont(Mode: Word; FileName: string): Integer;
 var
   Slot, Err: Integer;
   Avail, Size: LongInt;

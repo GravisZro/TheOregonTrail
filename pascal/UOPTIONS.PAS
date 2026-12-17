@@ -21,9 +21,6 @@ type
     Down: Word;
     Enabled: Boolean;
   end;
-  TGameRecord = array[0..$8E] of Byte;
-  TGameRecords = array[0..39] of TGameRecord;
-  THighScores = array[0..$B3] of Byte;
 
 const
   EraseTopTenListTitle = 'Erase Top Ten list';
@@ -99,9 +96,9 @@ var
   JoyRight: Word;                  { DS:0x1544 }
   JoyUp: Word;                     { DS:0x1546 }
   JoyDown: Word;                   { DS:0x1548 }
-  DefaultHighScores: THighScores;  { DS:0x0750 }
-  CurrentHighScores: THighScores;  { DS:0x1674 }
-  EmptyGameRecord: TGameRecord;    { DS:0x0BC0 }
+  DefaultHighScores: TScoreTable;  { DS:0x0750 }
+  CurrentHighScores: TScoreTable;  { DS:0x1674 }
+  EmptyGameRecord: TSaveRecord;    { DS:0x0BC0 }
   ChoicePrompt: string;            { DS:0x0684 }
   PositionPrompt: string;          { DS:0x0638 }
 
@@ -159,7 +156,7 @@ var
         {$I-}
         Rewrite(TombFile);
         {$I+}
-        Err := UUI.CheckFileError;
+        Err := UUI.HandleDiskError;
       until (Err = 1) or (Err = 3);
       if Err <> 3 then
       begin
@@ -175,13 +172,13 @@ var
   var
     Index: Integer;
     Slot: Integer;
-    GameRecords: TGameRecords;
+    GameRecords: TSaveArray;
   begin
     UUI.CenteredText(EraseSavedGamesTitle, $A0, 0);
     SetColor(1);
     Line(0, $16, $13F, $16);
     UUI.ReadGameRecords(GameRecords);
-    if GameRecords[0][0] = 0 then
+    if GameRecords[0].Valid = 0 then
     begin
       UUI.CenteredText(NoSavedGamesText, $A0, $5A);
       UUI.WaitSpace;
@@ -240,7 +237,7 @@ var
       {$I-}
       Rewrite(JoyFile);
       {$I+}
-      Err := UUI.CheckFileError;
+      Err := UUI.HandleDiskError;
     until (Err = 1) or (Err = 3);
     if Err <> 3 then
     begin
@@ -254,10 +251,10 @@ var
   var
     Reserved: Word;         { original frame is 0x10A }
     CursorSave: Word;
-    JoyX: Word;
-    JoyY: Word;
-    Flag1: Boolean;
-    Flag2: Boolean;
+    JoyX: Integer;
+    JoyY: Integer;
+    Flag1: Byte;
+    Flag2: Byte;
   begin
     UUI.CenteredText(CalibrateTitle, $A0, 0);
     SetColor(1);
@@ -369,12 +366,12 @@ begin
     case Choice of
       1:
         begin
-          UUI.ShowTopTen(CurrentTopTenTitle, CurrentHighScores, 5);
+          UUI.DrawTopTenTable(CurrentTopTenTitle, CurrentHighScores, 5);
           UUI.WaitSpace;
         end;
       2:
         begin
-          UUI.ShowTopTen(OriginalTopTenTitle, DefaultHighScores, 5);
+          UUI.DrawTopTenTable(OriginalTopTenTitle, DefaultHighScores, 5);
           UUI.WaitSpace;
         end;
       3: EraseTopTenList;

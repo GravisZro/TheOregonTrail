@@ -905,7 +905,7 @@ begin
   UUI.PascalText(ScreenMargin, $32, MessageText);
   FoodTotal := FoodTotal + Meat;
   GotoXY(1, $19);
-  UUI.TextAt($37, $C0, PressSpaceText);
+  UUI.PascalTextXY($37, $C0, PressSpaceText);
   Delay(500);
   UUI.ReadChoice(0, 0, ' ' + #13, Answer);
 end;

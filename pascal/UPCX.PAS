@@ -111,22 +111,22 @@ type
   procedure ReadPackHeaderRaw;
   procedure FindPackEntryRaw;
   procedure WritePackHeaderRaw;
-  procedure LoadPcxFileVar;
+  function DisplayImage(FileName: string; A, B, C: Word): Integer;
   procedure RefillBufferRaw;
-  procedure LoadArchiveImageRaw;
+  function LoadMapScreen(ArchiveName, MapFileName: string; A, B, C: Word): Integer;
   procedure CheckHeaderRaw;
   procedure CopyHeader1Raw;
   procedure CopyHeader2Raw;
   procedure DetectImageModeRaw;
-  function GetImageInfo(ArchiveName, ImageName: string; var Header): Integer;
+  function GetImageInfo(ArchiveName, ImageName: string; Header: Pointer): Integer;
   procedure LoadArchiveImage2Raw;
   procedure ConvertPaletteRaw1;
   procedure ConvertPaletteRaw2;
-  function ApplyPalette(var Palette): Integer;
+  function ApplyPalette(Palette: Pointer): Integer;
   procedure ApplyPaletteExRaw;
   procedure SetPaletteModeRaw1;
   procedure SetPaletteModeRaw2;
-  function LoadPalette(ImageHandle: Word; FileName: string; var Palette): Integer;
+  function LoadPalette(ImageHandle: Word; FileName: string; Palette: Pointer): Integer;
   procedure LoadRawImageFileRaw;
   procedure LoadImageFile2Raw;
   procedure InitDisplaySystemRaw;
@@ -150,7 +150,7 @@ type
   function CheckEmsDriver: Integer;
   procedure CalcImageSizeRaw;
   procedure GetFreeMemoryRaw;
-  function LoadImage(UseEMS: Word; var ImageData: Pointer; ImageHandle, Width, Height: Word): Integer;
+  function LoadImage(UseEMS: Word; ImageData: Pointer; ImageHandle, Width, Height: Word): Integer;
   function FreeImage(ImageData: Pointer): Integer;
   procedure DecodePcxDataRaw;
   procedure SpanHelperRaw;
@@ -167,8 +167,8 @@ type
   procedure DECODEPROC6;
   procedure DECODEPROC7;
   procedure LegacyVideoSetup(Mode: Byte);
-  function GetImageInfoCore(ArchiveNamePtr, ImageNamePtr: Pointer; var Header): Integer;
-  function LoadPaletteCore(ImageHandle: Word; FileNamePtr: Pointer; var Palette): Integer;
+  function GetImageInfoCore(ArchiveNamePtr, ImageNamePtr, Header: Pointer): Integer;
+  function LoadPaletteCore(ImageHandle: Word; FileNamePtr, Palette: Pointer): Integer;
   function DecodeImageCore(ArchiveNamePtr, ImageNamePtr: Pointer; ImageData: Pointer): Integer;
 
 implementation
@@ -531,9 +531,9 @@ begin
   Data.Modes[0].BlitData := @READPACKHEADERRAW;
   Data.Modes[0].BlitData := @FINDPACKENTRYRAW;
   Data.Modes[0].BlitData := @WRITEPACKHEADERRAW;
-  Data.Modes[0].BlitData := @LOADPCXFILEVAR;
+  Data.Modes[0].BlitData := @DISPLAYIMAGE;
   Data.Modes[0].BlitData := @REFILLBUFFERRAW;
-  Data.Modes[0].BlitData := @LOADARCHIVEIMAGERAW;
+  Data.Modes[0].BlitData := @LOADMAPSCREEN;
   Data.Modes[0].BlitData := @CHECKHEADERRAW;
   Data.Modes[0].BlitData := @COPYHEADER1RAW;
   Data.Modes[0].BlitData := @COPYHEADER2RAW;
@@ -617,9 +617,9 @@ end;
   Data.Modes[0].BlitData := @READPACKHEADERRAW;
   Data.Modes[0].BlitData := @FINDPACKENTRYRAW;
   Data.Modes[0].BlitData := @WRITEPACKHEADERRAW;
-  Data.Modes[0].BlitData := @LOADPCXFILEVAR;
+  Data.Modes[0].BlitData := @DISPLAYIMAGE;
   Data.Modes[0].BlitData := @REFILLBUFFERRAW;
-  Data.Modes[0].BlitData := @LOADARCHIVEIMAGERAW;
+  Data.Modes[0].BlitData := @LOADMAPSCREEN;
   Data.Modes[0].BlitData := @CHECKHEADERRAW;
   Data.Modes[0].BlitData := @COPYHEADER1RAW;
   Data.Modes[0].BlitData := @COPYHEADER2RAW;
@@ -703,9 +703,9 @@ end;
   Data.Modes[0].BlitData := @READPACKHEADERRAW;
   Data.Modes[0].BlitData := @FINDPACKENTRYRAW;
   Data.Modes[0].BlitData := @WRITEPACKHEADERRAW;
-  Data.Modes[0].BlitData := @LOADPCXFILEVAR;
+  Data.Modes[0].BlitData := @DISPLAYIMAGE;
   Data.Modes[0].BlitData := @REFILLBUFFERRAW;
-  Data.Modes[0].BlitData := @LOADARCHIVEIMAGERAW;
+  Data.Modes[0].BlitData := @LOADMAPSCREEN;
   Data.Modes[0].BlitData := @CHECKHEADERRAW;
   Data.Modes[0].BlitData := @COPYHEADER1RAW;
   Data.Modes[0].BlitData := @COPYHEADER2RAW;
@@ -1099,7 +1099,7 @@ begin
 end;
 
 { 0x1CE4 }
-procedure LoadPcxFileVar;
+function DisplayImage(FileName: string; A, B, C: Word): Integer;
 begin
   inline($8B/$E5/$5D/$55/$8B/$EC/$81/$EC/$84/$00/$1E/$06/$56/$57/$8C/$D8);
   inline($90/$8E/$D8/$1E/$FC/$8B/$46/$0E/$8E/$D8/$8C/$D0/$8E/$C0/$8B/$76);
@@ -1130,7 +1130,7 @@ begin
 end;
 
 { 0x1E2D }
-procedure LoadArchiveImageRaw;
+function LoadMapScreen(ArchiveName, MapFileName: string; A, B, C: Word): Integer;
 begin
   inline($8B/$E5/$5D/$55/$8B/$EC/$81/$EC/$82/$00/$1E/$06/$56/$57/$8C/$D8);
   inline($90/$8E/$D8/$1E/$FC/$8B/$46/$12/$8E/$D8/$8C/$D0/$8E/$C0/$8B/$76);
@@ -1230,7 +1230,7 @@ begin
 end;
 
 { 0x22A0 }
-function GetImageInfo(ArchiveName, ImageName: string; var Header): Integer;
+function GetImageInfo(ArchiveName, ImageName: string; Header: Pointer): Integer;
 begin
   GetImageInfo := GetImageInfoCore(@ArchiveName, @ImageName, Header);
 end;
@@ -1290,7 +1290,7 @@ begin
 end;
 
 { 0x25E5 }
-function ApplyPalette(var Palette): Integer;
+function ApplyPalette(Palette: Pointer): Integer;
 begin
   inline($8B/$E5/$5D/$55/$8B/$EC/$83/$EC/$02/$1E/$06/$56/$57/$8C/$D8/$90);
   inline($8E/$D8/$0E/$E8/$CD/$D6/$90/$3D/$00/$00/$7D/$06/$89/$46/$FE/$E9);
@@ -1370,7 +1370,7 @@ begin
 end;
 
 { 0x297E }
-function LoadPalette(ImageHandle: Word; FileName: string; var Palette): Integer;
+function LoadPalette(ImageHandle: Word; FileName: string; Palette: Pointer): Integer;
 begin
   LoadPalette := LoadPaletteCore(ImageHandle, @FileName, Palette);
 end;
@@ -1769,7 +1769,7 @@ begin
 end;
 
 { 0x3B6D }
-function LoadImage(UseEMS: Word; var ImageData: Pointer; ImageHandle, Width, Height: Word): Integer;
+function LoadImage(UseEMS: Word; ImageData: Pointer; ImageHandle, Width, Height: Word): Integer;
 begin
   inline($8B/$E5/$5D/$55/$8B/$EC/$83/$EC/$04/$1E/$06/$56/$57/$8C/$D8/$90);
   inline($8E/$D8/$8B/$46/$0A/$50/$8B/$46/$08/$50/$8B/$46/$06/$50/$0E/$E8);
@@ -2079,7 +2079,7 @@ begin
 end;
 
 { RAW CORE 0x22A0 }
-function GetImageInfoCore(ArchiveNamePtr, ImageNamePtr: Pointer; var Header): Integer;
+function GetImageInfoCore(ArchiveNamePtr, ImageNamePtr, Header: Pointer): Integer;
 begin
   inline($8B/$E5/$5D/$55/$8B/$EC/$81/$EC/$84/$00/$1E/$06/$56/$57/$8C/$D8);
   inline($90/$8E/$D8/$1E/$FC/$8B/$46/$10/$8E/$D8/$8C/$D0/$8E/$C0/$8B/$76);
@@ -2100,7 +2100,7 @@ begin
 end;
 
 { RAW CORE 0x297E }
-function LoadPaletteCore(ImageHandle: Word; FileNamePtr: Pointer; var Palette): Integer;
+function LoadPaletteCore(ImageHandle: Word; FileNamePtr, Palette: Pointer): Integer;
 begin
   inline($8B/$E5/$5D/$55/$8B/$EC/$81/$EC/$86/$00/$1E/$06/$56/$57/$8C/$D8);
   inline($90/$8E/$D8/$1E/$FC/$8B/$46/$0C/$8E/$D8/$8C/$D0/$8E/$C0/$8B/$76);
@@ -2212,18 +2212,18 @@ begin
   PatchRawWord(@WRITEPACKHEADERRAW, $0145, $36B8, Base);
   PatchRawWord(@WRITEPACKHEADERRAW, $01BC, $36B6, Base);
   PatchRawWord(@WRITEPACKHEADERRAW, $01BF, $36B8, Base);
-  PatchRawWord(@LOADPCXFILEVAR, $004D, $2DBC, Base);
-  PatchRawWord(@LOADPCXFILEVAR, $005E, $25AC, Base);
-  PatchRawWord(@LOADPCXFILEVAR, $0062, $2DB8, Base);
-  PatchRawWord(@LOADPCXFILEVAR, $0068, $2DB8, Base);
-  PatchRawWord(@LOADPCXFILEVAR, $006E, $2DBA, Base);
-  PatchRawWord(@LOADPCXFILEVAR, $0072, $2DBE, Base);
-  PatchRawWord(@LOADPCXFILEVAR, $0078, $2DC0, Base);
-  PatchRawWord(@LOADPCXFILEVAR, $007F, $2DBC, Base);
-  PatchRawWord(@LOADPCXFILEVAR, $0083, $2DB6, Base);
-  PatchRawWord(@LOADPCXFILEVAR, $009E, $2DB6, Base);
-  PatchRawWord(@LOADPCXFILEVAR, $00BA, $2DBC, Base);
-  PatchRawWord(@LOADPCXFILEVAR, $00C2, $2DBC, Base);
+  PatchRawWord(@DISPLAYIMAGE, $004D, $2DBC, Base);
+  PatchRawWord(@DISPLAYIMAGE, $005E, $25AC, Base);
+  PatchRawWord(@DISPLAYIMAGE, $0062, $2DB8, Base);
+  PatchRawWord(@DISPLAYIMAGE, $0068, $2DB8, Base);
+  PatchRawWord(@DISPLAYIMAGE, $006E, $2DBA, Base);
+  PatchRawWord(@DISPLAYIMAGE, $0072, $2DBE, Base);
+  PatchRawWord(@DISPLAYIMAGE, $0078, $2DC0, Base);
+  PatchRawWord(@DISPLAYIMAGE, $007F, $2DBC, Base);
+  PatchRawWord(@DISPLAYIMAGE, $0083, $2DB6, Base);
+  PatchRawWord(@DISPLAYIMAGE, $009E, $2DB6, Base);
+  PatchRawWord(@DISPLAYIMAGE, $00BA, $2DBC, Base);
+  PatchRawWord(@DISPLAYIMAGE, $00C2, $2DBC, Base);
   PatchRawWord(@REFILLBUFFERRAW, $001A, $2DBC, Base);
   PatchRawWord(@REFILLBUFFERRAW, $0027, $25AC, Base);
   PatchRawWord(@REFILLBUFFERRAW, $002B, $2DB8, Base);
@@ -2236,21 +2236,21 @@ begin
   PatchRawWord(@REFILLBUFFERRAW, $0053, $2DC0, Base);
   PatchRawWord(@REFILLBUFFERRAW, $005E, $2DBC, Base);
   PatchRawWord(@REFILLBUFFERRAW, $0062, $2DB6, Base);
-  PatchRawWord(@LOADARCHIVEIMAGERAW, $004D, $2DBC, Base);
-  PatchRawWord(@LOADARCHIVEIMAGERAW, $0080, $2DBC, Base);
-  PatchRawWord(@LOADARCHIVEIMAGERAW, $008F, $2514, Base);
-  PatchRawWord(@LOADARCHIVEIMAGERAW, $00AC, $25AC, Base);
-  PatchRawWord(@LOADARCHIVEIMAGERAW, $00B0, $2DB8, Base);
-  PatchRawWord(@LOADARCHIVEIMAGERAW, $00B6, $2DB8, Base);
-  PatchRawWord(@LOADARCHIVEIMAGERAW, $00BC, $2DBA, Base);
-  PatchRawWord(@LOADARCHIVEIMAGERAW, $00C0, $2DBC, Base);
-  PatchRawWord(@LOADARCHIVEIMAGERAW, $00D0, $2DBE, Base);
-  PatchRawWord(@LOADARCHIVEIMAGERAW, $00D3, $2DC0, Base);
-  PatchRawWord(@LOADARCHIVEIMAGERAW, $00D8, $2DBC, Base);
-  PatchRawWord(@LOADARCHIVEIMAGERAW, $00DC, $2DB6, Base);
-  PatchRawWord(@LOADARCHIVEIMAGERAW, $00F7, $2DB6, Base);
-  PatchRawWord(@LOADARCHIVEIMAGERAW, $0113, $2DBC, Base);
-  PatchRawWord(@LOADARCHIVEIMAGERAW, $011B, $2DBC, Base);
+  PatchRawWord(@LOADMAPSCREEN, $004D, $2DBC, Base);
+  PatchRawWord(@LOADMAPSCREEN, $0080, $2DBC, Base);
+  PatchRawWord(@LOADMAPSCREEN, $008F, $2514, Base);
+  PatchRawWord(@LOADMAPSCREEN, $00AC, $25AC, Base);
+  PatchRawWord(@LOADMAPSCREEN, $00B0, $2DB8, Base);
+  PatchRawWord(@LOADMAPSCREEN, $00B6, $2DB8, Base);
+  PatchRawWord(@LOADMAPSCREEN, $00BC, $2DBA, Base);
+  PatchRawWord(@LOADMAPSCREEN, $00C0, $2DBC, Base);
+  PatchRawWord(@LOADMAPSCREEN, $00D0, $2DBE, Base);
+  PatchRawWord(@LOADMAPSCREEN, $00D3, $2DC0, Base);
+  PatchRawWord(@LOADMAPSCREEN, $00D8, $2DBC, Base);
+  PatchRawWord(@LOADMAPSCREEN, $00DC, $2DB6, Base);
+  PatchRawWord(@LOADMAPSCREEN, $00F7, $2DB6, Base);
+  PatchRawWord(@LOADMAPSCREEN, $0113, $2DBC, Base);
+  PatchRawWord(@LOADMAPSCREEN, $011B, $2DBC, Base);
   PatchRawWord(@GETIMAGEINFOCORE, $0092, $2514, Base);
   PatchRawWord(@LOADARCHIVEIMAGE2RAW, $0029, $2514, Base);
   PatchRawWord(@LOADARCHIVEIMAGE2RAW, $0044, $2514, Base);

@@ -205,7 +205,7 @@ var
   Code: Word;                   { bp-2 }
   Dummy: Word;
 begin
-  UUI.OrnamentFrame(FrameLeft, HeaderTop);
+  UUI.InitScreen(FrameLeft, HeaderTop);
   repeat
     UUI.PascalText(ScreenMargin, BaseY + $12, OccupationMenuText);
     UUI.PascalText(EndCursorX, EndCursorY, FindOutDifferencesText);
@@ -320,13 +320,13 @@ begin
       NameIndex := UUI.ParseChoice(Answer) - 1;
       EndCursorX := $19;
       EndCursorY := NameIndex * 9 + $90;
-      UUI.SetCursor($19, NameIndex * 9 + $90);
-      UUI.PascalTextAtCursor(BlankName);
+      UUI.SetTextPos($19, NameIndex * 9 + $90);
+      UUI.DrawFontText(BlankName);
       ReadName;
       if Length(Answer) = 0 then
       begin
-        UUI.SetCursor($19, NameIndex * 9 + $90);
-        UUI.PascalTextAtCursor(FamilyNames[NameIndex]);
+        UUI.SetTextPos($19, NameIndex * 9 + $90);
+        UUI.DrawFontText(FamilyNames[NameIndex]);
       end;
     end;
   until Response = YesAnswer;
@@ -337,7 +337,7 @@ end;
 procedure ChooseMonth;
 begin
   repeat
-    UUI.OrnamentFrame(FrameLeft, $B5);
+    UUI.InitScreen(FrameLeft, $B5);
     UUI.PascalText(ScreenMargin, $22, MonthIntroText);
     UUI.PascalText(CursorX, CursorY, MonthMenuText + LocationPrompt);
     UUI.ReadChoice(1, 1, MonthChoices, Answer);
@@ -348,7 +348,7 @@ begin
       StartingMonth := MenuChoice + 2
     else
     begin
-      UUI.OrnamentFrame(FrameLeft, HeaderTop);
+      UUI.InitScreen(FrameLeft, HeaderTop);
       UUI.PascalText(ScreenMargin, $25, PublicMeetingText);
       UUI.PascalText(CursorX, CursorY, MonthAdviceText);
       UUI.WaitSpace;
@@ -374,10 +374,10 @@ var
   var
     IntroUnused: Word;          { bp-2 }
   begin
-    UUI.OrnamentFrame($14, HeaderTop);
+    UUI.InitScreen($14, HeaderTop);
     UUI.PascalText($1E, $52,
       UUI.WrapText($104,
-        StoreIntroText + UUI.FormatMoney(Money, 0) +
+        StoreIntroText + UUI.FormatMoney(Money, False) +
         StoreIntroCashText + StoreIntroEndText));
     UUI.WaitSpace;
     if QuitRequested <> 0 then Exit;
@@ -403,8 +403,8 @@ var
   { 0x0d080:0x0e90 -- display the running bill at the store counter. }
   procedure ShowBill;
   begin
-    UUI.SetCursor(StoreX + $0A, $BF);
-    UUI.PascalTextAtCursor(BillSoFarText + UUI.FormatMoney(TotalBill, 0));
+    UUI.SetTextPos(StoreX + $0A, $BF);
+    UUI.DrawFontText(BillSoFarText + UUI.FormatMoney(TotalBill, False));
   end;
 
   { 0x0d080:0x0f5b -- buy oxen. }
@@ -548,13 +548,13 @@ var
       CursorY := SavedY;
       for I := 1 to 5 do
       begin
-        UUI.PascalText(StoreX + $96, CursorY, UUI.FormatMoney(Costs[I], 1));
+        UUI.PascalText(StoreX + $96, CursorY, UUI.FormatMoney(Costs[I], True));
         TotalBill := TotalBill + Costs[I];
       end;
       SavedY := CursorY + 9;
       UUI.PascalText(CursorX, SavedY,
-        UUI.FormatMoney(TotalBill, 1) + TotalsSeparator +
-        UUI.FormatMoney(Money, 1));
+        UUI.FormatMoney(TotalBill, True) + TotalsSeparator +
+        UUI.FormatMoney(Money, True));
       UUI.PascalText(StoreX + $0A, SavedY, TotalsLabelsText);
       UUI.PascalText(StoreX + $12, CursorY + 1,
         WhichItemText + ItemPrompt + LeaveStoreText);
@@ -582,9 +582,9 @@ var
           ItemPrompt := 'change?';
           UUI.ClearRegion(StoreX, $82, $13F, $C7);
           UUI.PascalText(StoreX + $0A, $82,
-            TooExpensiveText + UUI.FormatMoney(TotalBill, 0) +
+            TooExpensiveText + UUI.FormatMoney(TotalBill, False) +
             TooExpensiveMidText + TooExpensiveHaveText +
-            UUI.FormatMoney(Money, 0) + TooExpensiveEndText);
+            UUI.FormatMoney(Money, False) + TooExpensiveEndText);
           UUI.WaitSpace;
           if QuitRequested <> 0 then Exit;
         end;
@@ -669,17 +669,17 @@ procedure LoadOrCreateGame;
 var
   Slot: Integer;                { bp-2 }
   I: Integer;                   { bp-4 }
-  SavedGames: array[0..39] of array[0..142] of Byte; { bp-0x165c }
+  SavedGames: TSaveArray; { bp-0x165c }
 begin
   UUI.ReadGameRecords(SavedGames);
-  if SavedGames[0][0] > 0 then
+  if SavedGames[0].Valid > 0 then
   begin
     UUI.PascalText($10, $5F, ContinueSavedPrompt);
     UUI.ReadLine(Answer);
     if QuitRequested <> 0 then Exit;
     if Answer = YesChoice then
     begin
-      if SavedGames[1][0] > 0 then
+      if SavedGames[1].Valid > 0 then
         UUI.SelectSavedGame(EmptyPrefix, Slot)
       else
         Slot := 0;

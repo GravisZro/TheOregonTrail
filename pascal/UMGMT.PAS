@@ -44,7 +44,6 @@ var
   CursorY: Word;            { DS:0x157C }
   ScreenMargin: Word;       { DS:0x06A0 }
   HeaderTop: Word;          { DS:0x069E }
-  HighScores: Pointer;      { DS:0x1674 }
 
 
 { 0x0C000:0x0433 -- display Top Ten and points explanation screens. }
@@ -71,8 +70,8 @@ begin
   Line(0, 0, $13F, 0);
   Line(0, $14, $13F, $14);
   UUI.CenteredText(TopTenTitle, $A0, 7);
-  UUI.ShowTopTen(EmptyTitle, HighScores, 9);
-  UUI.DrawBox($1C, $98, $FE, $B5, 3);
+  UUI.DrawTopTenTable(EmptyTitle, UUI.HighScores, 9);
+  UUI.DrawRiverShape($1C, $98, $FE, $B5, 3);
   UUI.PascalText(CursorX, CursorY, PointsQuestion);
   GotoXY($19, $16);
   UUI.ReadLine(Answer);

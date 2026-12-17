@@ -25,14 +25,10 @@ type
     MapY: Word;
   end;
 
-  TSupplyRecord = array[0..6] of Real;
+  TSupplyRecord = TResourceRecord;
 
   TSceneEntry = record
     A, B: Byte;
-  end;
-
-  TTombstone = record
-    B0, B1, B2, B3: Byte;
   end;
 
 const
@@ -258,9 +254,9 @@ var
   Tombstone: TTombstone;
   NoOxenFlag: Byte;
   MissingPart: string[10];
-  SongKey: Byte;
-  KeyChar: Byte;
-  KeyScan: Byte;
+  SongKey: Char;
+  KeyChar: Char;
+  KeyScan: Char;
   GraphicsColourFlag: Byte;
   LocationPrompt: string;
   PressSpacePrompt: string;
@@ -327,7 +323,7 @@ var
     Assign(SongFile, 'songs.txt');
     repeat
       {$I-} Reset(SongFile); {$I+}
-      Status := UUI.CheckKeyStatus;
+      Status := UUI.HandleDiskError;
     until (Status = 1) or (Status = 3);
     if Status <> 3 then
     begin
@@ -337,12 +333,12 @@ var
     end;
     UUI.ClearRegion(0, $BE, $13F, $C7);
     GotoXY(1, $19);
-    UUI.DrawTextAt($37, $C0, PressSpacePrompt);
+    UUI.PascalTextXY($37, $C0, PressSpacePrompt);
     if Status <> 3 then
     begin
       repeat
-        UUI.PlaySongLine(SongLine, CrSpaceKeys, SongKey);
-      until (SongKey > 0) or (QuitRequested <> 0);
+        UUI.PlayMusicAndWait(SongLine, CrSpaceKeys, SongKey);
+      until (SongKey > #0) or (QuitRequested <> 0);
     end
     else
       UUI.ReadChoice(0, 0, SpaceCrKeys, Answer);
@@ -593,10 +589,10 @@ var
         Msg := Msg + DaysText
       else
         Msg := Msg + DotText;
-      UUI.DrawEventMessage(Msg, 0);
+      UUI.DrawMessagePanel(Msg, 0);
       WaitDays(N);
       UpdateEnterPrompt(GameTick662);
-      UUI.ShowEventPopup;
+      UUI.WaitEnter;
       UUI.RestorePalette;
       if QuitRequested <> 0 then
         Exit;
@@ -620,12 +616,12 @@ var
     begin
       if WeatherSeverity > 2 then
       begin
-        UUI.PickPerson(Person);
+        UUI.SelectRandomPerson(Person);
         Text := PartyNames[Person] + SnakebiteSuffix;
         PartyIllness[Person] := 2;
         PartyIllnessDays[Person] := 10;
-        UUI.DrawEventMessage(Text, 0);
-        UUI.ShowEventPopup;
+        UUI.DrawMessagePanel(Text, 0);
+        UUI.WaitEnter;
         UUI.RestorePalette;
       end;
     end;
@@ -633,7 +629,7 @@ var
     { 0x00320:0x0fca }
     procedure GravesiteEvent;
     begin
-      Tombstone.B2 := 0;
+      Tombstone.F2 := 0;
       UUI.DrawResultPanel($14, BaseWord0 + 2, $12B, BaseWord0 + $1F);
       UUI.PascalText(CursorX, CursorY, GravesitePrompt);
       GotoXY($19, $0C);
@@ -644,7 +640,7 @@ var
       if Answer = YesAnswer then
       begin
         DisplayModeFlag := 0;
-        UUI.ShowTombstone(Tombstone);
+        UUI.DrawTombstone(Tombstone);
         UUI.WaitSpace;
         if QuitRequested <> 0 then
           Exit;
@@ -658,8 +654,8 @@ var
     procedure IndiansFoodEvent;
     begin
       Food := Food + 30;
-      UUI.DrawEventMessage(IndiansFoodText, 0);
-      UUI.ShowEventPopup;
+      UUI.DrawMessagePanel(IndiansFoodText, 0);
+      UUI.WaitEnter;
       UUI.RestorePalette;
       if QuitRequested <> 0 then
         Exit;
@@ -672,8 +668,8 @@ var
       if Random < 0.5 then
       begin
         TrailDelay := 10;
-        UUI.DrawEventMessage(RoughTrailText, 0);
-        UUI.ShowEventPopup;
+        UUI.DrawMessagePanel(RoughTrailText, 0);
+        UUI.WaitEnter;
         UUI.RestorePalette;
         RoughTrailFlag := 1;
       end
@@ -705,7 +701,7 @@ var
       begin
         LostCount := 2;
         Message := FireInWagonText;
-        UUI.SaveInventory(Supplies);
+        UUI.LoadResourceRecord(Supplies);
         for I := 1 to 6 do
         begin
           if Supplies[I] > 0.0 then
@@ -714,19 +710,19 @@ var
             begin
               Amount := UUI.RandomInt(Round(Supplies[I])) + 1;
               Supplies[I] := Supplies[I] - Amount;
-              Message := Message + ThreeSpacesBreak + UUI.SupplyText(I, Amount);
+              Message := Message + ThreeSpacesBreak + UUI.ResourceLossLine(I, Amount);
               LostCount := LostCount + 1;
             end;
           end;
         end;
-        UUI.RestoreInventory(Supplies);
+        UUI.StoreResourceRecord(Supplies);
         if LostCount > 2 then
         begin
           UpdateEnterPrompt(GameTick663);
           UImage.DrawImage(TravelOxImage, SmallRects[4], BaseWord2, BaseWord0 - SmallRects[4].D);
           UUI.DrawResultPanel($1E, BaseWord0 + 1, $122, BaseWord0 + $0C + LostCount * 9);
           UUI.PascalText(CursorX, CursorY, Message);
-          UUI.ShowEventPopup;
+          UUI.WaitEnter;
           UUI.RestorePalette;
           if (QuitRequested <> 0) or (DialogStopped <> 0) then
             Exit;
@@ -745,7 +741,7 @@ var
       var
         Person: Byte;
       begin
-        UUI.PickPerson(Person);
+        UUI.SelectRandomPerson(Person);
         LoseDays(5, PartyNames[Person] + IsLostText);
       end;
 
@@ -772,8 +768,8 @@ var
           Msg := Msg + HasDiedText
         else
           Msg := Msg + IsInjuredText;
-        UUI.DrawEventMessage(Msg, 0);
-        UUI.ShowEventPopup;
+        UUI.DrawMessagePanel(Msg, 0);
+        UUI.WaitEnter;
         if Oxen = 0.0 then
         begin
           NoOxenFlag := 1;
@@ -795,7 +791,7 @@ var
         if SoundFlag <> 0 then
         begin
           for SavedX := 8 downto 6 do
-            UUI.PlayTone(EventIndex * 100, 50, (11 - SavedX) * 10, 0);
+            UUI.PlayTone(EventIndex * 100, 50, (11 - SavedX) * 10, False);
         end;
         Choice := UUI.RandomInt(3);
         case Choice of
@@ -823,7 +819,7 @@ var
           UUI.PascalText(SavedX, SavedY,
             UUI.WrapText($118, RepairedText + PartName + DotText));
           UpdateEnterPrompt(GameTick662);
-          UUI.ShowEventPopup;
+          UUI.WaitEnter;
         end
         else
         begin
@@ -862,7 +858,7 @@ var
               end;
           end;
           if NoOxenFlag = 0 then
-            UUI.ShowEventPopup
+            UUI.WaitEnter
           else
           begin
             UUI.WaitSpace;
@@ -896,7 +892,7 @@ var
         Person: Byte;
       begin
         Limb := UUI.RandomInt(2);
-        UUI.PickPerson(Person);
+        UUI.SelectRandomPerson(Person);
         PartyIllness[Person] := Lo(Limb);
         PartyIllnessDays[Person] := 30;
         Msg := PartyNames[Person] + HasBrokenText;
@@ -904,8 +900,8 @@ var
           Msg := Msg + ArmText
         else
           Msg := Msg + LegText;
-        UUI.DrawEventMessage(Msg, 0);
-        UUI.ShowEventPopup;
+        UUI.DrawMessagePanel(Msg, 0);
+        UUI.WaitEnter;
         UUI.RestorePalette;
       end;
 
@@ -930,8 +926,8 @@ var
           LoseDays(1, Text)
         else
         begin
-          UUI.DrawEventMessage(Text, 0);
-          UUI.ShowEventPopup;
+          UUI.DrawMessagePanel(Text, 0);
+          UUI.WaitEnter;
           UUI.RestorePalette;
         end;
       end;
@@ -940,8 +936,8 @@ var
         UImage.LoadImage(EventsPcc, EventImage);
         UImage.DrawImage(EventImage, SmallRects[8], $94, 0);
         UImage.FreeImage(EventImage);
-        UUI.DrawEventMessage(HailStormText, 0);
-        UUI.ShowEventPopup;
+        UUI.DrawMessagePanel(HailStormText, 0);
+        UUI.WaitEnter;
         UUI.RestorePalette;
         if QuitRequested <> 0 then
           Exit;
@@ -1013,10 +1009,10 @@ var
       UImage.LoadImage(EventsPcc, EventImage);
       UImage.DrawImage(EventImage, SmallRects[5], BaseWord2 - $2E, BaseWord0 - $12);
       UImage.FreeImage(EventImage);
-      UUI.DrawEventMessage(FindWildFruitText, 0);
-      UUI.ShowEventPopup;
+      UUI.DrawMessagePanel(FindWildFruitText, 0);
+      UUI.WaitEnter;
       UUI.RestorePalette;
-      PutImage(BaseWord2 - $2E, BaseWord0 - $12, Img^, 0);
+      Graph.PutImage(BaseWord2 - $2E, BaseWord0 - $12, Img^, 0);
       FreeMem(Img, ImageSizeVal);
       if QuitRequested <> 0 then
         Exit;
@@ -1049,7 +1045,7 @@ var
             if (I < 3) or (SupplyRec[I] + ItemAmount < 4.0) then
             begin
               SupplyRec[I] := SupplyRec[I] + ItemAmount;
-              Msg1 := Msg1 + ThreeSpacesBreak + UUI.SupplyText(I, ItemAmount);
+              Msg1 := Msg1 + ThreeSpacesBreak + UUI.ResourceLossLine(I, ItemAmount);
               ItemCount := ItemCount + 1;
             end;
           end;
@@ -1078,7 +1074,7 @@ var
         SupplyRec[ItemKind] := SupplyRec[ItemKind] - ItemAmount;
         if SupplyRec[ItemKind] < 0.0 then
           SupplyRec[ItemKind] := 0.0;
-        Msg2 := Msg2 + UUI.SupplyText(ItemKind, ItemAmount) + DotText;
+        Msg2 := Msg2 + UUI.ResourceLossLine(ItemKind, ItemAmount) + DotText;
         UImage.LoadImage(EventsPcc, EventImage);
         UImage.DrawImage(EventImage, SmallRects[10], BaseWord2 + $56, BaseWord0 - $16);
         UImage.FreeImage(EventImage);
@@ -1088,19 +1084,19 @@ var
     begin
       FoundFlag := 1;
       ItemCount := 2;
-      UUI.SaveInventory(SupplyRec);
+      UUI.LoadResourceRecord(SupplyRec);
       if Random < 0.5 then
         AbandonedWagonEvent
       else
         ThiefEvent;
       if FoundFlag <> 0 then
       begin
-        UUI.RestoreInventory(SupplyRec);
+        UUI.StoreResourceRecord(SupplyRec);
         UpdateEnterPrompt(GameTick663);
         UUI.DrawResultPanel($1A, BaseWord0 + 1, $126,
           BaseWord0 + $0B + ItemCount * 9);
         UUI.PascalText(CursorX - 4, CursorY, Msg2);
-        UUI.ShowEventPopup;
+        UUI.WaitEnter;
         UUI.RestorePalette;
         if QuitRequested = 0 then
         begin
@@ -1117,15 +1113,15 @@ var
       if Random < 0.2 then
       begin
         TrailDelay := 20;
-        UUI.DrawEventMessage(BadWaterText, 0);
+        UUI.DrawMessagePanel(BadWaterText, 0);
       end
       else if Random < 0.5 then
       begin
         TrailDelay := 10;
-        UUI.DrawEventMessage(VeryLittleWaterText, 0);
+        UUI.DrawMessagePanel(VeryLittleWaterText, 0);
       end
       else
-        UUI.DrawEventMessage(InadequateGrassText, 0);
+        UUI.DrawMessagePanel(InadequateGrassText, 0);
     end;
 
   begin
@@ -1138,13 +1134,13 @@ var
     else
       EventThreshold[14] := 0.0;
     EventThreshold[3] := Health / 1500.0 + 0.01;
-    FlagA := (Tombstone.B0 = CurrentLandmark) and
-      (Tombstone.B1 = NextLandmark) and
-      (Tombstone.B2 > DistanceToNext);
-    FlagB := (Tombstone.B0 = Tombstone.B1) and
-      (Tombstone.B0 = CurrentLandmark) and
+    FlagA := (Tombstone.F0 = CurrentLandmark) and
+      (Tombstone.F1 = NextLandmark) and
+      (Tombstone.F2 > DistanceToNext);
+    FlagB := (Tombstone.F0 = Tombstone.F1) and
+      (Tombstone.F0 = CurrentLandmark) and
       (AtLandmarkFlag <> 0);
-    if (FlagA or FlagB) and (Tombstone.B3 > 0) then
+    if (FlagA or FlagB) and (Length(Tombstone.Name) > 0) then
       EventThreshold[4] := 1.0
     else
       EventThreshold[4] := 0.0;
@@ -1237,7 +1233,7 @@ var
         GraphMode := 4;
         InitGraph(Driver, GraphMode, '');
         Err := GraphResult;
-        Res := UFont.Initialise(1);
+        Res := UFont.Initialize(1);
         Res := UPCX.OpenArchive(1);
       end
       else
@@ -1318,7 +1314,7 @@ var
           Toll := Trunc(Oxen + 0.5) * 0.5 + 5.0;
           UUI.HideCursor;
           UUI.PascalText(ScreenMargin - $0A, $4E,
-            BarlowPayPrefix + UUI.FormatMoney(Toll, 0) + BarlowPaySuffix);
+            BarlowPayPrefix + UUI.FormatMoney(Toll, False) + BarlowPaySuffix);
           GotoXY($0A, $0D);
           UUI.ReadLine(Answer);
           if QuitRequested <> 0 then
@@ -1385,16 +1381,16 @@ var
             BaseWord2 + $50, BaseWord0, Bmp^);
           Line(BaseWord2 + $20, BaseWord0,
             BaseWord2 + $50, BaseWord0);
-          PutImage(BaseWord2 + $20, BaseWord0 - $1F, Bmp^, 0);
+          Graph.PutImage(BaseWord2 + $20, BaseWord0 - $1F, Bmp^, 0);
           FreeMem(Bmp, ImageSizeVal);
         end;
-        UUI.PollKey(KeyChar, KeyScan);
+        UUI.PollKeys(KeyChar, KeyScan);
         if QuitRequested <> 0 then
         begin
           UMem.SetInterruptVector($1C, OldTimerVector);
           Exit;
         end;
-        if KeyChar = $0D then
+        if KeyChar = #13 then
         begin
           DialogStopped := 1;
           MilesToMove := I;
@@ -1463,7 +1459,7 @@ var
           else
             UImage.LoadAndShowImage(P16File, $1E, 0);
           NextLandmark := $11;
-          UArrival.FloatGame;
+          UArrival.HandleDalles;
           Exit;
         end;
       end;
@@ -1487,14 +1483,14 @@ var
     UpdateEnterPrompt(GameTick662);
     repeat
       Delay(300);
-      UUI.PollKey(KeyChar, KeyScan);
+      UUI.PollKeys(KeyChar, KeyScan);
       if QuitRequested <> 0 then
       begin
         if DisplayModeFlag <> 0 then
           UUI.RestorePalette;
         Exit;
       end;
-      DialogStopped := Ord(KeyChar = $0D);
+      DialogStopped := Ord(KeyChar = #13);
       if DialogStopped = 0 then
       begin
         if DisplayModeFlag <> 0 then
@@ -1641,15 +1637,15 @@ var
           2: ShowSuppliesScreen;
           3: ShowMap;
           4: UArrival.ChangePace;
-          5: UArrival.ChangeRations;
-          6: UArrival.StopToRest;
-          7: UArrival.TradeSupplies;
+          5: UArrival.ChangeFoodRations;
+          6: UArrival.RestPrompt;
+          7: UArrival.TradeWithEmigrant;
           8:
             if AtLandmarkFlag <> 0 then
               UArrival.TalkToPeople
             else
             begin
-              UHunt.Hunt;
+              UHunt.HuntForFood;
               UUI.AddDay(0);
             end;
           9: UArrival.FortStore;
@@ -1671,7 +1667,7 @@ begin
   while (AbortFlag = 0) and (WinFlag = 0) do
   begin
     if (BetweenLandmarks <> 0) or (CurrentLandmark = 8) then
-      UUI.LoadTombstone(Tombstone, 0);
+      UUI.ReadWriteTombstone(Tombstone, False);
     InitialiseTerrain;
     LandmarkArrivalPrompt;
     if QuitRequested <> 0 then
@@ -1698,7 +1694,7 @@ begin
       Exit;
     end;
     if AbortFlag <> 0 then
-      UArrival.Die;
+      UArrival.HandleDeath;
     CurrentLandmark := NextLandmark;
     WinFlag := Ord((CurrentLandmark = $11) and (AbortFlag = 0));
   end;
@@ -1709,7 +1705,7 @@ begin
     ShowArrivalPicture;
     if QuitRequested <> 0 then
       Exit;
-    UArrival.WinGame;
+    UArrival.ArrivalInOregon;
   end;
   ClearDevice;
 end;

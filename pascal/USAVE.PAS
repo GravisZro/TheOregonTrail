@@ -12,10 +12,6 @@ implementation
 
 uses Crt, Graph, UUI;
 
-type
-  TSaveRecord = array[0..142] of Byte;   { 0x8F bytes }
-  TSaveArray = array[0..39] of TSaveRecord;
-
 const
   LeavingTitle = 'Leaving the Oregon Trail';
   SaveQuestion = 'Do you want to save your game? ';
@@ -60,7 +56,7 @@ begin
   Index := 0;
   while (Slot = -1) and (Index < 40) do
   begin
-    if Records[Index][0] = 0 then
+    if Records[Index].Valid = 0 then
       Slot := Index;
     Index := Index + 1;
   end;

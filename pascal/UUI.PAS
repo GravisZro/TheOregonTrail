@@ -48,14 +48,14 @@ procedure SetTextAttr(A, B: Word);
 procedure DrawFontText(S: string);
 procedure PlayTone(StartFreq, EndFreq, Duration: Integer; KeepSound: Boolean);
 procedure PlayRandomTone(Base, Top, Count: Integer);
-procedure ReadJoystick(Channel: Byte; var A, B: Integer; var B1, B2: Byte);
+procedure GetJoystickPosition(Channel: Byte; var A, B: Integer; var B1, B2: Byte);
 function DetectJoystick: Boolean;
 procedure FatalDiskError(Code: Byte);
 function HandleDiskError: Word;
 procedure PascalTextXY(X, Y: Word; S: string);
 procedure ClearRegion(X1, Y1, X2, Y2: Word);
 procedure WaitSpace;
-procedure GetJoystickPosition(var Key: Char);
+procedure GetKey(var Key: Char);
 function ParseChoice(S: string): Integer;
 procedure PascalText(X, Y: Word; S: string);
 function WrapText(W: Integer; S: string): string;
@@ -575,10 +575,10 @@ var
   var
     R: Word;
   begin
-    R := UFont.SetFontSize(0, 0);
+    R := UFont.SetFontColors(0, 0);
     SetTextPos(TextCursorX - 8, TextCursorY);
     DrawFontText('_');
-    R := UFont.SetFontSize(3, 0);
+    R := UFont.SetFontColors(3, 0);
     SetTextPos(SaveX, SaveY);
     DrawFontText(S);
     SetTextPos(TextCursorX, TextCursorY);
@@ -671,14 +671,14 @@ procedure SetTextMode(Mode: Word);
 var
   R: Word;
 begin
-  R := UFont.LoadFontObject(Mode);
+  R := UFont.SelectFont(Mode);
 end;
 
 procedure SetTextAttr(A, B: Word);
 var
   R: Word;
 begin
-  R := UFont.SetFontSize(A, B);
+  R := UFont.SetFontColors(A, B);
 end;
 
 procedure DrawFontText(S: string);
@@ -693,11 +693,11 @@ procedure LoadFont(FileName: string);
 var
   R: Word;
 begin
-  FontHandle := UFont.OpenFontFile(1, FileName);
+  FontHandle := UFont.LoadFont(1, FileName);
   if FontHandle < 1 then
     Halt($CB);
-  R := UFont.LoadFontObject(FontHandle);
-  R := UFont.SetDefaultFont(0);
+  R := UFont.SelectFont(FontHandle);
+  R := UFont.SetFontRenderMode(0);
 end;
 
 procedure UnloadFont;
@@ -779,7 +779,7 @@ begin
   NoSound;
 end;
 
-procedure ReadJoystick(Channel: Byte; var A, B: Integer; var B1, B2: Byte);
+procedure GetJoystickPosition(Channel: Byte; var A, B: Integer; var B1, B2: Byte);
 var
   Data: array[1..200] of Byte;
   I: Word;
@@ -816,7 +816,7 @@ begin
   DetectJoystick := True;
   for I := 1 to 100 do
   begin
-    ReadJoystick(1, A, B, B1, B2);
+    GetJoystickPosition(1, A, B, B1, B2);
     if (B1 <> 0) or (B2 <> 0) then
       DetectJoystick := False;
   end;
@@ -904,11 +904,11 @@ begin
   GotoXY(1, $19);
   PascalTextXY($37, $BF, PressSpace);
   ReadChoice(0, 0, ' ' + #13, S);
-  PutImage(1, 190, Img^, 0);
+  Graph.PutImage(1, 190, Img^, 0);
   FreeMem(Img, Size);
 end;
 
-procedure GetJoystickPosition(var Key: Char);
+procedure GetKey(var Key: Char);
 var
   X, Y: Integer;
   B1, B2: Byte;
@@ -916,7 +916,7 @@ begin
   Key := #0;
   if JoystickSaved = 0 then
   begin
-    ReadJoystick(1, X, Y, B1, B2);
+    GetJoystickPosition(1, X, Y, B1, B2);
     if JoyXMin <= JoyXMax then
     begin
       if X <= JoyXMin then X := 0
@@ -1096,8 +1096,8 @@ procedure InitScreen(A, B: Word);
 begin
   TextTop := A + $13;
   TextBottom := B;
-  UImage.DrawImageClipped(BannerImage, DrawRect, 8, A);
-  UImage.DrawImageClipped(BannerImage, DrawRect, 8, B);
+  UImage.DrawImage(BannerImage, DrawRect, 8, A);
+  UImage.DrawImage(BannerImage, DrawRect, 8, B);
 end;
 
 procedure HideCursor;
@@ -1119,7 +1119,7 @@ end;
 
 procedure RestorePalette;
 begin
-  PutImage(PanelX, PanelY, SavedImage^, 0);
+  Graph.PutImage(PanelX, PanelY, SavedImage^, 0);
   FreeMem(SavedImage, SavedImageSize);
   PanelActive := PanelDefaultOff;
 end;
@@ -1394,13 +1394,13 @@ begin
   SetColor(15);
   PieSlice($BE, $64, 0, $B4, $5A);
   Line($64, $64, $64, $A5);
-  FontResult := UFont.SetFontSize(0, 3);
+  FontResult := UFont.SetFontColors(0, 3);
   CenteredText('Here lies', $BC, $46);
   CenteredText(Rec.Name, $BC, $51);
   CenteredText(Line1, $BC, $69);
   CenteredText(Line2, $BC, $72);
   CenteredText(Line3, $BC, $7B);
-  FontResult := UFont.SetFontSize(3, 0);
+  FontResult := UFont.SetFontColors(3, 0);
 end;
 
 procedure DrawTopTenTable(Title: string; var Table: TScoreTable; Count: Word);
@@ -1439,7 +1439,7 @@ end;
 procedure DrawMainMenu;
 begin
   ClearDevice;
-  UImage.DrawImageClipped(BannerImage, DrawRect, 8, 0);
+  UImage.DrawImage(BannerImage, DrawRect, 8, 0);
   InitScreen($1E, $A5);
 end;
 
@@ -1676,7 +1676,7 @@ begin
   PascalTextXY($37, $C0, PressSpace);
   ReadChoice(0, 0, ' ' + #13, S);
   EnterFlag := Ord(S[1] = #13);
-  PutImage(1, $BE, Img^, 0);
+  Graph.PutImage(1, $BE, Img^, 0);
   FreeMem(Img, Size);
 end;
 
@@ -1969,7 +1969,7 @@ begin
   UImage.InitialiseGraphics;
   ClearDevice;
   LoadFont('BIT8X8.GFT');
-  R := UFont.SetFontSize(3, 0);
+  R := UFont.SetFontColors(3, 0);
   if GraphicsColourFlag <> 0 then
   begin
     SetRGBPalette(0, 0, 0, 0);
