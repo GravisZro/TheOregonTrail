@@ -17,13 +17,7 @@ static constexpr int SCR_H = 200;
 
 namespace render {
 
-extern SDL_Window* win;
-extern SDL_Renderer* ren;
-extern SDL_Texture* tex;
 extern uint8_t fb[SCR_W * SCR_H];
-extern uint32_t rgba[SCR_W * SCR_H];
-extern const Palette* pal;
-extern const BitmapFont* font;
 extern bool quit;
 extern bool headless;
 extern std::deque<int> replayKeys;
@@ -40,10 +34,6 @@ extern int clipX1, clipY1, clipX2, clipY2;
 // one byte (0/1) per pixel for that mode; normal screens use fb.
 extern bool cgaMode;
 extern std::vector<uint8_t> cgaFb;
-extern SDL_Texture* cgaTex;
-extern std::vector<uint32_t> cgaRgba;
-extern std::vector<uint8_t> popupSaved;
-extern int popupX1, popupY1, popupX2, popupY2;
 extern bool popupOpenState; // original DS:0x1578 popup-open flag
 
 bool init(const Palette* p, const BitmapFont* f);

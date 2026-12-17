@@ -6,13 +6,13 @@
 
 namespace render {
 
-SDL_Window* win = nullptr;
-SDL_Renderer* ren = nullptr;
-SDL_Texture* tex = nullptr;
+static SDL_Window* win = nullptr;
+static SDL_Renderer* ren = nullptr;
+static SDL_Texture* tex = nullptr;
 uint8_t fb[SCR_W * SCR_H]{};
-uint32_t rgba[SCR_W * SCR_H]{};
-const Palette* pal = nullptr;
-const BitmapFont* font = nullptr;
+static uint32_t rgba[SCR_W * SCR_H]{};
+static const Palette* pal = nullptr;
+static const BitmapFont* font = nullptr;
 bool quit = false;
 bool headless = false;
 std::deque<int> replayKeys;
@@ -27,10 +27,10 @@ std::set<int> replayRaftCaptures;
 int clipX1 = 0, clipY1 = 0, clipX2 = SCR_W - 1, clipY2 = SCR_H - 1;
 bool cgaMode = false;
 std::vector<uint8_t> cgaFb = std::vector<uint8_t>(640 * 200, 0);
-SDL_Texture* cgaTex = nullptr;
-std::vector<uint32_t> cgaRgba = std::vector<uint32_t>(640 * 200, 0);
-std::vector<uint8_t> popupSaved;
-int popupX1 = 0, popupY1 = 0, popupX2 = -1, popupY2 = -1;
+static SDL_Texture* cgaTex = nullptr;
+static std::vector<uint32_t> cgaRgba = std::vector<uint32_t>(640 * 200, 0);
+static std::vector<uint8_t> popupSaved;
+static int popupX1 = 0, popupY1 = 0, popupX2 = -1, popupY2 = -1;
 bool popupOpenState = false; // original DS:0x1578 popup-open flag
 
 bool init(const Palette* p, const BitmapFont* f) {
