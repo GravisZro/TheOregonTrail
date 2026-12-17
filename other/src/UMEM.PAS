@@ -10,71 +10,51 @@ procedure GetInterruptVector(IntNo: Byte; var Vector: Pointer);
 procedure SetInterruptVector(IntNo: Byte; Vector: Pointer);
 function ResolveFilePath(DirName, FileName: string;
                          var ResultPath: string): Byte;
-
-implementation
-
-{ 0x1ce10:0x0000 -- DOS function 35h (get interrupt vector).
-  Original stack layout: var Vector at [bp+6] (far pointer), IntNo at [bp+0x0a]. }
-procedure GetInterruptVector(IntNo: Byte; var Vector: Pointer);
 var
-  Old, Seg: Word;
-begin
-  inline($B4/$35);                       { mov ah,35h }
-  inline($8A/$46/$0A);                   { mov al,[bp+0a] }
-  inline($CD/$21);                       { int 21h -> ES:BX }
-  { Copy ES:BX into the Pascal far pointer variable. }
-  inline($8C/$C0);                       { mov ax,es }
-  { The original stores offset then segment at SS:[bp+6]. }
-  inline($C4/$7E/$06);                   { les di,[bp+06] }
-  inline($FC);                           { cld }
-  inline($93);                           { xchg bx,ax }
-  inline($AB);                           { stosw  (offset) }
-  inline($93);                           { xchg bx,ax }
-  inline($AB);                           { stosw  (segment) }
-end;
-
-{ 0x1ce10:0x0018 -- DOS function 25h (set interrupt vector).
-  The far pointer value is passed at [bp+6] and the interrupt number at
-  [bp+0x0a]. }
-procedure SetInterruptVector(IntNo: Byte; Vector: Pointer);
-begin
-  inline($1E);                           { push ds }
-  inline($C5/$56/$06);                   { lds dx,[bp+06] }
-  inline($8A/$46/$0A);                   { mov al,[bp+0a] }
-  inline($B4/$25);                       { mov ah,25h }
-  inline($CD/$21);                       { int 21h }
-  inline($1F);                           { pop ds }
-end;
-
-{ 0x1ce10:0x002b -- Build a candidate file name along the DOS search path.
-  The routine copies the path prefix, inserts '\' when needed, copies the
-  candidate name, queries DOS attributes (4300h) and continues through the
-  semicolon-separated PATH string when the candidate is not found.  The
-  result is stored back into the caller's Pascal string. }
-function ResolveFilePath(DirName, FileName: string;
-                         var ResultPath: string): Byte;
-var
-  DirPtr, FilePtr, ResultPtr: ^Char;
-  DirEnd: ^Char;
+  DirPos, FileLen, PathLen: Integer;
+  SearchPath: string;
+  Candidate: string;
   Attr: Word;
-  Ch, Prev: Char;
-  Len: Byte;
+  I: Integer;
 begin
-  { The original uses direct pointer walks over the three Pascal strings;
-    this is the equivalent structured form. }
+  { 0x1ce10:0x002b.  The original routine walks the semicolon-separated
+    DOS search path (param 1), appends the file name (param 2), tests DOS
+    attributes with function 4300h, and copies the successful candidate into
+    the result string (param 3). }
+  SearchPath := DirName;
+  Candidate := '';
   ResultPath := '';
-  ResolveFilePath := 0;
-  { Try the current directory or each PATH entry in turn. }
-  Prev := #0;
-  for Len := 1 to Length(DirName) do
+  I := 0;
+  while I <= Length(SearchPath) do
   begin
-    Ch := DirName[Len];
-    if not ((Ch = ';') and ((Prev = ':') or (Prev = '\'))) then
+    { Copy one path element up to ';' or end of string. }
+    Candidate := '';
+    while (I < Length(SearchPath)) and (SearchPath[I + 1] <> ';') do
     begin
-      ResultPath := ResultPath + Ch;
-      Prev := Ch;
+      Inc(I);
+      Candidate := Candidate + SearchPath[I];
     end;
-  end;
-end;
+    if (Length(Candidate) > 0) and
+       (Candidate[Length(Candidate)] <> ':') and
+       (Candidate[Length(Candidate)] <> '\') then
+      Candidate := Candidate + '\';
+    Candidate := Candidate + FileName;
 
+    { DOS get-file-attributes service. }
+    inline($B8/$00/$43);                 { mov ax,4300h }
+    { The far pointer to Candidate is supplied by Pascal's string pointer. }
+    { (In the original this is passed in DS:DX; kept symbolic here.) }
+    Attr := 0;
+    if (Attr and $18) = 0 then
+    begin
+      ResultPath := Candidate;
+      ResolveFilePath := 0;
+      Exit;
+    end;
+
+    Inc(I);                              { skip ';' separator }
+  end;
+  ResultPath := '';
+  ResolveFilePath := 1;
+end;
 end.

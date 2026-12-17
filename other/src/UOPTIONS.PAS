@@ -73,7 +73,7 @@ var
   QuitRequested: Byte;      { DS:0x1520 }
   Answer: string;           { DS:0x141a }
   Choice: Word;             { DS:0x1554 }
-  JoystickEnabled: Boolean; { DS:0x1410 }
+  JoystickEnabled: Boolean; { DS:0x1411 }
 
 { 0x0f340:0x009b -- erase current Top Ten list and restore original list. }
 procedure EraseTopTenList;
@@ -220,15 +220,14 @@ var
   State1, State2, State3, State4: string;
 begin
   JoystickEnabled := not JoystickEnabled;
+  LoadJoystickCalibration;
   if JoystickEnabled then
   begin
     State1 := OffText; State2 := IgnoreText;
-    State3 := OnText;  State4 := UseText;
   end
   else
   begin
-    State1 := OffText; State2 := IgnoreText;
-    State3 := OnText;  State4 := UseText;
+    State1 := OnText;  State2 := UseText;
   end;
   CalibrateText := JoystickNow + State1 + ComputerWill + State2 + InputFrom +
                    JoystickDuring + FloatingGames;
