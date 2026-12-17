@@ -107,8 +107,8 @@ The CTest suite runs:
    - Real48 conversions/add/subtract/multiply/divide against runtime helpers,
    - hunting tables/aim/turn/meat rules and raft FLOAT tables/collision/movement/loss labels.
 2. `core_unit_tests` — sanity tests for calendar, scoring, assets and helpers.
-3. `assembly_audit` — verifies every one of the 463 disassembled functions
-   (and all 36,007 decoded instructions) maps to an existing C++ source symbol
+3. `assembly_audit` — verifies every one of the 513 disassembled functions
+   (and all 39,343 decoded instructions) maps to an existing C++ source symbol
    listed in `re/function_map.tsv` (`re/AUDIT.md`).
 
 ## Regenerating derived files

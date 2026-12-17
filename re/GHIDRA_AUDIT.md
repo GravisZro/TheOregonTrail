@@ -71,17 +71,22 @@ function objects. The additional functions break down as:
   game-unit entry points, but the mapped runtime regions should not be treated as
   exhaustively audited by `function_map.tsv`.
 
+## Follow-up: coverage gap closed
+
+The 50 UFONT/UPCX functions identified above were added as explicit roots in
+`tools/disassemble.py`, regenerated into `re/oregon_annotated.asm` and
+`re/functions.txt`, and mapped in `re/function_map.tsv` with C++ equivalents.
+The coverage audit now reports 513/513 functions mapped and 39,343/39,343
+instructions covered (up from 463/463 and 36,007 instructions).
+
 ## Conclusion
 
 Ghidra independently confirms that the existing annotated disassembly and
-function boundaries for all 463 mapped entries are byte-accurate and that the
-current C++ source mapping resolves every mapped symbol. The audit also found a
-real coverage gap in `re/function_map.tsv`: 50 UFONT/UPCX functions present in
-the binary (and in the reconstructed Pascal sources) were not listed because the
-original annotation was built from entry-point reachability only. Those 50
-functions should be added to the function map/audit before claiming complete
-binary/function coverage. The remaining GRAPH/CRT/RUNTIME Ghidra extras require
-triage as runtime/library functions or raw-data analysis artifacts.
+function boundaries for all 513 mapped entries are byte-accurate and that the
+current C++ source mapping resolves every mapped symbol. The previously
+identified 50-function UFONT/UPCX coverage gap in `re/function_map.tsv` is now
+closed. The remaining GRAPH/CRT/RUNTIME Ghidra extras require triage as
+runtime/library functions or raw-data analysis artifacts.
 
 This Ghidra audit verifies disassembly/function/source-map conformance; it does
 not by itself prove full behavioral equivalence of every reconstructed function.

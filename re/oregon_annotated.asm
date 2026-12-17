@@ -26129,6 +26129,72 @@
 0x150c0:006e 8be5           mov sp, bp
 0x150c0:0070 5d             pop bp
 0x150c0:0071 cb             retf 
+0x150c0:0072 55             push bp ; FUNC
+0x150c0:0073 8bec           mov bp, sp
+0x150c0:0075 83ec02         sub sp, 2
+0x150c0:0078 1e             push ds
+0x150c0:0079 06             push es
+0x150c0:007a 56             push si
+0x150c0:007b 57             push di
+0x150c0:007c b84132         mov ax, 0x3241
+0x150c0:007f 8ed8           mov ds, ax
+0x150c0:0081 c746fe0000     mov word ptr [bp - 2], 0
+0x150c0:0086 a19e18         mov ax, word ptr [0x189e]
+0x150c0:0089 50             push ax
+0x150c0:008a 9a0a011c25     lcall 0x251c, 0x10a
+0x150c0:008f 3d0000         cmp ax, 0
+0x150c0:0092 7305           jae 0x99
+0x150c0:0094 8946fe         mov word ptr [bp - 2], ax
+0x150c0:0097 eb64           jmp 0xfd
+0x150c0:0099 8bf8           mov di, ax
+0x150c0:009b 8bc2           mov ax, dx
+0x150c0:009d 8ec0           mov es, ax
+0x150c0:009f 8b5e06         mov bx, word ptr [bp + 6]
+0x150c0:00a2 83fb01         cmp bx, 1
+0x150c0:00a5 752e           jne 0xd5
+0x150c0:00a7 891ea018       mov word ptr [0x18a0], bx
+0x150c0:00ab 26803d09       cmp byte ptr es:[di], 9
+0x150c0:00af 741a           je 0xcb
+0x150c0:00b1 53             push bx
+0x150c0:00b2 55             push bp
+0x150c0:00b3 b40f           mov ah, 0xf
+0x150c0:00b5 cd10           int 0x10
+0x150c0:00b7 5d             pop bp
+0x150c0:00b8 5b             pop bx
+0x150c0:00b9 263a4516       cmp al, byte ptr es:[di + 0x16]
+0x150c0:00bd 743e           je 0xfd
+0x150c0:00bf 268a4516       mov al, byte ptr es:[di + 0x16]
+0x150c0:00c3 55             push bp
+0x150c0:00c4 b400           mov ah, 0
+0x150c0:00c6 cd10           int 0x10
+0x150c0:00c8 5d             pop bp
+0x150c0:00c9 eb32           jmp 0xfd
+0x150c0:00cb b80200         mov ax, 2
+0x150c0:00ce 9a22091c25     lcall 0x251c, 0x922
+0x150c0:00d3 eb28           jmp 0xfd
+0x150c0:00d5 83fb00         cmp bx, 0
+0x150c0:00d8 751e           jne 0xf8
+0x150c0:00da 891ea018       mov word ptr [0x18a0], bx
+0x150c0:00de 26803d09       cmp byte ptr es:[di], 9
+0x150c0:00e2 740a           je 0xee
+0x150c0:00e4 b003           mov al, 3
+0x150c0:00e6 55             push bp
+0x150c0:00e7 b400           mov ah, 0
+0x150c0:00e9 cd10           int 0x10
+0x150c0:00eb 5d             pop bp
+0x150c0:00ec eb0f           jmp 0xfd
+0x150c0:00ee b82000         mov ax, 0x20
+0x150c0:00f1 9a22091c25     lcall 0x251c, 0x922
+0x150c0:00f6 eb05           jmp 0xfd
+0x150c0:00f8 c746fef9ff     mov word ptr [bp - 2], 0xfff9
+0x150c0:00fd 8b46fe         mov ax, word ptr [bp - 2]
+0x150c0:0100 5f             pop di
+0x150c0:0101 5e             pop si
+0x150c0:0102 07             pop es
+0x150c0:0103 1f             pop ds
+0x150c0:0104 8be5           mov sp, bp
+0x150c0:0106 5d             pop bp
+0x150c0:0107 ca0200         retf 2
 0x150c0:010a 55             push bp ; FUNC
 0x150c0:010b 8bec           mov bp, sp
 0x150c0:010d 83ec02         sub sp, 2
@@ -26168,6 +26234,34 @@
 0x150c0:015c 8be5           mov sp, bp
 0x150c0:015e 5d             pop bp
 0x150c0:015f ca0200         retf 2
+0x150c0:0162 55             push bp ; FUNC
+0x150c0:0163 8bec           mov bp, sp
+0x150c0:0165 83ec02         sub sp, 2
+0x150c0:0168 1e             push ds
+0x150c0:0169 06             push es
+0x150c0:016a 56             push si
+0x150c0:016b 57             push di
+0x150c0:016c b84132         mov ax, 0x3241
+0x150c0:016f 8ed8           mov ds, ax
+0x150c0:0171 8b4608         mov ax, word ptr [bp + 8]
+0x150c0:0174 8ec0           mov es, ax
+0x150c0:0176 8b7e06         mov di, word ptr [bp + 6]
+0x150c0:0179 b84132         mov ax, 0x3241
+0x150c0:017c 8ed8           mov ds, ax
+0x150c0:017e beba0e         mov si, 0xeba
+0x150c0:0181 b90400         mov cx, 4
+0x150c0:0184 fc             cld 
+0x150c0:0185 f3a4           rep movsb byte ptr es:[di], byte ptr [si]
+0x150c0:0187 26c60500       mov byte ptr es:[di], 0
+0x150c0:018b c746fe0000     mov word ptr [bp - 2], 0
+0x150c0:0190 8b46fe         mov ax, word ptr [bp - 2]
+0x150c0:0193 5f             pop di
+0x150c0:0194 5e             pop si
+0x150c0:0195 07             pop es
+0x150c0:0196 1f             pop ds
+0x150c0:0197 8be5           mov sp, bp
+0x150c0:0199 5d             pop bp
+0x150c0:019a ca0400         retf 4
 0x150c0:019d 55             push bp ; FUNC
 0x150c0:019e 8bec           mov bp, sp
 0x150c0:01a0 83ec02         sub sp, 2
@@ -26202,6 +26296,41 @@
 0x150c0:01e2 8be5           mov sp, bp
 0x150c0:01e4 5d             pop bp
 0x150c0:01e5 ca0200         retf 2
+0x150c0:01e8 55             push bp ; FUNC
+0x150c0:01e9 8bec           mov bp, sp
+0x150c0:01eb 83ec02         sub sp, 2
+0x150c0:01ee 1e             push ds
+0x150c0:01ef 06             push es
+0x150c0:01f0 56             push si
+0x150c0:01f1 57             push di
+0x150c0:01f2 b84132         mov ax, 0x3241
+0x150c0:01f5 8ed8           mov ds, ax
+0x150c0:01f7 a19e18         mov ax, word ptr [0x189e]
+0x150c0:01fa 50             push ax
+0x150c0:01fb 9a0a011c25     lcall 0x251c, 0x10a
+0x150c0:0200 3d0000         cmp ax, 0
+0x150c0:0203 7305           jae 0x20a
+0x150c0:0205 8946fe         mov word ptr [bp - 2], ax
+0x150c0:0208 eb20           jmp 0x22a
+0x150c0:020a 8bf8           mov di, ax
+0x150c0:020c 8bc2           mov ax, dx
+0x150c0:020e 8ec0           mov es, ax
+0x150c0:0210 8b4606         mov ax, word ptr [bp + 6]
+0x150c0:0213 32e4           xor ah, ah
+0x150c0:0215 263a451d       cmp al, byte ptr es:[di + 0x1d]
+0x150c0:0219 7607           jbe 0x222
+0x150c0:021b c746fef8ff     mov word ptr [bp - 2], 0xfff8
+0x150c0:0220 eb08           jmp 0x22a
+0x150c0:0222 a3a218         mov word ptr [0x18a2], ax
+0x150c0:0225 c746fe0000     mov word ptr [bp - 2], 0
+0x150c0:022a 8b46fe         mov ax, word ptr [bp - 2]
+0x150c0:022d 5f             pop di
+0x150c0:022e 5e             pop si
+0x150c0:022f 07             pop es
+0x150c0:0230 1f             pop ds
+0x150c0:0231 8be5           mov sp, bp
+0x150c0:0233 5d             pop bp
+0x150c0:0234 ca0200         retf 2
 0x150c0:0237 55             push bp ; FUNC
 0x150c0:0238 8bec           mov bp, sp
 0x150c0:023a 83ec02         sub sp, 2
@@ -26689,6 +26818,49 @@
 0x150c0:091e 8be5           mov sp, bp
 0x150c0:0920 5d             pop bp
 0x150c0:0921 cb             retf 
+0x150c0:0922 50             push ax ; FUNC
+0x150c0:0923 3c02           cmp al, 2
+0x150c0:0925 740d           je 0x934
+0x150c0:0927 be0025         mov si, 0x2500
+0x150c0:092a bb2007         mov bx, 0x720
+0x150c0:092d 53             push bx
+0x150c0:092e bbd007         mov bx, 0x7d0
+0x150c0:0931 53             push bx
+0x150c0:0932 eb0b           jmp 0x93f
+0x150c0:0934 bef424         mov si, 0x24f4
+0x150c0:0937 bb0000         mov bx, 0
+0x150c0:093a 53             push bx
+0x150c0:093b bb0040         mov bx, 0x4000
+0x150c0:093e 53             push bx
+0x150c0:093f 8ae0           mov ah, al
+0x150c0:0941 8ac4           mov al, ah
+0x150c0:0943 bab803         mov dx, 0x3b8
+0x150c0:0946 ee             out dx, al
+0x150c0:0947 b90c00         mov cx, 0xc
+0x150c0:094a 32e4           xor ah, ah
+0x150c0:094c fc             cld 
+0x150c0:094d 8ac4           mov al, ah
+0x150c0:094f bab403         mov dx, 0x3b4
+0x150c0:0952 ee             out dx, al
+0x150c0:0953 ac             lodsb al, byte ptr [si]
+0x150c0:0954 8ad8           mov bl, al
+0x150c0:0956 8ac3           mov al, bl
+0x150c0:0958 bab503         mov dx, 0x3b5
+0x150c0:095b ee             out dx, al
+0x150c0:095c fec4           inc ah
+0x150c0:095e e2ed           loop 0x94d
+0x150c0:0960 59             pop cx
+0x150c0:0961 b800b0         mov ax, 0xb000
+0x150c0:0964 8ec0           mov es, ax
+0x150c0:0966 33ff           xor di, di
+0x150c0:0968 58             pop ax
+0x150c0:0969 f3ab           rep stosw word ptr es:[di], ax
+0x150c0:096b 5b             pop bx
+0x150c0:096c 80c308         add bl, 8
+0x150c0:096f 8ac3           mov al, bl
+0x150c0:0971 bab803         mov dx, 0x3b8
+0x150c0:0974 ee             out dx, al
+0x150c0:0975 cb             retf 
 0x150c0:09ab 55             push bp ; FUNC
 0x150c0:09ac 8bec           mov bp, sp
 0x150c0:09ae 83ec02         sub sp, 2
@@ -26747,6 +26919,40 @@
 0x150c0:0a22 8be5           mov sp, bp
 0x150c0:0a24 5d             pop bp
 0x150c0:0a25 cb             retf 
+0x150c0:0a26 55             push bp ; FUNC
+0x150c0:0a27 8bec           mov bp, sp
+0x150c0:0a29 83ec02         sub sp, 2
+0x150c0:0a2c 1e             push ds
+0x150c0:0a2d 06             push es
+0x150c0:0a2e 56             push si
+0x150c0:0a2f 57             push di
+0x150c0:0a30 b84132         mov ax, 0x3241
+0x150c0:0a33 8ed8           mov ds, ax
+0x150c0:0a35 8b460a         mov ax, word ptr [bp + 0xa]
+0x150c0:0a38 50             push ax
+0x150c0:0a39 9a9d011c25     lcall 0x251c, 0x19d
+0x150c0:0a3e 3d0000         cmp ax, 0
+0x150c0:0a41 7405           je 0xa48
+0x150c0:0a43 8946fe         mov word ptr [bp - 2], ax
+0x150c0:0a46 eb19           jmp 0xa61
+0x150c0:0a48 8bf3           mov si, bx
+0x150c0:0a4a 8bc2           mov ax, dx
+0x150c0:0a4c 8ed8           mov ds, ax
+0x150c0:0a4e 8b4608         mov ax, word ptr [bp + 8]
+0x150c0:0a51 8ec0           mov es, ax
+0x150c0:0a53 8b7e06         mov di, word ptr [bp + 6]
+0x150c0:0a56 b91800         mov cx, 0x18
+0x150c0:0a59 fc             cld 
+0x150c0:0a5a f3a4           rep movsb byte ptr es:[di], byte ptr [si]
+0x150c0:0a5c c746fe0000     mov word ptr [bp - 2], 0
+0x150c0:0a61 8b46fe         mov ax, word ptr [bp - 2]
+0x150c0:0a64 5f             pop di
+0x150c0:0a65 5e             pop si
+0x150c0:0a66 07             pop es
+0x150c0:0a67 1f             pop ds
+0x150c0:0a68 8be5           mov sp, bp
+0x150c0:0a6a 5d             pop bp
+0x150c0:0a6b ca0600         retf 6
 0x150c0:0a6e 55             push bp ; FUNC
 0x150c0:0a6f 8bec           mov bp, sp
 0x150c0:0a71 83ec02         sub sp, 2
@@ -26837,6 +27043,53 @@
 0x150c0:0b39 8be5           mov sp, bp
 0x150c0:0b3b 5d             pop bp
 0x150c0:0b3c ca0400         retf 4
+0x150c0:0b3f 55             push bp ; FUNC
+0x150c0:0b40 8bec           mov bp, sp
+0x150c0:0b42 83ec04         sub sp, 4
+0x150c0:0b45 1e             push ds
+0x150c0:0b46 06             push es
+0x150c0:0b47 56             push si
+0x150c0:0b48 57             push di
+0x150c0:0b49 b84132         mov ax, 0x3241
+0x150c0:0b4c 8ed8           mov ds, ax
+0x150c0:0b4e 9a6e0a1c25     lcall 0x251c, 0xa6e
+0x150c0:0b53 3d0000         cmp ax, 0
+0x150c0:0b56 7f07           jg 0xb5f
+0x150c0:0b58 c746fe2ef8     mov word ptr [bp - 2], 0xf82e
+0x150c0:0b5d eb3c           jmp 0xb9b
+0x150c0:0b5f 8946fc         mov word ptr [bp - 4], ax
+0x150c0:0b62 50             push ax
+0x150c0:0b63 9a9d011c25     lcall 0x251c, 0x19d
+0x150c0:0b68 53             push bx
+0x150c0:0b69 8bfb           mov di, bx
+0x150c0:0b6b 8bc2           mov ax, dx
+0x150c0:0b6d 8ec0           mov es, ax
+0x150c0:0b6f 8b4606         mov ax, word ptr [bp + 6]
+0x150c0:0b72 50             push ax
+0x150c0:0b73 9a9d011c25     lcall 0x251c, 0x19d
+0x150c0:0b78 3d0000         cmp ax, 0
+0x150c0:0b7b 7405           je 0xb82
+0x150c0:0b7d 8946fe         mov word ptr [bp - 2], ax
+0x150c0:0b80 eb19           jmp 0xb9b
+0x150c0:0b82 8bf3           mov si, bx
+0x150c0:0b84 8bc2           mov ax, dx
+0x150c0:0b86 8ed8           mov ds, ax
+0x150c0:0b88 b91800         mov cx, 0x18
+0x150c0:0b8b fc             cld 
+0x150c0:0b8c f3a4           rep movsb byte ptr es:[di], byte ptr [si]
+0x150c0:0b8e 5f             pop di
+0x150c0:0b8f 8b46fc         mov ax, word ptr [bp - 4]
+0x150c0:0b92 268905         mov word ptr es:[di], ax
+0x150c0:0b95 8b46fc         mov ax, word ptr [bp - 4]
+0x150c0:0b98 8946fe         mov word ptr [bp - 2], ax
+0x150c0:0b9b 8b46fe         mov ax, word ptr [bp - 2]
+0x150c0:0b9e 5f             pop di
+0x150c0:0b9f 5e             pop si
+0x150c0:0ba0 07             pop es
+0x150c0:0ba1 1f             pop ds
+0x150c0:0ba2 8be5           mov sp, bp
+0x150c0:0ba4 5d             pop bp
+0x150c0:0ba5 ca0200         retf 2
 0x150c0:0ba8 55             push bp ; FUNC
 0x150c0:0ba9 8bec           mov bp, sp
 0x150c0:0bab 83ec02         sub sp, 2
@@ -26866,6 +27119,52 @@
 0x150c0:0be1 8be5           mov sp, bp
 0x150c0:0be3 5d             pop bp
 0x150c0:0be4 ca0200         retf 2
+0x150c0:0be7 55             push bp ; FUNC
+0x150c0:0be8 8bec           mov bp, sp
+0x150c0:0bea 83ec02         sub sp, 2
+0x150c0:0bed 1e             push ds
+0x150c0:0bee 06             push es
+0x150c0:0bef 56             push si
+0x150c0:0bf0 57             push di
+0x150c0:0bf1 b84132         mov ax, 0x3241
+0x150c0:0bf4 8ed8           mov ds, ax
+0x150c0:0bf6 bea418         mov si, 0x18a4
+0x150c0:0bf9 c60445         mov byte ptr [si], 0x45
+0x150c0:0bfc 46             inc si
+0x150c0:0bfd c6044d         mov byte ptr [si], 0x4d
+0x150c0:0c00 46             inc si
+0x150c0:0c01 c6044d         mov byte ptr [si], 0x4d
+0x150c0:0c04 46             inc si
+0x150c0:0c05 c60458         mov byte ptr [si], 0x58
+0x150c0:0c08 46             inc si
+0x150c0:0c09 c60458         mov byte ptr [si], 0x58
+0x150c0:0c0c 46             inc si
+0x150c0:0c0d c60458         mov byte ptr [si], 0x58
+0x150c0:0c10 46             inc si
+0x150c0:0c11 c60458         mov byte ptr [si], 0x58
+0x150c0:0c14 46             inc si
+0x150c0:0c15 c60430         mov byte ptr [si], 0x30
+0x150c0:0c18 46             inc si
+0x150c0:0c19 bea418         mov si, 0x18a4
+0x150c0:0c1c b067           mov al, 0x67
+0x150c0:0c1e b435           mov ah, 0x35
+0x150c0:0c20 cd21           int 0x21
+0x150c0:0c22 bf0a00         mov di, 0xa
+0x150c0:0c25 fc             cld 
+0x150c0:0c26 b90800         mov cx, 8
+0x150c0:0c29 f3a6           repe cmpsb byte ptr [si], byte ptr es:[di]
+0x150c0:0c2b 7407           je 0xc34
+0x150c0:0c2d c746feebff     mov word ptr [bp - 2], 0xffeb
+0x150c0:0c32 eb05           jmp 0xc39
+0x150c0:0c34 c746fe0000     mov word ptr [bp - 2], 0
+0x150c0:0c39 8b46fe         mov ax, word ptr [bp - 2]
+0x150c0:0c3c 5f             pop di
+0x150c0:0c3d 5e             pop si
+0x150c0:0c3e 07             pop es
+0x150c0:0c3f 1f             pop ds
+0x150c0:0c40 8be5           mov sp, bp
+0x150c0:0c42 5d             pop bp
+0x150c0:0c43 cb             retf 
 0x150c0:0c44 55             push bp ; FUNC
 0x150c0:0c45 8bec           mov bp, sp
 0x150c0:0c47 81ec8a00       sub sp, 0x8a
@@ -27512,6 +27811,143 @@
 0x150c0:1220 8be5           mov sp, bp
 0x150c0:1222 5d             pop bp
 0x150c0:1223 ca0600         retf 6
+0x150c0:1226 55             push bp ; FUNC
+0x150c0:1227 8bec           mov bp, sp
+0x150c0:1229 83ec0c         sub sp, 0xc
+0x150c0:122c 1e             push ds
+0x150c0:122d 06             push es
+0x150c0:122e 56             push si
+0x150c0:122f 57             push di
+0x150c0:1230 b84132         mov ax, 0x3241
+0x150c0:1233 8ed8           mov ds, ax
+0x150c0:1235 9a6e0a1c25     lcall 0x251c, 0xa6e
+0x150c0:123a 3d0000         cmp ax, 0
+0x150c0:123d 7f08           jg 0x1247
+0x150c0:123f c746fe2ef8     mov word ptr [bp - 2], 0xf82e
+0x150c0:1244 e96a01         jmp 0x13b1
+0x150c0:1247 8b4608         mov ax, word ptr [bp + 8]
+0x150c0:124a 50             push ax
+0x150c0:124b 8d46f4         lea ax, [bp - 0xc]
+0x150c0:124e 16             push ss
+0x150c0:124f 50             push ax
+0x150c0:1250 33c0           xor ax, ax
+0x150c0:1252 50             push ax
+0x150c0:1253 b85604         mov ax, 0x456
+0x150c0:1256 50             push ax
+0x150c0:1257 9a980d1c25     lcall 0x251c, 0xd98
+0x150c0:125c 3d0000         cmp ax, 0
+0x150c0:125f 7406           je 0x1267
+0x150c0:1261 8946fe         mov word ptr [bp - 2], ax
+0x150c0:1264 e94a01         jmp 0x13b1
+0x150c0:1267 8b46f6         mov ax, word ptr [bp - 0xa]
+0x150c0:126a 50             push ax
+0x150c0:126b 8b46f4         mov ax, word ptr [bp - 0xc]
+0x150c0:126e 50             push ax
+0x150c0:126f 9aa40e1c25     lcall 0x251c, 0xea4
+0x150c0:1274 8bc2           mov ax, dx
+0x150c0:1276 8ed8           mov ds, ax
+0x150c0:1278 8bf3           mov si, bx
+0x150c0:127a c744460000     mov word ptr [si + 0x46], 0
+0x150c0:127f c744445400     mov word ptr [si + 0x44], 0x54
+0x150c0:1284 c7444a0000     mov word ptr [si + 0x4a], 0
+0x150c0:1289 c744485402     mov word ptr [si + 0x48], 0x254
+0x150c0:128e 8b4606         mov ax, word ptr [bp + 6]
+0x150c0:1291 3d0300         cmp ax, 3
+0x150c0:1294 753f           jne 0x12d5
+0x150c0:1296 c746fa0800     mov word ptr [bp - 6], 8
+0x150c0:129b c746f80800     mov word ptr [bp - 8], 8
+0x150c0:12a0 c744240000     mov word ptr [si + 0x24], 0
+0x150c0:12a5 c744267f00     mov word ptr [si + 0x26], 0x7f
+0x150c0:12aa c7442a0600     mov word ptr [si + 0x2a], 6
+0x150c0:12af c7442e0200     mov word ptr [si + 0x2e], 2
+0x150c0:12b4 c744320800     mov word ptr [si + 0x32], 8
+0x150c0:12b9 c744340800     mov word ptr [si + 0x34], 8
+0x150c0:12be c744500100     mov word ptr [si + 0x50], 1
+0x150c0:12c3 c744520800     mov word ptr [si + 0x52], 8
+0x150c0:12c8 c7444e00f0     mov word ptr [si + 0x4e], 0xf000
+0x150c0:12cd c7444c6efa     mov word ptr [si + 0x4c], 0xfa6e
+0x150c0:12d2 e99900         jmp 0x136e
+0x150c0:12d5 3d0200         cmp ax, 2
+0x150c0:12d8 7546           jne 0x1320
+0x150c0:12da c746fa0800     mov word ptr [bp - 6], 8
+0x150c0:12df c746f80e00     mov word ptr [bp - 8], 0xe
+0x150c0:12e4 c744240000     mov word ptr [si + 0x24], 0
+0x150c0:12e9 c74426ff00     mov word ptr [si + 0x26], 0xff
+0x150c0:12ee c7442a0a00     mov word ptr [si + 0x2a], 0xa
+0x150c0:12f3 c7442e0400     mov word ptr [si + 0x2e], 4
+0x150c0:12f8 c744320800     mov word ptr [si + 0x32], 8
+0x150c0:12fd c744340800     mov word ptr [si + 0x34], 8
+0x150c0:1302 c744500100     mov word ptr [si + 0x50], 1
+0x150c0:1307 c744520e00     mov word ptr [si + 0x52], 0xe
+0x150c0:130c 55             push bp
+0x150c0:130d b702           mov bh, 2
+0x150c0:130f b030           mov al, 0x30
+0x150c0:1311 b411           mov ah, 0x11
+0x150c0:1313 cd10           int 0x10
+0x150c0:1315 8bfd           mov di, bp
+0x150c0:1317 5d             pop bp
+0x150c0:1318 8c444e         mov word ptr [si + 0x4e], es
+0x150c0:131b 897c4c         mov word ptr [si + 0x4c], di
+0x150c0:131e eb4e           jmp 0x136e
+0x150c0:1320 3d0600         cmp ax, 6
+0x150c0:1323 7546           jne 0x136b
+0x150c0:1325 c746fa0800     mov word ptr [bp - 6], 8
+0x150c0:132a c746f81000     mov word ptr [bp - 8], 0x10
+0x150c0:132f c744240000     mov word ptr [si + 0x24], 0
+0x150c0:1334 c74426ff00     mov word ptr [si + 0x26], 0xff
+0x150c0:1339 c7442a0c00     mov word ptr [si + 0x2a], 0xc
+0x150c0:133e c7442e0400     mov word ptr [si + 0x2e], 4
+0x150c0:1343 c744320800     mov word ptr [si + 0x32], 8
+0x150c0:1348 c744340800     mov word ptr [si + 0x34], 8
+0x150c0:134d c744500100     mov word ptr [si + 0x50], 1
+0x150c0:1352 c744521000     mov word ptr [si + 0x52], 0x10
+0x150c0:1357 55             push bp
+0x150c0:1358 b706           mov bh, 6
+0x150c0:135a b030           mov al, 0x30
+0x150c0:135c b411           mov ah, 0x11
+0x150c0:135e cd10           int 0x10
+0x150c0:1360 8bfd           mov di, bp
+0x150c0:1362 5d             pop bp
+0x150c0:1363 8c444e         mov word ptr [si + 0x4e], es
+0x150c0:1366 897c4c         mov word ptr [si + 0x4c], di
+0x150c0:1369 eb03           jmp 0x136e
+0x150c0:136b e928ff         jmp 0x1296
+0x150c0:136e 8cd8           mov ax, ds
+0x150c0:1370 8ec0           mov es, ax
+0x150c0:1372 8bfe           mov di, si
+0x150c0:1374 83c754         add di, 0x54
+0x150c0:1377 fc             cld 
+0x150c0:1378 8b46fa         mov ax, word ptr [bp - 6]
+0x150c0:137b b90001         mov cx, 0x100
+0x150c0:137e f3ab           rep stosw word ptr es:[di], ax
+0x150c0:1380 33c0           xor ax, ax
+0x150c0:1382 b90001         mov cx, 0x100
+0x150c0:1385 268905         mov word ptr es:[di], ax
+0x150c0:1388 0346f8         add ax, word ptr [bp - 8]
+0x150c0:138b 47             inc di
+0x150c0:138c 47             inc di
+0x150c0:138d e2f6           loop 0x1385
+0x150c0:138f 8b46f6         mov ax, word ptr [bp - 0xa]
+0x150c0:1392 50             push ax
+0x150c0:1393 8b46f4         mov ax, word ptr [bp - 0xc]
+0x150c0:1396 50             push ax
+0x150c0:1397 9aad0a1c25     lcall 0x251c, 0xaad
+0x150c0:139c 8946fe         mov word ptr [bp - 2], ax
+0x150c0:139f 3d0000         cmp ax, 0
+0x150c0:13a2 7d0d           jge 0x13b1
+0x150c0:13a4 8b46f6         mov ax, word ptr [bp - 0xa]
+0x150c0:13a7 50             push ax
+0x150c0:13a8 8b46f4         mov ax, word ptr [bp - 0xc]
+0x150c0:13ab 50             push ax
+0x150c0:13ac 9a550e1c25     lcall 0x251c, 0xe55
+0x150c0:13b1 8b46fe         mov ax, word ptr [bp - 2]
+0x150c0:13b4 5f             pop di
+0x150c0:13b5 5e             pop si
+0x150c0:13b6 07             pop es
+0x150c0:13b7 1f             pop ds
+0x150c0:13b8 8be5           mov sp, bp
+0x150c0:13ba 5d             pop bp
+0x150c0:13bb ca0400         retf 4
 0x150c0:13be 55             push bp ; FUNC
 0x150c0:13bf 8bec           mov bp, sp
 0x150c0:13c1 83ec02         sub sp, 2
@@ -27589,6 +28025,189 @@
 0x150c0:146b 8be5           mov sp, bp
 0x150c0:146d 5d             pop bp
 0x150c0:146e ca0400         retf 4
+0x150c0:1471 55             push bp ; FUNC
+0x150c0:1472 8bec           mov bp, sp
+0x150c0:1474 83ec02         sub sp, 2
+0x150c0:1477 1e             push ds
+0x150c0:1478 06             push es
+0x150c0:1479 56             push si
+0x150c0:147a 57             push di
+0x150c0:147b b84132         mov ax, 0x3241
+0x150c0:147e 8ed8           mov ds, ax
+0x150c0:1480 9af7091c25     lcall 0x251c, 0x9f7
+0x150c0:1485 3d0000         cmp ax, 0
+0x150c0:1488 7305           jae 0x148f
+0x150c0:148a 8946fe         mov word ptr [bp - 2], ax
+0x150c0:148d eb1f           jmp 0x14ae
+0x150c0:148f 50             push ax
+0x150c0:1490 9a9d011c25     lcall 0x251c, 0x19d
+0x150c0:1495 8bfb           mov di, bx
+0x150c0:1497 8bc2           mov ax, dx
+0x150c0:1499 8ec0           mov es, ax
+0x150c0:149b 8b4608         mov ax, word ptr [bp + 8]
+0x150c0:149e 8b5e06         mov bx, word ptr [bp + 6]
+0x150c0:14a1 86e0           xchg al, ah
+0x150c0:14a3 0bc3           or ax, bx
+0x150c0:14a5 26894506       mov word ptr es:[di + 6], ax
+0x150c0:14a9 c746fe0000     mov word ptr [bp - 2], 0
+0x150c0:14ae 8b46fe         mov ax, word ptr [bp - 2]
+0x150c0:14b1 5f             pop di
+0x150c0:14b2 5e             pop si
+0x150c0:14b3 07             pop es
+0x150c0:14b4 1f             pop ds
+0x150c0:14b5 8be5           mov sp, bp
+0x150c0:14b7 5d             pop bp
+0x150c0:14b8 ca0400         retf 4
+0x150c0:14bb 55             push bp ; FUNC
+0x150c0:14bc 8bec           mov bp, sp
+0x150c0:14be 83ec02         sub sp, 2
+0x150c0:14c1 1e             push ds
+0x150c0:14c2 06             push es
+0x150c0:14c3 56             push si
+0x150c0:14c4 57             push di
+0x150c0:14c5 b84132         mov ax, 0x3241
+0x150c0:14c8 8ed8           mov ds, ax
+0x150c0:14ca 9af7091c25     lcall 0x251c, 0x9f7
+0x150c0:14cf 3d0000         cmp ax, 0
+0x150c0:14d2 7305           jae 0x14d9
+0x150c0:14d4 8946fe         mov word ptr [bp - 2], ax
+0x150c0:14d7 eb18           jmp 0x14f1
+0x150c0:14d9 50             push ax
+0x150c0:14da 9a9d011c25     lcall 0x251c, 0x19d
+0x150c0:14df 8bfb           mov di, bx
+0x150c0:14e1 8bc2           mov ax, dx
+0x150c0:14e3 8ec0           mov es, ax
+0x150c0:14e5 8b4606         mov ax, word ptr [bp + 6]
+0x150c0:14e8 2689450c       mov word ptr es:[di + 0xc], ax
+0x150c0:14ec c746fe0000     mov word ptr [bp - 2], 0
+0x150c0:14f1 8b46fe         mov ax, word ptr [bp - 2]
+0x150c0:14f4 5f             pop di
+0x150c0:14f5 5e             pop si
+0x150c0:14f6 07             pop es
+0x150c0:14f7 1f             pop ds
+0x150c0:14f8 8be5           mov sp, bp
+0x150c0:14fa 5d             pop bp
+0x150c0:14fb ca0200         retf 2
+0x150c0:14fe 55             push bp ; FUNC
+0x150c0:14ff 8bec           mov bp, sp
+0x150c0:1501 83ec02         sub sp, 2
+0x150c0:1504 1e             push ds
+0x150c0:1505 06             push es
+0x150c0:1506 56             push si
+0x150c0:1507 57             push di
+0x150c0:1508 b84132         mov ax, 0x3241
+0x150c0:150b 8ed8           mov ds, ax
+0x150c0:150d 9af7091c25     lcall 0x251c, 0x9f7
+0x150c0:1512 3d0000         cmp ax, 0
+0x150c0:1515 7305           jae 0x151c
+0x150c0:1517 8946fe         mov word ptr [bp - 2], ax
+0x150c0:151a eb18           jmp 0x1534
+0x150c0:151c 50             push ax
+0x150c0:151d 9a9d011c25     lcall 0x251c, 0x19d
+0x150c0:1522 8bfb           mov di, bx
+0x150c0:1524 8bc2           mov ax, dx
+0x150c0:1526 8ec0           mov es, ax
+0x150c0:1528 8b4606         mov ax, word ptr [bp + 6]
+0x150c0:152b 2689450e       mov word ptr es:[di + 0xe], ax
+0x150c0:152f c746fe0000     mov word ptr [bp - 2], 0
+0x150c0:1534 8b46fe         mov ax, word ptr [bp - 2]
+0x150c0:1537 5f             pop di
+0x150c0:1538 5e             pop si
+0x150c0:1539 07             pop es
+0x150c0:153a 1f             pop ds
+0x150c0:153b 8be5           mov sp, bp
+0x150c0:153d 5d             pop bp
+0x150c0:153e ca0200         retf 2
+0x150c0:1541 55             push bp ; FUNC
+0x150c0:1542 8bec           mov bp, sp
+0x150c0:1544 83ec02         sub sp, 2
+0x150c0:1547 1e             push ds
+0x150c0:1548 06             push es
+0x150c0:1549 56             push si
+0x150c0:154a 57             push di
+0x150c0:154b b84132         mov ax, 0x3241
+0x150c0:154e 8ed8           mov ds, ax
+0x150c0:1550 9af7091c25     lcall 0x251c, 0x9f7
+0x150c0:1555 3d0000         cmp ax, 0
+0x150c0:1558 7305           jae 0x155f
+0x150c0:155a 8946fe         mov word ptr [bp - 2], ax
+0x150c0:155d eb18           jmp 0x1577
+0x150c0:155f 50             push ax
+0x150c0:1560 9a9d011c25     lcall 0x251c, 0x19d
+0x150c0:1565 8bfb           mov di, bx
+0x150c0:1567 8bc2           mov ax, dx
+0x150c0:1569 8ec0           mov es, ax
+0x150c0:156b 8b4606         mov ax, word ptr [bp + 6]
+0x150c0:156e 26894514       mov word ptr es:[di + 0x14], ax
+0x150c0:1572 c746fe0000     mov word ptr [bp - 2], 0
+0x150c0:1577 8b46fe         mov ax, word ptr [bp - 2]
+0x150c0:157a 5f             pop di
+0x150c0:157b 5e             pop si
+0x150c0:157c 07             pop es
+0x150c0:157d 1f             pop ds
+0x150c0:157e 8be5           mov sp, bp
+0x150c0:1580 5d             pop bp
+0x150c0:1581 ca0200         retf 2
+0x150c0:1584 55             push bp ; FUNC
+0x150c0:1585 8bec           mov bp, sp
+0x150c0:1587 83ec02         sub sp, 2
+0x150c0:158a 1e             push ds
+0x150c0:158b 06             push es
+0x150c0:158c 56             push si
+0x150c0:158d 57             push di
+0x150c0:158e b84132         mov ax, 0x3241
+0x150c0:1591 8ed8           mov ds, ax
+0x150c0:1593 9af7091c25     lcall 0x251c, 0x9f7
+0x150c0:1598 3d0000         cmp ax, 0
+0x150c0:159b 7305           jae 0x15a2
+0x150c0:159d 8946fe         mov word ptr [bp - 2], ax
+0x150c0:15a0 eb18           jmp 0x15ba
+0x150c0:15a2 50             push ax
+0x150c0:15a3 9a9d011c25     lcall 0x251c, 0x19d
+0x150c0:15a8 8bfb           mov di, bx
+0x150c0:15aa 8bc2           mov ax, dx
+0x150c0:15ac 8ec0           mov es, ax
+0x150c0:15ae 8b4606         mov ax, word ptr [bp + 6]
+0x150c0:15b1 26894516       mov word ptr es:[di + 0x16], ax
+0x150c0:15b5 c746fe0000     mov word ptr [bp - 2], 0
+0x150c0:15ba 8b46fe         mov ax, word ptr [bp - 2]
+0x150c0:15bd 5f             pop di
+0x150c0:15be 5e             pop si
+0x150c0:15bf 07             pop es
+0x150c0:15c0 1f             pop ds
+0x150c0:15c1 8be5           mov sp, bp
+0x150c0:15c3 5d             pop bp
+0x150c0:15c4 ca0200         retf 2
+0x150c0:15c7 55             push bp ; FUNC
+0x150c0:15c8 8bec           mov bp, sp
+0x150c0:15ca 83ec02         sub sp, 2
+0x150c0:15cd 1e             push ds
+0x150c0:15ce 06             push es
+0x150c0:15cf 56             push si
+0x150c0:15d0 57             push di
+0x150c0:15d1 b84132         mov ax, 0x3241
+0x150c0:15d4 8ed8           mov ds, ax
+0x150c0:15d6 9af7091c25     lcall 0x251c, 0x9f7
+0x150c0:15db 3d0000         cmp ax, 0
+0x150c0:15de 7305           jae 0x15e5
+0x150c0:15e0 8946fe         mov word ptr [bp - 2], ax
+0x150c0:15e3 eb18           jmp 0x15fd
+0x150c0:15e5 50             push ax
+0x150c0:15e6 9a9d011c25     lcall 0x251c, 0x19d
+0x150c0:15eb 8bfb           mov di, bx
+0x150c0:15ed 8bc2           mov ax, dx
+0x150c0:15ef 8ec0           mov es, ax
+0x150c0:15f1 8b4606         mov ax, word ptr [bp + 6]
+0x150c0:15f4 26894512       mov word ptr es:[di + 0x12], ax
+0x150c0:15f8 c746fe0000     mov word ptr [bp - 2], 0
+0x150c0:15fd 8b46fe         mov ax, word ptr [bp - 2]
+0x150c0:1600 5f             pop di
+0x150c0:1601 5e             pop si
+0x150c0:1602 07             pop es
+0x150c0:1603 1f             pop ds
+0x150c0:1604 8be5           mov sp, bp
+0x150c0:1606 5d             pop bp
+0x150c0:1607 ca0200         retf 2
 0x150c0:160a 55             push bp ; FUNC
 0x150c0:160b 8bec           mov bp, sp
 0x150c0:160d 83ec02         sub sp, 2
@@ -27847,6 +28466,34 @@
 0x150c0:1913 c747261c25     mov word ptr [bx + 0x26], 0x251c
 0x150c0:1918 c606ba1c01     mov byte ptr [0x1cba], 1
 0x150c0:191d cb             retf 
+0x150c0:2fdb 55             push bp ; FUNC
+0x150c0:2fdc 8bec           mov bp, sp
+0x150c0:2fde 83ec02         sub sp, 2
+0x150c0:2fe1 1e             push ds
+0x150c0:2fe2 06             push es
+0x150c0:2fe3 56             push si
+0x150c0:2fe4 57             push di
+0x150c0:2fe5 b84132         mov ax, 0x3241
+0x150c0:2fe8 8ed8           mov ds, ax
+0x150c0:2fea 8b4608         mov ax, word ptr [bp + 8]
+0x150c0:2fed a3ae1c         mov word ptr [0x1cae], ax
+0x150c0:2ff0 8b5e06         mov bx, word ptr [bp + 6]
+0x150c0:2ff3 891eb01c       mov word ptr [0x1cb0], bx
+0x150c0:2ff7 c706b21c0100   mov word ptr [0x1cb2], 1
+0x150c0:2ffd 3d0100         cmp ax, 1
+0x150c0:3000 750b           jne 0x300d
+0x150c0:3002 83fb01         cmp bx, 1
+0x150c0:3005 7506           jne 0x300d
+0x150c0:3007 c706b21c0000   mov word ptr [0x1cb2], 0
+0x150c0:300d c746fe0000     mov word ptr [bp - 2], 0
+0x150c0:3012 8b46fe         mov ax, word ptr [bp - 2]
+0x150c0:3015 5f             pop di
+0x150c0:3016 5e             pop si
+0x150c0:3017 07             pop es
+0x150c0:3018 1f             pop ds
+0x150c0:3019 8be5           mov sp, bp
+0x150c0:301b 5d             pop bp
+0x150c0:301c ca0400         retf 4
 0x150c0:301f 55             push bp ; FUNC
 0x150c0:3020 8bec           mov bp, sp
 0x150c0:3022 81ec9200       sub sp, 0x92
@@ -28080,6 +28727,74 @@
 0x182e0:0041 8be5           mov sp, bp
 0x182e0:0043 5d             pop bp
 0x182e0:0044 ca0200         retf 2
+0x182e0:0047 55             push bp ; FUNC
+0x182e0:0048 8bec           mov bp, sp
+0x182e0:004a 83ec02         sub sp, 2
+0x182e0:004d 1e             push ds
+0x182e0:004e 06             push es
+0x182e0:004f 56             push si
+0x182e0:0050 57             push di
+0x182e0:0051 b84132         mov ax, 0x3241
+0x182e0:0054 8ed8           mov ds, ax
+0x182e0:0056 c746fe0000     mov word ptr [bp - 2], 0
+0x182e0:005b a10c25         mov ax, word ptr [0x250c]
+0x182e0:005e 50             push ax
+0x182e0:005f 9aac013e28     lcall 0x283e, 0x1ac
+0x182e0:0064 3d0000         cmp ax, 0
+0x182e0:0067 7305           jae 0x6e
+0x182e0:0069 8946fe         mov word ptr [bp - 2], ax
+0x182e0:006c eb70           jmp 0xde
+0x182e0:006e 8bf8           mov di, ax
+0x182e0:0070 8bc2           mov ax, dx
+0x182e0:0072 8ec0           mov es, ax
+0x182e0:0074 8b5e06         mov bx, word ptr [bp + 6]
+0x182e0:0077 83fb01         cmp bx, 1
+0x182e0:007a 7534           jne 0xb0
+0x182e0:007c 891e0e25       mov word ptr [0x250e], bx
+0x182e0:0080 c70610250000   mov word ptr [0x2510], 0
+0x182e0:0086 26803d09       cmp byte ptr es:[di], 9
+0x182e0:008a 741a           je 0xa6
+0x182e0:008c 53             push bx
+0x182e0:008d 55             push bp
+0x182e0:008e b40f           mov ah, 0xf
+0x182e0:0090 cd10           int 0x10
+0x182e0:0092 5d             pop bp
+0x182e0:0093 5b             pop bx
+0x182e0:0094 263a4516       cmp al, byte ptr es:[di + 0x16]
+0x182e0:0098 7444           je 0xde
+0x182e0:009a 268a4516       mov al, byte ptr es:[di + 0x16]
+0x182e0:009e 55             push bp
+0x182e0:009f b400           mov ah, 0
+0x182e0:00a1 cd10           int 0x10
+0x182e0:00a3 5d             pop bp
+0x182e0:00a4 eb38           jmp 0xde
+0x182e0:00a6 b80200         mov ax, 2
+0x182e0:00a9 9a6b0c3e28     lcall 0x283e, 0xc6b
+0x182e0:00ae eb2e           jmp 0xde
+0x182e0:00b0 83fb00         cmp bx, 0
+0x182e0:00b3 7524           jne 0xd9
+0x182e0:00b5 891e0e25       mov word ptr [0x250e], bx
+0x182e0:00b9 c70610250000   mov word ptr [0x2510], 0
+0x182e0:00bf 26803d09       cmp byte ptr es:[di], 9
+0x182e0:00c3 740a           je 0xcf
+0x182e0:00c5 b003           mov al, 3
+0x182e0:00c7 55             push bp
+0x182e0:00c8 b400           mov ah, 0
+0x182e0:00ca cd10           int 0x10
+0x182e0:00cc 5d             pop bp
+0x182e0:00cd eb0f           jmp 0xde
+0x182e0:00cf b82000         mov ax, 0x20
+0x182e0:00d2 9a6b0c3e28     lcall 0x283e, 0xc6b
+0x182e0:00d7 eb05           jmp 0xde
+0x182e0:00d9 c746fef9ff     mov word ptr [bp - 2], 0xfff9
+0x182e0:00de 8b46fe         mov ax, word ptr [bp - 2]
+0x182e0:00e1 5f             pop di
+0x182e0:00e2 5e             pop si
+0x182e0:00e3 07             pop es
+0x182e0:00e4 1f             pop ds
+0x182e0:00e5 8be5           mov sp, bp
+0x182e0:00e7 5d             pop bp
+0x182e0:00e8 ca0200         retf 2
 0x182e0:00eb 55             push bp ; FUNC
 0x182e0:00ec 8bec           mov bp, sp
 0x182e0:00ee 83ec02         sub sp, 2
@@ -28104,6 +28819,70 @@
 0x182e0:0116 8be5           mov sp, bp
 0x182e0:0118 5d             pop bp
 0x182e0:0119 cb             retf 
+0x182e0:011a 55             push bp ; FUNC
+0x182e0:011b 8bec           mov bp, sp
+0x182e0:011d 83ec02         sub sp, 2
+0x182e0:0120 1e             push ds
+0x182e0:0121 06             push es
+0x182e0:0122 56             push si
+0x182e0:0123 57             push di
+0x182e0:0124 b84132         mov ax, 0x3241
+0x182e0:0127 8ed8           mov ds, ax
+0x182e0:0129 8b4608         mov ax, word ptr [bp + 8]
+0x182e0:012c 8ec0           mov es, ax
+0x182e0:012e 8b7e06         mov di, word ptr [bp + 6]
+0x182e0:0131 b84132         mov ax, 0x3241
+0x182e0:0134 8ed8           mov ds, ax
+0x182e0:0136 be3c0f         mov si, 0xf3c
+0x182e0:0139 b90400         mov cx, 4
+0x182e0:013c fc             cld 
+0x182e0:013d 26880d         mov byte ptr es:[di], cl
+0x182e0:0140 47             inc di
+0x182e0:0141 f3a4           rep movsb byte ptr es:[di], byte ptr [si]
+0x182e0:0143 c746fe0000     mov word ptr [bp - 2], 0
+0x182e0:0148 8b46fe         mov ax, word ptr [bp - 2]
+0x182e0:014b 5f             pop di
+0x182e0:014c 5e             pop si
+0x182e0:014d 07             pop es
+0x182e0:014e 1f             pop ds
+0x182e0:014f 8be5           mov sp, bp
+0x182e0:0151 5d             pop bp
+0x182e0:0152 ca0400         retf 4
+0x182e0:0155 55             push bp ; FUNC
+0x182e0:0156 8bec           mov bp, sp
+0x182e0:0158 83ec02         sub sp, 2
+0x182e0:015b 1e             push ds
+0x182e0:015c 06             push es
+0x182e0:015d 56             push si
+0x182e0:015e 57             push di
+0x182e0:015f b84132         mov ax, 0x3241
+0x182e0:0162 8ed8           mov ds, ax
+0x182e0:0164 8b4606         mov ax, word ptr [bp + 6]
+0x182e0:0167 3d0008         cmp ax, 0x800
+0x182e0:016a 7319           jae 0x185
+0x182e0:016c 3d0000         cmp ax, 0
+0x182e0:016f 750d           jne 0x17e
+0x182e0:0171 c706b82dffff   mov word ptr [0x2db8], 0xffff
+0x182e0:0177 c746fe0000     mov word ptr [bp - 2], 0
+0x182e0:017c eb21           jmp 0x19f
+0x182e0:017e c746fefeff     mov word ptr [bp - 2], 0xfffe
+0x182e0:0183 eb1a           jmp 0x19f
+0x182e0:0185 8b460a         mov ax, word ptr [bp + 0xa]
+0x182e0:0188 a3b82d         mov word ptr [0x2db8], ax
+0x182e0:018b 8b4608         mov ax, word ptr [bp + 8]
+0x182e0:018e a3ba2d         mov word ptr [0x2dba], ax
+0x182e0:0191 8b4606         mov ax, word ptr [bp + 6]
+0x182e0:0194 2d0a00         sub ax, 0xa
+0x182e0:0197 a3b62d         mov word ptr [0x2db6], ax
+0x182e0:019a c746fe0000     mov word ptr [bp - 2], 0
+0x182e0:019f 8b46fe         mov ax, word ptr [bp - 2]
+0x182e0:01a2 5f             pop di
+0x182e0:01a3 5e             pop si
+0x182e0:01a4 07             pop es
+0x182e0:01a5 1f             pop ds
+0x182e0:01a6 8be5           mov sp, bp
+0x182e0:01a8 5d             pop bp
+0x182e0:01a9 ca0600         retf 6
 0x182e0:01ac 55             push bp ; FUNC
 0x182e0:01ad 8bec           mov bp, sp
 0x182e0:01af 83ec02         sub sp, 2
@@ -28143,6 +28922,51 @@
 0x182e0:01fe 8be5           mov sp, bp
 0x182e0:0200 5d             pop bp
 0x182e0:0201 ca0200         retf 2
+0x182e0:0204 55             push bp ; FUNC
+0x182e0:0205 8bec           mov bp, sp
+0x182e0:0207 83ec02         sub sp, 2
+0x182e0:020a 1e             push ds
+0x182e0:020b 06             push es
+0x182e0:020c 56             push si
+0x182e0:020d 57             push di
+0x182e0:020e b84132         mov ax, 0x3241
+0x182e0:0211 8ed8           mov ds, ax
+0x182e0:0213 8b460a         mov ax, word ptr [bp + 0xa]
+0x182e0:0216 50             push ax
+0x182e0:0217 9aac013e28     lcall 0x283e, 0x1ac
+0x182e0:021c 3d0000         cmp ax, 0
+0x182e0:021f 7307           jae 0x228
+0x182e0:0221 c746fe19fc     mov word ptr [bp - 2], 0xfc19
+0x182e0:0226 eb36           jmp 0x25e
+0x182e0:0228 8bf0           mov si, ax
+0x182e0:022a 8bc2           mov ax, dx
+0x182e0:022c 8ed8           mov ds, ax
+0x182e0:022e 8b4608         mov ax, word ptr [bp + 8]
+0x182e0:0231 8ec0           mov es, ax
+0x182e0:0233 8b7e06         mov di, word ptr [bp + 6]
+0x182e0:0236 b93800         mov cx, 0x38
+0x182e0:0239 fc             cld 
+0x182e0:023a f3a4           rep movsb byte ptr es:[di], byte ptr [si]
+0x182e0:023c b84132         mov ax, 0x3241
+0x182e0:023f 8ed8           mov ds, ax
+0x182e0:0241 beac0f         mov si, 0xfac
+0x182e0:0244 b81500         mov ax, 0x15
+0x182e0:0247 8b4e0a         mov cx, word ptr [bp + 0xa]
+0x182e0:024a f7e1           mul cx
+0x182e0:024c 03f0           add si, ax
+0x182e0:024e 8b7e06         mov di, word ptr [bp + 6]
+0x182e0:0251 83c701         add di, 1
+0x182e0:0254 b91500         mov cx, 0x15
+0x182e0:0257 f3a4           rep movsb byte ptr es:[di], byte ptr [si]
+0x182e0:0259 c746fe0000     mov word ptr [bp - 2], 0
+0x182e0:025e 8b46fe         mov ax, word ptr [bp - 2]
+0x182e0:0261 5f             pop di
+0x182e0:0262 5e             pop si
+0x182e0:0263 07             pop es
+0x182e0:0264 1f             pop ds
+0x182e0:0265 8be5           mov sp, bp
+0x182e0:0267 5d             pop bp
+0x182e0:0268 ca0600         retf 6
 0x182e0:026b 55             push bp ; FUNC
 0x182e0:026c 8bec           mov bp, sp
 0x182e0:026e 83ec02         sub sp, 2
@@ -28774,6 +29598,49 @@
 0x182e0:0c67 8be5           mov sp, bp
 0x182e0:0c69 5d             pop bp
 0x182e0:0c6a cb             retf 
+0x182e0:0c6b 50             push ax ; FUNC
+0x182e0:0c6c 3c02           cmp al, 2
+0x182e0:0c6e 740d           je 0xc7d
+0x182e0:0c70 beaa36         mov si, 0x36aa
+0x182e0:0c73 bb2007         mov bx, 0x720
+0x182e0:0c76 53             push bx
+0x182e0:0c77 bbd007         mov bx, 0x7d0
+0x182e0:0c7a 53             push bx
+0x182e0:0c7b eb0b           jmp 0xc88
+0x182e0:0c7d be9e36         mov si, 0x369e
+0x182e0:0c80 bb0000         mov bx, 0
+0x182e0:0c83 53             push bx
+0x182e0:0c84 bb0040         mov bx, 0x4000
+0x182e0:0c87 53             push bx
+0x182e0:0c88 8ae0           mov ah, al
+0x182e0:0c8a 8ac4           mov al, ah
+0x182e0:0c8c bab803         mov dx, 0x3b8
+0x182e0:0c8f ee             out dx, al
+0x182e0:0c90 b90c00         mov cx, 0xc
+0x182e0:0c93 32e4           xor ah, ah
+0x182e0:0c95 fc             cld 
+0x182e0:0c96 8ac4           mov al, ah
+0x182e0:0c98 bab403         mov dx, 0x3b4
+0x182e0:0c9b ee             out dx, al
+0x182e0:0c9c ac             lodsb al, byte ptr [si]
+0x182e0:0c9d 8ad8           mov bl, al
+0x182e0:0c9f 8ac3           mov al, bl
+0x182e0:0ca1 bab503         mov dx, 0x3b5
+0x182e0:0ca4 ee             out dx, al
+0x182e0:0ca5 fec4           inc ah
+0x182e0:0ca7 e2ed           loop 0xc96
+0x182e0:0ca9 59             pop cx
+0x182e0:0caa b800b0         mov ax, 0xb000 ; CSSTR[0x232e0]='     <14>EGA 320x200x16      <14>EGA 6'
+0x182e0:0cad 8ec0           mov es, ax
+0x182e0:0caf 33ff           xor di, di
+0x182e0:0cb1 58             pop ax
+0x182e0:0cb2 f3ab           rep stosw word ptr es:[di], ax
+0x182e0:0cb4 5b             pop bx
+0x182e0:0cb5 80c308         add bl, 8
+0x182e0:0cb8 8ac3           mov al, bl
+0x182e0:0cba bab803         mov dx, 0x3b8
+0x182e0:0cbd ee             out dx, al
+0x182e0:0cbe cb             retf 
 0x182e0:0cf4 55             push bp ; FUNC
 0x182e0:0cf5 8bec           mov bp, sp
 0x182e0:0cf7 83ec02         sub sp, 2
@@ -28995,6 +29862,123 @@
 0x182e0:0f8b c747263e28     mov word ptr [bx + 0x26], 0x283e
 0x182e0:0f90 c606c22d01     mov byte ptr [0x2dc2], 1
 0x182e0:0f95 cb             retf 
+0x182e0:1910 55             push bp ; FUNC
+0x182e0:1911 8bec           mov bp, sp
+0x182e0:1913 81ec8600       sub sp, 0x86
+0x182e0:1917 1e             push ds
+0x182e0:1918 06             push es
+0x182e0:1919 56             push si
+0x182e0:191a 57             push di
+0x182e0:191b b84132         mov ax, 0x3241
+0x182e0:191e 8ed8           mov ds, ax
+0x182e0:1920 1e             push ds
+0x182e0:1921 fc             cld 
+0x182e0:1922 8b4612         mov ax, word ptr [bp + 0x12]
+0x182e0:1925 8ed8           mov ds, ax
+0x182e0:1927 8cd0           mov ax, ss
+0x182e0:1929 8ec0           mov es, ax
+0x182e0:192b 8b7610         mov si, word ptr [bp + 0x10]
+0x182e0:192e 8a0c           mov cl, byte ptr [si]
+0x182e0:1930 32ed           xor ch, ch
+0x182e0:1932 46             inc si
+0x182e0:1933 8bfd           mov di, bp
+0x182e0:1935 81ef8600       sub di, 0x86
+0x182e0:1939 8c4612         mov word ptr [bp + 0x12], es
+0x182e0:193c 897e10         mov word ptr [bp + 0x10], di
+0x182e0:193f f3a4           rep movsb byte ptr es:[di], byte ptr [si]
+0x182e0:1941 26c60500       mov byte ptr es:[di], 0
+0x182e0:1945 1f             pop ds
+0x182e0:1946 1e             push ds
+0x182e0:1947 8b5610         mov dx, word ptr [bp + 0x10]
+0x182e0:194a 8b4612         mov ax, word ptr [bp + 0x12]
+0x182e0:194d 8ed8           mov ds, ax
+0x182e0:194f b000           mov al, 0
+0x182e0:1951 b43d           mov ah, 0x3d
+0x182e0:1953 cd21           int 0x21
+0x182e0:1955 1f             pop ds
+0x182e0:1956 8946fc         mov word ptr [bp - 4], ax
+0x182e0:1959 7308           jae 0x1963
+0x182e0:195b c746feffff     mov word ptr [bp - 2], 0xffff
+0x182e0:1960 e9b000         jmp 0x1a13
+0x182e0:1963 1e             push ds
+0x182e0:1964 fc             cld 
+0x182e0:1965 8b460e         mov ax, word ptr [bp + 0xe]
+0x182e0:1968 8ed8           mov ds, ax
+0x182e0:196a 8cd0           mov ax, ss
+0x182e0:196c 8ec0           mov es, ax
+0x182e0:196e 8b760c         mov si, word ptr [bp + 0xc]
+0x182e0:1971 8a0c           mov cl, byte ptr [si]
+0x182e0:1973 32ed           xor ch, ch
+0x182e0:1975 46             inc si
+0x182e0:1976 8bfd           mov di, bp
+0x182e0:1978 81ef8600       sub di, 0x86
+0x182e0:197c 8c460e         mov word ptr [bp + 0xe], es
+0x182e0:197f 897e0c         mov word ptr [bp + 0xc], di
+0x182e0:1982 f3a4           rep movsb byte ptr es:[di], byte ptr [si]
+0x182e0:1984 26c60500       mov byte ptr es:[di], 0
+0x182e0:1988 1f             pop ds
+0x182e0:1989 8b46fc         mov ax, word ptr [bp - 4]
+0x182e0:198c 50             push ax
+0x182e0:198d 8b460e         mov ax, word ptr [bp + 0xe]
+0x182e0:1990 50             push ax
+0x182e0:1991 8b460c         mov ax, word ptr [bp + 0xc]
+0x182e0:1994 50             push ax
+0x182e0:1995 8b460a         mov ax, word ptr [bp + 0xa]
+0x182e0:1998 50             push ax
+0x182e0:1999 8b4608         mov ax, word ptr [bp + 8]
+0x182e0:199c 50             push ax
+0x182e0:199d 9a201a3e28     lcall 0x283e, 0x1a20
+0x182e0:19a2 3d0000         cmp ax, 0
+0x182e0:19a5 7405           je 0x19ac
+0x182e0:19a7 8946fe         mov word ptr [bp - 2], ax
+0x182e0:19aa eb60           jmp 0x1a0c
+0x182e0:19ac b84132         mov ax, 0x3241
+0x182e0:19af 8ed8           mov ds, ax
+0x182e0:19b1 8b460a         mov ax, word ptr [bp + 0xa]
+0x182e0:19b4 8ec0           mov es, ax
+0x182e0:19b6 8b7e08         mov di, word ptr [bp + 8]
+0x182e0:19b9 268b4510       mov ax, word ptr es:[di + 0x10]
+0x182e0:19bd 0bc0           or ax, ax
+0x182e0:19bf 750c           jne 0x19cd
+0x182e0:19c1 268b450e       mov ax, word ptr es:[di + 0xe]
+0x182e0:19c5 8946fa         mov word ptr [bp - 6], ax
+0x182e0:19c8 3b4606         cmp ax, word ptr [bp + 6]
+0x182e0:19cb 7607           jbe 0x19d4
+0x182e0:19cd c746fefeff     mov word ptr [bp - 2], 0xfffe
+0x182e0:19d2 eb38           jmp 0x1a0c
+0x182e0:19d4 8b460a         mov ax, word ptr [bp + 0xa]
+0x182e0:19d7 8ec0           mov es, ax
+0x182e0:19d9 8b7e08         mov di, word ptr [bp + 8]
+0x182e0:19dc 1e             push ds
+0x182e0:19dd 8b5efc         mov bx, word ptr [bp - 4]
+0x182e0:19e0 8b4efa         mov cx, word ptr [bp - 6]
+0x182e0:19e3 8bd7           mov dx, di
+0x182e0:19e5 8cc0           mov ax, es
+0x182e0:19e7 8ed8           mov ds, ax
+0x182e0:19e9 b43f           mov ah, 0x3f
+0x182e0:19eb cd21           int 0x21
+0x182e0:19ed 1f             pop ds
+0x182e0:19ee 3b46fa         cmp ax, word ptr [bp - 6]
+0x182e0:19f1 7407           je 0x19fa
+0x182e0:19f3 c746fefdff     mov word ptr [bp - 2], 0xfffd
+0x182e0:19f8 eb12           jmp 0x1a0c
+0x182e0:19fa 268a1d         mov bl, byte ptr es:[di]
+0x182e0:19fd 80fb0a         cmp bl, 0xa
+0x182e0:1a00 7407           je 0x1a09
+0x182e0:1a02 c746fefbff     mov word ptr [bp - 2], 0xfffb
+0x182e0:1a07 eb03           jmp 0x1a0c
+0x182e0:1a09 8946fe         mov word ptr [bp - 2], ax
+0x182e0:1a0c 8b5efc         mov bx, word ptr [bp - 4]
+0x182e0:1a0f b43e           mov ah, 0x3e
+0x182e0:1a11 cd21           int 0x21
+0x182e0:1a13 8b46fe         mov ax, word ptr [bp - 2]
+0x182e0:1a16 5f             pop di
+0x182e0:1a17 5e             pop si
+0x182e0:1a18 07             pop es
+0x182e0:1a19 1f             pop ds
+0x182e0:1a1a 8be5           mov sp, bp
+0x182e0:1a1c 5d             pop bp
+0x182e0:1a1d ca0e00         retf 0xe
 0x182e0:1a20 55             push bp ; FUNC
 0x182e0:1a21 8bec           mov bp, sp
 0x182e0:1a23 81ec8200       sub sp, 0x82
@@ -29098,6 +30082,207 @@
 0x182e0:1b0a 8be5           mov sp, bp
 0x182e0:1b0c 5d             pop bp
 0x182e0:1b0d ca0a00         retf 0xa
+0x182e0:1b10 55             push bp ; FUNC
+0x182e0:1b11 8bec           mov bp, sp
+0x182e0:1b13 81ec8400       sub sp, 0x84
+0x182e0:1b17 1e             push ds
+0x182e0:1b18 06             push es
+0x182e0:1b19 56             push si
+0x182e0:1b1a 57             push di
+0x182e0:1b1b b84132         mov ax, 0x3241
+0x182e0:1b1e 8ed8           mov ds, ax
+0x182e0:1b20 1e             push ds
+0x182e0:1b21 fc             cld 
+0x182e0:1b22 8b4612         mov ax, word ptr [bp + 0x12]
+0x182e0:1b25 8ed8           mov ds, ax
+0x182e0:1b27 8cd0           mov ax, ss
+0x182e0:1b29 8ec0           mov es, ax
+0x182e0:1b2b 8b7610         mov si, word ptr [bp + 0x10]
+0x182e0:1b2e 8a0c           mov cl, byte ptr [si]
+0x182e0:1b30 32ed           xor ch, ch
+0x182e0:1b32 46             inc si
+0x182e0:1b33 8bfd           mov di, bp
+0x182e0:1b35 81ef8400       sub di, 0x84
+0x182e0:1b39 8c4612         mov word ptr [bp + 0x12], es
+0x182e0:1b3c 897e10         mov word ptr [bp + 0x10], di
+0x182e0:1b3f f3a4           rep movsb byte ptr es:[di], byte ptr [si]
+0x182e0:1b41 26c60500       mov byte ptr es:[di], 0
+0x182e0:1b45 1f             pop ds
+0x182e0:1b46 1e             push ds
+0x182e0:1b47 8b5610         mov dx, word ptr [bp + 0x10]
+0x182e0:1b4a 8b4612         mov ax, word ptr [bp + 0x12]
+0x182e0:1b4d 8ed8           mov ds, ax
+0x182e0:1b4f b000           mov al, 0
+0x182e0:1b51 b43d           mov ah, 0x3d
+0x182e0:1b53 cd21           int 0x21
+0x182e0:1b55 1f             pop ds
+0x182e0:1b56 8946fc         mov word ptr [bp - 4], ax
+0x182e0:1b59 7308           jae 0x1b63
+0x182e0:1b5b c746feffff     mov word ptr [bp - 2], 0xffff
+0x182e0:1b60 e97401         jmp 0x1cd7
+0x182e0:1b63 1e             push ds
+0x182e0:1b64 fc             cld 
+0x182e0:1b65 8b460e         mov ax, word ptr [bp + 0xe]
+0x182e0:1b68 8ed8           mov ds, ax
+0x182e0:1b6a 8cd0           mov ax, ss
+0x182e0:1b6c 8ec0           mov es, ax
+0x182e0:1b6e 8b760c         mov si, word ptr [bp + 0xc]
+0x182e0:1b71 8a0c           mov cl, byte ptr [si]
+0x182e0:1b73 32ed           xor ch, ch
+0x182e0:1b75 46             inc si
+0x182e0:1b76 8bfd           mov di, bp
+0x182e0:1b78 81ef8400       sub di, 0x84
+0x182e0:1b7c 8c460e         mov word ptr [bp + 0xe], es
+0x182e0:1b7f 897e0c         mov word ptr [bp + 0xc], di
+0x182e0:1b82 f3a4           rep movsb byte ptr es:[di], byte ptr [si]
+0x182e0:1b84 26c60500       mov byte ptr es:[di], 0
+0x182e0:1b88 1f             pop ds
+0x182e0:1b89 b84132         mov ax, 0x3241
+0x182e0:1b8c 8ec0           mov es, ax
+0x182e0:1b8e bfba36         mov di, 0x36ba
+0x182e0:1b91 8cd0           mov ax, ss
+0x182e0:1b93 8ed8           mov ds, ax
+0x182e0:1b95 8bf5           mov si, bp
+0x182e0:1b97 81ee8400       sub si, 0x84
+0x182e0:1b9b 8cc0           mov ax, es
+0x182e0:1b9d 89460e         mov word ptr [bp + 0xe], ax
+0x182e0:1ba0 897e0c         mov word ptr [bp + 0xc], di
+0x182e0:1ba3 837e0601       cmp word ptr [bp + 6], 1
+0x182e0:1ba7 7502           jne 0x1bab
+0x182e0:1ba9 eb5b           jmp 0x1c06
+0x182e0:1bab 56             push si
+0x182e0:1bac 8a04           mov al, byte ptr [si]
+0x182e0:1bae 3c00           cmp al, 0
+0x182e0:1bb0 740f           je 0x1bc1
+0x182e0:1bb2 3c7a           cmp al, 0x7a
+0x182e0:1bb4 7706           ja 0x1bbc
+0x182e0:1bb6 3c61           cmp al, 0x61
+0x182e0:1bb8 7202           jb 0x1bbc
+0x182e0:1bba 24df           and al, 0xdf
+0x182e0:1bbc 8804           mov byte ptr [si], al
+0x182e0:1bbe 46             inc si
+0x182e0:1bbf ebeb           jmp 0x1bac
+0x182e0:1bc1 5e             pop si
+0x182e0:1bc2 bb0000         mov bx, 0
+0x182e0:1bc5 b90800         mov cx, 8
+0x182e0:1bc8 8a04           mov al, byte ptr [si]
+0x182e0:1bca 3c00           cmp al, 0
+0x182e0:1bcc 740e           je 0x1bdc
+0x182e0:1bce 3c2e           cmp al, 0x2e
+0x182e0:1bd0 740a           je 0x1bdc
+0x182e0:1bd2 3c2a           cmp al, 0x2a
+0x182e0:1bd4 750c           jne 0x1be2
+0x182e0:1bd6 26c6013f       mov byte ptr es:[bx + di], 0x3f
+0x182e0:1bda eb0a           jmp 0x1be6
+0x182e0:1bdc 26c60120       mov byte ptr es:[bx + di], 0x20
+0x182e0:1be0 eb04           jmp 0x1be6
+0x182e0:1be2 268801         mov byte ptr es:[bx + di], al
+0x182e0:1be5 46             inc si
+0x182e0:1be6 43             inc bx
+0x182e0:1be7 e2df           loop 0x1bc8
+0x182e0:1be9 83fb0c         cmp bx, 0xc
+0x182e0:1bec 7318           jae 0x1c06
+0x182e0:1bee 26c6012e       mov byte ptr es:[bx + di], 0x2e
+0x182e0:1bf2 43             inc bx
+0x182e0:1bf3 803c00         cmp byte ptr [si], 0
+0x182e0:1bf6 7409           je 0x1c01
+0x182e0:1bf8 803c2e         cmp byte ptr [si], 0x2e
+0x182e0:1bfb 7403           je 0x1c00
+0x182e0:1bfd 46             inc si
+0x182e0:1bfe ebf3           jmp 0x1bf3
+0x182e0:1c00 46             inc si
+0x182e0:1c01 b90300         mov cx, 3
+0x182e0:1c04 ebc2           jmp 0x1bc8
+0x182e0:1c06 b84132         mov ax, 0x3241
+0x182e0:1c09 8ed8           mov ds, ax
+0x182e0:1c0b b84132         mov ax, 0x3241
+0x182e0:1c0e 8ec0           mov es, ax
+0x182e0:1c10 bf1425         mov di, 0x2514
+0x182e0:1c13 1e             push ds
+0x182e0:1c14 8b5efc         mov bx, word ptr [bp - 4]
+0x182e0:1c17 b97a00         mov cx, 0x7a
+0x182e0:1c1a 8bd7           mov dx, di
+0x182e0:1c1c 8cc0           mov ax, es
+0x182e0:1c1e 8ed8           mov ds, ax
+0x182e0:1c20 b43f           mov ah, 0x3f
+0x182e0:1c22 cd21           int 0x21
+0x182e0:1c24 1f             pop ds
+0x182e0:1c25 3d7a00         cmp ax, 0x7a
+0x182e0:1c28 7408           je 0x1c32
+0x182e0:1c2a c746fef4ff     mov word ptr [bp - 2], 0xfff4
+0x182e0:1c2f e99e00         jmp 0x1cd0
+0x182e0:1c32 26803d70       cmp byte ptr es:[di], 0x70
+0x182e0:1c36 7408           je 0x1c40
+0x182e0:1c38 c746fef4ff     mov word ptr [bp - 2], 0xfff4
+0x182e0:1c3d e99000         jmp 0x1cd0
+0x182e0:1c40 837e0601       cmp word ptr [bp + 6], 1
+0x182e0:1c44 7511           jne 0x1c57
+0x182e0:1c46 8b5efc         mov bx, word ptr [bp - 4]
+0x182e0:1c49 8b0eb636       mov cx, word ptr [0x36b6]
+0x182e0:1c4d 8b16b836       mov dx, word ptr [0x36b8]
+0x182e0:1c51 b000           mov al, 0
+0x182e0:1c53 b442           mov ah, 0x42
+0x182e0:1c55 cd21           int 0x21
+0x182e0:1c57 8b460a         mov ax, word ptr [bp + 0xa]
+0x182e0:1c5a 8ec0           mov es, ax
+0x182e0:1c5c 8b7e08         mov di, word ptr [bp + 8]
+0x182e0:1c5f 1e             push ds
+0x182e0:1c60 8b5efc         mov bx, word ptr [bp - 4]
+0x182e0:1c63 b95400         mov cx, 0x54
+0x182e0:1c66 8bd7           mov dx, di
+0x182e0:1c68 8cc0           mov ax, es
+0x182e0:1c6a 8ed8           mov ds, ax
+0x182e0:1c6c b43f           mov ah, 0x3f
+0x182e0:1c6e cd21           int 0x21
+0x182e0:1c70 1f             pop ds
+0x182e0:1c71 3d5400         cmp ax, 0x54
+0x182e0:1c74 7407           je 0x1c7d
+0x182e0:1c76 c746fef2ff     mov word ptr [bp - 2], 0xfff2
+0x182e0:1c7b eb53           jmp 0x1cd0
+0x182e0:1c7d 26803d01       cmp byte ptr es:[di], 1
+0x182e0:1c81 7407           je 0x1c8a
+0x182e0:1c83 c746fef3ff     mov word ptr [bp - 2], 0xfff3
+0x182e0:1c88 eb46           jmp 0x1cd0
+0x182e0:1c8a 8b460e         mov ax, word ptr [bp + 0xe]
+0x182e0:1c8d 8ed8           mov ds, ax
+0x182e0:1c8f 8b760c         mov si, word ptr [bp + 0xc]
+0x182e0:1c92 57             push di
+0x182e0:1c93 83c701         add di, 1
+0x182e0:1c96 b90c00         mov cx, 0xc
+0x182e0:1c99 bb0000         mov bx, 0
+0x182e0:1c9c 8a00           mov al, byte ptr [bx + si]
+0x182e0:1c9e 268a21         mov ah, byte ptr es:[bx + di]
+0x182e0:1ca1 43             inc bx
+0x182e0:1ca2 3c3f           cmp al, 0x3f
+0x182e0:1ca4 7502           jne 0x1ca8
+0x182e0:1ca6 8ac4           mov al, ah
+0x182e0:1ca8 3ac4           cmp al, ah
+0x182e0:1caa e1f0           loope 0x1c9c
+0x182e0:1cac 5f             pop di
+0x182e0:1cad 51             push cx
+0x182e0:1cae 8b5efc         mov bx, word ptr [bp - 4]
+0x182e0:1cb1 268b4d10       mov cx, word ptr es:[di + 0x10]
+0x182e0:1cb5 268b550e       mov dx, word ptr es:[di + 0xe]
+0x182e0:1cb9 b001           mov al, 1
+0x182e0:1cbb b442           mov ah, 0x42
+0x182e0:1cbd cd21           int 0x21
+0x182e0:1cbf 59             pop cx
+0x182e0:1cc0 e302           jcxz 0x1cc4
+0x182e0:1cc2 eb93           jmp 0x1c57
+0x182e0:1cc4 8916b636       mov word ptr [0x36b6], dx
+0x182e0:1cc8 a3b836         mov word ptr [0x36b8], ax
+0x182e0:1ccb c746fe0000     mov word ptr [bp - 2], 0
+0x182e0:1cd0 8b5efc         mov bx, word ptr [bp - 4]
+0x182e0:1cd3 b43e           mov ah, 0x3e
+0x182e0:1cd5 cd21           int 0x21
+0x182e0:1cd7 8b46fe         mov ax, word ptr [bp - 2]
+0x182e0:1cda 5f             pop di
+0x182e0:1cdb 5e             pop si
+0x182e0:1cdc 07             pop es
+0x182e0:1cdd 1f             pop ds
+0x182e0:1cde 8be5           mov sp, bp
+0x182e0:1ce0 5d             pop bp
+0x182e0:1ce1 ca0e00         retf 0xe
 0x182e0:1ce4 55             push bp ; FUNC
 0x182e0:1ce5 8bec           mov bp, sp
 0x182e0:1ce7 81ec8400       sub sp, 0x84
@@ -29392,6 +30577,276 @@
 0x182e0:1f83 8be5           mov sp, bp
 0x182e0:1f85 5d             pop bp
 0x182e0:1f86 ca0400         retf 4
+0x182e0:1f89 55             push bp ; FUNC
+0x182e0:1f8a 8bec           mov bp, sp
+0x182e0:1f8c 83ec02         sub sp, 2
+0x182e0:1f8f 1e             push ds
+0x182e0:1f90 06             push es
+0x182e0:1f91 56             push si
+0x182e0:1f92 57             push di
+0x182e0:1f93 b84132         mov ax, 0x3241
+0x182e0:1f96 8ed8           mov ds, ax
+0x182e0:1f98 8b460c         mov ax, word ptr [bp + 0xc]
+0x182e0:1f9b 50             push ax
+0x182e0:1f9c 8b460a         mov ax, word ptr [bp + 0xa]
+0x182e0:1f9f 50             push ax
+0x182e0:1fa0 9a531f3e28     lcall 0x283e, 0x1f53
+0x182e0:1fa5 3d0000         cmp ax, 0
+0x182e0:1fa8 7407           je 0x1fb1
+0x182e0:1faa c746fefbff     mov word ptr [bp - 2], 0xfffb
+0x182e0:1faf eb1a           jmp 0x1fcb
+0x182e0:1fb1 8b460c         mov ax, word ptr [bp + 0xc]
+0x182e0:1fb4 8ed8           mov ds, ax
+0x182e0:1fb6 8b760a         mov si, word ptr [bp + 0xa]
+0x182e0:1fb9 8b4608         mov ax, word ptr [bp + 8]
+0x182e0:1fbc 8ec0           mov es, ax
+0x182e0:1fbe 8b7e06         mov di, word ptr [bp + 6]
+0x182e0:1fc1 b98000         mov cx, 0x80
+0x182e0:1fc4 f3a4           rep movsb byte ptr es:[di], byte ptr [si]
+0x182e0:1fc6 c746fe0000     mov word ptr [bp - 2], 0
+0x182e0:1fcb 8b46fe         mov ax, word ptr [bp - 2]
+0x182e0:1fce 5f             pop di
+0x182e0:1fcf 5e             pop si
+0x182e0:1fd0 07             pop es
+0x182e0:1fd1 1f             pop ds
+0x182e0:1fd2 8be5           mov sp, bp
+0x182e0:1fd4 5d             pop bp
+0x182e0:1fd5 ca0800         retf 8
+0x182e0:1fd8 55             push bp ; FUNC
+0x182e0:1fd9 8bec           mov bp, sp
+0x182e0:1fdb 83ec02         sub sp, 2
+0x182e0:1fde 1e             push ds
+0x182e0:1fdf 06             push es
+0x182e0:1fe0 56             push si
+0x182e0:1fe1 57             push di
+0x182e0:1fe2 b84132         mov ax, 0x3241
+0x182e0:1fe5 8ed8           mov ds, ax
+0x182e0:1fe7 8b4608         mov ax, word ptr [bp + 8]
+0x182e0:1fea 50             push ax
+0x182e0:1feb 8b4606         mov ax, word ptr [bp + 6]
+0x182e0:1fee 50             push ax
+0x182e0:1fef 9a531f3e28     lcall 0x283e, 0x1f53
+0x182e0:1ff4 3d0000         cmp ax, 0
+0x182e0:1ff7 7407           je 0x2000
+0x182e0:1ff9 c746fefbff     mov word ptr [bp - 2], 0xfffb
+0x182e0:1ffe eb1a           jmp 0x201a
+0x182e0:2000 8b4608         mov ax, word ptr [bp + 8]
+0x182e0:2003 8ed8           mov ds, ax
+0x182e0:2005 8b7606         mov si, word ptr [bp + 6]
+0x182e0:2008 8b460c         mov ax, word ptr [bp + 0xc]
+0x182e0:200b 8ec0           mov es, ax
+0x182e0:200d 8b7e0a         mov di, word ptr [bp + 0xa]
+0x182e0:2010 b98000         mov cx, 0x80
+0x182e0:2013 f3a4           rep movsb byte ptr es:[di], byte ptr [si]
+0x182e0:2015 c746fe0000     mov word ptr [bp - 2], 0
+0x182e0:201a 8b46fe         mov ax, word ptr [bp - 2]
+0x182e0:201d 5f             pop di
+0x182e0:201e 5e             pop si
+0x182e0:201f 07             pop es
+0x182e0:2020 1f             pop ds
+0x182e0:2021 8be5           mov sp, bp
+0x182e0:2023 5d             pop bp
+0x182e0:2024 ca0800         retf 8
+0x182e0:2027 55             push bp ; FUNC
+0x182e0:2028 8bec           mov bp, sp
+0x182e0:202a 83ec0c         sub sp, 0xc
+0x182e0:202d 1e             push ds
+0x182e0:202e 06             push es
+0x182e0:202f 56             push si
+0x182e0:2030 57             push di
+0x182e0:2031 b84132         mov ax, 0x3241
+0x182e0:2034 8ed8           mov ds, ax
+0x182e0:2036 c746f60100     mov word ptr [bp - 0xa], 1
+0x182e0:203b 8b4608         mov ax, word ptr [bp + 8]
+0x182e0:203e 50             push ax
+0x182e0:203f 8b4606         mov ax, word ptr [bp + 6]
+0x182e0:2042 50             push ax
+0x182e0:2043 9a531f3e28     lcall 0x283e, 0x1f53
+0x182e0:2048 3d0000         cmp ax, 0
+0x182e0:204b 7408           je 0x2055
+0x182e0:204d c746fefbff     mov word ptr [bp - 2], 0xfffb
+0x182e0:2052 e93e02         jmp 0x2293
+0x182e0:2055 9a4c313e28     lcall 0x283e, 0x314c
+0x182e0:205a 8946f4         mov word ptr [bp - 0xc], ax
+0x182e0:205d 8b4608         mov ax, word ptr [bp + 8]
+0x182e0:2060 8ed8           mov ds, ax
+0x182e0:2062 8b7606         mov si, word ptr [bp + 6]
+0x182e0:2065 8b440c         mov ax, word ptr [si + 0xc]
+0x182e0:2068 8946fc         mov word ptr [bp - 4], ax
+0x182e0:206b 8b440e         mov ax, word ptr [si + 0xe]
+0x182e0:206e 8946fa         mov word ptr [bp - 6], ax
+0x182e0:2071 8a4441         mov al, byte ptr [si + 0x41]
+0x182e0:2074 32e4           xor ah, ah
+0x182e0:2076 8946f8         mov word ptr [bp - 8], ax
+0x182e0:2079 837ef803       cmp word ptr [bp - 8], 3
+0x182e0:207d 7503           jne 0x2082
+0x182e0:207f ff46f8         inc word ptr [bp - 8]
+0x182e0:2082 817efc4001     cmp word ptr [bp - 4], 0x140
+0x182e0:2087 752d           jne 0x20b6
+0x182e0:2089 807c0302       cmp byte ptr [si + 3], 2
+0x182e0:208d 7508           jne 0x2097
+0x182e0:208f c746fe0000     mov word ptr [bp - 2], 0
+0x182e0:2094 e9fc01         jmp 0x2293
+0x182e0:2097 837ef804       cmp word ptr [bp - 8], 4
+0x182e0:209b 7508           jne 0x20a5
+0x182e0:209d c746fe0200     mov word ptr [bp - 2], 2
+0x182e0:20a2 e9ee01         jmp 0x2293
+0x182e0:20a5 807c0308       cmp byte ptr [si + 3], 8
+0x182e0:20a9 7403           je 0x20ae
+0x182e0:20ab e9be01         jmp 0x226c
+0x182e0:20ae c746fe0800     mov word ptr [bp - 2], 8
+0x182e0:20b3 e9dd01         jmp 0x2293
+0x182e0:20b6 817efc8002     cmp word ptr [bp - 4], 0x280
+0x182e0:20bb 7403           je 0x20c0
+0x182e0:20bd e90401         jmp 0x21c4
+0x182e0:20c0 817efac800     cmp word ptr [bp - 6], 0xc8
+0x182e0:20c5 751f           jne 0x20e6
+0x182e0:20c7 837ef801       cmp word ptr [bp - 8], 1
+0x182e0:20cb 7508           jne 0x20d5
+0x182e0:20cd c746fe0100     mov word ptr [bp - 2], 1
+0x182e0:20d2 e9be01         jmp 0x2293
+0x182e0:20d5 837ef804       cmp word ptr [bp - 8], 4
+0x182e0:20d9 7403           je 0x20de
+0x182e0:20db e98e01         jmp 0x226c
+0x182e0:20de c746fe0300     mov word ptr [bp - 2], 3
+0x182e0:20e3 e9ad01         jmp 0x2293
+0x182e0:20e6 817efa5e01     cmp word ptr [bp - 6], 0x15e
+0x182e0:20eb 754f           jne 0x213c
+0x182e0:20ed 837ef801       cmp word ptr [bp - 8], 1
+0x182e0:20f1 750e           jne 0x2101
+0x182e0:20f3 807c0301       cmp byte ptr [si + 3], 1
+0x182e0:20f7 7508           jne 0x2101
+0x182e0:20f9 c746fe0400     mov word ptr [bp - 2], 4
+0x182e0:20fe e99201         jmp 0x2293
+0x182e0:2101 837ef804       cmp word ptr [bp - 8], 4
+0x182e0:2105 7508           jne 0x210f
+0x182e0:2107 c746fe0500     mov word ptr [bp - 2], 5
+0x182e0:210c e98401         jmp 0x2293
+0x182e0:210f 807c0308       cmp byte ptr [si + 3], 8
+0x182e0:2113 7403           je 0x2118
+0x182e0:2115 e95401         jmp 0x226c
+0x182e0:2118 837ef403       cmp word ptr [bp - 0xc], 3
+0x182e0:211c 7508           jne 0x2126
+0x182e0:211e c746fe1400     mov word ptr [bp - 2], 0x14
+0x182e0:2123 e96d01         jmp 0x2293
+0x182e0:2126 837ef402       cmp word ptr [bp - 0xc], 2
+0x182e0:212a 7508           jne 0x2134
+0x182e0:212c c746fe1100     mov word ptr [bp - 2], 0x11
+0x182e0:2131 e95f01         jmp 0x2293
+0x182e0:2134 c746fe0b00     mov word ptr [bp - 2], 0xb
+0x182e0:2139 e95701         jmp 0x2293
+0x182e0:213c 817efa9001     cmp word ptr [bp - 6], 0x190
+0x182e0:2141 7528           jne 0x216b
+0x182e0:2143 837ef801       cmp word ptr [bp - 8], 1
+0x182e0:2147 752c           jne 0x2175
+0x182e0:2149 807c0308       cmp byte ptr [si + 3], 8
+0x182e0:214d 7526           jne 0x2175
+0x182e0:214f 837ef403       cmp word ptr [bp - 0xc], 3
+0x182e0:2153 7508           jne 0x215d
+0x182e0:2155 c746fe1300     mov word ptr [bp - 2], 0x13
+0x182e0:215a e93601         jmp 0x2293
+0x182e0:215d 837ef402       cmp word ptr [bp - 0xc], 2
+0x182e0:2161 7512           jne 0x2175
+0x182e0:2163 c746fe1000     mov word ptr [bp - 2], 0x10
+0x182e0:2168 e92801         jmp 0x2293
+0x182e0:216b 817efae001     cmp word ptr [bp - 6], 0x1e0
+0x182e0:2170 7403           je 0x2175
+0x182e0:2172 e9f700         jmp 0x226c
+0x182e0:2175 837ef801       cmp word ptr [bp - 8], 1
+0x182e0:2179 750e           jne 0x2189
+0x182e0:217b 807c0301       cmp byte ptr [si + 3], 1
+0x182e0:217f 7508           jne 0x2189
+0x182e0:2181 c746fe0600     mov word ptr [bp - 2], 6
+0x182e0:2186 e90a01         jmp 0x2293
+0x182e0:2189 837ef804       cmp word ptr [bp - 8], 4
+0x182e0:218d 7508           jne 0x2197
+0x182e0:218f c746fe0700     mov word ptr [bp - 2], 7
+0x182e0:2194 e9fc00         jmp 0x2293
+0x182e0:2197 807c0308       cmp byte ptr [si + 3], 8
+0x182e0:219b 7403           je 0x21a0
+0x182e0:219d e9cc00         jmp 0x226c
+0x182e0:21a0 837ef403       cmp word ptr [bp - 0xc], 3
+0x182e0:21a4 7508           jne 0x21ae
+0x182e0:21a6 c746fe1400     mov word ptr [bp - 2], 0x14
+0x182e0:21ab e9e500         jmp 0x2293
+0x182e0:21ae 837ef402       cmp word ptr [bp - 0xc], 2
+0x182e0:21b2 7508           jne 0x21bc
+0x182e0:21b4 c746fe1100     mov word ptr [bp - 2], 0x11
+0x182e0:21b9 e9d700         jmp 0x2293
+0x182e0:21bc c746fe0c00     mov word ptr [bp - 2], 0xc
+0x182e0:21c1 e9cf00         jmp 0x2293
+0x182e0:21c4 817efcd002     cmp word ptr [bp - 4], 0x2d0
+0x182e0:21c9 7512           jne 0x21dd
+0x182e0:21cb 817efa5c01     cmp word ptr [bp - 6], 0x15c
+0x182e0:21d0 7403           je 0x21d5
+0x182e0:21d2 e99700         jmp 0x226c
+0x182e0:21d5 c746fe0900     mov word ptr [bp - 2], 9
+0x182e0:21da e9b600         jmp 0x2293
+0x182e0:21dd 817efc2003     cmp word ptr [bp - 4], 0x320
+0x182e0:21e2 7403           je 0x21e7
+0x182e0:21e4 e98500         jmp 0x226c
+0x182e0:21e7 817efa5802     cmp word ptr [bp - 6], 0x258
+0x182e0:21ec 7402           je 0x21f0
+0x182e0:21ee eb7c           jmp 0x226c
+0x182e0:21f0 837ef801       cmp word ptr [bp - 8], 1
+0x182e0:21f4 7528           jne 0x221e
+0x182e0:21f6 807c0301       cmp byte ptr [si + 3], 1
+0x182e0:21fa 7522           jne 0x221e
+0x182e0:21fc 837ef403       cmp word ptr [bp - 0xc], 3
+0x182e0:2200 7508           jne 0x220a
+0x182e0:2202 c746fe1200     mov word ptr [bp - 2], 0x12
+0x182e0:2207 e98900         jmp 0x2293
+0x182e0:220a 837ef402       cmp word ptr [bp - 0xc], 2
+0x182e0:220e 7507           jne 0x2217
+0x182e0:2210 c746fe0f00     mov word ptr [bp - 2], 0xf
+0x182e0:2215 eb7c           jmp 0x2293
+0x182e0:2217 c746fe0a00     mov word ptr [bp - 2], 0xa
+0x182e0:221c eb75           jmp 0x2293
+0x182e0:221e 837ef804       cmp word ptr [bp - 8], 4
+0x182e0:2222 7521           jne 0x2245
+0x182e0:2224 837ef403       cmp word ptr [bp - 0xc], 3
+0x182e0:2228 7507           jne 0x2231
+0x182e0:222a c746fe1200     mov word ptr [bp - 2], 0x12
+0x182e0:222f eb62           jmp 0x2293
+0x182e0:2231 837ef402       cmp word ptr [bp - 0xc], 2
+0x182e0:2235 7507           jne 0x223e
+0x182e0:2237 c746fe0e00     mov word ptr [bp - 2], 0xe
+0x182e0:223c eb55           jmp 0x2293
+0x182e0:223e c746fe0a00     mov word ptr [bp - 2], 0xa
+0x182e0:2243 eb4e           jmp 0x2293
+0x182e0:2245 807c0308       cmp byte ptr [si + 3], 8
+0x182e0:2249 7521           jne 0x226c
+0x182e0:224b 837ef403       cmp word ptr [bp - 0xc], 3
+0x182e0:224f 7507           jne 0x2258
+0x182e0:2251 c746fe1500     mov word ptr [bp - 2], 0x15
+0x182e0:2256 eb3b           jmp 0x2293
+0x182e0:2258 837ef402       cmp word ptr [bp - 0xc], 2
+0x182e0:225c 7507           jne 0x2265
+0x182e0:225e c746fe1100     mov word ptr [bp - 2], 0x11
+0x182e0:2263 eb2e           jmp 0x2293
+0x182e0:2265 c746fe0d00     mov word ptr [bp - 2], 0xd
+0x182e0:226a eb27           jmp 0x2293
+0x182e0:226c 837ef602       cmp word ptr [bp - 0xa], 2
+0x182e0:2270 741c           je 0x228e
+0x182e0:2272 8b4408         mov ax, word ptr [si + 8]
+0x182e0:2275 2b4404         sub ax, word ptr [si + 4]
+0x182e0:2278 40             inc ax
+0x182e0:2279 8946fc         mov word ptr [bp - 4], ax
+0x182e0:227c 8b440a         mov ax, word ptr [si + 0xa]
+0x182e0:227f 2b4406         sub ax, word ptr [si + 6]
+0x182e0:2282 40             inc ax
+0x182e0:2283 8946fa         mov word ptr [bp - 6], ax
+0x182e0:2286 c746f60200     mov word ptr [bp - 0xa], 2
+0x182e0:228b e9f4fd         jmp 0x2082
+0x182e0:228e c746fefaff     mov word ptr [bp - 2], 0xfffa
+0x182e0:2293 8b46fe         mov ax, word ptr [bp - 2]
+0x182e0:2296 5f             pop di
+0x182e0:2297 5e             pop si
+0x182e0:2298 07             pop es
+0x182e0:2299 1f             pop ds
+0x182e0:229a 8be5           mov sp, bp
+0x182e0:229c 5d             pop bp
+0x182e0:229d ca0400         retf 4
 0x182e0:22a0 55             push bp ; FUNC
 0x182e0:22a1 8bec           mov bp, sp
 0x182e0:22a3 81ec8400       sub sp, 0x84
@@ -29498,6 +30953,48 @@
 0x182e0:238c 8be5           mov sp, bp
 0x182e0:238e 5d             pop bp
 0x182e0:238f ca0c00         retf 0xc
+0x182e0:2392 55             push bp ; FUNC
+0x182e0:2393 8bec           mov bp, sp
+0x182e0:2395 83ec02         sub sp, 2
+0x182e0:2398 1e             push ds
+0x182e0:2399 06             push es
+0x182e0:239a 56             push si
+0x182e0:239b 57             push di
+0x182e0:239c b84132         mov ax, 0x3241
+0x182e0:239f 8ed8           mov ds, ax
+0x182e0:23a1 8b460c         mov ax, word ptr [bp + 0xc]
+0x182e0:23a4 50             push ax
+0x182e0:23a5 8b460a         mov ax, word ptr [bp + 0xa]
+0x182e0:23a8 50             push ax
+0x182e0:23a9 8b4608         mov ax, word ptr [bp + 8]
+0x182e0:23ac 50             push ax
+0x182e0:23ad 8b4606         mov ax, word ptr [bp + 6]
+0x182e0:23b0 50             push ax
+0x182e0:23b1 8cd8           mov ax, ds
+0x182e0:23b3 1e             push ds
+0x182e0:23b4 b81425         mov ax, 0x2514
+0x182e0:23b7 50             push ax
+0x182e0:23b8 9aa0223e28     lcall 0x283e, 0x22a0
+0x182e0:23bd 3d0000         cmp ax, 0
+0x182e0:23c0 7405           je 0x23c7
+0x182e0:23c2 8946fe         mov word ptr [bp - 2], ax
+0x182e0:23c5 eb14           jmp 0x23db
+0x182e0:23c7 b84132         mov ax, 0x3241
+0x182e0:23ca 8ed8           mov ds, ax
+0x182e0:23cc 8cd8           mov ax, ds
+0x182e0:23ce 50             push ax
+0x182e0:23cf b81425         mov ax, 0x2514
+0x182e0:23d2 50             push ax
+0x182e0:23d3 9a27203e28     lcall 0x283e, 0x2027
+0x182e0:23d8 8946fe         mov word ptr [bp - 2], ax
+0x182e0:23db 8b46fe         mov ax, word ptr [bp - 2]
+0x182e0:23de 5f             pop di
+0x182e0:23df 5e             pop si
+0x182e0:23e0 07             pop es
+0x182e0:23e1 1f             pop ds
+0x182e0:23e2 8be5           mov sp, bp
+0x182e0:23e4 5d             pop bp
+0x182e0:23e5 ca0800         retf 8
 0x182e0:23e8 55             push bp ; FUNC
 0x182e0:23e9 8bec           mov bp, sp
 0x182e0:23eb 83ec02         sub sp, 2
@@ -29597,6 +31094,116 @@
 0x182e0:24c7 8be5           mov sp, bp
 0x182e0:24c9 5d             pop bp
 0x182e0:24ca ca0a00         retf 0xa
+0x182e0:24cd 55             push bp ; FUNC
+0x182e0:24ce 8bec           mov bp, sp
+0x182e0:24d0 83ec02         sub sp, 2
+0x182e0:24d3 1e             push ds
+0x182e0:24d4 06             push es
+0x182e0:24d5 56             push si
+0x182e0:24d6 57             push di
+0x182e0:24d7 b84132         mov ax, 0x3241
+0x182e0:24da 8ed8           mov ds, ax
+0x182e0:24dc 8b460e         mov ax, word ptr [bp + 0xe]
+0x182e0:24df 50             push ax
+0x182e0:24e0 9aac013e28     lcall 0x283e, 0x1ac
+0x182e0:24e5 3d0000         cmp ax, 0
+0x182e0:24e8 7308           jae 0x24f2
+0x182e0:24ea c746fe19fc     mov word ptr [bp - 2], 0xfc19
+0x182e0:24ef e9e600         jmp 0x25d8
+0x182e0:24f2 8bf8           mov di, ax
+0x182e0:24f4 8bc2           mov ax, dx
+0x182e0:24f6 8ec0           mov es, ax
+0x182e0:24f8 268b5d22       mov bx, word ptr es:[di + 0x22]
+0x182e0:24fc 8b460c         mov ax, word ptr [bp + 0xc]
+0x182e0:24ff 8ec0           mov es, ax
+0x182e0:2501 8b7e0a         mov di, word ptr [bp + 0xa]
+0x182e0:2504 8b4608         mov ax, word ptr [bp + 8]
+0x182e0:2507 8ed8           mov ds, ax
+0x182e0:2509 8b7606         mov si, word ptr [bp + 6]
+0x182e0:250c 83fb01         cmp bx, 1
+0x182e0:250f 7422           je 0x2533
+0x182e0:2511 83fb02         cmp bx, 2
+0x182e0:2514 744c           je 0x2562
+0x182e0:2516 83fb03         cmp bx, 3
+0x182e0:2519 7461           je 0x257c
+0x182e0:251b 83fb04         cmp bx, 4
+0x182e0:251e 7503           jne 0x2523
+0x182e0:2520 e99800         jmp 0x25bb
+0x182e0:2523 83fb05         cmp bx, 5
+0x182e0:2526 7503           jne 0x252b
+0x182e0:2528 e9a800         jmp 0x25d3
+0x182e0:252b c746fef7ff     mov word ptr [bp - 2], 0xfff7
+0x182e0:2530 e9a500         jmp 0x25d8
+0x182e0:2533 8a04           mov al, byte ptr [si]
+0x182e0:2535 b104           mov cl, 4
+0x182e0:2537 d2e0           shl al, cl
+0x182e0:2539 268805         mov byte ptr es:[di], al
+0x182e0:253c 26c6450100     mov byte ptr es:[di + 1], 0
+0x182e0:2541 26c6450200     mov byte ptr es:[di + 2], 0
+0x182e0:2546 8a4401         mov al, byte ptr [si + 1]
+0x182e0:2549 b105           mov cl, 5
+0x182e0:254b d2e0           shl al, cl
+0x182e0:254d 26884503       mov byte ptr es:[di + 3], al
+0x182e0:2551 26c6450400     mov byte ptr es:[di + 4], 0
+0x182e0:2556 26c6450500     mov byte ptr es:[di + 5], 0
+0x182e0:255b c746fe0000     mov word ptr [bp - 2], 0
+0x182e0:2560 eb76           jmp 0x25d8
+0x182e0:2562 8a04           mov al, byte ptr [si]
+0x182e0:2564 b104           mov cl, 4
+0x182e0:2566 d2e0           shl al, cl
+0x182e0:2568 268805         mov byte ptr es:[di], al
+0x182e0:256b 26c6450100     mov byte ptr es:[di + 1], 0
+0x182e0:2570 26c6450200     mov byte ptr es:[di + 2], 0
+0x182e0:2575 c746fe0000     mov word ptr [bp - 2], 0
+0x182e0:257a eb5c           jmp 0x25d8
+0x182e0:257c b91000         mov cx, 0x10
+0x182e0:257f 8a24           mov ah, byte ptr [si]
+0x182e0:2581 51             push cx
+0x182e0:2582 b90300         mov cx, 3
+0x182e0:2585 d0e4           shl ah, 1
+0x182e0:2587 8ac4           mov al, ah
+0x182e0:2589 2448           and al, 0x48
+0x182e0:258b 3c00           cmp al, 0
+0x182e0:258d 7506           jne 0x2595
+0x182e0:258f 26c60500       mov byte ptr es:[di], 0
+0x182e0:2593 eb18           jmp 0x25ad
+0x182e0:2595 3c40           cmp al, 0x40
+0x182e0:2597 7506           jne 0x259f
+0x182e0:2599 26c60555       mov byte ptr es:[di], 0x55
+0x182e0:259d eb0e           jmp 0x25ad
+0x182e0:259f 3c08           cmp al, 8
+0x182e0:25a1 7506           jne 0x25a9
+0x182e0:25a3 26c605aa       mov byte ptr es:[di], 0xaa
+0x182e0:25a7 eb04           jmp 0x25ad
+0x182e0:25a9 26c605ff       mov byte ptr es:[di], 0xff
+0x182e0:25ad 47             inc di
+0x182e0:25ae e2d5           loop 0x2585
+0x182e0:25b0 59             pop cx
+0x182e0:25b1 46             inc si
+0x182e0:25b2 e2cb           loop 0x257f
+0x182e0:25b4 c746fe0000     mov word ptr [bp - 2], 0
+0x182e0:25b9 eb1d           jmp 0x25d8
+0x182e0:25bb b93000         mov cx, 0x30
+0x182e0:25be 8a04           mov al, byte ptr [si]
+0x182e0:25c0 d0e0           shl al, 1
+0x182e0:25c2 d0e0           shl al, 1
+0x182e0:25c4 268805         mov byte ptr es:[di], al
+0x182e0:25c7 46             inc si
+0x182e0:25c8 47             inc di
+0x182e0:25c9 49             dec cx
+0x182e0:25ca 75f2           jne 0x25be
+0x182e0:25cc c746fe0000     mov word ptr [bp - 2], 0
+0x182e0:25d1 eb05           jmp 0x25d8
+0x182e0:25d3 b90003         mov cx, 0x300
+0x182e0:25d6 ebe6           jmp 0x25be
+0x182e0:25d8 8b46fe         mov ax, word ptr [bp - 2]
+0x182e0:25db 5f             pop di
+0x182e0:25dc 5e             pop si
+0x182e0:25dd 07             pop es
+0x182e0:25de 1f             pop ds
+0x182e0:25df 8be5           mov sp, bp
+0x182e0:25e1 5d             pop bp
+0x182e0:25e2 ca0a00         retf 0xa
 0x182e0:25e5 55             push bp ; FUNC
 0x182e0:25e6 8bec           mov bp, sp
 0x182e0:25e8 83ec02         sub sp, 2
@@ -29727,6 +31334,261 @@
 0x182e0:2713 8be5           mov sp, bp
 0x182e0:2715 5d             pop bp
 0x182e0:2716 ca0400         retf 4
+0x182e0:2719 55             push bp ; FUNC
+0x182e0:271a 8bec           mov bp, sp
+0x182e0:271c 83ec04         sub sp, 4
+0x182e0:271f 1e             push ds
+0x182e0:2720 06             push es
+0x182e0:2721 56             push si
+0x182e0:2722 57             push di
+0x182e0:2723 b84132         mov ax, 0x3241
+0x182e0:2726 8ed8           mov ds, ax
+0x182e0:2728 9aeb003e28     lcall 0x283e, 0xeb
+0x182e0:272d 3d0000         cmp ax, 0
+0x182e0:2730 7d06           jge 0x2738
+0x182e0:2732 8946fe         mov word ptr [bp - 2], ax
+0x182e0:2735 e9fe00         jmp 0x2836
+0x182e0:2738 50             push ax
+0x182e0:2739 9aac013e28     lcall 0x283e, 0x1ac
+0x182e0:273e 3d0000         cmp ax, 0
+0x182e0:2741 7308           jae 0x274b
+0x182e0:2743 c746fe19fc     mov word ptr [bp - 2], 0xfc19
+0x182e0:2748 e9eb00         jmp 0x2836
+0x182e0:274b 8bf8           mov di, ax
+0x182e0:274d 8bc2           mov ax, dx
+0x182e0:274f 8ec0           mov es, ax
+0x182e0:2751 268b5d22       mov bx, word ptr es:[di + 0x22]
+0x182e0:2755 8b4608         mov ax, word ptr [bp + 8]
+0x182e0:2758 8ec0           mov es, ax
+0x182e0:275a 8b7e06         mov di, word ptr [bp + 6]
+0x182e0:275d b84000         mov ax, 0x40
+0x182e0:2760 8ed8           mov ds, ax
+0x182e0:2762 be6600         mov si, 0x66
+0x182e0:2765 83fb01         cmp bx, 1
+0x182e0:2768 741f           je 0x2789
+0x182e0:276a 83fb02         cmp bx, 2
+0x182e0:276d 741a           je 0x2789
+0x182e0:276f 83fb03         cmp bx, 3
+0x182e0:2772 7441           je 0x27b5
+0x182e0:2774 83fb04         cmp bx, 4
+0x182e0:2777 745d           je 0x27d6
+0x182e0:2779 83fb05         cmp bx, 5
+0x182e0:277c 7503           jne 0x2781
+0x182e0:277e e9a000         jmp 0x2821
+0x182e0:2781 c746fef7ff     mov word ptr [bp - 2], 0xfff7
+0x182e0:2786 e9ad00         jmp 0x2836
+0x182e0:2789 8a1c           mov bl, byte ptr [si]
+0x182e0:278b 8afb           mov bh, bl
+0x182e0:278d 80e30f         and bl, 0xf
+0x182e0:2790 26881d         mov byte ptr es:[di], bl
+0x182e0:2793 8adf           mov bl, bh
+0x182e0:2795 80e320         and bl, 0x20
+0x182e0:2798 b104           mov cl, 4
+0x182e0:279a d2eb           shr bl, cl
+0x182e0:279c 8ad3           mov dl, bl
+0x182e0:279e 8adf           mov bl, bh
+0x182e0:27a0 80e310         and bl, 0x10
+0x182e0:27a3 b104           mov cl, 4
+0x182e0:27a5 d2eb           shr bl, cl
+0x182e0:27a7 02da           add bl, dl
+0x182e0:27a9 26885d01       mov byte ptr es:[di + 1], bl
+0x182e0:27ad c746fe0000     mov word ptr [bp - 2], 0
+0x182e0:27b2 e98100         jmp 0x2836
+0x182e0:27b5 b80000         mov ax, 0
+0x182e0:27b8 b90800         mov cx, 8
+0x182e0:27bb 268905         mov word ptr es:[di], ax
+0x182e0:27be 40             inc ax
+0x182e0:27bf 47             inc di
+0x182e0:27c0 e2f9           loop 0x27bb
+0x182e0:27c2 b83800         mov ax, 0x38
+0x182e0:27c5 b90800         mov cx, 8
+0x182e0:27c8 268905         mov word ptr es:[di], ax
+0x182e0:27cb 40             inc ax
+0x182e0:27cc 47             inc di
+0x182e0:27cd e2f9           loop 0x27c8
+0x182e0:27cf c746fe0000     mov word ptr [bp - 2], 0
+0x182e0:27d4 eb60           jmp 0x2836
+0x182e0:27d6 b01a           mov al, 0x1a
+0x182e0:27d8 55             push bp
+0x182e0:27d9 b410           mov ah, 0x10
+0x182e0:27db cd10           int 0x10
+0x182e0:27dd 5d             pop bp
+0x182e0:27de b104           mov cl, 4
+0x182e0:27e0 80fb01         cmp bl, 1
+0x182e0:27e3 7402           je 0x27e7
+0x182e0:27e5 b106           mov cl, 6
+0x182e0:27e7 8adf           mov bl, bh
+0x182e0:27e9 32ff           xor bh, bh
+0x182e0:27eb d3eb           shr bx, cl
+0x182e0:27ed 895efc         mov word ptr [bp - 4], bx
+0x182e0:27f0 bb0000         mov bx, 0
+0x182e0:27f3 53             push bx
+0x182e0:27f4 b007           mov al, 7
+0x182e0:27f6 55             push bp
+0x182e0:27f7 b410           mov ah, 0x10
+0x182e0:27f9 cd10           int 0x10
+0x182e0:27fb 5d             pop bp
+0x182e0:27fc 8adf           mov bl, bh
+0x182e0:27fe 32ff           xor bh, bh
+0x182e0:2800 0b5efc         or bx, word ptr [bp - 4]
+0x182e0:2803 8bd7           mov dx, di
+0x182e0:2805 b90100         mov cx, 1
+0x182e0:2808 b017           mov al, 0x17
+0x182e0:280a 55             push bp
+0x182e0:280b b410           mov ah, 0x10
+0x182e0:280d cd10           int 0x10
+0x182e0:280f 5d             pop bp
+0x182e0:2810 83c703         add di, 3
+0x182e0:2813 5b             pop bx
+0x182e0:2814 43             inc bx
+0x182e0:2815 83fb10         cmp bx, 0x10
+0x182e0:2818 72d9           jb 0x27f3
+0x182e0:281a c746fe0000     mov word ptr [bp - 2], 0
+0x182e0:281f eb15           jmp 0x2836
+0x182e0:2821 8bd7           mov dx, di
+0x182e0:2823 b90001         mov cx, 0x100
+0x182e0:2826 bb0000         mov bx, 0
+0x182e0:2829 b017           mov al, 0x17
+0x182e0:282b 55             push bp
+0x182e0:282c b410           mov ah, 0x10
+0x182e0:282e cd10           int 0x10
+0x182e0:2830 5d             pop bp
+0x182e0:2831 c746fe0000     mov word ptr [bp - 2], 0
+0x182e0:2836 8b46fe         mov ax, word ptr [bp - 2]
+0x182e0:2839 5f             pop di
+0x182e0:283a 5e             pop si
+0x182e0:283b 07             pop es
+0x182e0:283c 1f             pop ds
+0x182e0:283d 8be5           mov sp, bp
+0x182e0:283f 5d             pop bp
+0x182e0:2840 ca0400         retf 4
+0x182e0:2843 55             push bp ; FUNC
+0x182e0:2844 8bec           mov bp, sp
+0x182e0:2846 83ec02         sub sp, 2
+0x182e0:2849 1e             push ds
+0x182e0:284a 06             push es
+0x182e0:284b 56             push si
+0x182e0:284c 57             push di
+0x182e0:284d b84132         mov ax, 0x3241
+0x182e0:2850 8ed8           mov ds, ax
+0x182e0:2852 8b4610         mov ax, word ptr [bp + 0x10]
+0x182e0:2855 50             push ax
+0x182e0:2856 9aac013e28     lcall 0x283e, 0x1ac
+0x182e0:285b 3d0000         cmp ax, 0
+0x182e0:285e 7307           jae 0x2867
+0x182e0:2860 c746fe19fc     mov word ptr [bp - 2], 0xfc19
+0x182e0:2865 eb74           jmp 0x28db
+0x182e0:2867 8bf8           mov di, ax
+0x182e0:2869 8bc2           mov ax, dx
+0x182e0:286b 8ec0           mov es, ax
+0x182e0:286d 268b5d22       mov bx, word ptr es:[di + 0x22]
+0x182e0:2871 83fb05         cmp bx, 5
+0x182e0:2874 7544           jne 0x28ba
+0x182e0:2876 8b460e         mov ax, word ptr [bp + 0xe]
+0x182e0:2879 8ed8           mov ds, ax
+0x182e0:287b 8b760c         mov si, word ptr [bp + 0xc]
+0x182e0:287e 807c0105       cmp byte ptr [si + 1], 5
+0x182e0:2882 7407           je 0x288b
+0x182e0:2884 c746fef6ff     mov word ptr [bp - 2], 0xfff6
+0x182e0:2889 eb50           jmp 0x28db
+0x182e0:288b 8b5e0a         mov bx, word ptr [bp + 0xa]
+0x182e0:288e 81eb0003       sub bx, 0x300
+0x182e0:2892 8a40ff         mov al, byte ptr [bx + si - 1]
+0x182e0:2895 3c0a           cmp al, 0xa
+0x182e0:2897 740b           je 0x28a4
+0x182e0:2899 3c0c           cmp al, 0xc
+0x182e0:289b 741d           je 0x28ba
+0x182e0:289d c746fef7ff     mov word ptr [bp - 2], 0xfff7
+0x182e0:28a2 eb37           jmp 0x28db
+0x182e0:28a4 8b4608         mov ax, word ptr [bp + 8]
+0x182e0:28a7 8ec0           mov es, ax
+0x182e0:28a9 8b7e06         mov di, word ptr [bp + 6]
+0x182e0:28ac 03f3           add si, bx
+0x182e0:28ae b90003         mov cx, 0x300
+0x182e0:28b1 f3a4           rep movsb byte ptr es:[di], byte ptr [si]
+0x182e0:28b3 c746fe0000     mov word ptr [bp - 2], 0
+0x182e0:28b8 eb21           jmp 0x28db
+0x182e0:28ba 8b4610         mov ax, word ptr [bp + 0x10]
+0x182e0:28bd 50             push ax
+0x182e0:28be 8b460e         mov ax, word ptr [bp + 0xe]
+0x182e0:28c1 50             push ax
+0x182e0:28c2 8b460c         mov ax, word ptr [bp + 0xc]
+0x182e0:28c5 051000         add ax, 0x10
+0x182e0:28c8 50             push ax
+0x182e0:28c9 8b4608         mov ax, word ptr [bp + 8]
+0x182e0:28cc 50             push ax
+0x182e0:28cd 8b4606         mov ax, word ptr [bp + 6]
+0x182e0:28d0 50             push ax
+0x182e0:28d1 9ae8233e28     lcall 0x283e, 0x23e8
+0x182e0:28d6 c746fe0000     mov word ptr [bp - 2], 0
+0x182e0:28db 8b46fe         mov ax, word ptr [bp - 2]
+0x182e0:28de 5f             pop di
+0x182e0:28df 5e             pop si
+0x182e0:28e0 07             pop es
+0x182e0:28e1 1f             pop ds
+0x182e0:28e2 8be5           mov sp, bp
+0x182e0:28e4 5d             pop bp
+0x182e0:28e5 ca0c00         retf 0xc
+0x182e0:28e8 55             push bp ; FUNC
+0x182e0:28e9 8bec           mov bp, sp
+0x182e0:28eb 83ec02         sub sp, 2
+0x182e0:28ee 1e             push ds
+0x182e0:28ef 06             push es
+0x182e0:28f0 56             push si
+0x182e0:28f1 57             push di
+0x182e0:28f2 b84132         mov ax, 0x3241
+0x182e0:28f5 8ed8           mov ds, ax
+0x182e0:28f7 8b4610         mov ax, word ptr [bp + 0x10]
+0x182e0:28fa 50             push ax
+0x182e0:28fb 9aac013e28     lcall 0x283e, 0x1ac
+0x182e0:2900 3d0000         cmp ax, 0
+0x182e0:2903 7307           jae 0x290c
+0x182e0:2905 c746fe19fc     mov word ptr [bp - 2], 0xfc19
+0x182e0:290a eb65           jmp 0x2971
+0x182e0:290c 8bf8           mov di, ax
+0x182e0:290e 8bc2           mov ax, dx
+0x182e0:2910 8ec0           mov es, ax
+0x182e0:2912 268b5d22       mov bx, word ptr es:[di + 0x22]
+0x182e0:2916 83fb05         cmp bx, 5
+0x182e0:2919 7535           jne 0x2950
+0x182e0:291b 8b460e         mov ax, word ptr [bp + 0xe]
+0x182e0:291e 8ec0           mov es, ax
+0x182e0:2920 8b7e0c         mov di, word ptr [bp + 0xc]
+0x182e0:2923 26807d0105     cmp byte ptr es:[di + 1], 5
+0x182e0:2928 7407           je 0x2931
+0x182e0:292a c746fef6ff     mov word ptr [bp - 2], 0xfff6
+0x182e0:292f eb40           jmp 0x2971
+0x182e0:2931 8b5e0a         mov bx, word ptr [bp + 0xa]
+0x182e0:2934 81eb0003       sub bx, 0x300
+0x182e0:2938 268a41ff       mov al, byte ptr es:[bx + di - 1]
+0x182e0:293c 3c0a           cmp al, 0xa
+0x182e0:293e 740b           je 0x294b
+0x182e0:2940 3c0c           cmp al, 0xc
+0x182e0:2942 740c           je 0x2950
+0x182e0:2944 c746fef7ff     mov word ptr [bp - 2], 0xfff7
+0x182e0:2949 eb26           jmp 0x2971
+0x182e0:294b 26c641ff0c     mov byte ptr es:[bx + di - 1], 0xc
+0x182e0:2950 8b4610         mov ax, word ptr [bp + 0x10]
+0x182e0:2953 50             push ax
+0x182e0:2954 8b460e         mov ax, word ptr [bp + 0xe]
+0x182e0:2957 50             push ax
+0x182e0:2958 8b460c         mov ax, word ptr [bp + 0xc]
+0x182e0:295b 051000         add ax, 0x10
+0x182e0:295e 50             push ax
+0x182e0:295f 8b4608         mov ax, word ptr [bp + 8]
+0x182e0:2962 50             push ax
+0x182e0:2963 8b4606         mov ax, word ptr [bp + 6]
+0x182e0:2966 50             push ax
+0x182e0:2967 9acd243e28     lcall 0x283e, 0x24cd
+0x182e0:296c c746fe0000     mov word ptr [bp - 2], 0
+0x182e0:2971 8b46fe         mov ax, word ptr [bp - 2]
+0x182e0:2974 5f             pop di
+0x182e0:2975 5e             pop si
+0x182e0:2976 07             pop es
+0x182e0:2977 1f             pop ds
+0x182e0:2978 8be5           mov sp, bp
+0x182e0:297a 5d             pop bp
+0x182e0:297b ca0c00         retf 0xc
 0x182e0:297e 55             push bp ; FUNC
 0x182e0:297f 8bec           mov bp, sp
 0x182e0:2981 81ec8600       sub sp, 0x86
@@ -29905,6 +31767,1393 @@
 0x182e0:2b15 8be5           mov sp, bp
 0x182e0:2b17 5d             pop bp
 0x182e0:2b18 ca0a00         retf 0xa
+0x182e0:2b1b 55             push bp ; FUNC
+0x182e0:2b1c 8bec           mov bp, sp
+0x182e0:2b1e 81ec8600       sub sp, 0x86
+0x182e0:2b22 1e             push ds
+0x182e0:2b23 06             push es
+0x182e0:2b24 56             push si
+0x182e0:2b25 57             push di
+0x182e0:2b26 b84132         mov ax, 0x3241
+0x182e0:2b29 8ed8           mov ds, ax
+0x182e0:2b2b 1e             push ds
+0x182e0:2b2c fc             cld 
+0x182e0:2b2d 8b460c         mov ax, word ptr [bp + 0xc]
+0x182e0:2b30 8ed8           mov ds, ax
+0x182e0:2b32 8cd0           mov ax, ss
+0x182e0:2b34 8ec0           mov es, ax
+0x182e0:2b36 8b760a         mov si, word ptr [bp + 0xa]
+0x182e0:2b39 8a0c           mov cl, byte ptr [si]
+0x182e0:2b3b 32ed           xor ch, ch
+0x182e0:2b3d 46             inc si
+0x182e0:2b3e 8bfd           mov di, bp
+0x182e0:2b40 81ef8600       sub di, 0x86
+0x182e0:2b44 8c460c         mov word ptr [bp + 0xc], es
+0x182e0:2b47 897e0a         mov word ptr [bp + 0xa], di
+0x182e0:2b4a f3a4           rep movsb byte ptr es:[di], byte ptr [si]
+0x182e0:2b4c 26c60500       mov byte ptr es:[di], 0
+0x182e0:2b50 1f             pop ds
+0x182e0:2b51 1e             push ds
+0x182e0:2b52 8b560a         mov dx, word ptr [bp + 0xa]
+0x182e0:2b55 8b460c         mov ax, word ptr [bp + 0xc]
+0x182e0:2b58 8ed8           mov ds, ax
+0x182e0:2b5a b002           mov al, 2
+0x182e0:2b5c b43d           mov ah, 0x3d
+0x182e0:2b5e cd21           int 0x21
+0x182e0:2b60 1f             pop ds
+0x182e0:2b61 8946fc         mov word ptr [bp - 4], ax
+0x182e0:2b64 7308           jae 0x2b6e
+0x182e0:2b66 c746feffff     mov word ptr [bp - 2], 0xffff
+0x182e0:2b6b e98201         jmp 0x2cf0
+0x182e0:2b6e 8b460e         mov ax, word ptr [bp + 0xe]
+0x182e0:2b71 50             push ax
+0x182e0:2b72 9aac013e28     lcall 0x283e, 0x1ac
+0x182e0:2b77 3d0000         cmp ax, 0
+0x182e0:2b7a 7307           jae 0x2b83
+0x182e0:2b7c c746fe19fc     mov word ptr [bp - 2], 0xfc19
+0x182e0:2b81 eb8b           jmp 0x2b0e
+0x182e0:2b83 8bf8           mov di, ax
+0x182e0:2b85 8bc2           mov ax, dx
+0x182e0:2b87 8ec0           mov es, ax
+0x182e0:2b89 268b5d22       mov bx, word ptr es:[di + 0x22]
+0x182e0:2b8d 83fb05         cmp bx, 5
+0x182e0:2b90 7417           je 0x2ba9
+0x182e0:2b92 8b5efc         mov bx, word ptr [bp - 4]
+0x182e0:2b95 b90000         mov cx, 0
+0x182e0:2b98 ba1000         mov dx, 0x10
+0x182e0:2b9b b000           mov al, 0
+0x182e0:2b9d b442           mov ah, 0x42
+0x182e0:2b9f cd21           int 0x21
+0x182e0:2ba1 c746fa3000     mov word ptr [bp - 6], 0x30
+0x182e0:2ba6 e90e01         jmp 0x2cb7
+0x182e0:2ba9 c746fa0003     mov word ptr [bp - 6], 0x300
+0x182e0:2bae b84132         mov ax, 0x3241
+0x182e0:2bb1 8ec0           mov es, ax
+0x182e0:2bb3 bfac25         mov di, 0x25ac
+0x182e0:2bb6 8b4608         mov ax, word ptr [bp + 8]
+0x182e0:2bb9 8ed8           mov ds, ax
+0x182e0:2bbb 8b7606         mov si, word ptr [bp + 6]
+0x182e0:2bbe 1e             push ds
+0x182e0:2bbf 8b5efc         mov bx, word ptr [bp - 4]
+0x182e0:2bc2 b90a00         mov cx, 0xa
+0x182e0:2bc5 8bd7           mov dx, di
+0x182e0:2bc7 8cc0           mov ax, es
+0x182e0:2bc9 8ed8           mov ds, ax
+0x182e0:2bcb b43f           mov ah, 0x3f
+0x182e0:2bcd cd21           int 0x21
+0x182e0:2bcf 1f             pop ds
+0x182e0:2bd0 26807d0105     cmp byte ptr es:[di + 1], 5
+0x182e0:2bd5 7462           je 0x2c39
+0x182e0:2bd7 26c6450105     mov byte ptr es:[di + 1], 5
+0x182e0:2bdc 8b5efc         mov bx, word ptr [bp - 4]
+0x182e0:2bdf b90000         mov cx, 0
+0x182e0:2be2 ba0000         mov dx, 0
+0x182e0:2be5 b000           mov al, 0
+0x182e0:2be7 b442           mov ah, 0x42
+0x182e0:2be9 cd21           int 0x21
+0x182e0:2beb 1e             push ds
+0x182e0:2bec 8b5efc         mov bx, word ptr [bp - 4]
+0x182e0:2bef b90a00         mov cx, 0xa
+0x182e0:2bf2 8bd7           mov dx, di
+0x182e0:2bf4 8cc0           mov ax, es
+0x182e0:2bf6 8ed8           mov ds, ax
+0x182e0:2bf8 b440           mov ah, 0x40
+0x182e0:2bfa cd21           int 0x21
+0x182e0:2bfc 1f             pop ds
+0x182e0:2bfd 8b5efc         mov bx, word ptr [bp - 4]
+0x182e0:2c00 2bc9           sub cx, cx
+0x182e0:2c02 2bd2           sub dx, dx
+0x182e0:2c04 b002           mov al, 2
+0x182e0:2c06 b442           mov ah, 0x42
+0x182e0:2c08 cd21           int 0x21
+0x182e0:2c0a 52             push dx
+0x182e0:2c0b 50             push ax
+0x182e0:2c0c b000           mov al, 0
+0x182e0:2c0e b442           mov ah, 0x42
+0x182e0:2c10 cd21           int 0x21
+0x182e0:2c12 58             pop ax
+0x182e0:2c13 5a             pop dx
+0x182e0:2c14 8b5efc         mov bx, word ptr [bp - 4]
+0x182e0:2c17 8bca           mov cx, dx
+0x182e0:2c19 8bd0           mov dx, ax
+0x182e0:2c1b b000           mov al, 0
+0x182e0:2c1d b442           mov ah, 0x42
+0x182e0:2c1f cd21           int 0x21
+0x182e0:2c21 26c6050c       mov byte ptr es:[di], 0xc
+0x182e0:2c25 1e             push ds
+0x182e0:2c26 8b5efc         mov bx, word ptr [bp - 4]
+0x182e0:2c29 b90100         mov cx, 1
+0x182e0:2c2c 8bd7           mov dx, di
+0x182e0:2c2e 8cc0           mov ax, es
+0x182e0:2c30 8ed8           mov ds, ax
+0x182e0:2c32 b440           mov ah, 0x40
+0x182e0:2c34 cd21           int 0x21
+0x182e0:2c36 1f             pop ds
+0x182e0:2c37 eb7e           jmp 0x2cb7
+0x182e0:2c39 8b5efc         mov bx, word ptr [bp - 4]
+0x182e0:2c3c 2bc9           sub cx, cx
+0x182e0:2c3e 2bd2           sub dx, dx
+0x182e0:2c40 b002           mov al, 2
+0x182e0:2c42 b442           mov ah, 0x42
+0x182e0:2c44 cd21           int 0x21
+0x182e0:2c46 52             push dx
+0x182e0:2c47 50             push ax
+0x182e0:2c48 b000           mov al, 0
+0x182e0:2c4a b442           mov ah, 0x42
+0x182e0:2c4c cd21           int 0x21
+0x182e0:2c4e 58             pop ax
+0x182e0:2c4f 5a             pop dx
+0x182e0:2c50 8b5efc         mov bx, word ptr [bp - 4]
+0x182e0:2c53 8bca           mov cx, dx
+0x182e0:2c55 8bd0           mov dx, ax
+0x182e0:2c57 b000           mov al, 0
+0x182e0:2c59 b442           mov ah, 0x42
+0x182e0:2c5b cd21           int 0x21
+0x182e0:2c5d 8b5efc         mov bx, word ptr [bp - 4]
+0x182e0:2c60 b9ffff         mov cx, 0xffff
+0x182e0:2c63 bafffc         mov dx, 0xfcff
+0x182e0:2c66 b001           mov al, 1
+0x182e0:2c68 b442           mov ah, 0x42
+0x182e0:2c6a cd21           int 0x21
+0x182e0:2c6c 1e             push ds
+0x182e0:2c6d 8b5efc         mov bx, word ptr [bp - 4]
+0x182e0:2c70 b90100         mov cx, 1
+0x182e0:2c73 8bd7           mov dx, di
+0x182e0:2c75 8cc0           mov ax, es
+0x182e0:2c77 8ed8           mov ds, ax
+0x182e0:2c79 b43f           mov ah, 0x3f
+0x182e0:2c7b cd21           int 0x21
+0x182e0:2c7d 1f             pop ds
+0x182e0:2c7e 268a1d         mov bl, byte ptr es:[di]
+0x182e0:2c81 80fb0a         cmp bl, 0xa
+0x182e0:2c84 740c           je 0x2c92
+0x182e0:2c86 80fb0c         cmp bl, 0xc
+0x182e0:2c89 742c           je 0x2cb7
+0x182e0:2c8b c746fef7ff     mov word ptr [bp - 2], 0xfff7
+0x182e0:2c90 eb57           jmp 0x2ce9
+0x182e0:2c92 26c6050c       mov byte ptr es:[di], 0xc
+0x182e0:2c96 8b5efc         mov bx, word ptr [bp - 4]
+0x182e0:2c99 b9ffff         mov cx, 0xffff
+0x182e0:2c9c baffff         mov dx, 0xffff
+0x182e0:2c9f b001           mov al, 1
+0x182e0:2ca1 b442           mov ah, 0x42
+0x182e0:2ca3 cd21           int 0x21
+0x182e0:2ca5 1e             push ds
+0x182e0:2ca6 8b5efc         mov bx, word ptr [bp - 4]
+0x182e0:2ca9 b90100         mov cx, 1
+0x182e0:2cac 8bd7           mov dx, di
+0x182e0:2cae 8cc0           mov ax, es
+0x182e0:2cb0 8ed8           mov ds, ax
+0x182e0:2cb2 b440           mov ah, 0x40
+0x182e0:2cb4 cd21           int 0x21
+0x182e0:2cb6 1f             pop ds
+0x182e0:2cb7 8b460e         mov ax, word ptr [bp + 0xe]
+0x182e0:2cba 50             push ax
+0x182e0:2cbb b84132         mov ax, 0x3241
+0x182e0:2cbe 8ec0           mov es, ax
+0x182e0:2cc0 06             push es
+0x182e0:2cc1 bfac25         mov di, 0x25ac
+0x182e0:2cc4 57             push di
+0x182e0:2cc5 8b4608         mov ax, word ptr [bp + 8]
+0x182e0:2cc8 50             push ax
+0x182e0:2cc9 8b4606         mov ax, word ptr [bp + 6]
+0x182e0:2ccc 50             push ax
+0x182e0:2ccd 9acd243e28     lcall 0x283e, 0x24cd
+0x182e0:2cd2 1e             push ds
+0x182e0:2cd3 8b5efc         mov bx, word ptr [bp - 4]
+0x182e0:2cd6 8b4efa         mov cx, word ptr [bp - 6]
+0x182e0:2cd9 8bd7           mov dx, di
+0x182e0:2cdb 8cc0           mov ax, es
+0x182e0:2cdd 8ed8           mov ds, ax
+0x182e0:2cdf b440           mov ah, 0x40
+0x182e0:2ce1 cd21           int 0x21
+0x182e0:2ce3 1f             pop ds
+0x182e0:2ce4 c746fe0000     mov word ptr [bp - 2], 0
+0x182e0:2ce9 8b5efc         mov bx, word ptr [bp - 4]
+0x182e0:2cec b43e           mov ah, 0x3e
+0x182e0:2cee cd21           int 0x21
+0x182e0:2cf0 8b46fe         mov ax, word ptr [bp - 2]
+0x182e0:2cf3 5f             pop di
+0x182e0:2cf4 5e             pop si
+0x182e0:2cf5 07             pop es
+0x182e0:2cf6 1f             pop ds
+0x182e0:2cf7 8be5           mov sp, bp
+0x182e0:2cf9 5d             pop bp
+0x182e0:2cfa ca0a00         retf 0xa
+0x182e0:2cfd 55             push bp ; FUNC
+0x182e0:2cfe 8bec           mov bp, sp
+0x182e0:2d00 81ec8a00       sub sp, 0x8a
+0x182e0:2d04 1e             push ds
+0x182e0:2d05 06             push es
+0x182e0:2d06 56             push si
+0x182e0:2d07 57             push di
+0x182e0:2d08 b84132         mov ax, 0x3241
+0x182e0:2d0b 8ed8           mov ds, ax
+0x182e0:2d0d 1e             push ds
+0x182e0:2d0e fc             cld 
+0x182e0:2d0f 8b4610         mov ax, word ptr [bp + 0x10]
+0x182e0:2d12 8ed8           mov ds, ax
+0x182e0:2d14 8cd0           mov ax, ss
+0x182e0:2d16 8ec0           mov es, ax
+0x182e0:2d18 8b760e         mov si, word ptr [bp + 0xe]
+0x182e0:2d1b 8a0c           mov cl, byte ptr [si]
+0x182e0:2d1d 32ed           xor ch, ch
+0x182e0:2d1f 46             inc si
+0x182e0:2d20 8bfd           mov di, bp
+0x182e0:2d22 81ef8a00       sub di, 0x8a
+0x182e0:2d26 8c4610         mov word ptr [bp + 0x10], es
+0x182e0:2d29 897e0e         mov word ptr [bp + 0xe], di
+0x182e0:2d2c f3a4           rep movsb byte ptr es:[di], byte ptr [si]
+0x182e0:2d2e 26c60500       mov byte ptr es:[di], 0
+0x182e0:2d32 1f             pop ds
+0x182e0:2d33 1e             push ds
+0x182e0:2d34 8b560e         mov dx, word ptr [bp + 0xe]
+0x182e0:2d37 8b4610         mov ax, word ptr [bp + 0x10]
+0x182e0:2d3a 8ed8           mov ds, ax
+0x182e0:2d3c b000           mov al, 0
+0x182e0:2d3e b43d           mov ah, 0x3d
+0x182e0:2d40 cd21           int 0x21
+0x182e0:2d42 1f             pop ds
+0x182e0:2d43 8946fc         mov word ptr [bp - 4], ax
+0x182e0:2d46 7308           jae 0x2d50
+0x182e0:2d48 c746feffff     mov word ptr [bp - 2], 0xffff
+0x182e0:2d4d e98a01         jmp 0x2eda
+0x182e0:2d50 1e             push ds
+0x182e0:2d51 fc             cld 
+0x182e0:2d52 8b460c         mov ax, word ptr [bp + 0xc]
+0x182e0:2d55 8ed8           mov ds, ax
+0x182e0:2d57 8cd0           mov ax, ss
+0x182e0:2d59 8ec0           mov es, ax
+0x182e0:2d5b 8b760a         mov si, word ptr [bp + 0xa]
+0x182e0:2d5e 8a0c           mov cl, byte ptr [si]
+0x182e0:2d60 32ed           xor ch, ch
+0x182e0:2d62 46             inc si
+0x182e0:2d63 8bfd           mov di, bp
+0x182e0:2d65 81ef8a00       sub di, 0x8a
+0x182e0:2d69 8c460c         mov word ptr [bp + 0xc], es
+0x182e0:2d6c 897e0a         mov word ptr [bp + 0xa], di
+0x182e0:2d6f f3a4           rep movsb byte ptr es:[di], byte ptr [si]
+0x182e0:2d71 26c60500       mov byte ptr es:[di], 0
+0x182e0:2d75 1f             pop ds
+0x182e0:2d76 8b46fc         mov ax, word ptr [bp - 4]
+0x182e0:2d79 50             push ax
+0x182e0:2d7a 8b460c         mov ax, word ptr [bp + 0xc]
+0x182e0:2d7d 50             push ax
+0x182e0:2d7e 8b460a         mov ax, word ptr [bp + 0xa]
+0x182e0:2d81 50             push ax
+0x182e0:2d82 8cd8           mov ax, ds
+0x182e0:2d84 50             push ax
+0x182e0:2d85 b81425         mov ax, 0x2514
+0x182e0:2d88 50             push ax
+0x182e0:2d89 9a201a3e28     lcall 0x283e, 0x1a20
+0x182e0:2d8e 3d0000         cmp ax, 0
+0x182e0:2d91 7406           je 0x2d99
+0x182e0:2d93 8946fe         mov word ptr [bp - 2], ax
+0x182e0:2d96 e93a01         jmp 0x2ed3
+0x182e0:2d99 b84132         mov ax, 0x3241
+0x182e0:2d9c 8ed8           mov ds, ax
+0x182e0:2d9e be1425         mov si, 0x2514
+0x182e0:2da1 8b4410         mov ax, word ptr [si + 0x10]
+0x182e0:2da4 8946f8         mov word ptr [bp - 8], ax
+0x182e0:2da7 8b440e         mov ax, word ptr [si + 0xe]
+0x182e0:2daa 8946f6         mov word ptr [bp - 0xa], ax
+0x182e0:2dad 8b4612         mov ax, word ptr [bp + 0x12]
+0x182e0:2db0 50             push ax
+0x182e0:2db1 9aac013e28     lcall 0x283e, 0x1ac
+0x182e0:2db6 3d0000         cmp ax, 0
+0x182e0:2db9 7308           jae 0x2dc3
+0x182e0:2dbb c746fe19fc     mov word ptr [bp - 2], 0xfc19
+0x182e0:2dc0 e91701         jmp 0x2eda
+0x182e0:2dc3 8bf8           mov di, ax
+0x182e0:2dc5 8bc2           mov ax, dx
+0x182e0:2dc7 8ec0           mov es, ax
+0x182e0:2dc9 268b5d22       mov bx, word ptr es:[di + 0x22]
+0x182e0:2dcd 83fb05         cmp bx, 5
+0x182e0:2dd0 7403           je 0x2dd5
+0x182e0:2dd2 e9af00         jmp 0x2e84
+0x182e0:2dd5 1e             push ds
+0x182e0:2dd6 8b5efc         mov bx, word ptr [bp - 4]
+0x182e0:2dd9 b98000         mov cx, 0x80
+0x182e0:2ddc 8bd6           mov dx, si
+0x182e0:2dde 8cd8           mov ax, ds
+0x182e0:2de0 8ed8           mov ds, ax
+0x182e0:2de2 b43f           mov ah, 0x3f
+0x182e0:2de4 cd21           int 0x21
+0x182e0:2de6 1f             pop ds
+0x182e0:2de7 3d8000         cmp ax, 0x80
+0x182e0:2dea 7408           je 0x2df4
+0x182e0:2dec c746fefdff     mov word ptr [bp - 2], 0xfffd
+0x182e0:2df1 e9df00         jmp 0x2ed3
+0x182e0:2df4 807c0105       cmp byte ptr [si + 1], 5
+0x182e0:2df8 7408           je 0x2e02
+0x182e0:2dfa c746fef6ff     mov word ptr [bp - 2], 0xfff6
+0x182e0:2dff e9d100         jmp 0x2ed3
+0x182e0:2e02 8b5efc         mov bx, word ptr [bp - 4]
+0x182e0:2e05 8b4ef8         mov cx, word ptr [bp - 8]
+0x182e0:2e08 8b56f6         mov dx, word ptr [bp - 0xa]
+0x182e0:2e0b b001           mov al, 1
+0x182e0:2e0d b442           mov ah, 0x42
+0x182e0:2e0f cd21           int 0x21
+0x182e0:2e11 8b5efc         mov bx, word ptr [bp - 4]
+0x182e0:2e14 b9ffff         mov cx, 0xffff
+0x182e0:2e17 ba7ffc         mov dx, 0xfc7f
+0x182e0:2e1a b001           mov al, 1
+0x182e0:2e1c b442           mov ah, 0x42
+0x182e0:2e1e cd21           int 0x21
+0x182e0:2e20 1e             push ds
+0x182e0:2e21 8b5efc         mov bx, word ptr [bp - 4]
+0x182e0:2e24 b90100         mov cx, 1
+0x182e0:2e27 8bd6           mov dx, si
+0x182e0:2e29 8cd8           mov ax, ds
+0x182e0:2e2b 8ed8           mov ds, ax
+0x182e0:2e2d b43f           mov ah, 0x3f
+0x182e0:2e2f cd21           int 0x21
+0x182e0:2e31 1f             pop ds
+0x182e0:2e32 8a1c           mov bl, byte ptr [si]
+0x182e0:2e34 895efa         mov word ptr [bp - 6], bx
+0x182e0:2e37 80fb0a         cmp bl, 0xa
+0x182e0:2e3a 740d           je 0x2e49
+0x182e0:2e3c 80fb0c         cmp bl, 0xc
+0x182e0:2e3f 7408           je 0x2e49
+0x182e0:2e41 c746fef7ff     mov word ptr [bp - 2], 0xfff7
+0x182e0:2e46 e98a00         jmp 0x2ed3
+0x182e0:2e49 8b4608         mov ax, word ptr [bp + 8]
+0x182e0:2e4c 8ec0           mov es, ax
+0x182e0:2e4e 8b7e06         mov di, word ptr [bp + 6]
+0x182e0:2e51 1e             push ds
+0x182e0:2e52 8b5efc         mov bx, word ptr [bp - 4]
+0x182e0:2e55 b90003         mov cx, 0x300
+0x182e0:2e58 8bd7           mov dx, di
+0x182e0:2e5a 8cc0           mov ax, es
+0x182e0:2e5c 8ed8           mov ds, ax
+0x182e0:2e5e b43f           mov ah, 0x3f
+0x182e0:2e60 cd21           int 0x21
+0x182e0:2e62 1f             pop ds
+0x182e0:2e63 3d0003         cmp ax, 0x300
+0x182e0:2e66 7407           je 0x2e6f
+0x182e0:2e68 c746fefdff     mov word ptr [bp - 2], 0xfffd
+0x182e0:2e6d eb64           jmp 0x2ed3
+0x182e0:2e6f 8cc0           mov ax, es
+0x182e0:2e71 8ed8           mov ds, ax
+0x182e0:2e73 8bf7           mov si, di
+0x182e0:2e75 8b5efa         mov bx, word ptr [bp - 6]
+0x182e0:2e78 80fb0c         cmp bl, 0xc
+0x182e0:2e7b 7444           je 0x2ec1
+0x182e0:2e7d c746fe0000     mov word ptr [bp - 2], 0
+0x182e0:2e82 eb4f           jmp 0x2ed3
+0x182e0:2e84 b84132         mov ax, 0x3241
+0x182e0:2e87 8ed8           mov ds, ax
+0x182e0:2e89 beac25         mov si, 0x25ac
+0x182e0:2e8c 8b4608         mov ax, word ptr [bp + 8]
+0x182e0:2e8f 8ec0           mov es, ax
+0x182e0:2e91 8b7e06         mov di, word ptr [bp + 6]
+0x182e0:2e94 8b5efc         mov bx, word ptr [bp - 4]
+0x182e0:2e97 b90000         mov cx, 0
+0x182e0:2e9a ba1000         mov dx, 0x10
+0x182e0:2e9d b001           mov al, 1
+0x182e0:2e9f b442           mov ah, 0x42
+0x182e0:2ea1 cd21           int 0x21
+0x182e0:2ea3 1e             push ds
+0x182e0:2ea4 8b5efc         mov bx, word ptr [bp - 4]
+0x182e0:2ea7 b93000         mov cx, 0x30
+0x182e0:2eaa 8bd6           mov dx, si
+0x182e0:2eac 8cd8           mov ax, ds
+0x182e0:2eae 8ed8           mov ds, ax
+0x182e0:2eb0 b43f           mov ah, 0x3f
+0x182e0:2eb2 cd21           int 0x21
+0x182e0:2eb4 1f             pop ds
+0x182e0:2eb5 3d3000         cmp ax, 0x30
+0x182e0:2eb8 7407           je 0x2ec1
+0x182e0:2eba c746fefdff     mov word ptr [bp - 2], 0xfffd
+0x182e0:2ebf eb12           jmp 0x2ed3
+0x182e0:2ec1 8b4612         mov ax, word ptr [bp + 0x12]
+0x182e0:2ec4 50             push ax
+0x182e0:2ec5 1e             push ds
+0x182e0:2ec6 56             push si
+0x182e0:2ec7 06             push es
+0x182e0:2ec8 57             push di
+0x182e0:2ec9 9ae8233e28     lcall 0x283e, 0x23e8
+0x182e0:2ece c746fe0000     mov word ptr [bp - 2], 0
+0x182e0:2ed3 8b5efc         mov bx, word ptr [bp - 4]
+0x182e0:2ed6 b43e           mov ah, 0x3e
+0x182e0:2ed8 cd21           int 0x21
+0x182e0:2eda 8b46fe         mov ax, word ptr [bp - 2]
+0x182e0:2edd 5f             pop di
+0x182e0:2ede 5e             pop si
+0x182e0:2edf 07             pop es
+0x182e0:2ee0 1f             pop ds
+0x182e0:2ee1 8be5           mov sp, bp
+0x182e0:2ee3 5d             pop bp
+0x182e0:2ee4 ca0e00         retf 0xe
+0x182e0:2ee7 55             push bp ; FUNC
+0x182e0:2ee8 8bec           mov bp, sp
+0x182e0:2eea 83ec0a         sub sp, 0xa
+0x182e0:2eed 1e             push ds
+0x182e0:2eee 06             push es
+0x182e0:2eef 56             push si
+0x182e0:2ef0 57             push di
+0x182e0:2ef1 b84132         mov ax, 0x3241
+0x182e0:2ef4 8ed8           mov ds, ax
+0x182e0:2ef6 8b4608         mov ax, word ptr [bp + 8]
+0x182e0:2ef9 8ec0           mov es, ax
+0x182e0:2efb 8b7e06         mov di, word ptr [bp + 6]
+0x182e0:2efe 26c7050000     mov word ptr es:[di], 0
+0x182e0:2f03 26c745020000   mov word ptr es:[di + 2], 0
+0x182e0:2f09 c646fc01       mov byte ptr [bp - 4], 1
+0x182e0:2f0d c646fa01       mov byte ptr [bp - 6], 1
+0x182e0:2f11 c646f801       mov byte ptr [bp - 8], 1
+0x182e0:2f15 c646f601       mov byte ptr [bp - 0xa], 1
+0x182e0:2f19 807efc01       cmp byte ptr [bp - 4], 1
+0x182e0:2f1d 7505           jne 0x2f24
+0x182e0:2f1f 9a5c2f3e28     lcall 0x283e, 0x2f5c
+0x182e0:2f24 807efa01       cmp byte ptr [bp - 6], 1
+0x182e0:2f28 7505           jne 0x2f2f
+0x182e0:2f2a 9a42303e28     lcall 0x283e, 0x3042
+0x182e0:2f2f 807ef801       cmp byte ptr [bp - 8], 1
+0x182e0:2f33 7505           jne 0x2f3a
+0x182e0:2f35 9a92303e28     lcall 0x283e, 0x3092
+0x182e0:2f3a 807ef601       cmp byte ptr [bp - 0xa], 1
+0x182e0:2f3e 7505           jne 0x2f45
+0x182e0:2f40 9aa6303e28     lcall 0x283e, 0x30a6
+0x182e0:2f45 9a01313e28     lcall 0x283e, 0x3101
+0x182e0:2f4a c746fe0000     mov word ptr [bp - 2], 0
+0x182e0:2f4f 8b46fe         mov ax, word ptr [bp - 2]
+0x182e0:2f52 5f             pop di
+0x182e0:2f53 5e             pop si
+0x182e0:2f54 07             pop es
+0x182e0:2f55 1f             pop ds
+0x182e0:2f56 8be5           mov sp, bp
+0x182e0:2f58 5d             pop bp
+0x182e0:2f59 ca0400         retf 4
+0x182e0:2f5c b000           mov al, 0 ; FUNC
+0x182e0:2f5e 55             push bp
+0x182e0:2f5f b41a           mov ah, 0x1a
+0x182e0:2f61 cd10           int 0x10
+0x182e0:2f63 5d             pop bp
+0x182e0:2f64 3c1a           cmp al, 0x1a
+0x182e0:2f66 7403           je 0x2f6b
+0x182e0:2f68 e9d600         jmp 0x3041
+0x182e0:2f6b b90200         mov cx, 2
+0x182e0:2f6e 80fb00         cmp bl, 0
+0x182e0:2f71 750c           jne 0x2f7f
+0x182e0:2f73 26c60500       mov byte ptr es:[di], 0
+0x182e0:2f77 26c6450100     mov byte ptr es:[di + 1], 0
+0x182e0:2f7c e98e00         jmp 0x300d
+0x182e0:2f7f 80fb01         cmp bl, 1
+0x182e0:2f82 750b           jne 0x2f8f
+0x182e0:2f84 26c60501       mov byte ptr es:[di], 1
+0x182e0:2f88 26c6450101     mov byte ptr es:[di + 1], 1
+0x182e0:2f8d eb7e           jmp 0x300d
+0x182e0:2f8f 80fb02         cmp bl, 2
+0x182e0:2f92 750b           jne 0x2f9f
+0x182e0:2f94 26c60502       mov byte ptr es:[di], 2
+0x182e0:2f98 26c6450102     mov byte ptr es:[di + 1], 2
+0x182e0:2f9d eb6e           jmp 0x300d
+0x182e0:2f9f 80fb04         cmp bl, 4
+0x182e0:2fa2 750b           jne 0x2faf
+0x182e0:2fa4 26c60503       mov byte ptr es:[di], 3
+0x182e0:2fa8 26c6450103     mov byte ptr es:[di + 1], 3
+0x182e0:2fad eb5e           jmp 0x300d
+0x182e0:2faf 80fb05         cmp bl, 5
+0x182e0:2fb2 750b           jne 0x2fbf
+0x182e0:2fb4 26c60503       mov byte ptr es:[di], 3
+0x182e0:2fb8 26c6450101     mov byte ptr es:[di + 1], 1
+0x182e0:2fbd eb4e           jmp 0x300d
+0x182e0:2fbf 80fb07         cmp bl, 7
+0x182e0:2fc2 750b           jne 0x2fcf
+0x182e0:2fc4 26c60504       mov byte ptr es:[di], 4
+0x182e0:2fc8 26c6450105     mov byte ptr es:[di + 1], 5
+0x182e0:2fcd eb3e           jmp 0x300d
+0x182e0:2fcf 80fb08         cmp bl, 8
+0x182e0:2fd2 750b           jne 0x2fdf
+0x182e0:2fd4 26c60505       mov byte ptr es:[di], 5
+0x182e0:2fd8 26c6450105     mov byte ptr es:[di + 1], 5
+0x182e0:2fdd eb2e           jmp 0x300d
+0x182e0:2fdf 80fb0a         cmp bl, 0xa
+0x182e0:2fe2 750b           jne 0x2fef
+0x182e0:2fe4 26c60504       mov byte ptr es:[di], 4
+0x182e0:2fe8 26c6450103     mov byte ptr es:[di + 1], 3
+0x182e0:2fed eb1e           jmp 0x300d
+0x182e0:2fef 80fb0b         cmp bl, 0xb
+0x182e0:2ff2 750b           jne 0x2fff
+0x182e0:2ff4 26c60504       mov byte ptr es:[di], 4
+0x182e0:2ff8 26c6450104     mov byte ptr es:[di + 1], 4
+0x182e0:2ffd eb0e           jmp 0x300d
+0x182e0:2fff 80fb0c         cmp bl, 0xc
+0x182e0:3002 7509           jne 0x300d
+0x182e0:3004 26c60504       mov byte ptr es:[di], 4
+0x182e0:3008 26c6450105     mov byte ptr es:[di + 1], 5
+0x182e0:300d 49             dec cx
+0x182e0:300e 7408           je 0x3018
+0x182e0:3010 8adf           mov bl, bh
+0x182e0:3012 83c702         add di, 2
+0x182e0:3015 e956ff         jmp 0x2f6e
+0x182e0:3018 83ef02         sub di, 2
+0x182e0:301b c646fa00       mov byte ptr [bp - 6], 0
+0x182e0:301f c646f800       mov byte ptr [bp - 8], 0
+0x182e0:3023 c646f600       mov byte ptr [bp - 0xa], 0
+0x182e0:3027 57             push di
+0x182e0:3028 26803d01       cmp byte ptr es:[di], 1
+0x182e0:302c 7409           je 0x3037
+0x182e0:302e 83c702         add di, 2
+0x182e0:3031 26803d01       cmp byte ptr es:[di], 1
+0x182e0:3035 7509           jne 0x3040
+0x182e0:3037 c646f601       mov byte ptr [bp - 0xa], 1
+0x182e0:303b 26c7050000     mov word ptr es:[di], 0
+0x182e0:3040 5f             pop di
+0x182e0:3041 cb             retf 
+0x182e0:3042 b310           mov bl, 0x10 ; FUNC
+0x182e0:3044 55             push bp
+0x182e0:3045 b412           mov ah, 0x12
+0x182e0:3047 cd10           int 0x10
+0x182e0:3049 5d             pop bp
+0x182e0:304a 80fb10         cmp bl, 0x10
+0x182e0:304d 7442           je 0x3091
+0x182e0:304f 8ac1           mov al, cl
+0x182e0:3051 3c01           cmp al, 1
+0x182e0:3053 7704           ja 0x3059
+0x182e0:3055 b402           mov ah, 2
+0x182e0:3057 eb22           jmp 0x307b
+0x182e0:3059 3c03           cmp al, 3
+0x182e0:305b 7704           ja 0x3061
+0x182e0:305d b403           mov ah, 3
+0x182e0:305f eb1a           jmp 0x307b
+0x182e0:3061 3c05           cmp al, 5
+0x182e0:3063 7704           ja 0x3069
+0x182e0:3065 b401           mov ah, 1
+0x182e0:3067 eb12           jmp 0x307b
+0x182e0:3069 3c07           cmp al, 7
+0x182e0:306b 7704           ja 0x3071
+0x182e0:306d b402           mov ah, 2
+0x182e0:306f eb0a           jmp 0x307b
+0x182e0:3071 3c09           cmp al, 9
+0x182e0:3073 7704           ja 0x3079
+0x182e0:3075 b403           mov ah, 3
+0x182e0:3077 eb02           jmp 0x307b
+0x182e0:3079 b401           mov ah, 1
+0x182e0:307b b003           mov al, 3
+0x182e0:307d 9a3c313e28     lcall 0x283e, 0x313c
+0x182e0:3082 80fc01         cmp ah, 1
+0x182e0:3085 7406           je 0x308d
+0x182e0:3087 c646f800       mov byte ptr [bp - 8], 0
+0x182e0:308b eb04           jmp 0x3091
+0x182e0:308d c646f600       mov byte ptr [bp - 0xa], 0
+0x182e0:3091 cb             retf 
+0x182e0:3092 bad403         mov dx, 0x3d4 ; FUNC
+0x182e0:3095 9ae7303e28     lcall 0x283e, 0x30e7
+0x182e0:309a 7209           jb 0x30a5
+0x182e0:309c b002           mov al, 2
+0x182e0:309e b402           mov ah, 2
+0x182e0:30a0 9a3c313e28     lcall 0x283e, 0x313c
+0x182e0:30a5 cb             retf 
+0x182e0:30a6 bab403         mov dx, 0x3b4 ; FUNC
+0x182e0:30a9 9ae7303e28     lcall 0x283e, 0x30e7
+0x182e0:30ae 7236           jb 0x30e6
+0x182e0:30b0 baba03         mov dx, 0x3ba
+0x182e0:30b3 ec             in al, dx
+0x182e0:30b4 2480           and al, 0x80
+0x182e0:30b6 8ae0           mov ah, al
+0x182e0:30b8 b90080         mov cx, 0x8000
+0x182e0:30bb ec             in al, dx
+0x182e0:30bc 2480           and al, 0x80
+0x182e0:30be 3ae0           cmp ah, al
+0x182e0:30c0 e1f9           loope 0x30bb
+0x182e0:30c2 7506           jne 0x30ca
+0x182e0:30c4 b001           mov al, 1
+0x182e0:30c6 b401           mov ah, 1
+0x182e0:30c8 eb17           jmp 0x30e1
+0x182e0:30ca ec             in al, dx
+0x182e0:30cb 8ad0           mov dl, al
+0x182e0:30cd b401           mov ah, 1
+0x182e0:30cf b080           mov al, 0x80
+0x182e0:30d1 80e270         and dl, 0x70
+0x182e0:30d4 740b           je 0x30e1
+0x182e0:30d6 b081           mov al, 0x81
+0x182e0:30d8 80fa10         cmp dl, 0x10
+0x182e0:30db 7404           je 0x30e1
+0x182e0:30dd b082           mov al, 0x82
+0x182e0:30df b403           mov ah, 3
+0x182e0:30e1 9a3c313e28     lcall 0x283e, 0x313c
+0x182e0:30e6 cb             retf 
+0x182e0:30e7 b00f           mov al, 0xf ; FUNC
+0x182e0:30e9 ee             out dx, al
+0x182e0:30ea 42             inc dx
+0x182e0:30eb ec             in al, dx
+0x182e0:30ec 8ae0           mov ah, al
+0x182e0:30ee b066           mov al, 0x66
+0x182e0:30f0 ee             out dx, al
+0x182e0:30f1 b90001         mov cx, 0x100
+0x182e0:30f4 e2fe           loop 0x30f4
+0x182e0:30f6 ec             in al, dx
+0x182e0:30f7 86e0           xchg al, ah
+0x182e0:30f9 ee             out dx, al
+0x182e0:30fa 80fc66         cmp ah, 0x66
+0x182e0:30fd 7401           je 0x3100
+0x182e0:30ff f9             stc 
+0x182e0:3100 cb             retf 
+0x182e0:3101 26807d0200     cmp byte ptr es:[di + 2], 0 ; FUNC
+0x182e0:3106 7433           je 0x313b
+0x182e0:3108 26803d04       cmp byte ptr es:[di], 4
+0x182e0:310c 7d2d           jge 0x313b
+0x182e0:310e 26807d0204     cmp byte ptr es:[di + 2], 4
+0x182e0:3113 7d26           jge 0x313b
+0x182e0:3115 55             push bp
+0x182e0:3116 b40f           mov ah, 0xf
+0x182e0:3118 cd10           int 0x10
+0x182e0:311a 5d             pop bp
+0x182e0:311b 2407           and al, 7
+0x182e0:311d 3c07           cmp al, 7
+0x182e0:311f 7409           je 0x312a
+0x182e0:3121 26807d0101     cmp byte ptr es:[di + 1], 1
+0x182e0:3126 7513           jne 0x313b
+0x182e0:3128 eb07           jmp 0x3131
+0x182e0:312a 26807d0101     cmp byte ptr es:[di + 1], 1
+0x182e0:312f 740a           je 0x313b
+0x182e0:3131 268b05         mov ax, word ptr es:[di]
+0x182e0:3134 26874502       xchg word ptr es:[di + 2], ax
+0x182e0:3138 268905         mov word ptr es:[di], ax
+0x182e0:313b cb             retf 
+0x182e0:313c 26803d00       cmp byte ptr es:[di], 0 ; FUNC
+0x182e0:3140 7505           jne 0x3147
+0x182e0:3142 268905         mov word ptr es:[di], ax
+0x182e0:3145 eb04           jmp 0x314b
+0x182e0:3147 26894502       mov word ptr es:[di + 2], ax
+0x182e0:314b cb             retf 
+0x182e0:314c 55             push bp ; FUNC
+0x182e0:314d 8bec           mov bp, sp
+0x182e0:314f 83ec02         sub sp, 2
+0x182e0:3152 1e             push ds
+0x182e0:3153 06             push es
+0x182e0:3154 56             push si
+0x182e0:3155 57             push di
+0x182e0:3156 b84132         mov ax, 0x3241
+0x182e0:3159 8ed8           mov ds, ax
+0x182e0:315b b000           mov al, 0
+0x182e0:315d 55             push bp
+0x182e0:315e b46f           mov ah, 0x6f
+0x182e0:3160 cd10           int 0x10
+0x182e0:3162 5d             pop bp
+0x182e0:3163 32c0           xor al, al
+0x182e0:3165 81fb3756       cmp bx, 0x5637
+0x182e0:3169 7508           jne 0x3173
+0x182e0:316b c746fe0300     mov word ptr [bp - 2], 3
+0x182e0:3170 e98000         jmp 0x31f3
+0x182e0:3173 b800c0         mov ax, 0xc000
+0x182e0:3176 8ec0           mov es, ax
+0x182e0:3178 bf0000         mov di, 0
+0x182e0:317b b9f401         mov cx, 0x1f4
+0x182e0:317e b050           mov al, 0x50
+0x182e0:3180 f2ae           repne scasb al, byte ptr es:[di]
+0x182e0:3182 e337           jcxz 0x31bb
+0x182e0:3184 26803d41       cmp byte ptr es:[di], 0x41
+0x182e0:3188 75f6           jne 0x3180
+0x182e0:318a 26807d0152     cmp byte ptr es:[di + 1], 0x52
+0x182e0:318f 75ef           jne 0x3180
+0x182e0:3191 26807d0241     cmp byte ptr es:[di + 2], 0x41
+0x182e0:3196 75e8           jne 0x3180
+0x182e0:3198 26807d0344     cmp byte ptr es:[di + 3], 0x44
+0x182e0:319d 75e1           jne 0x3180
+0x182e0:319f 26807d0449     cmp byte ptr es:[di + 4], 0x49
+0x182e0:31a4 75da           jne 0x3180
+0x182e0:31a6 26807d0553     cmp byte ptr es:[di + 5], 0x53
+0x182e0:31ab 75d3           jne 0x3180
+0x182e0:31ad 26807d0645     cmp byte ptr es:[di + 6], 0x45
+0x182e0:31b2 75cc           jne 0x3180
+0x182e0:31b4 c746fe0200     mov word ptr [bp - 2], 2
+0x182e0:31b9 eb38           jmp 0x31f3
+0x182e0:31bb b800c0         mov ax, 0xc000
+0x182e0:31be 8ec0           mov es, ax
+0x182e0:31c0 bf0000         mov di, 0
+0x182e0:31c3 b9f401         mov cx, 0x1f4
+0x182e0:31c6 b054           mov al, 0x54
+0x182e0:31c8 f2ae           repne scasb al, byte ptr es:[di]
+0x182e0:31ca e322           jcxz 0x31ee
+0x182e0:31cc 26803d73       cmp byte ptr es:[di], 0x73
+0x182e0:31d0 75f6           jne 0x31c8
+0x182e0:31d2 26807d0165     cmp byte ptr es:[di + 1], 0x65
+0x182e0:31d7 75ef           jne 0x31c8
+0x182e0:31d9 26807d026e     cmp byte ptr es:[di + 2], 0x6e
+0x182e0:31de 75e8           jne 0x31c8
+0x182e0:31e0 26807d0367     cmp byte ptr es:[di + 3], 0x67
+0x182e0:31e5 75e1           jne 0x31c8
+0x182e0:31e7 c746fe0100     mov word ptr [bp - 2], 1
+0x182e0:31ec eb05           jmp 0x31f3
+0x182e0:31ee c746fe0000     mov word ptr [bp - 2], 0
+0x182e0:31f3 8b46fe         mov ax, word ptr [bp - 2]
+0x182e0:31f6 5f             pop di
+0x182e0:31f7 5e             pop si
+0x182e0:31f8 07             pop es
+0x182e0:31f9 1f             pop ds
+0x182e0:31fa 8be5           mov sp, bp
+0x182e0:31fc 5d             pop bp
+0x182e0:31fd cb             retf 
+0x182e0:31fe 55             push bp ; FUNC
+0x182e0:31ff 8bec           mov bp, sp
+0x182e0:3201 83ec02         sub sp, 2
+0x182e0:3204 1e             push ds
+0x182e0:3205 06             push es
+0x182e0:3206 56             push si
+0x182e0:3207 57             push di
+0x182e0:3208 b84132         mov ax, 0x3241
+0x182e0:320b 8ed8           mov ds, ax
+0x182e0:320d 8b460e         mov ax, word ptr [bp + 0xe]
+0x182e0:3210 3d0000         cmp ax, 0
+0x182e0:3213 7205           jb 0x321a
+0x182e0:3215 3d0100         cmp ax, 1
+0x182e0:3218 7607           jbe 0x3221
+0x182e0:321a c746fef0ff     mov word ptr [bp - 2], 0xfff0
+0x182e0:321f eb37           jmp 0x3258
+0x182e0:3221 a3ca31         mov word ptr [0x31ca], ax
+0x182e0:3224 8b4610         mov ax, word ptr [bp + 0x10]
+0x182e0:3227 3d0000         cmp ax, 0
+0x182e0:322a 7205           jb 0x3231
+0x182e0:322c 3d0200         cmp ax, 2
+0x182e0:322f 7607           jbe 0x3238
+0x182e0:3231 c746feefff     mov word ptr [bp - 2], 0xffef
+0x182e0:3236 eb20           jmp 0x3258
+0x182e0:3238 a3ca36         mov word ptr [0x36ca], ax
+0x182e0:323b 8b460c         mov ax, word ptr [bp + 0xc]
+0x182e0:323e a3cc31         mov word ptr [0x31cc], ax
+0x182e0:3241 8b460a         mov ax, word ptr [bp + 0xa]
+0x182e0:3244 a3cc36         mov word ptr [0x36cc], ax
+0x182e0:3247 8b4606         mov ax, word ptr [bp + 6]
+0x182e0:324a a3ce36         mov word ptr [0x36ce], ax
+0x182e0:324d 8b4608         mov ax, word ptr [bp + 8]
+0x182e0:3250 a3d036         mov word ptr [0x36d0], ax
+0x182e0:3253 c746fe0000     mov word ptr [bp - 2], 0
+0x182e0:3258 8b46fe         mov ax, word ptr [bp - 2]
+0x182e0:325b 5f             pop di
+0x182e0:325c 5e             pop si
+0x182e0:325d 07             pop es
+0x182e0:325e 1f             pop ds
+0x182e0:325f 8be5           mov sp, bp
+0x182e0:3261 5d             pop bp
+0x182e0:3262 ca0c00         retf 0xc
+0x182e0:3265 55             push bp ; FUNC
+0x182e0:3266 8bec           mov bp, sp
+0x182e0:3268 83ec02         sub sp, 2
+0x182e0:326b 1e             push ds
+0x182e0:326c 06             push es
+0x182e0:326d 56             push si
+0x182e0:326e 57             push di
+0x182e0:326f b84132         mov ax, 0x3241
+0x182e0:3272 8ed8           mov ds, ax
+0x182e0:3274 b84132         mov ax, 0x3241
+0x182e0:3277 8ec0           mov es, ax
+0x182e0:3279 c606d43601     mov byte ptr [0x36d4], 1
+0x182e0:327e 8b460a         mov ax, word ptr [bp + 0xa]
+0x182e0:3281 8b0ecc36       mov cx, word ptr [0x36cc]
+0x182e0:3285 83f900         cmp cx, 0
+0x182e0:3288 742c           je 0x32b6
+0x182e0:328a 83f901         cmp cx, 1
+0x182e0:328d 750c           jne 0x329b
+0x182e0:328f d1e8           shr ax, 1
+0x182e0:3291 d1e8           shr ax, 1
+0x182e0:3293 8bc8           mov cx, ax
+0x182e0:3295 03c1           add ax, cx
+0x182e0:3297 03c1           add ax, cx
+0x182e0:3299 eb1b           jmp 0x32b6
+0x182e0:329b 83f902         cmp cx, 2
+0x182e0:329e 7504           jne 0x32a4
+0x182e0:32a0 d1e8           shr ax, 1
+0x182e0:32a2 eb12           jmp 0x32b6
+0x182e0:32a4 83f903         cmp cx, 3
+0x182e0:32a7 7506           jne 0x32af
+0x182e0:32a9 d1e8           shr ax, 1
+0x182e0:32ab d1e8           shr ax, 1
+0x182e0:32ad eb07           jmp 0x32b6
+0x182e0:32af 83f904         cmp cx, 4
+0x182e0:32b2 7502           jne 0x32b6
+0x182e0:32b4 d1e0           shl ax, 1
+0x182e0:32b6 a3d236         mov word ptr [0x36d2], ax
+0x182e0:32b9 833ecc3101     cmp word ptr [0x31cc], 1
+0x182e0:32be 7409           je 0x32c9
+0x182e0:32c0 833ecc3102     cmp word ptr [0x31cc], 2
+0x182e0:32c5 7402           je 0x32c9
+0x182e0:32c7 d1e8           shr ax, 1
+0x182e0:32c9 bb0000         mov bx, 0
+0x182e0:32cc 53             push bx
+0x182e0:32cd 50             push ax
+0x182e0:32ce 06             push es
+0x182e0:32cf bf2737         mov di, 0x3727
+0x182e0:32d2 57             push di
+0x182e0:32d3 9aba373e28     lcall 0x283e, 0x37ba
+0x182e0:32d8 bf2337         mov di, 0x3723
+0x182e0:32db 0403           add al, 3
+0x182e0:32dd 268805         mov byte ptr es:[di], al
+0x182e0:32e0 b80000         mov ax, 0
+0x182e0:32e3 50             push ax
+0x182e0:32e4 8b4608         mov ax, word ptr [bp + 8]
+0x182e0:32e7 50             push ax
+0x182e0:32e8 06             push es
+0x182e0:32e9 bff636         mov di, 0x36f6
+0x182e0:32ec 57             push di
+0x182e0:32ed 9aba373e28     lcall 0x283e, 0x37ba
+0x182e0:32f2 03f8           add di, ax
+0x182e0:32f4 26c60578       mov byte ptr es:[di], 0x78
+0x182e0:32f8 40             inc ax
+0x182e0:32f9 47             inc di
+0x182e0:32fa 50             push ax
+0x182e0:32fb b80000         mov ax, 0
+0x182e0:32fe 50             push ax
+0x182e0:32ff 8b4606         mov ax, word ptr [bp + 6]
+0x182e0:3302 50             push ax
+0x182e0:3303 06             push es
+0x182e0:3304 57             push di
+0x182e0:3305 9aba373e28     lcall 0x283e, 0x37ba
+0x182e0:330a 5b             pop bx
+0x182e0:330b 03f8           add di, ax
+0x182e0:330d 26c60559       mov byte ptr es:[di], 0x59
+0x182e0:3311 40             inc ax
+0x182e0:3312 03c3           add ax, bx
+0x182e0:3314 bff236         mov di, 0x36f2
+0x182e0:3317 0403           add al, 3
+0x182e0:3319 268805         mov byte ptr es:[di], al
+0x182e0:331c 8b16ca36       mov dx, word ptr [0x36ca]
+0x182e0:3320 b402           mov ah, 2
+0x182e0:3322 cd17           int 0x17
+0x182e0:3324 f6c429         test ah, 0x29
+0x182e0:3327 7407           je 0x3330
+0x182e0:3329 c746feeeff     mov word ptr [bp - 2], 0xffee
+0x182e0:332e eb59           jmp 0x3389
+0x182e0:3330 833ed03601     cmp word ptr [0x36d0], 1
+0x182e0:3335 7510           jne 0x3347
+0x182e0:3337 bed536         mov si, 0x36d5
+0x182e0:333a 9afa343e28     lcall 0x283e, 0x34fa
+0x182e0:333f bed836         mov si, 0x36d8
+0x182e0:3342 9afa343e28     lcall 0x283e, 0x34fa
+0x182e0:3347 bede36         mov si, 0x36de
+0x182e0:334a 9afa343e28     lcall 0x283e, 0x34fa
+0x182e0:334f bef236         mov si, 0x36f2
+0x182e0:3352 9afa343e28     lcall 0x283e, 0x34fa
+0x182e0:3357 833ecc3101     cmp word ptr [0x31cc], 1
+0x182e0:335c 741b           je 0x3379
+0x182e0:335e 833ecc3102     cmp word ptr [0x31cc], 2
+0x182e0:3363 740a           je 0x336f
+0x182e0:3365 be0837         mov si, 0x3708
+0x182e0:3368 9afa343e28     lcall 0x283e, 0x34fa
+0x182e0:336d eb12           jmp 0x3381
+0x182e0:336f be0037         mov si, 0x3700
+0x182e0:3372 9afa343e28     lcall 0x283e, 0x34fa
+0x182e0:3377 eb08           jmp 0x3381
+0x182e0:3379 be1037         mov si, 0x3710
+0x182e0:337c 9afa343e28     lcall 0x283e, 0x34fa
+0x182e0:3381 be1837         mov si, 0x3718
+0x182e0:3384 9afa343e28     lcall 0x283e, 0x34fa
+0x182e0:3389 8b46fe         mov ax, word ptr [bp - 2]
+0x182e0:338c 5f             pop di
+0x182e0:338d 5e             pop si
+0x182e0:338e 07             pop es
+0x182e0:338f 1f             pop ds
+0x182e0:3390 8be5           mov sp, bp
+0x182e0:3392 5d             pop bp
+0x182e0:3393 ca0600         retf 6
+0x182e0:3396 55             push bp ; FUNC
+0x182e0:3397 8bec           mov bp, sp
+0x182e0:3399 83ec02         sub sp, 2
+0x182e0:339c 1e             push ds
+0x182e0:339d 06             push es
+0x182e0:339e 56             push si
+0x182e0:339f 57             push di
+0x182e0:33a0 b84132         mov ax, 0x3241
+0x182e0:33a3 8ed8           mov ds, ax
+0x182e0:33a5 be1e37         mov si, 0x371e
+0x182e0:33a8 9afa343e28     lcall 0x283e, 0x34fa
+0x182e0:33ad 833ece3601     cmp word ptr [0x36ce], 1
+0x182e0:33b2 7508           jne 0x33bc
+0x182e0:33b4 beec36         mov si, 0x36ec
+0x182e0:33b7 9afa343e28     lcall 0x283e, 0x34fa
+0x182e0:33bc 8b46fe         mov ax, word ptr [bp - 2]
+0x182e0:33bf 5f             pop di
+0x182e0:33c0 5e             pop si
+0x182e0:33c1 07             pop es
+0x182e0:33c2 1f             pop ds
+0x182e0:33c3 8be5           mov sp, bp
+0x182e0:33c5 5d             pop bp
+0x182e0:33c6 cb             retf 
+0x182e0:33c7 55             push bp ; FUNC
+0x182e0:33c8 8bec           mov bp, sp
+0x182e0:33ca 83ec0e         sub sp, 0xe
+0x182e0:33cd 1e             push ds
+0x182e0:33ce 06             push es
+0x182e0:33cf 56             push si
+0x182e0:33d0 57             push di
+0x182e0:33d1 b84132         mov ax, 0x3241
+0x182e0:33d4 8ed8           mov ds, ax
+0x182e0:33d6 8b460e         mov ax, word ptr [bp + 0xe]
+0x182e0:33d9 8ed8           mov ds, ax
+0x182e0:33db 8b760c         mov si, word ptr [bp + 0xc]
+0x182e0:33de b84132         mov ax, 0x3241
+0x182e0:33e1 8ec0           mov es, ax
+0x182e0:33e3 8976f4         mov word ptr [bp - 0xc], si
+0x182e0:33e6 8b5e0a         mov bx, word ptr [bp + 0xa]
+0x182e0:33e9 035ef4         add bx, word ptr [bp - 0xc]
+0x182e0:33ec 4b             dec bx
+0x182e0:33ed 895ef2         mov word ptr [bp - 0xe], bx
+0x182e0:33f0 8a04           mov al, byte ptr [si]
+0x182e0:33f2 3c0a           cmp al, 0xa
+0x182e0:33f4 7408           je 0x33fe
+0x182e0:33f6 c746fefbff     mov word ptr [bp - 2], 0xfffb
+0x182e0:33fb e9ef00         jmp 0x34ed
+0x182e0:33fe 807c4101       cmp byte ptr [si + 0x41], 1
+0x182e0:3402 7508           jne 0x340c
+0x182e0:3404 807c0301       cmp byte ptr [si + 3], 1
+0x182e0:3408 7502           jne 0x340c
+0x182e0:340a eb08           jmp 0x3414
+0x182e0:340c c746feedff     mov word ptr [bp - 2], 0xffed
+0x182e0:3411 e9d900         jmp 0x34ed
+0x182e0:3414 8b4408         mov ax, word ptr [si + 8]
+0x182e0:3417 2b4404         sub ax, word ptr [si + 4]
+0x182e0:341a 40             inc ax
+0x182e0:341b 99             cdq 
+0x182e0:341c bb0800         mov bx, 8
+0x182e0:341f f7f3           div bx
+0x182e0:3421 8bca           mov cx, dx
+0x182e0:3423 8946f8         mov word ptr [bp - 8], ax
+0x182e0:3426 ff4ef8         dec word ptr [bp - 8]
+0x182e0:3429 c646fa00       mov byte ptr [bp - 6], 0
+0x182e0:342d 80f900         cmp cl, 0
+0x182e0:3430 7410           je 0x3442
+0x182e0:3432 c646fa01       mov byte ptr [bp - 6], 1
+0x182e0:3436 b080           mov al, 0x80
+0x182e0:3438 fec9           dec cl
+0x182e0:343a d2f8           sar al, cl
+0x182e0:343c 8846fc         mov byte ptr [bp - 4], al
+0x182e0:343f ff46f8         inc word ptr [bp - 8]
+0x182e0:3442 8b5c0a         mov bx, word ptr [si + 0xa]
+0x182e0:3445 2b5c06         sub bx, word ptr [si + 6]
+0x182e0:3448 43             inc bx
+0x182e0:3449 26891ec831     mov word ptr es:[0x31c8], bx
+0x182e0:344e 8b4442         mov ax, word ptr [si + 0x42]
+0x182e0:3451 8946f6         mov word ptr [bp - 0xa], ax
+0x182e0:3454 50             push ax
+0x182e0:3455 8b4608         mov ax, word ptr [bp + 8]
+0x182e0:3458 50             push ax
+0x182e0:3459 8b4606         mov ax, word ptr [bp + 6]
+0x182e0:345c 50             push ax
+0x182e0:345d 9a65323e28     lcall 0x283e, 0x3265
+0x182e0:3462 b84132         mov ax, 0x3241
+0x182e0:3465 8ec0           mov es, ax
+0x182e0:3467 bfc82d         mov di, 0x2dc8
+0x182e0:346a 8b460e         mov ax, word ptr [bp + 0xe]
+0x182e0:346d 8ed8           mov ds, ax
+0x182e0:346f 8b760c         mov si, word ptr [bp + 0xc]
+0x182e0:3472 81c68000       add si, 0x80
+0x182e0:3476 bb0000         mov bx, 0
+0x182e0:3479 fc             cld 
+0x182e0:347a b90100         mov cx, 1
+0x182e0:347d ac             lodsb al, byte ptr [si]
+0x182e0:347e 8ae0           mov ah, al
+0x182e0:3480 80e4c0         and ah, 0xc0
+0x182e0:3483 80fcc0         cmp ah, 0xc0
+0x182e0:3486 7506           jne 0x348e
+0x182e0:3488 8ac8           mov cl, al
+0x182e0:348a 80e9c0         sub cl, 0xc0
+0x182e0:348d ac             lodsb al, byte ptr [si]
+0x182e0:348e 3b5ef8         cmp bx, word ptr [bp - 8]
+0x182e0:3491 7219           jb 0x34ac
+0x182e0:3493 771a           ja 0x34af
+0x182e0:3495 807efa01       cmp byte ptr [bp - 6], 1
+0x182e0:3499 7511           jne 0x34ac
+0x182e0:349b 50             push ax
+0x182e0:349c 8a66fc         mov ah, byte ptr [bp - 4]
+0x182e0:349f 22c4           and al, ah
+0x182e0:34a1 80f4ff         xor ah, 0xff
+0x182e0:34a4 0ac4           or al, ah
+0x182e0:34a6 268801         mov byte ptr es:[bx + di], al
+0x182e0:34a9 58             pop ax
+0x182e0:34aa eb03           jmp 0x34af
+0x182e0:34ac 268801         mov byte ptr es:[bx + di], al
+0x182e0:34af 43             inc bx
+0x182e0:34b0 3b5ef6         cmp bx, word ptr [bp - 0xa]
+0x182e0:34b3 751b           jne 0x34d0
+0x182e0:34b5 50             push ax
+0x182e0:34b6 51             push cx
+0x182e0:34b7 9a0b353e28     lcall 0x283e, 0x350b
+0x182e0:34bc 59             pop cx
+0x182e0:34bd 58             pop ax
+0x182e0:34be 7307           jae 0x34c7
+0x182e0:34c0 c746feecff     mov word ptr [bp - 2], 0xffec
+0x182e0:34c5 eb21           jmp 0x34e8
+0x182e0:34c7 33db           xor bx, bx
+0x182e0:34c9 26ff0ec831     dec word ptr es:[0x31c8]
+0x182e0:34ce 7413           je 0x34e3
+0x182e0:34d0 e2bc           loop 0x348e
+0x182e0:34d2 3b76f2         cmp si, word ptr [bp - 0xe]
+0x182e0:34d5 720a           jb 0x34e1
+0x182e0:34d7 56             push si
+0x182e0:34d8 9ab11d3e28     lcall 0x283e, 0x1db1
+0x182e0:34dd 720e           jb 0x34ed
+0x182e0:34df 8bf0           mov si, ax
+0x182e0:34e1 eb97           jmp 0x347a
+0x182e0:34e3 c746fe0000     mov word ptr [bp - 2], 0
+0x182e0:34e8 9a96333e28     lcall 0x283e, 0x3396
+0x182e0:34ed 8b46fe         mov ax, word ptr [bp - 2]
+0x182e0:34f0 5f             pop di
+0x182e0:34f1 5e             pop si
+0x182e0:34f2 07             pop es
+0x182e0:34f3 1f             pop ds
+0x182e0:34f4 8be5           mov sp, bp
+0x182e0:34f6 5d             pop bp
+0x182e0:34f7 ca0a00         retf 0xa
+0x182e0:34fa ac             lodsb al, byte ptr [si] ; FUNC
+0x182e0:34fb 8ac8           mov cl, al
+0x182e0:34fd 32ed           xor ch, ch
+0x182e0:34ff 8b16ca36       mov dx, word ptr [0x36ca]
+0x182e0:3503 ac             lodsb al, byte ptr [si]
+0x182e0:3504 b400           mov ah, 0
+0x182e0:3506 cd17           int 0x17
+0x182e0:3508 e2f9           loop 0x3503
+0x182e0:350a cb             retf 
+0x182e0:350b 55             push bp ; FUNC
+0x182e0:350c 8bec           mov bp, sp
+0x182e0:350e 83ec04         sub sp, 4
+0x182e0:3511 1e             push ds
+0x182e0:3512 06             push es
+0x182e0:3513 56             push si
+0x182e0:3514 57             push di
+0x182e0:3515 b84132         mov ax, 0x3241
+0x182e0:3518 8ed8           mov ds, ax
+0x182e0:351a c746fc0000     mov word ptr [bp - 4], 0
+0x182e0:351f b84132         mov ax, 0x3241
+0x182e0:3522 8ec0           mov es, ax
+0x182e0:3524 bec82d         mov si, 0x2dc8
+0x182e0:3527 8bfe           mov di, si
+0x182e0:3529 833ecc3600     cmp word ptr [0x36cc], 0
+0x182e0:352e 7503           jne 0x3533
+0x182e0:3530 e9c301         jmp 0x36f6
+0x182e0:3533 833ecc3601     cmp word ptr [0x36cc], 1
+0x182e0:3538 7403           je 0x353d
+0x182e0:353a e99100         jmp 0x35ce
+0x182e0:353d a1c831         mov ax, word ptr [0x31c8]
+0x182e0:3540 250300         and ax, 3
+0x182e0:3543 3d0000         cmp ax, 0
+0x182e0:3546 7503           jne 0x354b
+0x182e0:3548 e96202         jmp 0x37ad
+0x182e0:354b 8b0ed236       mov cx, word ptr [0x36d2]
+0x182e0:354f 8a24           mov ah, byte ptr [si]
+0x182e0:3551 80e4e0         and ah, 0xe0
+0x182e0:3554 8a04           mov al, byte ptr [si]
+0x182e0:3556 240e           and al, 0xe
+0x182e0:3558 d0e0           shl al, 1
+0x182e0:355a 0ae0           or ah, al
+0x182e0:355c 8a4401         mov al, byte ptr [si + 1]
+0x182e0:355f 24c0           and al, 0xc0
+0x182e0:3561 d0c0           rol al, 1
+0x182e0:3563 d0c0           rol al, 1
+0x182e0:3565 0ae0           or ah, al
+0x182e0:3567 8825           mov byte ptr [di], ah
+0x182e0:3569 8a6401         mov ah, byte ptr [si + 1]
+0x182e0:356c d0e4           shl ah, 1
+0x182e0:356e d0e4           shl ah, 1
+0x182e0:3570 8ac4           mov al, ah
+0x182e0:3572 80e480         and ah, 0x80
+0x182e0:3575 2438           and al, 0x38
+0x182e0:3577 d0e0           shl al, 1
+0x182e0:3579 0ae0           or ah, al
+0x182e0:357b 8a4402         mov al, byte ptr [si + 2]
+0x182e0:357e 24e0           and al, 0xe0
+0x182e0:3580 d0e8           shr al, 1
+0x182e0:3582 d0e8           shr al, 1
+0x182e0:3584 d0e8           shr al, 1
+0x182e0:3586 d0e8           shr al, 1
+0x182e0:3588 0ae0           or ah, al
+0x182e0:358a 8a4402         mov al, byte ptr [si + 2]
+0x182e0:358d 2408           and al, 8
+0x182e0:358f d0e8           shr al, 1
+0x182e0:3591 d0e8           shr al, 1
+0x182e0:3593 d0e8           shr al, 1
+0x182e0:3595 0ae0           or ah, al
+0x182e0:3597 886501         mov byte ptr [di + 1], ah
+0x182e0:359a 8a6402         mov ah, byte ptr [si + 2]
+0x182e0:359d 80e406         and ah, 6
+0x182e0:35a0 d0cc           ror ah, 1
+0x182e0:35a2 d0cc           ror ah, 1
+0x182e0:35a4 d0cc           ror ah, 1
+0x182e0:35a6 8a4403         mov al, byte ptr [si + 3]
+0x182e0:35a9 24e0           and al, 0xe0
+0x182e0:35ab d0e8           shr al, 1
+0x182e0:35ad d0e8           shr al, 1
+0x182e0:35af 0ae0           or ah, al
+0x182e0:35b1 8a4403         mov al, byte ptr [si + 3]
+0x182e0:35b4 240e           and al, 0xe
+0x182e0:35b6 d0e8           shr al, 1
+0x182e0:35b8 0ae0           or ah, al
+0x182e0:35ba 886502         mov byte ptr [di + 2], ah
+0x182e0:35bd 83c604         add si, 4
+0x182e0:35c0 83c703         add di, 3
+0x182e0:35c3 83e903         sub cx, 3
+0x182e0:35c6 83f900         cmp cx, 0
+0x182e0:35c9 7f84           jg 0x354f
+0x182e0:35cb e92801         jmp 0x36f6
+0x182e0:35ce 833ecc3602     cmp word ptr [0x36cc], 2
+0x182e0:35d3 7546           jne 0x361b
+0x182e0:35d5 a1c831         mov ax, word ptr [0x31c8]
+0x182e0:35d8 250100         and ax, 1
+0x182e0:35db 3d0000         cmp ax, 0
+0x182e0:35de 7403           je 0x35e3
+0x182e0:35e0 e9ca01         jmp 0x37ad
+0x182e0:35e3 8b0ed236       mov cx, word ptr [0x36d2]
+0x182e0:35e7 8a24           mov ah, byte ptr [si]
+0x182e0:35e9 80e4c0         and ah, 0xc0
+0x182e0:35ec 8a04           mov al, byte ptr [si]
+0x182e0:35ee 240c           and al, 0xc
+0x182e0:35f0 d0e0           shl al, 1
+0x182e0:35f2 d0e0           shl al, 1
+0x182e0:35f4 0ae0           or ah, al
+0x182e0:35f6 8a4401         mov al, byte ptr [si + 1]
+0x182e0:35f9 24c0           and al, 0xc0
+0x182e0:35fb d0e8           shr al, 1
+0x182e0:35fd d0e8           shr al, 1
+0x182e0:35ff d0e8           shr al, 1
+0x182e0:3601 d0e8           shr al, 1
+0x182e0:3603 0ae0           or ah, al
+0x182e0:3605 8a4401         mov al, byte ptr [si + 1]
+0x182e0:3608 240c           and al, 0xc
+0x182e0:360a d0e8           shr al, 1
+0x182e0:360c d0e8           shr al, 1
+0x182e0:360e 0ae0           or ah, al
+0x182e0:3610 8825           mov byte ptr [di], ah
+0x182e0:3612 83c602         add si, 2
+0x182e0:3615 47             inc di
+0x182e0:3616 e2cf           loop 0x35e7
+0x182e0:3618 e9db00         jmp 0x36f6
+0x182e0:361b 833ecc3603     cmp word ptr [0x36cc], 3
+0x182e0:3620 7571           jne 0x3693
+0x182e0:3622 a1c831         mov ax, word ptr [0x31c8]
+0x182e0:3625 250300         and ax, 3
+0x182e0:3628 3d0000         cmp ax, 0
+0x182e0:362b 7403           je 0x3630
+0x182e0:362d e97d01         jmp 0x37ad
+0x182e0:3630 8b0ed236       mov cx, word ptr [0x36d2]
+0x182e0:3634 8a24           mov ah, byte ptr [si]
+0x182e0:3636 80e480         and ah, 0x80
+0x182e0:3639 8a04           mov al, byte ptr [si]
+0x182e0:363b 2408           and al, 8
+0x182e0:363d d0e0           shl al, 1
+0x182e0:363f d0e0           shl al, 1
+0x182e0:3641 d0e0           shl al, 1
+0x182e0:3643 0ae0           or ah, al
+0x182e0:3645 8a4401         mov al, byte ptr [si + 1]
+0x182e0:3648 2480           and al, 0x80
+0x182e0:364a d0e8           shr al, 1
+0x182e0:364c d0e8           shr al, 1
+0x182e0:364e 0ae0           or ah, al
+0x182e0:3650 8a4401         mov al, byte ptr [si + 1]
+0x182e0:3653 2408           and al, 8
+0x182e0:3655 d0e0           shl al, 1
+0x182e0:3657 0ae0           or ah, al
+0x182e0:3659 8a4402         mov al, byte ptr [si + 2]
+0x182e0:365c 2480           and al, 0x80
+0x182e0:365e d0e8           shr al, 1
+0x182e0:3660 d0e8           shr al, 1
+0x182e0:3662 d0e8           shr al, 1
+0x182e0:3664 d0e8           shr al, 1
+0x182e0:3666 0ae0           or ah, al
+0x182e0:3668 8a4402         mov al, byte ptr [si + 2]
+0x182e0:366b 2408           and al, 8
+0x182e0:366d d0e8           shr al, 1
+0x182e0:366f 0ae0           or ah, al
+0x182e0:3671 8a4403         mov al, byte ptr [si + 3]
+0x182e0:3674 2480           and al, 0x80
+0x182e0:3676 d0c0           rol al, 1
+0x182e0:3678 d0c0           rol al, 1
+0x182e0:367a 0ae0           or ah, al
+0x182e0:367c 8a4403         mov al, byte ptr [si + 3]
+0x182e0:367f 2408           and al, 8
+0x182e0:3681 d0e8           shr al, 1
+0x182e0:3683 d0e8           shr al, 1
+0x182e0:3685 d0e8           shr al, 1
+0x182e0:3687 0ae0           or ah, al
+0x182e0:3689 8825           mov byte ptr [di], ah
+0x182e0:368b 83c604         add si, 4
+0x182e0:368e 47             inc di
+0x182e0:368f e2a3           loop 0x3634
+0x182e0:3691 eb63           jmp 0x36f6
+0x182e0:3693 833ecc3604     cmp word ptr [0x36cc], 4
+0x182e0:3698 7402           je 0x369c
+0x182e0:369a eb5a           jmp 0x36f6
+0x182e0:369c 8b0ed236       mov cx, word ptr [0x36d2]
+0x182e0:36a0 8bd9           mov bx, cx
+0x182e0:36a2 4b             dec bx
+0x182e0:36a3 8a30           mov dh, byte ptr [bx + si]
+0x182e0:36a5 d1e3           shl bx, 1
+0x182e0:36a7 43             inc bx
+0x182e0:36a8 51             push cx
+0x182e0:36a9 b90200         mov cx, 2
+0x182e0:36ac 33c0           xor ax, ax
+0x182e0:36ae 8ad6           mov dl, dh
+0x182e0:36b0 80e201         and dl, 1
+0x182e0:36b3 0ac2           or al, dl
+0x182e0:36b5 d0e2           shl dl, 1
+0x182e0:36b7 0ac2           or al, dl
+0x182e0:36b9 8ad6           mov dl, dh
+0x182e0:36bb 80e202         and dl, 2
+0x182e0:36be d0e2           shl dl, 1
+0x182e0:36c0 0ac2           or al, dl
+0x182e0:36c2 d0e2           shl dl, 1
+0x182e0:36c4 0ac2           or al, dl
+0x182e0:36c6 8ad6           mov dl, dh
+0x182e0:36c8 80e204         and dl, 4
+0x182e0:36cb d0e2           shl dl, 1
+0x182e0:36cd d0e2           shl dl, 1
+0x182e0:36cf 0ac2           or al, dl
+0x182e0:36d1 d0e2           shl dl, 1
+0x182e0:36d3 0ac2           or al, dl
+0x182e0:36d5 8ad6           mov dl, dh
+0x182e0:36d7 80e208         and dl, 8
+0x182e0:36da d0e2           shl dl, 1
+0x182e0:36dc d0e2           shl dl, 1
+0x182e0:36de d0e2           shl dl, 1
+0x182e0:36e0 0ac2           or al, dl
+0x182e0:36e2 d0e2           shl dl, 1
+0x182e0:36e4 0ac2           or al, dl
+0x182e0:36e6 8801           mov byte ptr [bx + di], al
+0x182e0:36e8 4b             dec bx
+0x182e0:36e9 d0ee           shr dh, 1
+0x182e0:36eb d0ee           shr dh, 1
+0x182e0:36ed d0ee           shr dh, 1
+0x182e0:36ef d0ee           shr dh, 1
+0x182e0:36f1 e2b9           loop 0x36ac
+0x182e0:36f3 59             pop cx
+0x182e0:36f4 e2aa           loop 0x36a0
+0x182e0:36f6 833ecc3101     cmp word ptr [0x31cc], 1
+0x182e0:36fb 7452           je 0x374f
+0x182e0:36fd 833ecc3102     cmp word ptr [0x31cc], 2
+0x182e0:3702 744b           je 0x374f
+0x182e0:3704 8036d43601     xor byte ptr [0x36d4], 1
+0x182e0:3709 803ed43601     cmp byte ptr [0x36d4], 1
+0x182e0:370e 7503           jne 0x3713
+0x182e0:3710 e99a00         jmp 0x37ad
+0x182e0:3713 bec82d         mov si, 0x2dc8
+0x182e0:3716 8bfe           mov di, si
+0x182e0:3718 8b0ed236       mov cx, word ptr [0x36d2]
+0x182e0:371c d1e9           shr cx, 1
+0x182e0:371e 8a24           mov ah, byte ptr [si]
+0x182e0:3720 80e4c0         and ah, 0xc0
+0x182e0:3723 8a04           mov al, byte ptr [si]
+0x182e0:3725 240c           and al, 0xc
+0x182e0:3727 d0e0           shl al, 1
+0x182e0:3729 d0e0           shl al, 1
+0x182e0:372b 0ae0           or ah, al
+0x182e0:372d 8a4401         mov al, byte ptr [si + 1]
+0x182e0:3730 24c0           and al, 0xc0
+0x182e0:3732 d0e8           shr al, 1
+0x182e0:3734 d0e8           shr al, 1
+0x182e0:3736 d0e8           shr al, 1
+0x182e0:3738 d0e8           shr al, 1
+0x182e0:373a 0ae0           or ah, al
+0x182e0:373c 8a4401         mov al, byte ptr [si + 1]
+0x182e0:373f 240c           and al, 0xc
+0x182e0:3741 d0e8           shr al, 1
+0x182e0:3743 d0e8           shr al, 1
+0x182e0:3745 0ae0           or ah, al
+0x182e0:3747 8825           mov byte ptr [di], ah
+0x182e0:3749 83c602         add si, 2
+0x182e0:374c 47             inc di
+0x182e0:374d e2cf           loop 0x371e
+0x182e0:374f be2337         mov si, 0x3723
+0x182e0:3752 9afa343e28     lcall 0x283e, 0x34fa
+0x182e0:3757 b057           mov al, 0x57
+0x182e0:3759 8b16ca36       mov dx, word ptr [0x36ca]
+0x182e0:375d b400           mov ah, 0
+0x182e0:375f cd17           int 0x17
+0x182e0:3761 bec82d         mov si, 0x2dc8
+0x182e0:3764 8b16ca36       mov dx, word ptr [0x36ca]
+0x182e0:3768 8b0ed236       mov cx, word ptr [0x36d2]
+0x182e0:376c 833ecc3101     cmp word ptr [0x31cc], 1
+0x182e0:3771 7409           je 0x377c
+0x182e0:3773 833ecc3102     cmp word ptr [0x31cc], 2
+0x182e0:3778 7402           je 0x377c
+0x182e0:377a d1e9           shr cx, 1
+0x182e0:377c ac             lodsb al, byte ptr [si]
+0x182e0:377d 34ff           xor al, 0xff
+0x182e0:377f b400           mov ah, 0
+0x182e0:3781 cd17           int 0x17
+0x182e0:3783 e2f7           loop 0x377c
+0x182e0:3785 833ecc3604     cmp word ptr [0x36cc], 4
+0x182e0:378a 750c           jne 0x3798
+0x182e0:378c ff46fc         inc word ptr [bp - 4]
+0x182e0:378f 837efc02       cmp word ptr [bp - 4], 2
+0x182e0:3793 7303           jae 0x3798
+0x182e0:3795 e95eff         jmp 0x36f6
+0x182e0:3798 55             push bp
+0x182e0:3799 b401           mov ah, 1
+0x182e0:379b cd16           int 0x16
+0x182e0:379d 5d             pop bp
+0x182e0:379e 740d           je 0x37ad
+0x182e0:37a0 55             push bp
+0x182e0:37a1 b400           mov ah, 0
+0x182e0:37a3 cd16           int 0x16
+0x182e0:37a5 5d             pop bp
+0x182e0:37a6 3c1b           cmp al, 0x1b
+0x182e0:37a8 7503           jne 0x37ad
+0x182e0:37aa f9             stc 
+0x182e0:37ab eb01           jmp 0x37ae
+0x182e0:37ad f8             clc 
+0x182e0:37ae 8b46fe         mov ax, word ptr [bp - 2]
+0x182e0:37b1 5f             pop di
+0x182e0:37b2 5e             pop si
+0x182e0:37b3 07             pop es
+0x182e0:37b4 1f             pop ds
+0x182e0:37b5 8be5           mov sp, bp
+0x182e0:37b7 5d             pop bp
+0x182e0:37b8 cb             retf 
+0x182e0:37ba 55             push bp ; FUNC
+0x182e0:37bb 8bec           mov bp, sp
+0x182e0:37bd 83ec04         sub sp, 4
+0x182e0:37c0 1e             push ds
+0x182e0:37c1 06             push es
+0x182e0:37c2 56             push si
+0x182e0:37c3 57             push di
+0x182e0:37c4 b84132         mov ax, 0x3241
+0x182e0:37c7 8ed8           mov ds, ax
+0x182e0:37c9 8b4608         mov ax, word ptr [bp + 8]
+0x182e0:37cc 8ec0           mov es, ax
+0x182e0:37ce 8b7e06         mov di, word ptr [bp + 6]
+0x182e0:37d1 8b560c         mov dx, word ptr [bp + 0xc]
+0x182e0:37d4 8b460a         mov ax, word ptr [bp + 0xa]
+0x182e0:37d7 33c9           xor cx, cx
+0x182e0:37d9 33f6           xor si, si
+0x182e0:37db c646fc30       mov byte ptr [bp - 4], 0x30
+0x182e0:37df 3b943537       cmp dx, word ptr [si + 0x3735]
+0x182e0:37e3 7404           je 0x37e9
+0x182e0:37e5 7215           jb 0x37fc
+0x182e0:37e7 eb06           jmp 0x37ef
+0x182e0:37e9 3b843337       cmp ax, word ptr [si + 0x3733]
+0x182e0:37ed 720d           jb 0x37fc
+0x182e0:37ef 2b843337       sub ax, word ptr [si + 0x3733]
+0x182e0:37f3 1b943537       sbb dx, word ptr [si + 0x3735]
+0x182e0:37f7 fe46fc         inc byte ptr [bp - 4]
+0x182e0:37fa ebe3           jmp 0x37df
+0x182e0:37fc 83f900         cmp cx, 0
+0x182e0:37ff 7506           jne 0x3807
+0x182e0:3801 807efc30       cmp byte ptr [bp - 4], 0x30
+0x182e0:3805 7408           je 0x380f
+0x182e0:3807 8a5efc         mov bl, byte ptr [bp - 4]
+0x182e0:380a 26881d         mov byte ptr es:[di], bl
+0x182e0:380d 41             inc cx
+0x182e0:380e 47             inc di
+0x182e0:380f 83fe24         cmp si, 0x24
+0x182e0:3812 7409           je 0x381d
+0x182e0:3814 c646fc30       mov byte ptr [bp - 4], 0x30
+0x182e0:3818 83c604         add si, 4
+0x182e0:381b ebc2           jmp 0x37df
+0x182e0:381d 83f900         cmp cx, 0
+0x182e0:3820 7506           jne 0x3828
+0x182e0:3822 26c60530       mov byte ptr es:[di], 0x30
+0x182e0:3826 41             inc cx
+0x182e0:3827 47             inc di
+0x182e0:3828 26c60524       mov byte ptr es:[di], 0x24
+0x182e0:382c 894efe         mov word ptr [bp - 2], cx
+0x182e0:382f 8b46fe         mov ax, word ptr [bp - 2]
+0x182e0:3832 5f             pop di
+0x182e0:3833 5e             pop si
+0x182e0:3834 07             pop es
+0x182e0:3835 1f             pop ds
+0x182e0:3836 8be5           mov sp, bp
+0x182e0:3838 5d             pop bp
+0x182e0:3839 ca0800         retf 8
 0x182e0:383c 55             push bp ; FUNC
 0x182e0:383d 8bec           mov bp, sp
 0x182e0:383f 83ec02         sub sp, 2
@@ -30126,6 +33375,52 @@
 0x182e0:3a4e 8be5           mov sp, bp
 0x182e0:3a50 5d             pop bp
 0x182e0:3a51 cb             retf 
+0x182e0:3a52 55             push bp ; FUNC
+0x182e0:3a53 8bec           mov bp, sp
+0x182e0:3a55 83ec02         sub sp, 2
+0x182e0:3a58 1e             push ds
+0x182e0:3a59 06             push es
+0x182e0:3a5a 56             push si
+0x182e0:3a5b 57             push di
+0x182e0:3a5c b84132         mov ax, 0x3241
+0x182e0:3a5f 8ed8           mov ds, ax
+0x182e0:3a61 bea40f         mov si, 0xfa4
+0x182e0:3a64 c60445         mov byte ptr [si], 0x45
+0x182e0:3a67 46             inc si
+0x182e0:3a68 c6044d         mov byte ptr [si], 0x4d
+0x182e0:3a6b 46             inc si
+0x182e0:3a6c c6044d         mov byte ptr [si], 0x4d
+0x182e0:3a6f 46             inc si
+0x182e0:3a70 c60458         mov byte ptr [si], 0x58
+0x182e0:3a73 46             inc si
+0x182e0:3a74 c60458         mov byte ptr [si], 0x58
+0x182e0:3a77 46             inc si
+0x182e0:3a78 c60458         mov byte ptr [si], 0x58
+0x182e0:3a7b 46             inc si
+0x182e0:3a7c c60458         mov byte ptr [si], 0x58
+0x182e0:3a7f 46             inc si
+0x182e0:3a80 c60430         mov byte ptr [si], 0x30
+0x182e0:3a83 46             inc si
+0x182e0:3a84 bea40f         mov si, 0xfa4
+0x182e0:3a87 b067           mov al, 0x67
+0x182e0:3a89 b435           mov ah, 0x35
+0x182e0:3a8b cd21           int 0x21
+0x182e0:3a8d bf0a00         mov di, 0xa
+0x182e0:3a90 fc             cld 
+0x182e0:3a91 b90800         mov cx, 8
+0x182e0:3a94 f3a6           repe cmpsb byte ptr [si], byte ptr es:[di]
+0x182e0:3a96 7407           je 0x3a9f
+0x182e0:3a98 c746feebff     mov word ptr [bp - 2], 0xffeb
+0x182e0:3a9d eb05           jmp 0x3aa4
+0x182e0:3a9f c746fe0000     mov word ptr [bp - 2], 0
+0x182e0:3aa4 8b46fe         mov ax, word ptr [bp - 2]
+0x182e0:3aa7 5f             pop di
+0x182e0:3aa8 5e             pop si
+0x182e0:3aa9 07             pop es
+0x182e0:3aaa 1f             pop ds
+0x182e0:3aab 8be5           mov sp, bp
+0x182e0:3aad 5d             pop bp
+0x182e0:3aae cb             retf 
 0x182e0:3aaf 55             push bp ; FUNC
 0x182e0:3ab0 8bec           mov bp, sp
 0x182e0:3ab2 83ec02         sub sp, 2
@@ -30171,6 +33466,47 @@
 0x182e0:3b0c 8be5           mov sp, bp
 0x182e0:3b0e 5d             pop bp
 0x182e0:3b0f ca0600         retf 6
+0x182e0:3b12 55             push bp ; FUNC
+0x182e0:3b13 8bec           mov bp, sp
+0x182e0:3b15 83ec02         sub sp, 2
+0x182e0:3b18 1e             push ds
+0x182e0:3b19 06             push es
+0x182e0:3b1a 56             push si
+0x182e0:3b1b 57             push di
+0x182e0:3b1c b84132         mov ax, 0x3241
+0x182e0:3b1f 8ed8           mov ds, ax
+0x182e0:3b21 8b5e06         mov bx, word ptr [bp + 6]
+0x182e0:3b24 83fb00         cmp bx, 0
+0x182e0:3b27 740f           je 0x3b38
+0x182e0:3b29 83fb01         cmp bx, 1
+0x182e0:3b2c 7423           je 0x3b51
+0x182e0:3b2e c746fee8ff     mov word ptr [bp - 2], 0xffe8
+0x182e0:3b33 baffff         mov dx, 0xffff
+0x182e0:3b36 eb28           jmp 0x3b60
+0x182e0:3b38 b442           mov ah, 0x42
+0x182e0:3b3a cd67           int 0x67
+0x182e0:3b3c 0ae4           or ah, ah
+0x182e0:3b3e 740a           je 0x3b4a
+0x182e0:3b40 c746feeaff     mov word ptr [bp - 2], 0xffea
+0x182e0:3b45 baffff         mov dx, 0xffff
+0x182e0:3b48 eb16           jmp 0x3b60
+0x182e0:3b4a b80040         mov ax, 0x4000
+0x182e0:3b4d f7e3           mul bx
+0x182e0:3b4f eb0c           jmp 0x3b5d
+0x182e0:3b51 bbffff         mov bx, 0xffff
+0x182e0:3b54 b448           mov ah, 0x48
+0x182e0:3b56 cd21           int 0x21
+0x182e0:3b58 b81000         mov ax, 0x10
+0x182e0:3b5b f7e3           mul bx
+0x182e0:3b5d 8946fe         mov word ptr [bp - 2], ax
+0x182e0:3b60 8b46fe         mov ax, word ptr [bp - 2]
+0x182e0:3b63 5f             pop di
+0x182e0:3b64 5e             pop si
+0x182e0:3b65 07             pop es
+0x182e0:3b66 1f             pop ds
+0x182e0:3b67 8be5           mov sp, bp
+0x182e0:3b69 5d             pop bp
+0x182e0:3b6a ca0200         retf 2
 0x182e0:3b6d 55             push bp ; FUNC
 0x182e0:3b6e 8bec           mov bp, sp
 0x182e0:3b70 83ec04         sub sp, 4

@@ -3,9 +3,10 @@
 This audit covers **every function and instruction** in the recursive 16-bit
 disassembly `re/oregon_annotated.asm`:
 
-- **463 / 463 functions mapped** (462 `FUNC` entries discovered by recursive
-  disassembly plus the program entry `0x00000:0x010a`).
-- **36,007 / 36,007 decoded instructions** fall inside a mapped function
+- **513 / 513 functions mapped** (512 `FUNC` entries: the original recursive
+  disassembly plus 50 Ghidra-identified UFONT/UPCX table-driven/uncalled
+  entry points, and the program entry `0x00000:0x010a`).
+- **39,343 / 39,343 decoded instructions** fall inside a mapped function
   region.
 - **0 unmapped functions, 0 orphan instructions.**
 
@@ -17,7 +18,7 @@ module_base  function_ip  image_offset  file  symbol  status  notes
 
 `status=reconstructed` means a game-level function with a direct C++ behavioral
 implementation (131 functions); `status=equivalent` means a runtime/font/PCX/BGI
-library function mapped to its C++ standard/SDL/reconstructed equivalent (332
+library function mapped to its C++ standard/SDL/reconstructed equivalent (382
 functions).
 
 The mapping is generated and validated by `tools/audit_functions.py`, and the
@@ -53,8 +54,8 @@ cd build && ctest --output-on-failure
 | `0x0f340` | 7 | 7 | management options, erase tombstones/games, JOYCAL.REC, joystick toggle/calibration (`App::management`) |
 | `0x10490` | 82 | 0 | UI/text/file wrappers mapped to `Renderer`, `App`, `text_layout.cpp`, `asset_loader.cpp`, `re_runtime.cpp`, `raft.cpp` (raft loss/damage helpers, font load/unload, wrap, dialogs, top-ten/tombstone/supplies screens, save/load, disk errors) |
 | `0x14c60` | 6 | 0 | image load/display and video-mode helpers -> `AssetStore::load`, `Renderer::drawImageRect`, `re_graphics::detectgraph`/`initgraph` |
-| `0x150c0` | 24 | 0 | Genus font library -> `BitmapFont::decodeGft`, `charWidth`, `glyphRow`, `otStringWidthPx`, `Renderer::text` |
-| `0x182e0` | 26 | 0 | PCX/image library -> `decodePcxAt`, `AssetStore`, `Renderer::drawImageRect`/`drawRaw` |
+| `0x150c0` | 39 | 0 | Genus font library -> `BitmapFont::decodeGft`, `charWidth`, `glyphRow`, `otStringWidthPx`, `Renderer::text` |
+| `0x182e0` | 61 | 0 | PCX/image library -> `decodePcxAt`, `AssetStore`, `Renderer::drawImageRect`/`drawRaw` |
 | `0x1ce10` | 3 | 0 | memory/indirect runtime helpers -> `re_runtime::mem_copy`/`mem_set`/`indirect_call` |
 | `0x1ceb0` | 74 | 0 | BGI graphics driver -> `re_graphics::*` (`src/re_graphics.cpp`, 320x200 framebuffer primitives matching BGI calls) |
 | `0x20420` | 19 | 0 | runtime formatting/indirect helpers -> `re_runtime::*` |
