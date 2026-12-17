@@ -3,6 +3,5 @@ build/
 __pycache__/
 *.pyc
 build-win64/
-other/*
-!other/RECONSTRUCTION.md
+other/
 *.user
