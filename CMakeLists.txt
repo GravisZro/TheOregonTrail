@@ -12,39 +12,75 @@ pkg_check_modules(SDL2 REQUIRED sdl2)
 
 enable_language(C)
 add_library(ot_core STATIC
+    src/game.h
+    src/game_data.h
+    src/ugdata.h
     src/ugdata.cpp
+    src/uui.h
     src/uui.cpp
+    src/usetup.h
     src/usetup.cpp
+    src/utravel.h
     src/utravel.cpp
+    src/uriver.h
     src/uriver.cpp
+    src/uarrival.h
     src/uarrival.cpp
+    src/uhunt.h
     src/uhunt.cpp
+    src/helpers.h
+    src/helpers.cpp
+    src/re_runtime.h
     src/re_runtime.cpp
+    src/re_graphics.h
     src/re_graphics.cpp
+    src/real48.h
     src/real48.cpp
+    src/save_format.h
     src/save_format.cpp
+    src/asset_loader.h
     src/asset_loader.cpp
+    src/assets_data.h
     src/assets_data.cpp
+    src/opl_emu.h
     src/opl_emu.cpp
     src/nuked/opl3.c
+    src/nuked/opl3.h
+    src/nuked/wf_rom.h
 )
-target_include_directories(ot_core PUBLIC src src/nuked)
+target_include_directories(ot_core PUBLIC src src/nuked ${SDL2_INCLUDE_DIRS})
 target_compile_definitions(ot_core PRIVATE OT_CORE_ONLY)
 
 add_library(ot_app STATIC
-    src/main.cpp
+    src/app.h
+    src/app.cpp
+    src/app_runner.h
+    src/app_runner.cpp
+    src/oregon.h
     src/oregon.cpp
+    src/uui.h
     src/uui.cpp
+    src/uoptions.h
     src/uoptions.cpp
+    src/umgmt.h
     src/umgmt.cpp
+    src/ulearn.h
     src/ulearn.cpp
+    src/usave.h
     src/usave.cpp
+    src/usetup.h
     src/usetup.cpp
+    src/uimage.h
     src/uimage.cpp
+    src/uriver.h
     src/uriver.cpp
+    src/utravel.h
     src/utravel.cpp
+    src/uarrival.h
     src/uarrival.cpp
+    src/uhunt.h
     src/uhunt.cpp
+    src/sound.h
     src/sound.cpp
 )
 target_include_directories(ot_app PUBLIC src src/nuked ${SDL2_INCLUDE_DIRS})
@@ -54,7 +90,8 @@ target_link_directories(ot_app PUBLIC ${SDL2_LIBRARY_DIRS})
 target_compile_options(ot_app PUBLIC ${SDL2_CFLAGS_OTHER})
 
 add_executable(oregontrail
-    src/main_entry.cpp
+    src/main.h
+    src/main.cpp
 )
 target_link_libraries(oregontrail PRIVATE ot_app)
 

@@ -375,3 +375,23 @@ bool collisionGeometry(const Obj& raftObj, const Obj& obst, int& outFront, int& 
 } // namespace raft
 
 namespace fortstore = uarrival;
+
+// UI/front-end entry points implemented in uarrival.cpp
+void openFortStore();
+std::string tradeItemName(int item, int qty);
+std::string tradeItemPhrase(int item, int qty);
+bool doTrade();
+void talkToPeople();
+void changePace();
+void changeRations();
+void restPrompt();
+int dallesMenu();
+bool barlowPrompt();
+void showRaftDamage(const raft::Damage& d);
+void applyRaftOps(const std::vector<raft::Op>& ops);
+void showRaftInstructions();
+void handleDalles();
+void handleVictory();
+bool validEpitaphChar(char c);
+void showTopTenVictory();
+void handleDeath();

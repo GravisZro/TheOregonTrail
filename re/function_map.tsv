@@ -1,16 +1,16 @@
 module_base	function_ip	image_offset	file	symbol	status	notes
-0x00000	0x010a	0x00010a	src/main_entry.cpp	main	reconstructed	program entry -> SDL app main / App::run
-0x00320	0x0005	0x000325	src/utravel.cpp	App::handleArrival	reconstructed	landmark/look-around state check
-0x00320	0x0051	0x000371	src/utravel.cpp	App::handleArrival	reconstructed	landmark prompt helper
-0x00320	0x011d	0x00043d	src/utravel.cpp	App::travelLoop	reconstructed	travel module main loop
-0x00320	0x03a6	0x0006c6	src/utravel.cpp	App::handleArrival	reconstructed	arrival at landmark prompt
-0x00320	0x04d4	0x0007f4	src/utravel.cpp	App::handleArrival	reconstructed	look-around landmark screen
+0x00000	0x010a	0x00010a	src/main.cpp	main	reconstructed	program entry -> SDL app main / App::run
+0x00320	0x0005	0x000325	src/utravel.cpp	handleArrival	reconstructed	landmark/look-around state check
+0x00320	0x0051	0x000371	src/utravel.cpp	handleArrival	reconstructed	landmark prompt helper
+0x00320	0x011d	0x00043d	src/utravel.cpp	travelLoop	reconstructed	travel module main loop
+0x00320	0x03a6	0x0006c6	src/utravel.cpp	handleArrival	reconstructed	arrival at landmark prompt
+0x00320	0x04d4	0x0007f4	src/utravel.cpp	handleArrival	reconstructed	look-around landmark screen
 0x00320	0x0655	0x000975	src/utravel.cpp	Game::travelOneDay	reconstructed	miles past landmark description
-0x00320	0x080d	0x000b2d	src/uui.cpp	App::showMessage	reconstructed	press-enter status prompt
-0x00320	0x088e	0x000bae	src/usetup.cpp	App::startNewTravel	reconstructed	party/occupation/status overview
-0x00320	0x0b47	0x000e67	src/main.cpp	Renderer::text	reconstructed	aligned text label helper
-0x00320	0x0bd4	0x000ef4	src/utravel.cpp	App::drawStatus	reconstructed	travel status panel rendering
-0x00320	0x0ccd	0x000fed	src/uui.cpp	App::showMessage	reconstructed	pause/wait helper
+0x00320	0x080d	0x000b2d	src/uui.cpp	showMessage	reconstructed	press-enter status prompt
+0x00320	0x088e	0x000bae	src/usetup.cpp	startNewTravel	reconstructed	party/occupation/status overview
+0x00320	0x0b47	0x000e67	src/app.cpp	Renderer::text	reconstructed	aligned text label helper
+0x00320	0x0bd4	0x000ef4	src/utravel.cpp	drawStatus	reconstructed	travel status panel rendering
+0x00320	0x0ccd	0x000fed	src/uui.cpp	showMessage	reconstructed	pause/wait helper
 0x00320	0x0d35	0x001055	src/utravel.cpp	Game::advanceDate	reconstructed	lose N days helper
 0x00320	0x0e77	0x001197	src/utravel.cpp	Game::maybeEvent	reconstructed	Snow bound event
 0x00320	0x0f05	0x001225	src/utravel.cpp	Game::maybeEvent	reconstructed	snakebite event
@@ -21,11 +21,11 @@ module_base	function_ip	image_offset	file	symbol	status	notes
 0x00320	0x11da	0x0014fa	src/utravel.cpp	Game::maybeEvent	reconstructed	fire in wagon event
 0x00320	0x13e0	0x001700	src/utravel.cpp	Game::maybeEvent	reconstructed	ox wanders off event
 0x00320	0x140b	0x00172b	src/utravel.cpp	Game::maybeEvent	reconstructed	ox lost event
-0x00320	0x145e	0x00177e	src/uui.cpp	App::showMessage	reconstructed	generic event message
+0x00320	0x145e	0x00177e	src/uui.cpp	showMessage	reconstructed	generic event message
 0x00320	0x14cd	0x0017ed	src/utravel.cpp	Game::maybeEvent	reconstructed	ox died/injured events
 0x00320	0x1711	0x001a31	src/utravel.cpp	Game::maybeEvent	reconstructed	broken wagon/repair flow
 0x00320	0x1b71	0x001e91	src/utravel.cpp	Game::maybeEvent	reconstructed	broken arm/leg events
-0x00320	0x1c72	0x001f92	src/uui.cpp	App::showMessage	reconstructed	event dialog helper
+0x00320	0x1c72	0x001f92	src/uui.cpp	showMessage	reconstructed	event dialog helper
 0x00320	0x1cdf	0x001fff	src/utravel.cpp	Game::maybeEvent	reconstructed	heavy fog/hail storm events
 0x00320	0x1df8	0x002118	src/utravel.cpp	Game::maybeEvent	reconstructed	severe blizzard/thunderstorm events
 0x00320	0x2046	0x002366	src/utravel.cpp	Game::maybeEvent	reconstructed	find wild fruit event
@@ -34,32 +34,32 @@ module_base	function_ip	image_offset	file	symbol	status	notes
 0x00320	0x267d	0x00299d	src/utravel.cpp	Game::maybeEvent	reconstructed	random event dispatcher
 0x00320	0x2786	0x002aa6	src/utravel.cpp	Game::consumeFood	reconstructed	food/water/grass starvation checks
 0x00320	0x27f3	0x002b13	src/utravel.cpp	Game::travelOneDay	reconstructed	daily travel/weather/health update
-0x00320	0x2ab6	0x002dd6	src/utravel.cpp	App::showMap	reconstructed	draw landmark route on map
-0x00320	0x2ca2	0x002fc2	src/utravel.cpp	App::showMap	reconstructed	map scaling helper
-0x00320	0x2d16	0x003036	src/utravel.cpp	App::showMap	reconstructed	show MAP.PCX screen
-0x00320	0x2dbe	0x0030de	src/utravel.cpp	App::branchMenu	reconstructed	trail divides menu
-0x00320	0x2ff5	0x003315	src/uarrival.cpp	App::handleDalles	reconstructed	The Dalles: Columbia River vs Barlow Road
-0x00320	0x31df	0x0034ff	src/uarrival.cpp	App::handleDalles	reconstructed	Columbia River raft mini-game
+0x00320	0x2ab6	0x002dd6	src/utravel.cpp	showMap	reconstructed	draw landmark route on map
+0x00320	0x2ca2	0x002fc2	src/utravel.cpp	showMap	reconstructed	map scaling helper
+0x00320	0x2d16	0x003036	src/utravel.cpp	showMap	reconstructed	show MAP.PCX screen
+0x00320	0x2dbe	0x0030de	src/utravel.cpp	branchMenu	reconstructed	trail divides menu
+0x00320	0x2ff5	0x003315	src/uarrival.cpp	handleDalles	reconstructed	The Dalles: Columbia River vs Barlow Road
+0x00320	0x31df	0x0034ff	src/uarrival.cpp	handleDalles	reconstructed	Columbia River raft mini-game
 0x00320	0x356a	0x00388a	src/utravel.cpp	Game::paceMiles	reconstructed	no-oxen check
-0x00320	0x361a	0x00393a	src/utravel.cpp	App::handleArrival	reconstructed	fort/landmark arrival handling
-0x00320	0x3a82	0x003da2	src/utravel.cpp	App::showSupplies	reconstructed	supplies screen
-0x00320	0x3b68	0x003e88	src/uarrival.cpp	App::doTrade	reconstructed	must-trade-for-needed-supplies prompt
-0x00320	0x3cb3	0x003fd3	src/utravel.cpp	App::drawTravelScreen	reconstructed	travel status/menu screen
-0x00320	0x3f93	0x0042b3	src/utravel.cpp	App::travelLoop	reconstructed	travel wrapper main loop
-0x04420	0x0000	0x004420	src/uriver.cpp	App::handleRiver	reconstructed	river crossing main loop
+0x00320	0x361a	0x00393a	src/utravel.cpp	handleArrival	reconstructed	fort/landmark arrival handling
+0x00320	0x3a82	0x003da2	src/utravel.cpp	showSupplies	reconstructed	supplies screen
+0x00320	0x3b68	0x003e88	src/uarrival.cpp	doTrade	reconstructed	must-trade-for-needed-supplies prompt
+0x00320	0x3cb3	0x003fd3	src/utravel.cpp	drawTravelScreen	reconstructed	travel status/menu screen
+0x00320	0x3f93	0x0042b3	src/utravel.cpp	travelLoop	reconstructed	travel wrapper main loop
+0x04420	0x0000	0x004420	src/uriver.cpp	handleRiver	reconstructed	river crossing main loop
 0x04420	0x02be	0x0046de	src/uriver.cpp	Game::crossRiver	reconstructed	ford river outcome
 0x04420	0x0695	0x004ab5	src/uriver.cpp	Game::crossRiver	reconstructed	caulk/float outcome
 0x04420	0x09ef	0x004e0f	src/uriver.cpp	Game::crossRiver	reconstructed	ferry crossing
 0x04420	0x0e2c	0x00524c	src/uriver.cpp	Game::crossRiver	reconstructed	Shoshoni guide crossing
 0x04420	0x1090	0x0054b0	src/uriver.cpp	Game::waitAtRiver	reconstructed	camp/wait at river
-0x04420	0x126f	0x00568f	src/uriver.cpp	App::showRiverInfo	reconstructed	river ford/caulk/ferry information pages
-0x04420	0x1321	0x005741	src/uriver.cpp	App::handleRiver	reconstructed	river choice input/loop
-0x04420	0x18bb	0x005cdb	src/uriver.cpp	App::riverMenu	reconstructed	river menu rendering
+0x04420	0x126f	0x00568f	src/uriver.cpp	showRiverInfo	reconstructed	river ford/caulk/ferry information pages
+0x04420	0x1321	0x005741	src/uriver.cpp	handleRiver	reconstructed	river choice input/loop
+0x04420	0x18bb	0x005cdb	src/uriver.cpp	riverMenu	reconstructed	river menu rendering
 0x06060	0x0000	0x006060	src/uhunt.cpp	hunting::huntOverlap	reconstructed	AABB overlap helper used by 0x131
 0x06060	0x0131	0x006191	src/uhunt.cpp	hunting::huntCheckCollision	reconstructed	collision scan/bounds test (parity tested)
 0x06060	0x0201	0x006261	src/uhunt.cpp	hunting::huntApplyFacing	reconstructed	facing/frame flip update (parity tested)
 0x06060	0x02c9	0x006329	src/uhunt.cpp	hunting::Simulation::updateVelocity	reconstructed	apply DS:0x344 angle velocity table
-0x06060	0x03bf	0x00641f	src/uhunt.cpp	App::showHuntingInstructions	reconstructed	hunting instructions screen
+0x06060	0x03bf	0x00641f	src/uhunt.cpp	showHuntingInstructions	reconstructed	hunting instructions screen
 0x06060	0x044c	0x0064ac	src/uhunt.cpp	hunting::Simulation::placeEntity	reconstructed	random placement/collision retry + draw
 0x06060	0x05ae	0x00660e	src/uhunt.cpp	hunting::Simulation::start	reconstructed	hunting mini-game initialization
 0x06060	0x07e8	0x006848	src/ugdata.cpp	ot_min	reconstructed	min helper (parity tested)
@@ -76,18 +76,18 @@ module_base	function_ip	image_offset	file	symbol	status	notes
 0x06060	0x10b2	0x007112	src/uhunt.cpp	hunting::Simulation::targetStep	reconstructed	animal lane move/animate/bounce
 0x06060	0x11ed	0x00724d	src/uhunt.cpp	hunting::Simulation::spawnTarget	reconstructed	spawn animal in lane
 0x06060	0x1480	0x0074e0	src/uhunt.cpp	hunting::Simulation::frameStep	reconstructed	hunting main loop step/timing
-0x06060	0x1968	0x0079c8	src/uhunt.cpp	App::handleHunt	reconstructed	hunting completion/meat result
+0x06060	0x1968	0x0079c8	src/uhunt.cpp	handleHunt	reconstructed	hunting completion/meat result
 0x07ce0	0x0009	0x007ce9	src/uarrival.cpp	Game::computeScore	reconstructed	score table summation
-0x07ce0	0x039a	0x00807a	src/uarrival.cpp	App::handleVictory	reconstructed	arrival in Oregon sequence
-0x07ce0	0x0db9	0x008a99	src/uui.cpp	App::showMessage	reconstructed	press-space continue
-0x07ce0	0x0f37	0x008c17	src/uarrival.cpp	App::handleDeath	reconstructed	epitaph/tombstone input
-0x07ce0	0x11c3	0x008ea3	src/umgmt.cpp	App::showTopTen	reconstructed	top-ten qualification/store list
-0x07ce0	0x17eb	0x0094cb	src/uarrival.cpp	App::talkToPeople	reconstructed	DIALOGS.REC speaker
-0x07ce0	0x19cf	0x0096af	src/uarrival.cpp	App::openFortStore	reconstructed	fort store price/cap/affordability validation
-0x07ce0	0x1d3c	0x009a1c	src/uarrival.cpp	App::openFortStore	reconstructed	fort trading-post layout/prices/purchase loop
-0x07ce0	0x24bf	0x00a19f	src/uarrival.cpp	App::changePace	reconstructed	change pace menu
-0x07ce0	0x27cf	0x00a4af	src/uarrival.cpp	App::changeRations	reconstructed	change food rations menu
-0x07ce0	0x2950	0x00a630	src/uarrival.cpp	App::restPrompt	reconstructed	stop to rest prompt
+0x07ce0	0x039a	0x00807a	src/uarrival.cpp	handleVictory	reconstructed	arrival in Oregon sequence
+0x07ce0	0x0db9	0x008a99	src/uui.cpp	showMessage	reconstructed	press-space continue
+0x07ce0	0x0f37	0x008c17	src/uarrival.cpp	handleDeath	reconstructed	epitaph/tombstone input
+0x07ce0	0x11c3	0x008ea3	src/umgmt.cpp	showTopTen	reconstructed	top-ten qualification/store list
+0x07ce0	0x17eb	0x0094cb	src/uarrival.cpp	talkToPeople	reconstructed	DIALOGS.REC speaker
+0x07ce0	0x19cf	0x0096af	src/uarrival.cpp	openFortStore	reconstructed	fort store price/cap/affordability validation
+0x07ce0	0x1d3c	0x009a1c	src/uarrival.cpp	openFortStore	reconstructed	fort trading-post layout/prices/purchase loop
+0x07ce0	0x24bf	0x00a19f	src/uarrival.cpp	changePace	reconstructed	change pace menu
+0x07ce0	0x27cf	0x00a4af	src/uarrival.cpp	changeRations	reconstructed	change food rations menu
+0x07ce0	0x2950	0x00a630	src/uarrival.cpp	restPrompt	reconstructed	stop to rest prompt
 0x07ce0	0x2a16	0x00a6f6	src/ugdata.cpp	ot_rects_intersect	reconstructed	AABB intersection (parity tested)
 0x07ce0	0x2a83	0x00a763	src/uarrival.cpp	raft::Simulation::drawScene	reconstructed	draw FLOAT raft/wave strips and river banks
 0x07ce0	0x2d9d	0x00aa7d	src/uarrival.cpp	raft::Simulation::moveRaft	reconstructed	apply raft movement delta with /2 clamp
@@ -101,98 +101,98 @@ module_base	function_ip	image_offset	file	symbol	status	notes
 0x07ce0	0x3b21	0x00b801	src/uarrival.cpp	raft::Simulation::start	reconstructed	raft setup: clear scene, object coords, state init
 0x07ce0	0x3d89	0x00ba69	src/uarrival.cpp	raft::Simulation::handleKey	reconstructed	raft steering key handling / timer reset
 0x07ce0	0x3e78	0x00bb58	src/uarrival.cpp	raft::Simulation::frameStep	reconstructed	raft main loop, checkpoints, landing/finish
-0x07ce0	0x412e	0x00be0e	src/uarrival.cpp	App::handleDalles	reconstructed	raft instructions, FLOAT game, completion transition
-0x0c000	0x0000	0x00c000	src/uoptions.cpp	App::management	reconstructed	management options menu
-0x0c000	0x0433	0x00c433	src/ulearn.cpp	App::learnAboutTrail	reconstructed	how points are earned screen
-0x0c6b0	0x051b	0x00cbcb	src/ulearn.cpp	App::learnAboutTrail	reconstructed	learn about the trail pages
-0x0cdb0	0x00df	0x00ce8f	src/usave.cpp	App::saveGame	reconstructed	save game / GAMES.REC flow
-0x0d080	0x01f2	0x00d272	src/usetup.cpp	App::occupationMenu	reconstructed	occupation choice menu
-0x0d080	0x032e	0x00d3ae	src/usetup.cpp	App::inputOnFamily	reconstructed	validated name input
-0x0d080	0x04d0	0x00d550	src/usetup.cpp	App::inputOnFamily	reconstructed	family/party names screens
-0x0d080	0x0a4f	0x00dacf	src/usetup.cpp	App::monthMenu	reconstructed	month choice/advice menu
-0x0d080	0x0cff	0x00dd7f	src/usetup.cpp	App::storeIntro	reconstructed	Matt's General Store intro screens/portrait/lists
-0x0d080	0x0e90	0x00df10	src/usetup.cpp	App::openStore	reconstructed	Bill so far display at (85,191)
-0x0d080	0x0f5b	0x00dfdb	src/usetup.cpp	App::openStore	reconstructed	buy oxen prompt/crop/bill/global
-0x0d080	0x1122	0x00e1a2	src/usetup.cpp	App::openStore	reconstructed	buy food prompt/crop/2000lb re-prompt/bill/global
-0x0d080	0x12f0	0x00e370	src/usetup.cpp	App::openStore	reconstructed	buy clothing prompt/crop/bill/global
-0x0d080	0x13e7	0x00e467	src/usetup.cpp	App::openStore	reconstructed	buy ammunition prompt/crop/bill/global
-0x0d080	0x14be	0x00e53e	src/usetup.cpp	App::openStore	reconstructed	spare wagon part prompt/3-part re-prompt/bill
-0x0d080	0x16ad	0x00e72d	src/usetup.cpp	App::openStore	reconstructed	spare parts dialog/crops/price list/globals
-0x0d080	0x1938	0x00e9b8	src/usetup.cpp	App::openStore	reconstructed	main store layout/prices/totals/prompt/checkout loop
-0x0d080	0x1e78	0x00eef8	src/usetup.cpp	App::openStore	reconstructed	store session wrapper/reset/portrait/final message
-0x0d080	0x1f7c	0x00effc	src/usetup.cpp	App::newGameSetup	reconstructed	new-game setup sequence
-0x0d080	0x20ee	0x00f16e	src/usetup.cpp	App::loadOrCreateGame	reconstructed	continue saved game prompt/load or new game
-0x0d080	0x2217	0x00f297	src/usetup.cpp	App::startNewTravel	reconstructed	Travel the trail entry/travel setup
-0x0f340	0x009b	0x00f3db	src/uoptions.cpp	App::eraseTopTenScreen	reconstructed	erase current Top Ten list dialog
-0x0f340	0x0264	0x00f5a4	src/uoptions.cpp	App::eraseTombstonesScreen	reconstructed	erase tombstone messages dialog
-0x0f340	0x04b3	0x00f7f3	src/uoptions.cpp	App::eraseSavedGamesScreen	reconstructed	erase saved games dialog
-0x0f340	0x06ec	0x00fa2c	src/uoptions.cpp	App::management	reconstructed	JOYCAL.REC read/write
-0x0f340	0x0980	0x00fcc0	src/uoptions.cpp	App::calibrateJoystickScreen	reconstructed	calibrate joystick dialog
-0x0f340	0x0d54	0x010094	src/uoptions.cpp	App::joystickToggleScreen	reconstructed	toggle joystick message screen
-0x0f340	0x0fad	0x0102ed	src/uoptions.cpp	App::drawManagementOptions	reconstructed	Management Options screen draw/input
-0x10490	0x0002	0x010492	src/uui.cpp	App::readMenuInput	equivalent	text window/keyboard wrapper
-0x10490	0x0057	0x0104e7	src/uui.cpp	App::readMenuInput	equivalent	text window/keyboard wrapper
-0x10490	0x008c	0x01051c	src/uui.cpp	App::readMenuInput	equivalent	text window/keyboard wrapper
-0x10490	0x00c5	0x010555	src/uui.cpp	App::readMenuInput	equivalent	text window/keyboard wrapper
-0x10490	0x0154	0x0105e4	src/uui.cpp	App::readMenuInput	equivalent	text window/keyboard wrapper
-0x10490	0x020a	0x01069a	src/uui.cpp	App::readMenuInput	equivalent	text window/keyboard wrapper
-0x10490	0x0358	0x0107e8	src/uui.cpp	App::readMenuInput	equivalent	text window/keyboard wrapper
-0x10490	0x0496	0x010926	src/uui.cpp	App::readMenuInput	equivalent	text window/keyboard wrapper
-0x10490	0x04df	0x01096f	src/uui.cpp	App::readMenuInput	equivalent	text window/keyboard wrapper
-0x10490	0x0945	0x010dd5	src/uui.cpp	App::readMenuInput	equivalent	text window/keyboard wrapper
-0x10490	0x0a73	0x010f03	src/uui.cpp	App::readMenuInput	equivalent	text window/keyboard wrapper
-0x10490	0x0ad7	0x010f67	src/uui.cpp	App::readMenuInput	equivalent	text window/keyboard wrapper
-0x10490	0x0b4e	0x010fde	src/main.cpp	Renderer::textWrapped	equivalent	text output/window wrapper
-0x10490	0x0c12	0x0110a2	src/main.cpp	Renderer::textWrapped	equivalent	text output/window wrapper
-0x10490	0x0d95	0x011225	src/main.cpp	Renderer::textWrapped	equivalent	text output/window wrapper
-0x10490	0x0e17	0x0112a7	src/uui.cpp	otStringWidthPx	equivalent	pixel width helper (parity tested)
-0x10490	0x0e3e	0x0112ce	src/uui.cpp	otWrapText	equivalent	text cursor read
-0x10490	0x0e60	0x0112f0	src/uui.cpp	otWrapText	equivalent	text cursor/layout state
-0x10490	0x0e7c	0x01130c	src/uui.cpp	otStringWidthPx	equivalent	string length wrapper
-0x10490	0x0e9b	0x01132b	src/main.cpp	Renderer::textWrapped	equivalent	text output/window wrapper
-0x10490	0x0ebd	0x01134d	src/main.cpp	Renderer::textWrapped	equivalent	text output/window wrapper
-0x10490	0x0f15	0x0113a5	src/main.cpp	Renderer::textWrapped	equivalent	text output/window wrapper
+0x07ce0	0x412e	0x00be0e	src/uarrival.cpp	handleDalles	reconstructed	raft instructions, FLOAT game, completion transition
+0x0c000	0x0000	0x00c000	src/uoptions.cpp	management	reconstructed	management options menu
+0x0c000	0x0433	0x00c433	src/ulearn.cpp	learnAboutTrail	reconstructed	how points are earned screen
+0x0c6b0	0x051b	0x00cbcb	src/ulearn.cpp	learnAboutTrail	reconstructed	learn about the trail pages
+0x0cdb0	0x00df	0x00ce8f	src/usave.cpp	saveGame	reconstructed	save game / GAMES.REC flow
+0x0d080	0x01f2	0x00d272	src/usetup.cpp	occupationMenu	reconstructed	occupation choice menu
+0x0d080	0x032e	0x00d3ae	src/usetup.cpp	inputOnFamily	reconstructed	validated name input
+0x0d080	0x04d0	0x00d550	src/usetup.cpp	inputOnFamily	reconstructed	family/party names screens
+0x0d080	0x0a4f	0x00dacf	src/usetup.cpp	monthMenu	reconstructed	month choice/advice menu
+0x0d080	0x0cff	0x00dd7f	src/usetup.cpp	storeIntro	reconstructed	Matt's General Store intro screens/portrait/lists
+0x0d080	0x0e90	0x00df10	src/usetup.cpp	openStore	reconstructed	Bill so far display at (85,191)
+0x0d080	0x0f5b	0x00dfdb	src/usetup.cpp	openStore	reconstructed	buy oxen prompt/crop/bill/global
+0x0d080	0x1122	0x00e1a2	src/usetup.cpp	openStore	reconstructed	buy food prompt/crop/2000lb re-prompt/bill/global
+0x0d080	0x12f0	0x00e370	src/usetup.cpp	openStore	reconstructed	buy clothing prompt/crop/bill/global
+0x0d080	0x13e7	0x00e467	src/usetup.cpp	openStore	reconstructed	buy ammunition prompt/crop/bill/global
+0x0d080	0x14be	0x00e53e	src/usetup.cpp	openStore	reconstructed	spare wagon part prompt/3-part re-prompt/bill
+0x0d080	0x16ad	0x00e72d	src/usetup.cpp	openStore	reconstructed	spare parts dialog/crops/price list/globals
+0x0d080	0x1938	0x00e9b8	src/usetup.cpp	openStore	reconstructed	main store layout/prices/totals/prompt/checkout loop
+0x0d080	0x1e78	0x00eef8	src/usetup.cpp	openStore	reconstructed	store session wrapper/reset/portrait/final message
+0x0d080	0x1f7c	0x00effc	src/usetup.cpp	newGameSetup	reconstructed	new-game setup sequence
+0x0d080	0x20ee	0x00f16e	src/usetup.cpp	loadOrCreateGame	reconstructed	continue saved game prompt/load or new game
+0x0d080	0x2217	0x00f297	src/usetup.cpp	startNewTravel	reconstructed	Travel the trail entry/travel setup
+0x0f340	0x009b	0x00f3db	src/uoptions.cpp	eraseTopTenScreen	reconstructed	erase current Top Ten list dialog
+0x0f340	0x0264	0x00f5a4	src/uoptions.cpp	eraseTombstonesScreen	reconstructed	erase tombstone messages dialog
+0x0f340	0x04b3	0x00f7f3	src/uoptions.cpp	eraseSavedGamesScreen	reconstructed	erase saved games dialog
+0x0f340	0x06ec	0x00fa2c	src/uoptions.cpp	management	reconstructed	JOYCAL.REC read/write
+0x0f340	0x0980	0x00fcc0	src/uoptions.cpp	calibrateJoystickScreen	reconstructed	calibrate joystick dialog
+0x0f340	0x0d54	0x010094	src/uoptions.cpp	joystickToggleScreen	reconstructed	toggle joystick message screen
+0x0f340	0x0fad	0x0102ed	src/uoptions.cpp	drawManagementOptions	reconstructed	Management Options screen draw/input
+0x10490	0x0002	0x010492	src/uui.cpp	readMenuInput	equivalent	text window/keyboard wrapper
+0x10490	0x0057	0x0104e7	src/uui.cpp	readMenuInput	equivalent	text window/keyboard wrapper
+0x10490	0x008c	0x01051c	src/uui.cpp	readMenuInput	equivalent	text window/keyboard wrapper
+0x10490	0x00c5	0x010555	src/uui.cpp	readMenuInput	equivalent	text window/keyboard wrapper
+0x10490	0x0154	0x0105e4	src/uui.cpp	readMenuInput	equivalent	text window/keyboard wrapper
+0x10490	0x020a	0x01069a	src/uui.cpp	readMenuInput	equivalent	text window/keyboard wrapper
+0x10490	0x0358	0x0107e8	src/uui.cpp	readMenuInput	equivalent	text window/keyboard wrapper
+0x10490	0x0496	0x010926	src/uui.cpp	readMenuInput	equivalent	text window/keyboard wrapper
+0x10490	0x04df	0x01096f	src/uui.cpp	readMenuInput	equivalent	text window/keyboard wrapper
+0x10490	0x0945	0x010dd5	src/uui.cpp	readMenuInput	equivalent	text window/keyboard wrapper
+0x10490	0x0a73	0x010f03	src/uui.cpp	readMenuInput	equivalent	text window/keyboard wrapper
+0x10490	0x0ad7	0x010f67	src/uui.cpp	readMenuInput	equivalent	text window/keyboard wrapper
+0x10490	0x0b4e	0x010fde	src/app.cpp	Renderer::textWrapped	equivalent	text output/window wrapper
+0x10490	0x0c12	0x0110a2	src/app.cpp	Renderer::textWrapped	equivalent	text output/window wrapper
+0x10490	0x0d95	0x011225	src/app.cpp	Renderer::textWrapped	equivalent	text output/window wrapper
+0x10490	0x0e17	0x0112a7	src/helpers.cpp	otStringWidthPx	equivalent	pixel width helper (parity tested)
+0x10490	0x0e3e	0x0112ce	src/helpers.cpp	otWrapText	equivalent	text cursor read
+0x10490	0x0e60	0x0112f0	src/helpers.cpp	otWrapText	equivalent	text cursor/layout state
+0x10490	0x0e7c	0x01130c	src/helpers.cpp	otStringWidthPx	equivalent	string length wrapper
+0x10490	0x0e9b	0x01132b	src/app.cpp	Renderer::textWrapped	equivalent	text output/window wrapper
+0x10490	0x0ebd	0x01134d	src/app.cpp	Renderer::textWrapped	equivalent	text output/window wrapper
+0x10490	0x0f15	0x0113a5	src/app.cpp	Renderer::textWrapped	equivalent	text output/window wrapper
 0x10490	0x0f90	0x011420	src/asset_loader.cpp	BitmapFont::decodeGft	equivalent	font file load/unload
-0x10490	0x0fbd	0x01144d	src/main.cpp	Renderer::textWrapped	equivalent	text output/window wrapper
-0x10490	0x1161	0x0115f1	src/uui.cpp	App::readMenuInput	equivalent	line input/menu helper
-0x10490	0x11d7	0x011667	src/uui.cpp	App::readMenuInput	equivalent	line input/menu helper
-0x10490	0x12da	0x01176a	src/uui.cpp	App::readMenuInput	equivalent	line input/menu helper
+0x10490	0x0fbd	0x01144d	src/app.cpp	Renderer::textWrapped	equivalent	text output/window wrapper
+0x10490	0x1161	0x0115f1	src/uui.cpp	readMenuInput	equivalent	line input/menu helper
+0x10490	0x11d7	0x011667	src/uui.cpp	readMenuInput	equivalent	line input/menu helper
+0x10490	0x12da	0x01176a	src/uui.cpp	readMenuInput	equivalent	line input/menu helper
 0x10490	0x13bb	0x01184b	src/re_runtime.cpp	re_runtime::file_read	equivalent	DOS disk/file error dialog
-0x10490	0x14a6	0x011936	src/uui.cpp	App::readMenuInput	equivalent	line input/menu helper
-0x10490	0x1521	0x0119b1	src/uui.cpp	App::readMenuInput	equivalent	line input/menu helper
-0x10490	0x155e	0x0119ee	src/uui.cpp	App::readMenuInput	equivalent	line input/menu helper
-0x10490	0x15a0	0x011a30	src/uui.cpp	App::readMenuInput	equivalent	line input/menu helper
-0x10490	0x165c	0x011aec	src/uui.cpp	App::readMenuInput	equivalent	line input/menu helper
-0x10490	0x180b	0x011c9b	src/uui.cpp	App::readMenuInput	equivalent	line input/menu helper
-0x10490	0x1855	0x011ce5	src/main.cpp	Renderer::pascalTextEx	equivalent	text print with 9px backslash line breaks
-0x10490	0x1938	0x011dc8	src/uui.cpp	otWrapText	equivalent	word wrap routine (parity tested)
-0x10490	0x1b3c	0x011fcc	src/uui.cpp	App::centeredText	equivalent	centered single-line text at X=160
-0x10490	0x1bb3	0x012043	src/uui.cpp	App::readYesNo	equivalent	YES/NO prompt input
-0x10490	0x1c5f	0x0120ef	src/uui.cpp	App::showMessage	equivalent	dialog/text panel helpers
-0x10490	0x1d7e	0x01220e	src/uui.cpp	App::showMessage	equivalent	dialog/text panel helpers
-0x10490	0x1df2	0x012282	src/uui.cpp	App::ornamentFrame	equivalent	ornament strip frame setup
-0x10490	0x1e43	0x0122d3	src/uui.cpp	App::clearInner	equivalent	clear ornament-frame interior viewport
-0x10490	0x1e64	0x0122f4	src/uui.cpp	App::showMessage	equivalent	dialog/text panel helpers
-0x10490	0x1ee3	0x012373	src/uui.cpp	App::showMessage	equivalent	dialog/text panel helpers
-0x10490	0x1f1b	0x0123ab	src/uui.cpp	App::showMessage	equivalent	dialog/text panel helpers
+0x10490	0x14a6	0x011936	src/uui.cpp	readMenuInput	equivalent	line input/menu helper
+0x10490	0x1521	0x0119b1	src/uui.cpp	readMenuInput	equivalent	line input/menu helper
+0x10490	0x155e	0x0119ee	src/uui.cpp	readMenuInput	equivalent	line input/menu helper
+0x10490	0x15a0	0x011a30	src/uui.cpp	readMenuInput	equivalent	line input/menu helper
+0x10490	0x165c	0x011aec	src/uui.cpp	readMenuInput	equivalent	line input/menu helper
+0x10490	0x180b	0x011c9b	src/uui.cpp	readMenuInput	equivalent	line input/menu helper
+0x10490	0x1855	0x011ce5	src/app.cpp	Renderer::pascalTextEx	equivalent	text print with 9px backslash line breaks
+0x10490	0x1938	0x011dc8	src/helpers.cpp	otWrapText	equivalent	word wrap routine (parity tested)
+0x10490	0x1b3c	0x011fcc	src/uui.cpp	centeredText	equivalent	centered single-line text at X=160
+0x10490	0x1bb3	0x012043	src/uui.cpp	readYesNo	equivalent	YES/NO prompt input
+0x10490	0x1c5f	0x0120ef	src/uui.cpp	showMessage	equivalent	dialog/text panel helpers
+0x10490	0x1d7e	0x01220e	src/uui.cpp	showMessage	equivalent	dialog/text panel helpers
+0x10490	0x1df2	0x012282	src/uui.cpp	ornamentFrame	equivalent	ornament strip frame setup
+0x10490	0x1e43	0x0122d3	src/uui.cpp	clearInner	equivalent	clear ornament-frame interior viewport
+0x10490	0x1e64	0x0122f4	src/uui.cpp	showMessage	equivalent	dialog/text panel helpers
+0x10490	0x1ee3	0x012373	src/uui.cpp	showMessage	equivalent	dialog/text panel helpers
+0x10490	0x1f1b	0x0123ab	src/uui.cpp	showMessage	equivalent	dialog/text panel helpers
 0x10490	0x1f84	0x012414	src/usave.cpp	savefmt::readGameRecords	equivalent	read 40x143 GAMES.REC slots
 0x10490	0x202a	0x0124ba	src/usave.cpp	savefmt::writeGameRecords	equivalent	write 40x143 GAMES.REC slots
-0x10490	0x2110	0x0125a0	src/uui.cpp	App::savedGamesSelect	equivalent	saved-game chooser table (Leader/Current location)
+0x10490	0x2110	0x0125a0	src/uui.cpp	savedGamesSelect	equivalent	saved-game chooser table (Leader/Current location)
 0x10490	0x246f	0x0128ff	src/oregon.cpp	savefmt::readHighScores	equivalent	read HISCORES.REC (10x18 records)
 0x10490	0x2504	0x012994	src/uui.cpp	savefmt::writeHighScores	equivalent	write HISCORES.REC
 0x10490	0x2589	0x012a19	src/uui.cpp	savefmt::makeTombstoneRecord	equivalent	read/write 55-byte TOMB.REC record slot
-0x10490	0x274e	0x012bde	src/uarrival.cpp	App::handleDeath	equivalent	display tombstone record (name/epitaph)
-0x10490	0x2a47	0x012ed7	src/umgmt.cpp	App::showTopTen	equivalent	top-ten/tombstone display
-0x10490	0x2be1	0x013071	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
-0x10490	0x2c1e	0x0130ae	src/uui.cpp	App::dateString	equivalent	store/travel date formatter
-0x10490	0x2ccc	0x01315c	src/uui.cpp	otFormatMoneyCents	equivalent	money formatter $D.CC (parity tested)
-0x10490	0x2d8b	0x01321b	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
-0x10490	0x2db7	0x013247	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
-0x10490	0x2dfd	0x01328d	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
-0x10490	0x2e2a	0x0132ba	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
+0x10490	0x274e	0x012bde	src/uarrival.cpp	handleDeath	equivalent	display tombstone record (name/epitaph)
+0x10490	0x2a47	0x012ed7	src/umgmt.cpp	showTopTen	equivalent	top-ten/tombstone display
+0x10490	0x2be1	0x013071	src/app.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
+0x10490	0x2c1e	0x0130ae	src/uui.cpp	dateString	equivalent	store/travel date formatter
+0x10490	0x2ccc	0x01315c	src/helpers.cpp	otFormatMoneyCents	equivalent	money formatter $D.CC (parity tested)
+0x10490	0x2d8b	0x01321b	src/app.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
+0x10490	0x2db7	0x013247	src/app.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
+0x10490	0x2dfd	0x01328d	src/app.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
+0x10490	0x2e2a	0x0132ba	src/app.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
 0x10490	0x2e57	0x0132e7	src/uui.cpp	Game::aliveCount	equivalent	alive party count helper (0x15de slots)
-0x10490	0x2e9c	0x01332c	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
-0x10490	0x2ed5	0x013365	src/main.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
+0x10490	0x2e9c	0x01332c	src/app.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
+0x10490	0x2ed5	0x013365	src/app.cpp	Renderer::drawImageRect	equivalent	PCX/image display wrapper
 0x10490	0x2f2d	0x0133bd	src/uarrival.cpp	raft::Simulation::buildDamage	equivalent	crash animation/sound or 500 ms delay
 0x10490	0x2fcb	0x01345b	src/uarrival.cpp	raft::Simulation::drownParty	equivalent	remove/drown party member (swap last; 0=all dead)
 0x10490	0x30c8	0x013558	src/uarrival.cpp	raft::Simulation::loseSupplies	equivalent	load 7 raft-loss resources
@@ -201,23 +201,23 @@ module_base	function_ip	image_offset	file	symbol	status	notes
 0x10490	0x3325	0x0137b5	src/uarrival.cpp	raft::Simulation::drownParty	equivalent	drown party members (0.6 rock / 0.15 shore)
 0x10490	0x3426	0x0138b6	src/uarrival.cpp	raft::Simulation::loseOxen	equivalent	lose oxen helper (0.6 rock / 0.3 shore)
 0x10490	0x358f	0x013a1f	src/uarrival.cpp	raft::Simulation::loseSupplies	equivalent	lose clothing/ammo/parts/food (0.7/0.5)
-0x10490	0x36de	0x013b6e	src/utravel.cpp	App::showSupplies	equivalent	status/supplies helper
-0x10490	0x37d5	0x013c65	src/utravel.cpp	App::showSupplies	equivalent	supplies panel rendering
-0x10490	0x3910	0x013da0	src/utravel.cpp	App::showSupplies	equivalent	status/supplies helper
-0x10490	0x39b9	0x013e49	src/utravel.cpp	App::showSupplies	equivalent	status/supplies helper
-0x10490	0x3a3b	0x013ecb	src/utravel.cpp	App::showSupplies	equivalent	status/supplies helper
-0x10490	0x3bb5	0x014045	src/utravel.cpp	App::showSupplies	equivalent	status/supplies helper
-0x10490	0x3be4	0x014074	src/utravel.cpp	App::showSupplies	equivalent	status/supplies helper
-0x10490	0x418c	0x01461c	src/utravel.cpp	App::showSupplies	equivalent	status/supplies helper
-0x10490	0x42fb	0x01478b	src/sound.cpp	Renderer::init	equivalent	graphics/memory bootstrap
+0x10490	0x36de	0x013b6e	src/utravel.cpp	showSupplies	equivalent	status/supplies helper
+0x10490	0x37d5	0x013c65	src/utravel.cpp	showSupplies	equivalent	supplies panel rendering
+0x10490	0x3910	0x013da0	src/utravel.cpp	showSupplies	equivalent	status/supplies helper
+0x10490	0x39b9	0x013e49	src/utravel.cpp	showSupplies	equivalent	status/supplies helper
+0x10490	0x3a3b	0x013ecb	src/utravel.cpp	showSupplies	equivalent	status/supplies helper
+0x10490	0x3bb5	0x014045	src/utravel.cpp	showSupplies	equivalent	status/supplies helper
+0x10490	0x3be4	0x014074	src/utravel.cpp	showSupplies	equivalent	status/supplies helper
+0x10490	0x418c	0x01461c	src/utravel.cpp	showSupplies	equivalent	status/supplies helper
+0x10490	0x42fb	0x01478b	src/app.cpp	Renderer::init	equivalent	graphics/memory bootstrap
 0x10490	0x4463	0x0148f3	src/oregon.cpp	savefmt::readJoycal	equivalent	read/write JOYCAL.REC calibration bytes
 0x10490	0x45ce	0x014a5e	src/asset_loader.cpp	BitmapFont::decodeGft	equivalent	font file load/unload
 0x14c60	0x0000	0x014c60	src/re_graphics.cpp	re_graphics::detectgraph	equivalent	graphics driver probe / mode check
 0x14c60	0x007d	0x014cdd	src/re_graphics.cpp	re_graphics::initgraph	equivalent	video mode initialization helper
 0x14c60	0x021a	0x014e7a	src/asset_loader.cpp	AssetStore::load	equivalent	load PCX image and dimensions
 0x14c60	0x0321	0x014f81	src/asset_loader.cpp	AssetStore::load	equivalent	decode PCX/PCL image into buffer
-0x14c60	0x03ea	0x01504a	src/main.cpp	Renderer::drawImageRect	equivalent	cropped image blit (rect clip + position)
-0x14c60	0x043c	0x01509c	src/main.cpp	Renderer::drawImageRect	equivalent	image bounds/query helper
+0x14c60	0x03ea	0x01504a	src/app.cpp	Renderer::drawImageRect	equivalent	cropped image blit (rect clip + position)
+0x14c60	0x043c	0x01509c	src/app.cpp	Renderer::drawImageRect	equivalent	image bounds/query helper
 0x150c0	0x0000	0x0150c0	src/asset_loader.cpp	BitmapFont::decodeGft	equivalent	font library init
 0x150c0	0x000b	0x0150cb	src/asset_loader.cpp	BitmapFont::charWidth	equivalent	set/get char spacing
 0x150c0	0x0043	0x015103	src/asset_loader.cpp	BitmapFont::charWidth	equivalent	get char spacing
@@ -240,31 +240,31 @@ module_base	function_ip	image_offset	file	symbol	status	notes
 0x150c0	0x1427	0x0164e7	src/asset_loader.cpp	BitmapFont::charWidth	equivalent	select font height/width
 0x150c0	0x160a	0x0166ca	src/asset_loader.cpp	BitmapFont::decodeGft	equivalent	set default font
 0x150c0	0x164d	0x01670d	src/asset_loader.cpp	BitmapFont::decodeGft	equivalent	font error status
-0x150c0	0x174a	0x01680a	src/uui.cpp	otStringWidthPx	equivalent	measure string in font
-0x150c0	0x301f	0x0180df	src/main.cpp	Renderer::text	equivalent	draw string with loaded font
+0x150c0	0x174a	0x01680a	src/helpers.cpp	otStringWidthPx	equivalent	measure string in font
+0x150c0	0x301f	0x0180df	src/app.cpp	Renderer::text	equivalent	draw string with loaded font
 0x182e0	0x0000	0x0182e0	src/asset_loader.cpp	decodePcxAt	equivalent	PCX open/decode entry
 0x182e0	0x000f	0x0182ef	src/asset_loader.cpp	AssetStore::parsePcl	equivalent	PCL archive image lookup
 0x182e0	0x00eb	0x0183cb	src/asset_loader.cpp	AssetStore::load	equivalent	PCX library initialization
-0x182e0	0x01ac	0x01848c	src/main.cpp	Renderer::drawImageRect	equivalent	PCX blit to framebuffer
-0x182e0	0x026b	0x01854b	src/main.cpp	Renderer::drawRaw	equivalent	raw image blit helper
+0x182e0	0x01ac	0x01848c	src/app.cpp	Renderer::drawImageRect	equivalent	PCX blit to framebuffer
+0x182e0	0x026b	0x01854b	src/app.cpp	Renderer::drawRaw	equivalent	raw image blit helper
 0x182e0	0x0cf4	0x018fd4	src/asset_loader.cpp	decodePcxAt	equivalent	PCX RLE/plane decoder
 0x182e0	0x0d28	0x019008	src/asset_loader.cpp	decodePcxAt	equivalent	PCX open/decode entry
 0x182e0	0x0dc2	0x0190a2	src/asset_loader.cpp	AssetStore::parsePcl	equivalent	PCL archive image lookup
 0x182e0	0x1a20	0x019d00	src/asset_loader.cpp	AssetStore::load	equivalent	PCX library initialization
-0x182e0	0x1ce4	0x019fc4	src/main.cpp	Renderer::drawImageRect	equivalent	PCX blit to framebuffer
-0x182e0	0x1db1	0x01a091	src/main.cpp	Renderer::drawRaw	equivalent	raw image blit helper
+0x182e0	0x1ce4	0x019fc4	src/app.cpp	Renderer::drawImageRect	equivalent	PCX blit to framebuffer
+0x182e0	0x1db1	0x01a091	src/app.cpp	Renderer::drawRaw	equivalent	raw image blit helper
 0x182e0	0x1e2d	0x01a10d	src/asset_loader.cpp	decodePcxAt	equivalent	PCX RLE/plane decoder
 0x182e0	0x1f53	0x01a233	src/asset_loader.cpp	decodePcxAt	equivalent	PCX open/decode entry
 0x182e0	0x22a0	0x01a580	src/asset_loader.cpp	AssetStore::parsePcl	equivalent	PCL archive image lookup
 0x182e0	0x23e8	0x01a6c8	src/asset_loader.cpp	AssetStore::load	equivalent	PCX library initialization
-0x182e0	0x25e5	0x01a8c5	src/main.cpp	Renderer::drawImageRect	equivalent	PCX blit to framebuffer
-0x182e0	0x297e	0x01ac5e	src/main.cpp	Renderer::drawRaw	equivalent	raw image blit helper
+0x182e0	0x25e5	0x01a8c5	src/app.cpp	Renderer::drawImageRect	equivalent	PCX blit to framebuffer
+0x182e0	0x297e	0x01ac5e	src/app.cpp	Renderer::drawRaw	equivalent	raw image blit helper
 0x182e0	0x383c	0x01bb1c	src/asset_loader.cpp	decodePcxAt	equivalent	PCX RLE/plane decoder
 0x182e0	0x3aaf	0x01bd8f	src/asset_loader.cpp	decodePcxAt	equivalent	PCX open/decode entry
 0x182e0	0x3b6d	0x01be4d	src/asset_loader.cpp	AssetStore::parsePcl	equivalent	PCL archive image lookup
 0x182e0	0x3c35	0x01bf15	src/asset_loader.cpp	AssetStore::load	equivalent	PCX library initialization
-0x182e0	0x3c84	0x01bf64	src/main.cpp	Renderer::drawImageRect	equivalent	PCX blit to framebuffer
-0x182e0	0x3df1	0x01c0d1	src/main.cpp	Renderer::drawRaw	equivalent	raw image blit helper
+0x182e0	0x3c84	0x01bf64	src/app.cpp	Renderer::drawImageRect	equivalent	PCX blit to framebuffer
+0x182e0	0x3df1	0x01c0d1	src/app.cpp	Renderer::drawRaw	equivalent	raw image blit helper
 0x182e0	0x3e46	0x01c126	src/asset_loader.cpp	decodePcxAt	equivalent	PCX RLE/plane decoder
 0x182e0	0x3f65	0x01c245	src/asset_loader.cpp	decodePcxAt	equivalent	PCX open/decode entry
 0x182e0	0x4069	0x01c349	src/asset_loader.cpp	AssetStore::parsePcl	equivalent	PCL archive image lookup
@@ -429,7 +429,7 @@ module_base	function_ip	image_offset	file	symbol	status	notes
 0x20a40	0x0fcd	0x021a0d	src/re_runtime.cpp	re_runtime::alloc	equivalent	CRT allocator/conversion helper
 0x20a40	0x1000	0x021a40	src/re_runtime.cpp	re_runtime::file_read	equivalent	CRT file/format output helper
 0x20a40	0x104b	0x021a8b	src/re_runtime.cpp	re_runtime::file_read	equivalent	CRT file/format output helper
-0x20a40	0x107c	0x021abc	src/uui.cpp	otFormatMoneyCents	equivalent	fixed-decimal Real formatter width/decimals (parity tested)
+0x20a40	0x107c	0x021abc	src/helpers.cpp	otFormatMoneyCents	equivalent	fixed-decimal Real formatter width/decimals (parity tested)
 0x20a40	0x1112	0x021b52	src/re_runtime.cpp	re_runtime::file_read	equivalent	CRT file/format output helper
 0x20a40	0x1182	0x021bc2	src/re_runtime.cpp	re_runtime::file_read	equivalent	CRT file/format output helper
 0x20a40	0x1187	0x021bc7	src/re_runtime.cpp	re_runtime::file_read	equivalent	CRT file/format output helper

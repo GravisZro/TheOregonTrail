@@ -6,22 +6,21 @@
 namespace re_graphics {
 const int kWidth = 320;
 const int kHeight = 200;
-namespace {
-std::vector<uint8_t> g_fb(kWidth * kHeight, 0);
-int g_color = 15, g_bkcolor = 0, g_x = 0, g_y = 0;
-int g_fillStyle = 1, g_fillColor = 15;
-int g_lineStyle = 0, g_lineThickness = 1;
-unsigned g_linePattern = 0xffff;
-uint8_t g_palette[256][3]{};
-int g_vx1 = 0, g_vy1 = 0, g_vx2 = kWidth - 1, g_vy2 = kHeight - 1;
-bool g_vclip = false;
-void plot(int x, int y, int c) {
+static std::vector<uint8_t> g_fb(kWidth * kHeight, 0);
+static int g_color = 15, g_bkcolor = 0, g_x = 0, g_y = 0;
+static int g_fillStyle = 1, g_fillColor = 15;
+static int g_lineStyle = 0, g_lineThickness = 1;
+static unsigned g_linePattern = 0xffff;
+static uint8_t g_palette[256][3]{};
+static int g_vx1 = 0, g_vy1 = 0, g_vx2 = kWidth - 1, g_vy2 = kHeight - 1;
+static bool g_vclip = false;
+static void plot(int x, int y, int c) {
     if (g_vclip) {
         if (x < g_vx1 || x > g_vx2 || y < g_vy1 || y > g_vy2) return;
     }
     if (x >= 0 && x < kWidth && y >= 0 && y < kHeight) g_fb[(size_t)y * kWidth + x] = (uint8_t)c;
 }
-bool fillPatternBit(int style, int x, int y) {
+static bool fillPatternBit(int style, int x, int y) {
     if (style == 0) return false;
     if (style == 1) return true;
     int row = ((y % 8) + 8) % 8, col = ((x % 8) + 8) % 8;
@@ -38,7 +37,6 @@ bool fillPatternBit(int style, int x, int y) {
         case 11: return row == 0 && col == 0;
         default: return true;
     }
-}
 }
 void initgraph(int, int, const std::string&) { cleardevice(); }
 void closegraph() {}

@@ -1,4 +1,5 @@
 #pragma once
+#include <SDL.h>
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -166,3 +167,10 @@ int huntCheckCollision(const Simulation::Entity* entities, int currentIndex,
 } // namespace uhunt
 
 namespace hunting = uhunt;
+
+// UI/front-end entry points implemented in uhunt.cpp
+int mapHuntingKey(SDL_Keycode k);
+void applyHuntingOps(const std::vector<hunting::RenderOp>& ops);
+int runHuntingGame();
+void showHuntingInstructions();
+void handleHunt();

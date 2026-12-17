@@ -17,7 +17,7 @@
 #include <vector>
 #include "game.h"
 #include "game_data.h"
-#include "text_layout.h"
+#include "helpers.h"
 #include "uhunt.h"
 #include "uarrival.h"
 #include "real48.h"

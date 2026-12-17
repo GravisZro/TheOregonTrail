@@ -1,6 +1,17 @@
+#include "oregon.h"
+#include <algorithm>
+#include <cstring>
+#include <fstream>
+#include "assets_data.h"
+#include "uimage.h"
+#include "ulearn.h"
+#include "umgmt.h"
+#include "uoptions.h"
+#include "usetup.h"
+#include "uui.h"
 #include "app.h"
 
-    void App::soundToggleScreen() {
+    void soundToggleScreen() {
         game.soundOn = !game.soundOn;
         sound.setEnabled(game.soundOn);
         clearInner(30, 165);
@@ -15,7 +26,7 @@
         clearInner(30, 165);
     }
 
-    void App::drawMainMenuScreen() {
+    void drawMainMenuScreen() {
         r.clear(0);
         if (auto* banner = assets.image("BANNER")) {
             r.drawSprite(banner, 0, 0, 306, 29, 8, 0, true);
@@ -31,7 +42,7 @@
         r.present();
     }
 
-    void App::mainMenuLoop() {
+    void mainMenuLoop() {
         while (!r.quit) {
             drawMainMenuScreen();
             std::string in = readMenuInput(204, 144, "123456");
@@ -49,7 +60,7 @@
         }
     }
 
-    int App::runReplay(const std::vector<int>& keys, uint32_t seedValue, std::vector<std::vector<uint8_t>>* framesOut,
+    int runReplay(const std::vector<int>& keys, uint32_t seedValue, std::vector<std::vector<uint8_t>>* framesOut,
                   const ReplayRaftScript* raftScript,
                   ReplayExtras* extrasOut) {
         r.headless = true;
@@ -95,7 +106,7 @@
         return 0;
     }
 
-    int App::run() {
+    int run() {
         if (!assets.load()) { fprintf(stderr, "Failed to load assets\n"); return 1; }
         if (!r.init(&assets.palette(), &assets.font())) { fprintf(stderr, "SDL init failed: %s\n", SDL_GetError()); return 1; }
         showMeccScreen();

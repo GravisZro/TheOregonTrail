@@ -1,6 +1,8 @@
+#include "ulearn.h"
+#include "uui.h"
 #include "app.h"
 
-    void App::learnAboutTrail() {
+    void learnAboutTrail() {
         // Exact pages from 0xc6b0:0x51b drawn over the main-menu
         // BANNER/ornament backdrop. 0x1582 was 49 from 1df2(30,165).
         auto backdrop = [&]() {

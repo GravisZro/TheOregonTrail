@@ -1,3 +1,7 @@
+#include "uriver.h"
+#include "helpers.h"
+#include "uarrival.h"
+#include "uui.h"
 #include "ugdata.h"
 #include "game_data.h"
 // URIVER module: core logic (built into ot_core with OT_CORE_ONLY)
@@ -235,15 +239,13 @@ std::string Game::crossRiver(int method) {
 #ifndef OT_CORE_ONLY
 #include "app.h"
 
-namespace {
-std::string riverDepthString(const Game& g) {
+static std::string riverDepthString(const Game& g) {
     char buf[16];
     std::snprintf(buf, sizeof(buf), "%d.%d", g.riverDepth10 / 10, g.riverDepth10 % 10);
     return buf;
 }
-}
 
-    void App::riverIntro() {
+    void riverIntro() {
         // 0x04420:0x0000 intro page inside the river ornament frame.
         r.clear(0);
         ornamentFrame(22, 170);
@@ -257,7 +259,7 @@ std::string riverDepthString(const Game& g) {
         waitSpacePrompt();
     }
 
-    int App::riverMenu() {
+    int riverMenu() {
         // 0x04420:0x18bb menu screen (0x1e43 clears the inner content).
         r.clear(0);
         ornamentFrame(22, 170);
@@ -290,7 +292,7 @@ std::string riverDepthString(const Game& g) {
         return in[0] - '1';
     }
 
-    void App::showRiverInfo() {
+    void showRiverInfo() {
         // 0x04420:0x126f: three information pages inside the river ornament frame.
         const char* pages[3] = {
             "To ford a river means to pull your wagon across a shallow part of the river, with the oxen still attached.",
@@ -310,7 +312,7 @@ std::string riverDepthString(const Game& g) {
         }
     }
 
-    std::string App::riverLossSupplies(const Real48& th) {
+    std::string riverLossSupplies(const Real48& th) {
         int q[7] = {0, game.clothing, game.bullets, game.wheels,
                     game.axles, game.tongues, game.food};
         std::string out;
@@ -330,7 +332,7 @@ std::string riverDepthString(const Game& g) {
         return out;
     }
 
-    std::string App::riverLossOxen(const Real48& th) {
+    std::string riverLossOxen(const Real48& th) {
         int n = game.oxen;
         int lost = 0;
         for (int i = 1; i <= n; ++i) {
@@ -347,7 +349,7 @@ std::string riverDepthString(const Game& g) {
         return out;
     }
 
-    std::string App::riverLossDrown(Real48 th) {
+    std::string riverLossDrown(Real48 th) {
         int n = game.aliveCount();
         int lower = n > 1 ? 1 : 0;
         std::string out;
@@ -368,7 +370,7 @@ std::string riverDepthString(const Game& g) {
         return out;
     }
 
-    void App::drawBevelBorder(int A, int B, int C, int D, int borderColor) {
+    void drawBevelBorder(int A, int B, int C, int D, int borderColor) {
         for (int i = 0; i < 3; ++i) {
             int xl = A + 3 - i, xr = C - 3 + i;
             int yt = B + 1 + i, yb = D - 1 - i;
@@ -381,7 +383,7 @@ std::string riverDepthString(const Game& g) {
         r.fillRect(C - 4, B + 1, 1, D - B - 1, borderColor);
     }
 
-    void App::showRiverCrossingAnimation(int method, const std::string& msg,
+    void showRiverCrossingAnimation(int method, const std::string& msg,
                                     const std::string& lossList,
                                     bool damage) {
         r.clear(0);
@@ -432,7 +434,7 @@ std::string riverDepthString(const Game& g) {
         if (!r.headless) SDL_Delay(900);
     }
 
-    bool App::ferryCrossing(std::string& outMsg) {
+    bool ferryCrossing(std::string& outMsg) {
         // Kept for compatibility; the main flow is handled in handleRiver.
         if (Real48::compare(game.riverDepthReal, Real48::fromDouble(2.5)) < 0) {
             clearInner(22, 170);
@@ -444,7 +446,7 @@ std::string riverDepthString(const Game& g) {
         return false;
     }
 
-    void App::handleRiver() {
+    void handleRiver() {
         // 0x04420:0x0000 RiverCrossing.
         game.startRiverIfNeeded();
         riverIntro();
@@ -727,13 +729,13 @@ std::string riverDepthString(const Game& g) {
         }
     }
 
-    int App::riverMenuOptionsWaitIndex() const {
+    int riverMenuOptionsWaitIndex() {
         int idx = 2;
         if (game.riverHasFerry) ++idx;
         if (game.riverHasGuide) ++idx;
         return idx;
     }
 
-    bool App::rngOrFalse() const { return false; }
+    bool rngOrFalse() { return false; }
 
 #endif // OT_CORE_ONLY

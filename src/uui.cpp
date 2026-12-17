@@ -1,3 +1,5 @@
+#include "uui.h"
+#include "helpers.h"
 #include "ugdata.h"
 #include "game_data.h"
 // UUI module: core logic (built into ot_core with OT_CORE_ONLY)
@@ -430,149 +432,14 @@ void Game::dailyUpdate(int flag) {
     checkDeath();
 }
 
-#include "text_layout.h"
-#include <algorithm>
-#include <sstream>
-
-int otStringWidthPx(const std::string& text) {
-    return (int)text.size() * 8;
-}
-
-std::string otWrapText(const std::string& input, int widthPx) {
-    if (widthPx <= 0) return input;
-    const int maxChars = widthPx / 8;
-    std::string S = input;
-    std::string out;
-    while ((int)S.size() * 8 > widthPx) {
-        size_t first = S.find_first_not_of(' ');
-        if (first != std::string::npos && first > 0) S.erase(0, first);
-        if ((int)S.size() * 8 <= widthPx) break;
-        std::string line;
-        while (true) {
-            // Position of first space (1-based), 0 if none.
-            int r = 0;
-            for (size_t i = 0; i < S.size(); ++i) {
-                if (S[i] == ' ') { r = (int)i + 1; break; }
-            }
-            if (r == 0 || maxChars + 1 < r) {
-                int insPos = widthPx / 9; // original fallback: width / 9
-                int idx = insPos > 0 ? insPos - 1 : 0;
-                if (idx > (int)S.size()) idx = (int)S.size();
-                S.insert(S.begin() + idx, ' ');
-                r = insPos > 0 ? insPos : 1;
-            }
-            int tokenLen = r - 1;
-            std::string token = S.substr(0, std::min<int>(tokenLen, (int)S.size()));
-            std::string candidate = line.empty() ? token : line + " " + token;
-            if ((int)candidate.size() * 8 <= widthPx) {
-                line = candidate;
-                S.erase(0, std::min<int>(r, (int)S.size()));
-                if (S.empty()) break;
-            } else {
-                out += line;
-                out.push_back('\\');
-                line.clear();
-                break;
-            }
-        }
-    }
-    out += S;
-    return out;
-}
-
-std::vector<std::string> wrapDisplayLines(const std::string& text, int maxChars) {
-    std::vector<std::string> lines;
-    if (maxChars < 1) maxChars = 1;
-    // Split on explicit display newlines first; also honour the original
-    // backslash newline convention for strings loaded directly from the game.
-    std::vector<std::string> paragraphs;
-    std::string cur;
-    for (size_t i = 0; i < text.size(); ++i) {
-        char c = text[i];
-        if (c == '\n' || c == '\r') {
-            paragraphs.push_back(cur);
-            cur.clear();
-            if (c == '\r' && i + 1 < text.size() && text[i + 1] == '\n') ++i;
-        } else if (c == '\\') {
-            paragraphs.push_back(cur);
-            cur.clear();
-        } else {
-            cur.push_back(c);
-        }
-    }
-    paragraphs.push_back(cur);
-    for (auto& para : paragraphs) {
-        if (para.empty()) { lines.emplace_back(""); continue; }
-        int widthPx = maxChars * 8;
-        std::string wrapped = otWrapText(para, widthPx);
-        // otWrapText inserts backslash characters as wrap markers.
-        std::string line;
-        for (char c : wrapped) {
-            if (c == '\\') { lines.push_back(line); line.clear(); }
-            else line.push_back(c);
-        }
-        lines.push_back(line);
-    }
-    // Trim a trailing empty line produced by a final newline.
-    if (!lines.empty() && lines.back().empty() && !text.empty() &&
-        (text.back() == '\n' || text.back() == '\\')) lines.pop_back();
-    return lines;
-}
-
-std::vector<PascalTextLine> otPascalLines(const std::string& input, int x, int y,
-                                          int* finalY, int* endX, int* endY) {
-    std::vector<PascalTextLine> lines;
-    int cy = y, lx = x, ly = y;
-    std::string rem = input;
-    while (true) {
-        size_t pos = rem.find('\\');
-        int idx = (pos == std::string::npos) ? 0 : (int)pos + 1;
-        if (idx == 0) {
-            if (!rem.empty()) lines.push_back({x, cy, rem});
-            lx = x + (int)rem.size() * 8;
-            ly = cy;
-            cy += 9;
-            break;
-        } else if (idx > 1) {
-            std::string seg = rem.substr(0, (size_t)idx - 1);
-            lines.push_back({x, cy, seg});
-            lx = x + (int)seg.size() * 8;
-            ly = cy;
-            rem.erase(0, (size_t)idx);
-            cy += 9;
-        } else {
-            lx = x;
-            ly = cy;
-            rem.erase(0, 1);
-            cy += 9;
-        }
-    }
-    if (finalY) *finalY = cy;
-    if (endX) *endX = lx;
-    if (endY) *endY = ly;
-    return lines;
-}
-
-std::string otFormatMoneyCents(int cents, bool padded) {
-    // 0x10490:0x2ccc formats Real dollars with two decimals, strips leading
-    // spaces and prepends "$".  Flag 1 pads the result to 8 characters.
-    if (cents < 0) cents = 0;
-    std::stringstream ss;
-    ss << "$" << (cents / 100) << "."
-       << (cents % 100 < 10 ? "0" : "") << (cents % 100);
-    std::string out = ss.str();
-    if (padded && out.size() < 8) out = std::string(8 - out.size(), ' ') + out;
-    return out;
-}
-
 #endif // OT_APP_ONLY
 
 #ifndef OT_CORE_ONLY
 #include "app.h"
 
-    void App::persistHighScores() { savefmt::writeHighScores(game.highScores, "HISCORES.REC"); }
+    void persistHighScores() { savefmt::writeHighScores(game.highScores, "HISCORES.REC"); }
 
-    void App::syncTombstonesFromRecords() {
+    void syncTombstonesFromRecords() {
         game.tombstones.clear();
         for (auto& r : tombRecords_) {
             if (r[0] == 0 && r[1] == 0 && r[2] == 0 && r[3] == 0 && r[14] == 0) continue;
@@ -582,54 +449,54 @@ std::string otFormatMoneyCents(int cents, bool padded) {
         }
     }
 
-    void App::storeTombstone(int slot, const std::string& name, const std::string& epitaph) {
+    void storeTombstone(int slot, const std::string& name, const std::string& epitaph) {
         if (slot < 0 || slot > 1) slot = 0;
         tombRecords_[slot] = savefmt::makeTombstoneRecord(game, name, epitaph);
         savefmt::writeTombstoneRecords(tombRecords_, "TOMB.REC");
         syncTombstonesFromRecords();
     }
 
-    void App::ornamentStrip(int y) {
+    void ornamentStrip(int y) {
         if (auto* banner = assets.image("BANNER"))
             r.drawSprite(banner, 0, 36, 306, 19, 8, y, true);
     }
 
-    void App::ornamentFrame(int topY, int bottomY) {
+    void ornamentFrame(int topY, int bottomY) {
         ornamentStrip(topY);
         ornamentStrip(bottomY);
     }
 
-    void App::clearInner(int topY, int bottomY) {
+    void clearInner(int topY, int bottomY) {
         int y1 = topY + 19;
         if (bottomY >= y1) r.fillRect(0, y1, SCR_W, bottomY - y1 + 1, 0);
     }
 
-    void App::centeredText(int y, const std::string& t, int color) {
+    void centeredText(int y, const std::string& t, int color) {
         r.text(160 - (int)t.size() * 4, y, t, color);
     }
 
-    bool App::landmarkHasStore(int idx) {
+    bool landmarkHasStore(int idx) {
         return idx == 0 || idx == 3 || idx == 5 || idx == 8 ||
                idx == 11 || idx == 13 || idx == 15;
     }
 
-    std::string App::landmarkDisplayName(int idx) const {
+    std::string landmarkDisplayName(int idx) {
         std::string title = kLandmarks[std::max(0, std::min(17, idx))].name;
         if (title.size() >= 4 && title.compare(0, 4, "the ") == 0) title.erase(0, 4);
         if (title.size() > 27) title.resize(27);
         return title;
     }
 
-    std::string App::dateString() const {
+    std::string dateString() {
         return game.monthName(game.month) + " " + std::to_string(game.day) + ", " + std::to_string(game.year);
     }
 
-    void App::promptAt(int x, int y) {
+    void promptAt(int x, int y) {
         r.pascalText(x, y, "What is your choice? ", 15);
         r.pascalText(x + 21 * 8, y, "_", 15);
     }
 
-    void App::waitSpacePrompt() {
+    void waitSpacePrompt() {
         // 0x10490:0x15a0 saves/clears viewport (1,190)-(318,198), prints the
         // prompt at (55,191) through 0x1521, waits SPACE/ENTER, restores.
         const char* kPrompt = "Press SPACE BAR to continue";
@@ -675,7 +542,7 @@ std::string otFormatMoneyCents(int cents, bool padded) {
         r.present();
     }
 
-    void App::waitSpacePromptDeath() {
+    void waitSpacePromptDeath() {
         const char* kPrompt = "Press SPACE BAR to continue";
         const int x1 = 1, y1 = 190, x2 = 318, y2 = 198;
         const int w = x2 - x1 + 1, h = y2 - y1 + 1;
@@ -700,7 +567,7 @@ std::string otFormatMoneyCents(int cents, bool padded) {
         r.present();
     }
 
-    std::string App::readMenuInput(int cursorX, int cursorY, const std::string& allowed,
+    std::string readMenuInput(int cursorX, int cursorY, const std::string& allowed,
                               bool spaceLeaves, int maxLen,
                               int minLen) {
         std::string s;
@@ -756,7 +623,7 @@ std::string otFormatMoneyCents(int cents, bool padded) {
         }
     }
 
-    char App::readYesNo(int x, int y) {
+    char readYesNo(int x, int y) {
         while (true) {
             std::string ans = readMenuInput(x, y, "YESNOyesno", false, 3, 1);
             if (r.quit || ans.empty()) return 0;
@@ -768,7 +635,7 @@ std::string otFormatMoneyCents(int cents, bool padded) {
         }
     }
 
-    void App::showMessage(const std::string& title, const std::string& text,
+    void showMessage(const std::string& title, const std::string& text,
                      const std::string& imgName, int clipY, int clipH) {
         (void)clipY; (void)clipH;
         const int maxChars = 38;
@@ -801,26 +668,26 @@ std::string otFormatMoneyCents(int cents, bool padded) {
         }
     }
 
-    bool App::validNameChar(char c) {
+    bool validNameChar(char c) {
         unsigned char u = (unsigned char)c;
         return (u >= 'A' && u <= 'Z') || (u >= 'a' && u <= 'z') ||
                c == ' ' || c == '\'' || c == '.' || c == '-';
     }
 
-    bool App::blankName(const std::string& s) {
+    bool blankName(const std::string& s) {
         for (char c : s) if (c != ' ') return false;
         return true;
     }
 
-    std::string App::money(int cents) {
+    std::string money(int cents) {
         return otFormatMoneyCents(cents, false);
     }
 
-    std::string App::storeMoney(int cents, bool padded) {
+    std::string storeMoney(int cents, bool padded) {
         return otFormatMoneyCents(cents, padded);
     }
 
-    void App::renderTombstone(const savefmt::TombstoneRecord& tr) {
+    void renderTombstone(const savefmt::TombstoneRecord& tr) {
         static const int16_t kWhiteL[141] = {
             180,172,167,163,160,157,154,151,149,147,145,143,141,139,138,136,134,133,132,130,129,128,127,125,124,123,122,121,120,119,118,117,117,116,115,114,113,113,112,111,111,110,109,109,108,108,107,107,106,106,105,105,105,104,104,103,103,103,103,102,102,102,102,101,101,101,101,101,101,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100
         };
@@ -870,7 +737,7 @@ std::string otFormatMoneyCents(int cents, bool padded) {
         }
     }
 
-    int App::savedGamesSelect(const std::vector<savefmt::GameRecord>& recs,
+    int savedGamesSelect(const std::vector<savefmt::GameRecord>& recs,
                          const std::string& headingPrefix) {
         // 0x10490:0x2110 -- SelectSavedGame: numbered GAMES.REC slot list.
         std::array<std::string, savefmt::kGameSlots> lines{};
@@ -935,7 +802,7 @@ std::string otFormatMoneyCents(int cents, bool padded) {
         }
     }
 
-    bool App::readTextFieldAt(int x, int y, int maxLen,
+    bool readTextFieldAt(int x, int y, int maxLen,
                          bool (*valid)(char), std::string& out) {
         std::string s;
         r.flushInputEvents();

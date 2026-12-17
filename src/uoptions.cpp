@@ -1,6 +1,10 @@
+#include "uoptions.h"
+#include "helpers.h"
+#include "umgmt.h"
+#include "uui.h"
 #include "app.h"
 
-    void App::management() {
+    void management() {
         while (!r.quit) {
             int choice = drawManagementOptions();
             r.clear(0);
@@ -18,7 +22,7 @@
         }
     }
 
-    int App::drawManagementOptions() {
+    int drawManagementOptions() {
         r.clear(0);
         centeredText(0, "The Oregon Trail", 15);
         centeredText(10, "Version 2.0", 15);
@@ -39,7 +43,7 @@
         return in[0] - '0';
     }
 
-    void App::calibrateJoystickScreen() {
+    void calibrateJoystickScreen() {
         // 0xf340:0x980: CalibrateJoystick (no joystick hardware in SDL port).
         r.clear(0);
         centeredText(0, "Calibrate joystick", 15);
@@ -61,7 +65,7 @@
         waitSpacePrompt();
     }
 
-    void App::eraseTopTenScreen() {
+    void eraseTopTenScreen() {
         // 0xf340:0x009B -- erase current Top Ten list and restore original list.
         r.clear(0);
         centeredText(0, "Erase Top Ten list", 15);
@@ -81,7 +85,7 @@
         }
     }
 
-    void App::eraseTombstonesScreen() {
+    void eraseTombstonesScreen() {
         // 0xf340:0x0264 -- erase tombstone messages.
         r.clear(0);
         centeredText(0, "Erase tombstone messages", 15);
@@ -105,7 +109,7 @@
         }
     }
 
-    void App::eraseSavedGamesScreen() {
+    void eraseSavedGamesScreen() {
         // 0xf340:0x04B3 -- erase one or all saved games.
         auto recs = savefmt::readGameRecords("GAMES.REC");
         r.clear(0);
@@ -153,7 +157,7 @@
         }
     }
 
-    void App::joystickToggleScreen() {
+    void joystickToggleScreen() {
         // 0xf340:0x0D54 -- toggle joystick use, persist JOYCAL.REC, show message.
         joystickOn = !joystickOn;
         auto cal = savefmt::readJoycal("JOYCAL.REC");

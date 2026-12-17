@@ -1,13 +1,16 @@
+#include "usave.h"
+#include <cstring>
+#include "uui.h"
 #include "app.h"
 
-    void App::showSaveQuestion(const char* title, const char* question, int x, int y) {
+    void showSaveQuestion(const char* title, const char* question, int x, int y) {
         r.clear(0);
         if (title && *title) centeredText(0, title, 15);
         ornamentFrame(20, 170);
         r.pascalText(x, y, question, 15);
     }
 
-    void App::saveGame() {
+    void saveGame() {
         // 0x0cdb0:0x00DF -- save-game flow with GAMES.REC 40x143 record slots.
         r.clear(0);
         centeredText(0, "Leaving the Oregon Trail", 15);

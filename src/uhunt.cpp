@@ -1,9 +1,12 @@
-// UHUNT module: App hunting UI methods (when built with SDL/app.h) and the
+#include "uhunt.h"
+#include "helpers.h"
+// UHUNT module: UI methods (when built with SDL/app.h) and the
+#include "uui.h"
 // exact UHUNT.PAS hunting simulation.
 #ifndef OT_CORE_ONLY
 #include "app.h"
 
-    int App::mapHuntingKey(SDL_Keycode k) {
+    int mapHuntingKey(SDL_Keycode k) {
         switch (k) {
             case SDLK_RETURN: case SDLK_KP_ENTER: return 0x0d;
             case SDLK_SPACE: return 0x20;
@@ -32,7 +35,7 @@
         }
     }
 
-    void App::applyHuntingOps(const std::vector<hunting::RenderOp>& ops) {
+    void applyHuntingOps(const std::vector<hunting::RenderOp>& ops) {
         for (const auto& op : ops) {
             switch (op.type) {
                 case hunting::RenderOp::ClearScreen:
@@ -78,7 +81,7 @@
         }
     }
 
-    int App::runHuntingGame() {
+    int runHuntingGame() {
         // Original 0x6060:0x1968 game loop.  Flush pending key input first.
         SDL_Event e;
         while (SDL_PollEvent(&e)) {
@@ -86,7 +89,7 @@
             if (e.type == SDL_WINDOWEVENT) r.handleWindowEvent(e);
         }
         hunting::Simulation sim;
-        sim.start([this](int n) { return game.rngInt(n); }, game.currentLandmark, &game.bullets);
+        sim.start([](int n) { return game.rngInt(n); }, game.currentLandmark, &game.bullets);
         applyHuntingOps(sim.takeOps());
         r.present();
         if (r.headless) {
@@ -139,7 +142,7 @@
         return sim.finalMeat();
     }
 
-    void App::showHuntingInstructions() {
+    void showHuntingInstructions() {
         // Exact layout from 0x6060:0x3bf.
         r.clear(0);
         centeredText(9, "Hunting Instructions", 15);
@@ -157,7 +160,7 @@
         waitSpacePrompt();
     }
 
-    void App::handleHunt() {
+    void handleHunt() {
         showHuntingInstructions();
         if (r.quit) return;
         int meat = runHuntingGame();
@@ -192,12 +195,11 @@
 // Exact translation of other/src/UHUNT.PAS (original module base 0x6060).
 namespace uhunt {
 
-namespace {
-constexpr uint8_t kFacingLeft = 0;
-constexpr uint8_t kFacingRight = 1;
+static constexpr uint8_t kFacingLeft = 0;
+static constexpr uint8_t kFacingRight = 1;
 
 // DS:0xda frame table, stored from frame -12 (index 0) through frame 11.
-const HuntRect kHunterRects[24] = {
+static const HuntRect kHunterRects[24] = {
     {8, 11, 24, 26},   // -12
     {52, 11, 24, 26},  // -11
     {96, 11, 24, 26},  // -10
@@ -225,7 +227,7 @@ const HuntRect kHunterRects[24] = {
 };
 
 // DS:0x1c2, 48 entries (24 frames facing right, 24 facing left).
-const HuntRect kAnimalFrames[48] = {
+static const HuntRect kAnimalFrames[48] = {
     {36, 44, 28, 21}, {80, 45, 28, 21}, {120, 46, 28, 21}, {4, 45, 28, 21},
     {36, 24, 32, 14}, {80, 25, 32, 14}, {116, 25, 32, 14}, {4, 25, 32, 14},
     {40, 3, 28, 17}, {80, 3, 28, 17}, {120, 3, 28, 17}, {4, 2, 28, 17},
@@ -242,7 +244,7 @@ const HuntRect kAnimalFrames[48] = {
 
 // DS:0x13a AnimalInitial[0..16].  Entries 15 and 16 are the two hunting
 // instruction illustrations drawn by ShowHuntingInstructions.
-const HuntRect kAnimalInitial[17] = {
+static const HuntRect kAnimalInitial[17] = {
     {0, 0, 36, 41}, {0, 48, 36, 39}, {92, 47, 36, 40}, {48, 48, 32, 40},
     {44, 1, 36, 42}, {96, 8, 40, 34}, {208, 4, 48, 13}, {268, 9, 44, 9},
     {272, 54, 46, 13}, {252, 26, 28, 25}, {296, 27, 24, 21}, {212, 28, 24, 19},
@@ -251,20 +253,20 @@ const HuntRect kAnimalInitial[17] = {
 };
 
 // DS:0x344, indexed by angle + 4 (-4..3).
-const int kDirectionVelocity[8][2] = {
+static const int kDirectionVelocity[8][2] = {
     {0, -4}, {-4, -2}, {-4, 0}, {-4, 2},
     {0, 4},  {4, 2},   {4, 0},  {4, -2},
 };
 
 // DS:0x382..0x3a1, indexed by angle + 4 (-4..3).
-const int kBulletOffsets[8][2] = {
+static const int kBulletOffsets[8][2] = {
     {16, -1}, {0, -1}, {0, 6}, {0, 11},
     {5, 26},  {22, 12}, {22, 7}, {23, 0},
 };
 
 // DS:0x3a2, six 6-byte records (A, B, C, D).
 struct SpawnRecord { int a, b, c, d; };
-const SpawnRecord kSpawnTable[6] = {
+static const SpawnRecord kSpawnTable[6] = {
     {8, 4, 100, 40},
     {8, 10, 200, 200},
     {10, 4, 1700, 300},
@@ -274,7 +276,7 @@ const SpawnRecord kSpawnTable[6] = {
 };
 
 // DS:0x364 RegionChoices[0..4][0..5].
-const uint8_t kRegionChoices[5][6] = {
+static const uint8_t kRegionChoices[5][6] = {
     {0, 1, 2, 6, 7, 8},
     {6, 7, 8, 6, 7, 8},
     {3, 4, 5, 12, 13, 14},
@@ -282,9 +284,8 @@ const uint8_t kRegionChoices[5][6] = {
     {3, 4, 5, 3, 4, 5},
 };
 
-int minInt(int a, int b) { return a <= b ? a : b; }
-int maxInt(int a, int b) { return a >= b ? a : b; }
-} // namespace
+static int minInt(int a, int b) { return a <= b ? a : b; }
+static int maxInt(int a, int b) { return a >= b ? a : b; }
 
 bool hunterFrameRect(int frame, HuntRect& out) {
     if (frame < -12 || frame > 11) return false;

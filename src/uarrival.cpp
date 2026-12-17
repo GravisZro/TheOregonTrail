@@ -1,35 +1,39 @@
+#include "uarrival.h"
+#include "helpers.h"
+#include <cstring>
 #include "ugdata.h"
+#include "uhunt.h"
+#include "utravel.h"
+#include "uui.h"
 #include "game_data.h"
 // UARRIVAL module: core logic (built into ot_core with OT_CORE_ONLY)
 // and UI methods (built into ot_app with OT_APP_ONLY).
 #ifndef OT_APP_ONLY
 #include "uarrival.h"
-#include "text_layout.h"
+#include "helpers.h"
 
 #include <algorithm>
 
 namespace uarrival {
 
-namespace {
-
-const char* const kSingular[7] = {
+static const char* const kSingular[7] = {
     "ox", "set", "box", "wheel", "axle", "tongue", "pound"
 };
-const char* const kUnitSuffix[7] = {
+static const char* const kUnitSuffix[7] = {
     "en", "s", "es", "s", "s", "s", "s"
 };
-const char* const kWagonPartName[3] = {
+static const char* const kWagonPartName[3] = {
     "wagon wheels", "wagon axles", "wagon tongues"
 };
 
 // UARRIVAL.PAS: BasePrices: array[0..6] of Real.
-const double kBasePriceDollars[7] = {
+static const double kBasePriceDollars[7] = {
     20.0, 10.0, 2.0, 10.0, 10.0, 10.0, 0.2
 };
 
-bool validItem(int item) { return item >= 0 && item <= 6; }
+static bool validItem(int item) { return item >= 0 && item <= 6; }
 
-int inventoryItem(const Inventory& inv, int item) {
+static int inventoryItem(const Inventory& inv, int item) {
     switch (item) {
         case Oxen: return inv.oxen;
         case Clothing: return inv.clothing;
@@ -42,7 +46,7 @@ int inventoryItem(const Inventory& inv, int item) {
     }
 }
 
-void setInventoryItem(Inventory& inv, int item, int value) {
+static void setInventoryItem(Inventory& inv, int item, int value) {
     switch (item) {
         case Oxen: inv.oxen = value; break;
         case Clothing: inv.clothing = value; break;
@@ -55,16 +59,14 @@ void setInventoryItem(Inventory& inv, int item, int value) {
     }
 }
 
-bool exceedsReal(int have, int add, int limit) {
+static bool exceedsReal(int have, int add, int limit) {
     Real48 sum = Real48::add(Real48::fromInt(have), Real48::fromInt(add));
     return Real48::compare(sum, Real48::fromInt(limit)) > 0;
 }
 
-std::string truncatePascal(const std::string& s, size_t maxLen) {
+static std::string truncatePascal(const std::string& s, size_t maxLen) {
     return s.size() > maxLen ? s.substr(0, maxLen) : s;
 }
-
-} // namespace
 
 // ---------------------------------------------------------------------------
 // FortStore / ValidatePurchase
@@ -523,33 +525,31 @@ CheckoutError validateCheckout(const Order& order, int cashCents) {
 
 namespace raft {
 
-namespace {
-const FloatRect kMainRects[14] = {
+static const FloatRect kMainRects[14] = {
     {148, 85, 20, 1}, {140, 83, 32, 1}, {140, 81, 36, 1}, {140, 79, 40, 1},
     {144, 77, 40, 1}, {148, 75, 36, 1}, {148, 73, 36, 1}, {148, 66, 32, 6},
     {148, 64, 32, 1}, {152, 60, 24, 3},
     {188, 59, 20, 9}, {188, 70, 20, 9}, {80, 68, 24, 23}, {108, 67, 28, 31},
 };
-const FloatRect kSplashRects[5] = {
+static const FloatRect kSplashRects[5] = {
     {188, 83, 12, 5}, {188, 83, 16, 9}, {188, 83, 20, 13},
     {188, 83, 20, 17}, {180, 83, 28, 22},
 };
-const int kXOffsets[10] = {8, 0, 0, 0, 4, 8, 8, 8, 8, 12};
-const int kYOffsets[10] = {23, 21, 19, 17, 15, 13, 11, 9, 2, 0};
+static const int kXOffsets[10] = {8, 0, 0, 0, 4, 8, 8, 8, 8, 12};
+static const int kYOffsets[10] = {23, 21, 19, 17, 15, 13, 11, 9, 2, 0};
 
-inline int halfTrunc(int v) { return v / 2; }
+static int halfTrunc(int v) { return v / 2; }
 // Round((v) * 0.5) as done by real multiply 0x80 then 0xb20.
-inline int roundHalfPos(int v) { return (v >= 0) ? ((v + 1) / 2) : -(((-v) + 1) / 2); }
+static int roundHalfPos(int v) { return (v >= 0) ? ((v + 1) / 2) : -(((-v) + 1) / 2); }
 
-const char* kPluralLabels[7] = {
+static const char* kPluralLabels[7] = {
     "oxen", "sets of clothing", "bullets", "wagon wheels", "wagon axles",
     "wagon tongues", "pounds of food"
 };
-const char* kSingularLabels[7] = {
+static const char* kSingularLabels[7] = {
     "ox", "set of clothing", "bullet", "wagon wheel", "wagon axle",
     "wagon tongue", "pound of food"
 };
-} // namespace
 
 bool mainRect(int index, FloatRect& out) {
     if (index < 0 || index >= 14) return false;
@@ -1250,7 +1250,7 @@ void Game::insertHighScore(const std::string& name, int score) {
 #ifndef OT_CORE_ONLY
 #include "app.h"
 
-    void App::openFortStore() {
+    void openFortStore() {
         const int landmark = game.currentLandmark;
         const int kWhite = 3;
         const int kBlack = 0;
@@ -1348,7 +1348,7 @@ void Game::insertHighScore(const std::string& name, int score) {
         }
     }
 
-    std::string App::tradeItemName(int item, int qty) {
+    std::string tradeItemName(int item, int qty) {
         static const char* names[7] = {
             "oxen", "sets of clothing", "bullets", "wagon wheels",
             "wagon axles", "wagon tongues", "pounds of food"
@@ -1365,11 +1365,11 @@ void Game::insertHighScore(const std::string& name, int score) {
         return n;
     }
 
-    std::string App::tradeItemPhrase(int item, int qty) {
+    std::string tradeItemPhrase(int item, int qty) {
         return std::to_string(qty) + " " + tradeItemName(item, qty);
     }
 
-    bool App::doTrade() {
+    bool doTrade() {
         // Exact port of 0x7ce0:0x11c3.
         using R = Real48;
         auto fromBytes = [](const uint8_t* b) { return real48FromBytes(b); };
@@ -1516,7 +1516,7 @@ void Game::insertHighScore(const std::string& name, int score) {
         return true;
     }
 
-    void App::talkToPeople() {
+    void talkToPeople() {
         if (assets.dialogues().empty()) { showMessage("Talk", "There is no one here to talk to."); return; }
         // Exact 0x7ce0:0x17eb selection: index = currentLandmark*3 +
         // DS:0x1740; advance DS:0x1740 = (old+1) % 3.
@@ -1540,7 +1540,7 @@ void Game::insertHighScore(const std::string& name, int score) {
         waitSpacePrompt();
     }
 
-    void App::changePace() {
+    void changePace() {
         // Exact port of 0x7ce0:0x24bf.
         const std::string paceStr =
             "The pace at which you travel\\can change.  Your choices are:\\\\"
@@ -1588,7 +1588,7 @@ void Game::insertHighScore(const std::string& name, int score) {
         }
     }
 
-    void App::changeRations() {
+    void changeRations() {
         // Exact port of 0x7ce0:0x27cf.
         const std::string head =
             "The amount of food the people in\\your party eat each day can\\"
@@ -1618,7 +1618,7 @@ void Game::insertHighScore(const std::string& name, int score) {
         }
     }
 
-    void App::restPrompt() {
+    void restPrompt() {
         // 0x7ce0:0x2950: 1e64 popup(55,64,264,93) over the current travel
         // screen (without a full redraw, preserving the typed choice),
         // prompt at the saved text cursor, 1-digit 0-9 input, calendar update
@@ -1647,7 +1647,7 @@ void Game::insertHighScore(const std::string& name, int score) {
         r.present();
     }
 
-    int App::dallesMenu() {
+    int dallesMenu() {
         // Exact port of 0x320:0x2ff5.
         const std::string sDalles =
             "The trail divides here.\\You may:\\\\\\  1. float down the Columbia River\\\\"
@@ -1663,7 +1663,7 @@ void Game::insertHighScore(const std::string& name, int score) {
         return in[0] - '1';
     }
 
-    bool App::barlowPrompt() {
+    bool barlowPrompt() {
         // 0x320:0x30e2: ornament frame, inner clear, exact Barlow question at
         // X=26,Y=78, inline Y/N input at the saved cursor.
         r.clear(0);
@@ -1688,7 +1688,7 @@ void Game::insertHighScore(const std::string& name, int score) {
         return true;
     }
 
-    void App::showRaftDamage(const raft::Damage& d) {
+    void showRaftDamage(const raft::Damage& d) {
         // 0x7ce0:0x30e7..0x31e9: wrap the main message to 240 px, append the
         // loss list ('\\'-separated), count newlines for the popup height.
         std::string wrapped = otWrapText(d.mainText, 240);
@@ -1719,7 +1719,7 @@ void Game::insertHighScore(const std::string& name, int score) {
         }
     }
 
-    void App::applyRaftOps(const std::vector<raft::Op>& ops) {
+    void applyRaftOps(const std::vector<raft::Op>& ops) {
         for (const auto& op : ops) {
             switch (op.type) {
                 case raft::Op::FillRect:
@@ -1746,7 +1746,7 @@ void Game::insertHighScore(const std::string& name, int score) {
         }
     }
 
-    void App::showRaftInstructions() {
+    void showRaftInstructions() {
         auto restoreP16 = [&](int x1, int y1, int x2, int y2) {
             if (auto* img = assets.image("P16")) {
                 int w = x2 - x1 + 1, h = y2 - y1 + 1;
@@ -1774,7 +1774,7 @@ void Game::insertHighScore(const std::string& name, int score) {
         SDL_Delay(600);
     }
 
-    void App::handleDalles() {
+    void handleDalles() {
         int c;
         while (true) {
             c = dallesMenu();
@@ -1809,7 +1809,7 @@ void Game::insertHighScore(const std::string& name, int score) {
             }
 
             raft::Simulation sim;
-            sim.start(game, [this](int n) { return game.rngInt(n); }, [this]() { return game.rngReal(); });
+            sim.start(game, [](int n) { return game.rngInt(n); }, []() { return game.rngReal(); });
             applyRaftOps(sim.takeOps());
             r.present();
             if (r.replayRaft) {
@@ -1882,7 +1882,7 @@ void Game::insertHighScore(const std::string& name, int score) {
         }
     }
 
-    void App::handleVictory() {
+    void handleVictory() {
         // 0x7ce0:0x39a opening popup: 1e64(36,65,284,115), congrats message,
         // SPACE wait, then 1ee3 restore.
         r.popupOpen(36, 65, 284, 115, 3);
@@ -2076,7 +2076,7 @@ void Game::insertHighScore(const std::string& name, int score) {
         }
     }
 
-    bool App::validEpitaphChar(char c) {
+    bool validEpitaphChar(char c) {
         unsigned char u = (unsigned char)c;
         if ((u >= '0' && u <= '9') || (u >= 'A' && u <= 'Z') ||
             (u >= 'a' && u <= 'z') || c == ' ' || c == ',' || c == '!' ||
@@ -2086,7 +2086,7 @@ void Game::insertHighScore(const std::string& name, int score) {
         return false;
     }
 
-    void App::showTopTenVictory() {
+    void showTopTenVictory() {
         // 0x7ce0:0x0c63: display updated Top Ten, then loop on
         // "Would you like to make any changes? " with 1-10 rank editing.
         while (true) {
@@ -2139,7 +2139,7 @@ void Game::insertHighScore(const std::string& name, int score) {
         }
     }
 
-    void App::handleDeath() {
+    void handleDeath() {
         // 0x7ce0:0xf37 death / epitaph / tombstone flow.
         std::string name = game.party.empty() ? "Traveler" : game.party[0].name;
         savefmt::TombstoneRecord rec =

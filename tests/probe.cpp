@@ -10,7 +10,7 @@
 #include "uarrival.h"
 #include "real48.h"
 #include "save_format.h"
-#include "text_layout.h"
+#include "helpers.h"
 #include "uarrival.h"
 #include <fstream>
 

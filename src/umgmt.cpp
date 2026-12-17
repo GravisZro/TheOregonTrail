@@ -1,6 +1,9 @@
+#include "umgmt.h"
+#include <algorithm>
+#include "uui.h"
 #include "app.h"
 
-    void App::showTopTen(bool original, bool fromMain) {
+    void showTopTen(bool original, bool fromMain) {
         // Exact port of 0x10490:0x2a47 and 0x0c000:0x433.
         static const HighScore kOriginalTopTen[10] = {
             {"Stephen Meek", 7650}, {"Celinda Hines", 5694}, {"Andrew Sublette", 4138},

@@ -1,3 +1,8 @@
+#include "usetup.h"
+#include <sstream>
+#include "helpers.h"
+#include "utravel.h"
+#include "uui.h"
 #include "ugdata.h"
 #include "game_data.h"
 // USETUP module: core logic (built into ot_core with OT_CORE_ONLY)
@@ -150,7 +155,7 @@ const char* Game::nextLandmarkName() const {
 #ifndef OT_CORE_ONLY
 #include "app.h"
 
-    std::string App::inputOnFamily(const std::string& prompt, int promptX, int promptY,
+    std::string inputOnFamily(const std::string& prompt, int promptX, int promptY,
                               int inputX, int inputY, int maxLen,
                               const std::string& initial,
                               const std::vector<std::string>& listNames) {
@@ -187,7 +192,7 @@ const char* Game::nextLandmarkName() const {
         }
     }
 
-    std::string App::inputOtherNames(const std::string& leader) {
+    std::string inputOtherNames(const std::string& leader) {
         // Exact 0xd080:0x4d0 default-name table at DS:0x5fa (6-byte stride).
         static const char* defaultNames[10] = {
             "Zeke", "Jed", "Anna", "Mary", "Joey", "Beth", "John", "Sara", "Henry", "Emily"
@@ -257,7 +262,7 @@ const char* Game::nextLandmarkName() const {
         return out;
     }
 
-    std::string App::readNameFieldAt(int x, int y, int maxLen) {
+    std::string readNameFieldAt(int x, int y, int maxLen) {
         std::string s;
         r.flushInputEvents();
         SDL_StartTextInput();
@@ -281,7 +286,7 @@ const char* Game::nextLandmarkName() const {
         }
     }
 
-    bool App::nameConfirmation(std::vector<std::string>& names) {
+    bool nameConfirmation(std::vector<std::string>& names) {
         auto drawScreen = [&]() {
             r.clear(0);
             if (auto* img = assets.image("FAMILY"))
@@ -326,7 +331,7 @@ const char* Game::nextLandmarkName() const {
         }
     }
 
-    void App::storeBackdrop() {
+    void storeBackdrop() {
         // The store screens keep Matt's portrait (SUPPLIES.PCC crop
         // DS:0xda8 = 200,0,48,109 at (0,52)) on the left; 155e clears only
         // the right-hand menu area x=75..319.
@@ -337,13 +342,13 @@ const char* Game::nextLandmarkName() const {
         r.fillRect(75, 0, SCR_W - 75, SCR_H, 0);
     }
 
-    void App::storeNotice(const std::string& msg, int y) {
+    void storeNotice(const std::string& msg, int y) {
         storeBackdrop();
         r.pascalText(85, y, otWrapText(msg, 220), 15);
         waitSpacePrompt();
     }
 
-    void App::storeIntro() {
+    void storeIntro() {
         r.clear(0);
         ornamentFrame(20, 170);
         std::string intro1 = "Before leaving Independence you should buy equipment and supplies.  You have " +
@@ -376,7 +381,7 @@ const char* Game::nextLandmarkName() const {
         r.fillRect(0, 0, SCR_W, 48, 0);
     }
 
-    void App::drawStoreItemBase(int billSoFarCents, const int* crop,
+    void drawStoreItemBase(int billSoFarCents, const int* crop,
                            int cropX, int cropY) {
         r.clear(0);
         if (auto* sup = assets.image("SUPPLIES"))
@@ -392,13 +397,13 @@ const char* Game::nextLandmarkName() const {
         r.text(85, 191, "Bill so far: " + storeMoney(billSoFarCents), 15);
     }
 
-    int App::storeReadQuantity(int ex, int ey, const std::string& allowed, int maxLen) {
+    int storeReadQuantity(int ex, int ey, const std::string& allowed, int maxLen) {
         std::string in = readMenuInput(ex, ey, allowed, false, maxLen, 1);
         if (r.quit || in.empty()) return -1;
         return std::atoi(in.c_str());
     }
 
-    int App::storeMenu(int oxen, int food, int clothing, int bullets, int billCents,
+    int storeMenu(int oxen, int food, int clothing, int bullets, int billCents,
                   const int catBills[5], const std::string& actionVerb) {
         // Exact 0xd080:0x1938 main store layout.
         storeBackdrop();
@@ -429,14 +434,14 @@ const char* Game::nextLandmarkName() const {
         return in[0] - '1';
     }
 
-    void App::storeFinishMessage() {
+    void storeFinishMessage() {
         storeBackdrop();
         r.pascalText(85, 64,
             "Well then, you're ready\\to start.  Good luck!\\You have a long and\\difficult journey ahead\\of you.", 15);
         waitSpacePrompt();
     }
 
-    void App::openStore(bool initial) {
+    void openStore(bool initial) {
         if (initial) {
             // 0xd080:0x1e78 resets the supply globals and pending bills
             // before entering the main store loop.
@@ -620,7 +625,7 @@ const char* Game::nextLandmarkName() const {
         }
     }
 
-    int App::occupationMenu() {
+    int occupationMenu() {
         // Exact port of 0xd080:0x1f2.
         const std::string mainStr =
             "Many kinds of people made the\\trip to Oregon.\\\\You may:\\\\"
@@ -659,7 +664,7 @@ const char* Game::nextLandmarkName() const {
         }
     }
 
-    int App::monthMenu() {
+    int monthMenu() {
         // Exact port of 0xd080:0xa4f (plus 0xd080:0xaee advice screen).
         const std::string monthStr =
             "It is 1848.  Your jumping off\\place for Oregon is Independence,\\"
@@ -698,7 +703,7 @@ const char* Game::nextLandmarkName() const {
         }
     }
 
-    bool App::loadGame() {
+    bool loadGame() {
         // 0xd080:0x214c..0x21fc: if slot 2 (index 1) is occupied show the
         // saved-game chooser, otherwise load slot 0 directly; restore the
         // DS:0x1588..0x1616 snapshot and compact/remove the used slot.
@@ -720,7 +725,7 @@ const char* Game::nextLandmarkName() const {
         return true;
     }
 
-    bool App::loadOrCreateGame() {
+    bool loadOrCreateGame() {
         // 0xd080:0x20ee: continue a saved game or start a new game.
         auto recs = savefmt::readGameRecords("GAMES.REC");
         if (recs[0][0] > 0) {
@@ -744,7 +749,7 @@ const char* Game::nextLandmarkName() const {
         return !r.quit;
     }
 
-    void App::newGameSetup() {
+    void newGameSetup() {
         game.newGame();
         // Occupation (exact 0xd080:0x1f2 screen)
         int occ = occupationMenu();
@@ -833,14 +838,14 @@ const char* Game::nextLandmarkName() const {
         landmarkTalk = true;
     }
 
-    void App::startNewTravel() {
+    void startNewTravel() {
         game.gameOver = false;
         game.reachedOregon = false;
         if (!loadOrCreateGame() || r.quit) return;
         travelLoop(true);
     }
 
-    int App::occupationInt() const { return (int)game.occupation; }
+    int occupationInt() { return (int)game.occupation; }
 
 
 #endif // OT_CORE_ONLY

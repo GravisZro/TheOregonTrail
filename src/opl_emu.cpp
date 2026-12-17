@@ -2,15 +2,15 @@
    emulation (vendored in src/nuked/opl3.c, src/nuked/opl3.h and src/nuked/wf_rom.h).  We
    configure it in DOSBox's OplMode::Opl2 configuration and preserve the
    buffered register write behaviour used by Opl::WriteReg. */
+#include "opl_emu.h"
+
 extern "C" {
 #include "nuked/opl3.h"
 }
 #include <cstdint>
 #include <initializer_list>
 
-namespace {
-
-constexpr uint32_t OplSampleRateHz = 49716;
+static constexpr uint32_t OplSampleRateHz = 49716;
 
 /* DOSBox Staging Opl::Init() calls this after OPL3_Reset() for OPL modes. */
 static void initialize_opl_tone_generators(opl3_chip& chip) {
@@ -49,7 +49,6 @@ struct OplChip {
     uint8_t newm = 0;
 };
 
-} // namespace
 
 extern "C" {
 

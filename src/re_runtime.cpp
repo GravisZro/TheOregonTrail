@@ -6,10 +6,8 @@
 #include <vector>
 
 namespace re_runtime {
-namespace {
-std::vector<uint8_t> g_file;
-long g_file_pos = 0;
-}
+static std::vector<uint8_t> g_file;
+static long g_file_pos = 0;
 void startup_init() {}
 void stack_check(std::size_t) {}
 std::string string_copy(const std::string& s, std::size_t maxLen) { return s.substr(0, maxLen); }

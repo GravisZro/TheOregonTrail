@@ -1,6 +1,7 @@
+#include "uimage.h"
 #include "app.h"
 
-    void App::showMeccScreen() {
+    void showMeccScreen() {
         if (r.headless) return;
         // Original startup decodes/displays LOGO.256 via pcxLib (the decode
         // completes without an invented frame delay) and then waits in the

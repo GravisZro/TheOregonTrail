@@ -1,3 +1,13 @@
+#include "utravel.h"
+#include <sstream>
+#include <fstream>
+#include <cstring>
+#include "helpers.h"
+#include "uarrival.h"
+#include "uhunt.h"
+#include "uriver.h"
+#include "usave.h"
+#include "uui.h"
 #include "ugdata.h"
 #include "game_data.h"
 // UTRAVEL module: core logic (built into ot_core with OT_CORE_ONLY)
@@ -568,7 +578,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
 #ifndef OT_CORE_ONLY
 #include "app.h"
 
-    int App::currentStatusBandColor() const {
+    int currentStatusBandColor() {
         Real48 wa = real48FromBytes(game.rawWeatherA);
         Real48 wb = real48FromBytes(game.rawWeatherB);
         Real48 one = Real48::fromInt(1);
@@ -579,7 +589,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         return 3;
     }
 
-    void App::drawTravelStatus() {
+    void drawTravelStatus() {
         // 0x320:0xbd4 calls 0x88e (which includes the 50 ms pacing delay).
         r.trailDelay(50);
         r.clear(0);
@@ -616,7 +626,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         }
     }
 
-    void App::redrawTravelStatusLower() {
+    void redrawTravelStatusLower() {
         // 0x320:0x88e: if a popup is still open, refresh only right-hand
         // values; otherwise refresh the weather band + status panel.
         if (r.popupOpenState) {
@@ -647,7 +657,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         }
     }
 
-    void App::updateTravelStatusValuesOnly() {
+    void updateTravelStatusValuesOnly() {
         // 0x320:0x88e popup-open branch: fills only the right-hand value
         // column white and redraws the six status values, leaving the
         // weather-colored band and left labels untouched.
@@ -669,7 +679,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
             r.text(168, 132 + i * 9, vs[i], 0, 3);
     }
 
-    void App::drawTravelAnimation(int moved) {
+    void drawTravelAnimation(int moved) {
         // 0x320:0x31df ox-team/landscape scroll animation.  Draw the
         // inclusive 3ea crops and consume/use the original per-step RNG.
         static const int kFirst[18] = {170,10,10,8,9,6,12,13,3,10,14,7,10,5,15,4,16,11};
@@ -729,7 +739,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
             r.drawSprite(tx, 88, 0, 81, 32, 212, 39, false);
     }
 
-    void App::drawStatus() {
+    void drawStatus() {
         // 0x320:0xbd4 status screen: scenery/background cleared, white panel
         // bar(0,115,319,188), centered labels at Y=132+9*i and values at X=168.
         r.clear(0);
@@ -754,7 +764,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         }
     }
 
-    void App::drawTravelScreen() {
+    void drawTravelScreen() {
         // Exact port of the travel status/menu screen at 0x320:0x3cb3
         // (0x10490:0x1b3c/0x1855/0x2c1e and BGI setfillstyle/bar).
         r.clear(0);
@@ -808,7 +818,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         r.pascalText(2 + 21 * 8, 192, "_", 15);
     }
 
-    void App::drawSuppliesTextBlock(bool includeMoney) {
+    void drawSuppliesTextBlock(bool includeMoney) {
         centeredText(10, "Your Supplies", 15);
         const char* labels[8] = {
             "oxen", "sets of clothing", "bullets", "wagon wheels",
@@ -833,7 +843,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         }
     }
 
-    void App::showSupplies() {
+    void showSupplies() {
         // Exact port of 0x320:0x3a82 and the supplies summary renderer at
         // 0x10490:0x37d5.
         r.clear(0);
@@ -854,7 +864,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         waitSpacePrompt();
     }
 
-    void App::showMap() {
+    void showMap() {
         // 0x320:0x2d16/0x2ab6: initializes BGI CGAHI 640x200 2-color mode,
         // displays MAP.PCX at native 1bpp resolution, draws visited route
         // segments, then waits via the shared bottom prompt (1,190)-(318,198).
@@ -918,7 +928,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         r.present();
     }
 
-    void App::showTrailStart() {
+    void showTrailStart() {
         r.clear(0);
         std::string img = "P" + std::to_string(game.currentLandmark);
         if (auto* p = assets.image(img)) r.drawImage(p, 0, 0);
@@ -937,7 +947,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         }
     }
 
-    bool App::arrivalPrompt(const LandmarkDef& lm) {
+    bool arrivalPrompt(const LandmarkDef& lm) {
         r.popupOpen(36, 71, 282, 109, 3);
         std::string msg = std::string("You are now at ") + lm.name +
                           ".  Would you like to look around? ";
@@ -950,7 +960,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         return c == 'Y';
     }
 
-    void App::distancePopup(const std::string& msg) {
+    void distancePopup(const std::string& msg) {
         drawTravelScreen();
         r.popupOpen(36, 71, 282, 109, 3);
         r.pascalText(42, 77, otWrapText(msg, 224), 15);
@@ -964,7 +974,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         r.present();
     }
 
-    int App::branchMenu(const LandmarkDef& lm) {
+    int branchMenu(const LandmarkDef& lm) {
         // 0x320:0x2dbe: popup 1e64(15,67,304,150) over the current screen,
         // dynamic landmark names, prompt input 1-3.
         while (true) {
@@ -994,7 +1004,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         }
     }
 
-    void App::handleArrival() {
+    void handleArrival() {
         if (game.currentLandmark >= 17) return;
         const auto& lm = kLandmarks[game.currentLandmark];
         if (arrivalPrompt(lm)) {
@@ -1046,12 +1056,12 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         game.arrivedAtLandmark = false;
     }
 
-    void App::drawEnterPromptBar() {
+    void drawEnterPromptBar() {
         r.fillRect(0, 115, SCR_W, 128 - 115, 0);
         centeredText(117, "Press ENTER to size up the situation", 15);
     }
 
-    void App::eventPopupMessage(const std::string& msg, int yOffset) {
+    void eventPopupMessage(const std::string& msg, int yOffset) {
         int half = ((int)msg.size() * 8 + 30) / 2;
         int x1 = 160 - half, x2 = 160 + half;
         r.popupOpen(x1, 71 + yOffset, x2, 90 + yOffset, 3);
@@ -1084,7 +1094,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         r.present();
     }
 
-    void App::waitEventPrompt() {
+    void waitEventPrompt() {
         // 0x10490:0x36de event SPACE prompt at (55,192), with the bottom
         // strip saved/cleared/restored around the blocking wait.
         const int px1 = 1, py1 = 190, px2 = 318, py2 = 198;
@@ -1110,7 +1120,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         r.present();
     }
 
-    void App::eventLoseDays(const std::string& msg, int maxDays) {
+    void eventLoseDays(const std::string& msg, int maxDays) {
         // 0x320:0xd35: auto-sized centered popup "<msg>.  Lose N day[s]."
         // then ccd(P, N): 1000 ms initial wait, per-day dailyUpdate + 88e
         // (50 ms) + 650 ms pacing, then 80d/36de event prompt.
@@ -1138,7 +1148,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         r.present();
     }
 
-    std::string App::eventItemName(int idx, int amt) {
+    std::string eventItemName(int idx, int amt) {
         static const char* plural[7] = {
             "oxen", "sets of clothing", "bullets", "wagon wheels",
             "wagon axles", "wagon tongues", "pounds of food"
@@ -1151,7 +1161,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         return std::to_string(amt) + " " + (amt == 1 ? singular[i] : plural[i]);
     }
 
-    int App::pickEventPartyMember() {
+    int pickEventPartyMember() {
         int n = game.aliveCount();
         if (n <= 0) return -1;
         int idx = game.rngInt(n);
@@ -1164,7 +1174,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         return idx;
     }
 
-    void App::eventSetIllness(int idx, int kind, int days) {
+    void eventSetIllness(int idx, int kind, int days) {
         if (idx >= 0 && idx < 5) {
             game.rawIllness[idx] = (uint8_t)kind;
             game.rawIllnessDays[idx] = (uint8_t)days;
@@ -1174,7 +1184,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         }
     }
 
-    void App::eventKillPartyMember(int idx) {
+    void eventKillPartyMember(int idx) {
         // 0x10490:0x2fcb: index 0 (leader) is fatal game-over; otherwise
         // compact the last living member into the dead slot and mark the
         // last slot dead, preserving name/illness state.
@@ -1217,7 +1227,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         }
     }
 
-    void App::drawEventsCrop(int which, int dx, int dy) {
+    void drawEventsCrop(int which, int dx, int dy) {
         // DS rect table 0xe80/0xe88/0xe90/0xe98/0xea0/0xea8 for events.pcc.
         static const int kRects[6][4] = {
             {0,0,28,18}, {80,2,36,16}, {36,0,36,16},
@@ -1230,7 +1240,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         }
     }
 
-    void App::eventFlashPopup(const std::string& msg) {
+    void eventFlashPopup(const std::string& msg) {
         // 0x2059:0x3910 auto-sized centered popup.  Water/grass handlers call
         // only 3910 (without the 36de/1ee3 close), so DS:0x1578 remains set
         // and the next 88e status refresh takes the popup-open branch.
@@ -1240,7 +1250,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         r.present();
     }
 
-    void App::handleBrokenWagonEvent() {
+    void handleBrokenWagonEvent() {
         // 0x320:0x1c72 -> 0x1711 with the original 0x320:0x1711 popup and
         // inline yes/no prompt.  This first portion covers the prompt screen;
         // answer handling follows in the same handler.
@@ -1341,7 +1351,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         r.present();
     }
 
-    void App::processDailyEvents() {
+    void processDailyEvents() {
         auto r6 = [](uint8_t a, uint8_t b, uint8_t c, uint8_t d, uint8_t e, uint8_t f) {
             Real48 v; v.b[0]=a;v.b[1]=b;v.b[2]=c;v.b[3]=d;v.b[4]=e;v.b[5]=f; return v;
         };
@@ -1782,7 +1792,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         }
     }
 
-    void App::setupLandmarkState() {
+    void setupLandmarkState() {
         static const uint8_t kClimate[5][24] = {
             {0, 59, 43, 63, 44, 73, 56, 86, 63, 95, 78, 105, 78, 110, 69, 108, 70, 100, 72, 89, 60, 75, 49, 64},
             {45, 53, 35, 58, 35, 66, 40, 79, 51, 89, 60, 99, 63, 105, 57, 103, 52, 93, 46, 81, 40, 67, 35, 57},
@@ -1820,13 +1830,13 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
                        lm == 13 || lm == 15);
     }
 
-    void App::recordMapVisit() {
+    void recordMapVisit() {
         if (game.mapFlag160a < 18)
             game.mapVisited[game.mapFlag160a] = (uint8_t)std::max(0, std::min(255, game.currentLandmark));
         game.mapFlag160a = (uint8_t)(game.mapFlag160a + 1);
     }
 
-    bool App::runContinueSegment() {
+    bool runContinueSegment() {
         bool arrived = false;
         bool stopDayLoop = false;
         // 0x320:0x3633 trail-divide / landmark next-leg setup.
@@ -1959,7 +1969,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         return arrived;
     }
 
-    void App::mustTradePrompt() {
+    void mustTradePrompt() {
         // 0x320:0x3b68 MustTradePrompt.
         r.fillRect(0, 73, SCR_W, SCR_H - 73, 0);
         r.pascalText(36, 105,
@@ -1968,7 +1978,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         waitSpacePrompt();
     }
 
-    bool App::dispatchTravelMenuChoice(int k, bool& arrived) {
+    bool dispatchTravelMenuChoice(int k, bool& arrived) {
         arrived = false;
         switch (k) {
             case SDLK_ESCAPE:
@@ -2019,7 +2029,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         return !r.quit;
     }
 
-    void App::travelLoop(bool initialFromStart) {
+    void travelLoop(bool initialFromStart) {
         bool firstOuter = true;
         bool reachedOregonHandled = false;
         while (!game.gameOver && !game.reachedOregon && !r.quit) {
