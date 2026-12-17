@@ -149,6 +149,34 @@ Units not listed have no compiler directives. In particular:
   above; `TPC` needs each unit's `.TPU` on disk before compiling a unit that
   `uses` it.
 
+## Byte-identical status
+
+The reconstructed source is built with the matching Turbo Pascal 5.0 toolchain.
+Code sizes and instructions match the original binary for most units modulo
+allowed DS/link-address operands; the following modules are not byte-identical
+and retain documented compiler-emission residuals:
+
+- `UFONT.PAS` — compiled code `0x3316` bytes vs original `0x321e`; all entries
+  and 5151/5151 instructions structurally match, but TP5 prologue/epilogue
+  encoding (`89e5` vs `8bec`, etc.), 45 DS-segment reload sites (`mov ax,ds`
+  vs `mov ax,0x3241`), DS relocation offsets, and a `+232`-byte init/smart-link
+  tail differ.
+- `UPCX.PAS` — compiled code `0x4db2` bytes vs original code span `0x4b2a`;
+  all 49/49 MAP offsets and 79/79 entries match, with the original span plus a
+  `+0x288`-byte TP init/link tail; 506/19,242 prefix bytes (2.63%) differ from
+  prologue/epilogue, scalar result-load order, and value-string copy residuals.
+- `UMEM.PAS` — compiled code `0xc6` bytes vs original `0x94`; standard TP5
+  prologue/epilogue and value-string parameter copies differ from the original
+  compact frames. Changing `ResolveFilePath` to `var` parameters reduced it to
+  `0x9a` bytes but broke `UUI.PAS` literal-argument calls and the full link, so
+  the original by-value interface is kept.
+
+All other units — `OREGON`, `UTRAVEL`, `URIVER`, `UHUNT`, `UARRIVAL`, `UMGMT`,
+`ULEARN`, `USAVE`, `USETUP`, `UOPTIONS`, `UUI`, and `UIMAGE` — match the
+original at instruction level modulo DS/link-address operands (see
+[`RECONSTRUCTION.md`](RECONSTRUCTION.md) for exact sizes, offsets, and the
+small documented exceptions).
+
 ## Files in this directory
 
 | File | Original module | Contents |
