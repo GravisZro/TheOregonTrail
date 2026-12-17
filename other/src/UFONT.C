@@ -66,21 +66,36 @@
  * real-mode MK_FP/int86x/inp/outp wrappers.
  */
 
+#ifdef __TURBOC__
+#include <stddef.h>
+#include <string.h>
+typedef unsigned char  u8;
+typedef signed char    s8;
+typedef unsigned short u16;
+typedef signed short   s16;
+typedef unsigned long  u32;
+typedef signed long    s32;
+#define UFONT_INLINE static
+#ifndef offsetof
+#define offsetof(type, member) ((size_t)(&(((type *)0)->member)))
+#endif
+#else
 #include <stdint.h>
 #include <stddef.h>
 #include <string.h>
-
 typedef uint8_t  u8;
 typedef int8_t   s8;
 typedef uint16_t u16;
 typedef int16_t  s16;
 typedef uint32_t u32;
 typedef int32_t  s32;
+#define UFONT_INLINE static inline
+#endif
 
 #if defined(__GNUC__) || defined(__clang__)
-# define UFONT_PACKED __attribute__((packed))
+#define UFONT_PACKED __attribute__((packed))
 #else
-# define UFONT_PACKED
+#define UFONT_PACKED
 #endif
 
 /* Error codes used by the original module. */
@@ -208,7 +223,7 @@ typedef struct {
 #define REG_AL(r) ((u8)(((r).ax) & 0xFF))
 #define REG_CF(r) ((r).flags & 1)
 
-static inline FarPtr make_far(u16 seg, u16 off)
+UFONT_INLINE FarPtr make_far(u16 seg, u16 off)
 {
     FarPtr p;
     p.off = off;
@@ -216,36 +231,32 @@ static inline FarPtr make_far(u16 seg, u16 off)
     return p;
 }
 
-#if defined(UFONT_REAL_DOS)
+#ifdef UFONT_REAL_DOS
 
 #include <dos.h>
 #include <conio.h>
 
 static u8 mem_rd8(FarPtr p, u16 off)
 {
-    volatile u8 __far *q =
-        (volatile u8 __far *)MK_FP(p.seg, (u16)(p.off + off));
+    u8 far *q = (u8 far *)MK_FP(p.seg, (u16)(p.off + off));
     return *q;
 }
 
 static u16 mem_rd16(FarPtr p, u16 off)
 {
-    volatile u16 __far *q =
-        (volatile u16 __far *)MK_FP(p.seg, (u16)(p.off + off));
+    u16 far *q = (u16 far *)MK_FP(p.seg, (u16)(p.off + off));
     return *q;
 }
 
 static void mem_wr8(FarPtr p, u16 off, u8 v)
 {
-    volatile u8 __far *q =
-        (volatile u8 __far *)MK_FP(p.seg, (u16)(p.off + off));
+    u8 far *q = (u8 far *)MK_FP(p.seg, (u16)(p.off + off));
     *q = v;
 }
 
 static void mem_wr16(FarPtr p, u16 off, u16 v)
 {
-    volatile u16 __far *q =
-        (volatile u16 __far *)MK_FP(p.seg, (u16)(p.off + off));
+    u16 far *q = (u16 far *)MK_FP(p.seg, (u16)(p.off + off));
     *q = v;
 }
 
@@ -261,7 +272,11 @@ static void port_out8(u16 port, u8 v)
 
 static void port_out16(u16 port, u16 v)
 {
+#ifdef __TURBOC__
+    outport((int)port, (int)v);
+#else
     outpw(port, v);
+#endif
 }
 
 static void x86_int(u8 vec, X86Regs *r)
