@@ -50,7 +50,7 @@ module:
 | Management / help data | `0x0c000`, `0x0c6b0` | `UMGMT.PAS` (reconstructed), `ULEARN.PAS` (reconstructed) |
 | Save game | `0x0cdb0` | `USAVE.PAS` |
 | New game / Matt's store | `0x0d080` | `USETUP.PAS` |
-| Joystick / options | `0x0f340` | `UOPTIONS.PAS` |
+| Joystick / options | `0x0f340` | `UOPTIONS.PAS` (reconstructed) |
 | UI/text wrappers | `0x10490` | `UUI.PAS` |
 | Image loader | `0x14c60` | `UIMAGE.PAS` (in progress) |
 | Font library | `0x150c0` | `UFONT.PAS` |
@@ -58,6 +58,6 @@ module:
 | Memory/interrupt helpers | `0x1ce10` | `UMEM.PAS` |
 | Game data tables | shared DS | `UGDATA.PAS` |
 
-`UGDATA.PAS`, `UMEM.PAS`, `USAVE.PAS`, `OREGON.PAS`, `UIMAGE.PAS`, `ULEARN.PAS` and `UMGMT.PAS` are the initial
+`UGDATA.PAS`, `UMEM.PAS`, `USAVE.PAS`, `OREGON.PAS`, `UIMAGE.PAS`, `ULEARN.PAS`, `UMGMT.PAS` and `UOPTIONS.PAS` are the initial
 source files. Further units are being translated from
 `re/oregon_annotated.asm` and the disassembled machine code in `re/oregon_annotated.asm` only.
