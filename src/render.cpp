@@ -34,7 +34,9 @@ namespace render
   static int popupX1 = 0, popupY1 = 0, popupX2 = -1, popupY2 = -1;
   bool popupOpenState = false; // original DS:0x1578 popup-open flag
 
-  bool init(const Palette* p, const BitmapFont* f)
+  static std::vector<std::vector<uint8_t>> animationFramesStorage;
+
+bool init(const Palette* p, const BitmapFont* f)
   {
     pal = p;
     font = f;
@@ -703,5 +705,28 @@ namespace render
     }
     return 0;
   }
+
+
+void clearAnimationFrames()
+{
+  animationFramesStorage.clear();
+}
+
+const std::vector<std::vector<uint8_t>>& capturedAnimationFrames()
+{
+  return animationFramesStorage;
+}
+
+void animationDelay(int ms)
+{
+  if (headless)
+  {
+    animationFramesStorage.emplace_back(fb, fb + SCR_W * SCR_H);
+    return;
+  }
+  present();
+  if (ms > 0)
+    SDL_Delay((Uint32)ms);
+}
 
 } // namespace render

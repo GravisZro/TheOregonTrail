@@ -26,6 +26,8 @@ struct ReplayExtras
   // Presentation-scaled 960x600 CGA map frames, aligned with captured
   // frames (empty vector for non-CGA frames).
   std::vector<std::vector<uint8_t>> presentedCga;
+  // Intermediate river-crossing animation frames captured at each delay.
+  std::vector<std::vector<uint8_t>> animationFrames;
 };
 
 std::vector<std::vector<uint8_t>> runReconstructionReplay(const std::vector<int>& keys, uint32_t seed,

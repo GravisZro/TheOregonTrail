@@ -85,6 +85,7 @@ int runReplay(const std::vector<int>& keys, uint32_t seedValue, std::vector<std:
   render::replayKeys.assign(keys.begin(), keys.end());
   render::replayFrames.clear();
   render::replayPresentedCga.clear();
+  render::clearAnimationFrames();
   render::trailDelayTrace.clear();
   render::replayExhausted = false;
   render::replayRaft = raftScript != nullptr;
@@ -131,6 +132,7 @@ int runReplay(const std::vector<int>& keys, uint32_t seedValue, std::vector<std:
   {
     extrasOut->delays = render::trailDelayTrace;
     extrasOut->presentedCga = render::replayPresentedCga;
+    extrasOut->animationFrames = render::capturedAnimationFrames();
   }
   return 0;
 }

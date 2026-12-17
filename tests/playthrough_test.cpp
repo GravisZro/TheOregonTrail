@@ -103,6 +103,8 @@ public:
         raftCaptures_ = captures;
         raftStopAtEnd_ = stopAtRaftEnd;
     }
+    void setCaptureRiverDelays(bool on) { captureRiverDelays_ = on; }
+    const std::vector<std::vector<uint8_t>>& riverFrames() const { return riverFrames_; }
     bool exhausted() const { return exhausted_; }
     bool reachedEnd() const { return done_ && !exhausted_; }
     const std::vector<int>& delayTrace() const { return delays_; }
@@ -118,6 +120,14 @@ private:
         // (day-loop/animation/status/event pacing), excluding sound/menu
         // pacing loops in other modules.
         if (retCs == 0x1042) self->delays_.push_back((int)ms);
+        // River-crossing animation delay calls come from module 0x04420
+        // (runtime CS 0x1452); each entry captures the framebuffer before
+        // the delay so intermediate animation frames can be compared.
+        if (self->captureRiverDelays_ && retCs == 0x1452) {
+            std::vector<uint8_t> frame;
+            self->captureFramebuffer(frame);
+            self->riverFrames_.push_back(std::move(frame));
+        }
     }
     static void intrCb(uc_engine* uc, uint32_t intno, void* user) {
         static_cast<OriginalEmulator*>(user)->onInterrupt(uc, intno);
@@ -663,6 +673,8 @@ private:
     std::map<int, int> raftKeys_;
     std::set<int> raftCaptures_;
     bool raftStopAtEnd_ = false;
+    bool captureRiverDelays_ = false;
+    std::vector<std::vector<uint8_t>> riverFrames_;
     int raftFrame_ = 0;
     bool raftKeyPending_ = false;
     bool raftKeyOffered_ = false;
@@ -700,6 +712,7 @@ struct Scenario {
     bool raftStopAtEnd = false;
     bool checkTrailTiming = false;
     bool checkMapDisplay = false;
+    bool checkRiverAnimation = false;
 };
 
 static std::vector<int> charKeys(const std::string& s) {
@@ -1059,6 +1072,7 @@ int main(int argc, char** argv) {
                     scenarios.push_back({"continue_lm_12_guide_yes", 0x12345678u, k5, gr});
                     k5.push_back(kKeySpace);
                     scenarios.push_back({"continue_lm_12_guide_accept", 0x12345678u, k5, gr});
+                    scenarios.back().checkRiverAnimation = true;
                 }
             }
         }
@@ -1340,6 +1354,7 @@ int main(int argc, char** argv) {
                                  '1', kKeyEnter, kKeySpace};
         scenarios.push_back({"party_member_death_river_drown",
                              0x12345678u, keys, gr});
+        scenarios.back().checkRiverAnimation = true;
     }
 
     // Targeted event-handler validation scenario (Bad Water / water/grass).
@@ -1591,6 +1606,8 @@ int main(int argc, char** argv) {
             auto k = base; k.push_back(pr.second); k.push_back(kKeyEnter);
             scenarios.push_back({std::string("shallow_kansas_") + pr.first,
                                  0x12345678u, k, gr});
+            if (std::string(pr.first) == "ford")
+                scenarios.back().checkRiverAnimation = true;
         }
     }
     // Ferry with no cash: insufficient-money message.
@@ -1610,6 +1627,65 @@ int main(int argc, char** argv) {
                               '1', kKeyEnter, kKeySpace, '3', kKeyEnter};
         scenarios.push_back({"guide_no_clothing", 0x12345678u, k, gr});
     }
+    // Full river crossing option/outcome matrix, validating both the
+    // immediate choices and the multi-frame PlayCrossingAnimation sequence.
+    {
+        auto riverSave = [&](int lm, double rv) {
+            auto gr = makeSave(lm, kLandmarks[lm].next, kLandmarks[lm].distance);
+            real48ToBytes(Real48::fromDouble(rv), &gr[0x64]);
+            real48ToBytes(Real48::fromDouble(rv), &gr[0x6a]);
+            return gr;
+        };
+        auto riverBase = []() {
+            return std::vector<int>{'1', kKeyEnter, 'Y', kKeyEnter, kKeySpace,
+                                    '1', kKeyEnter, kKeySpace};
+        };
+        auto addRiver = [&](const char* name, int lm, double rv, uint32_t seed,
+                            const std::vector<int>& extra, bool animation) {
+            auto gr = riverSave(lm, rv);
+            auto keys = riverBase();
+            keys.insert(keys.end(), extra.begin(), extra.end());
+            scenarios.push_back({name, seed, keys, gr});
+            scenarios.back().checkRiverAnimation = animation;
+        };
+
+        // Ford: wet supplies (2.5 <= depth < 3), shallow success is covered
+        // by shallow_kansas_ford and deep loss/drowning by
+        // party_member_death_river_drown.  Big Blue hazard 1 (stuck/not
+        // stuck) and Snake hazard 2 (overturn/no overturn) complete ford.
+        addRiver("river_ford_wet_supplies", 1, 0.75, 0x12345678u, {'1', kKeyEnter}, true);
+        addRiver("river_ford_bigblue_stuck", 2, 0.0, 0x12345679u, {'1', kKeyEnter}, true);
+        addRiver("river_ford_bigblue_nostuck", 2, 0.0, 0x12345678u, {'1', kKeyEnter}, true);
+        addRiver("river_ford_snake_rough", 12, -2.0, 0x12345678u, {'1', kKeyEnter}, true);
+        addRiver("river_ford_snake_overturn_loss", 12, -2.0, 0x1234567au, {'1', kKeyEnter}, true);
+        addRiver("river_ford_snake_overturn_noloss", 12, -2.0, 0x1234568cu, {'1', kKeyEnter}, true);
+
+        // Caulk/float: too-shallow rejection is covered by
+        // shallow_kansas_caulk; exercise safe float and tipped-over loss.
+        addRiver("river_float_success", 9, 0.0, 0x12345678u, {'2', kKeyEnter}, true);
+        addRiver("river_float_tipped", 9, 0.0, 0x1234567cu, {'2', kKeyEnter}, true);
+
+        // Ferry: shallow rejection and insufficient cash are covered by
+        // shallow_kansas_ferry / ferry_no_cash; exercise safe and broke-loose.
+        addRiver("river_ferry_success", 9, 0.0, 0x12345678u,
+                 {'3', kKeyEnter, 'Y', kKeyEnter}, true);
+        addRiver("river_ferry_broke_loose", 9, 6.0, 0x1234567fu,
+                 {'3', kKeyEnter, 'Y', kKeyEnter}, true);
+
+        // Guide: no-clothing/decline are covered by guide_no_clothing and
+        // continue_lm_12_guide_no; add accepted shallow ford and deep float.
+        addRiver("river_guide_accept_ford", 12, -2.0, 0x12345678u,
+                 {'3', kKeyEnter, 'Y', kKeyEnter, kKeySpace}, true);
+        addRiver("river_guide_accept_float", 12, 1.0, 0x12345678u,
+                 {'3', kKeyEnter, 'Y', kKeyEnter, kKeySpace}, true);
+
+        // Wait/camp option completion and all three information pages.
+        addRiver("river_wait_complete", 1, 0.0, 0x12345678u,
+                 {'4', kKeyEnter, kKeySpace}, false);
+        addRiver("river_info_pages", 1, 0.0, 0x12345678u,
+                 {'5', kKeyEnter, kKeySpace, kKeySpace, kKeySpace}, false);
+    }
+
     // Map screen with visited history and partial leg progress.
     {
         auto gr = makeSave(1, 2, 83);
@@ -1647,6 +1723,7 @@ int main(int argc, char** argv) {
         if (!sc.tombRec.empty()) emu.addVirtualFile("TOMB.REC", sc.tombRec);
         bool hasRaftScript = !sc.raftKeys.empty() || !sc.raftCaptures.empty();
         if (hasRaftScript) emu.setRaftScript(sc.raftKeys, sc.raftCaptures, sc.raftStopAtEnd);
+        if (sc.checkRiverAnimation) emu.setCaptureRiverDelays(true);
         auto origFrames = emu.run();
         ReplayRaftScript raftScript;
         if (hasRaftScript) {
@@ -1660,6 +1737,20 @@ int main(int argc, char** argv) {
         char label[256];
         std::snprintf(label, sizeof(label), "%s", sc.name.c_str());
         if (!compareFrames(label, sc.seed, pal, origFrames, recFrames)) ok = false;
+        if (sc.checkRiverAnimation) {
+            std::string animLabel = sc.name + "_river_anim";
+            const auto& origAnim = emu.riverFrames();
+            if (origAnim.empty() ||
+                !compareFrames(animLabel.c_str(), sc.seed, pal, origAnim,
+                               extras.animationFrames)) {
+                std::fprintf(stderr, "[%s] FAIL: river crossing animation frames\n",
+                             sc.name.c_str());
+                ok = false;
+            } else {
+                std::printf("[%s] PASS: river crossing animation (%zu frames pixel-perfect)\n",
+                            sc.name.c_str(), origAnim.size());
+            }
+        }
         if (sc.checkTrailTiming) {
             const auto& od = emu.delayTrace();
             const auto& rd = extras.delays;

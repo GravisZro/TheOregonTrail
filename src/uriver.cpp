@@ -446,40 +446,99 @@ void drawBevelBorder(int A, int B, int C, int D, int borderColor)
 
 void showRiverCrossingAnimation(int method, const std::string& msg, const std::string& lossList, bool damage)
 {
+  (void)damage;
+  const int fillColor = 0x85;
+  const int lineColor = 0xC7;
   render::clear(0);
-  drawBevelBorder(80, 25, 240, 150, 3);
-  render::fillRect(85, 29, 235 - 85 + 1, 146 - 29 + 1, 133);
-  if (!damage)
+  drawBevelBorder(0x50, 0x19, 0xF0, 0x96, 3);
+  int x1 = 0x50, y1 = 0x19, x2 = 0xF0, y2 = 0x96;
+  x2 -= 5;
+  y2 -= 4;
+  render::fillRect(x1 + 5, y1 + 4, x2 - (x1 + 5) + 1, y2 - (y1 + 4) + 1, fillColor);
+  x1 = x2 - 0x68;
+  y1 = y2;
+  y2 = y2 - 0x34;
+  int curX = x1, curY = y2;
+  for (int i = 0; i <= 0x33; ++i)
   {
-    // 0x4420:0x143a/145c/147e method sprite from FLOAT.PCC.
-    static const int kRect[3][4] = {
-      { 92,  4, 76, 42 },
-      { 168, 4, 56, 38 },
-      { 4,   5, 80, 51 }
-    };
-    static const int kDest[3][2] = {
-      { 126, 68 },
-      { 126, 72 },
-      { 124, 59 }
-    };
-    if (method >= 0 && method < 3)
+    curX += 2;
+    curY += 1;
+    render::line(curX, y1, x2, curY, lineColor);
+    render::pixel(curX - 1, y1, lineColor);
+  }
+  static const int kRect[4][4] = {
+    { 92, 4, 76, 42 },
+    { 168, 4, 56, 38 },
+    { 4, 5, 80, 51 },
+    { 8, 71, 64, 30 },
+  };
+  const int destX[3] = { 0x7E, 0x7E, 0x7C };
+  if (method >= 0 && method < 3)
+  {
+    if (auto* fl = assets.image("FLOAT"))
+      render::drawSprite(fl, kRect[method][0], kRect[method][1], kRect[method][2] + 1,
+                         kRect[method][3] + 1, destX[method], 0x6E - kRect[method][3], false);
+  }
+  render::animationDelay(1000);
+  for (int i = 0; i <= 0x33; ++i)
+  {
+    x1 += 2;
+    y2 += 1;
+    render::line(x1, y1, x2, y2, fillColor);
+    render::pixel(x1 - 1, y1, fillColor);
+    render::animationDelay(50);
+  }
+  int delayTime = (game.riverWidth - 0x96) * 4;
+  if (!lossList.empty())
+  {
+    if (delayTime > 0)
+      delayTime = game.rngInt(delayTime);
+    else
+      delayTime = 0;
+  }
+  render::animationDelay(delayTime);
+  if (lossList.empty())
+  {
+    x1 = 0x55;
+    y1 = 0x1D;
+    x2 = x1;
+    y2 = y1;
+    render::pixel(x1, y1, lineColor);
+    for (int i = 0; i <= 0x39; ++i)
     {
-      if (auto* fl = assets.image("FLOAT"))
-        render::drawSprite(fl, kRect[method][0], kRect[method][1], kRect[method][2], kRect[method][3] + 1,
-                           kDest[method][0], kDest[method][1], false);
-    }
-    // 0x4420:0x1530 peach bank triangle (color 199), over sprite.
-    render::pixel(85, 29, 199);
-    int x6 = 85, y8 = 29;
-    for (int i = 0; i <= 57; ++i)
-    {
-      x6 += 2;
-      y8 += 1;
-      render::pixel(x6 - 1, 29, 199);
-      render::line(85, y8, x6, 29, 199);
+      x2 += 2;
+      y1 += 1;
+      render::pixel(x2 - 1, y2, lineColor);
+      render::line(x1, y1, x2, y2, lineColor);
+      render::animationDelay(50);
     }
   }
-  // 0x4420:0x166b: wrap message at 200 px, compute popup line count.
+  if (!lossList.empty())
+  {
+    if (method == 1 || method == 2)
+    {
+      render::fillRect(0x5A, 0x23, 0xE6 - 0x5A + 1, 0x8C - 0x23 + 1, fillColor);
+      if (auto* fl = assets.image("FLOAT"))
+        render::drawSprite(fl, kRect[3][0], kRect[3][1], kRect[3][2] + 1, kRect[3][3] + 1,
+                           0x7E, 0x6E - kRect[3][3], false);
+      // LossAnimation plays the speaker sweep; it does not alter pixels.
+    }
+    else
+    {
+      x1 = 0x6E;
+      y1 = 0x5F;
+      x2 = 0xC8;
+      y2 = 0x78;
+      for (int i = 0; i <= 0x16; ++i)
+      {
+        y1 -= 1;
+        y2 -= 1;
+        render::line(x1, y1, x2, y2, fillColor);
+        render::animationDelay(0x3C);
+      }
+    }
+  }
+  render::animationDelay(0x2BC);
   std::string wrapped = otWrapText(msg, 200);
   auto countLines = [](const std::string& t)
   {
@@ -496,12 +555,12 @@ void showRiverCrossingAnimation(int method, const std::string& msg, const std::s
   int lines = countLines(wrapped);
   if (!lossList.empty())
     lines += countLines(lossList);
-  int x1 = 50, y1 = 67 - lines, x2 = 270, y2 = 78 + 8 * lines;
-  render::popupOpen(x1, y1, x2, y2, 3);
+  int px1 = 50, py1 = 67 - lines, px2 = 270, py2 = 78 + 8 * lines;
+  render::popupOpen(px1, py1, px2, py2, 3);
   int ex = 0, ey = 0;
-  int afterY = render::pascalTextEx(x1 + 13, y1 + 7, wrapped, 15, &ex, &ey);
+  int afterY = render::pascalTextEx(px1 + 13, py1 + 7, wrapped, 15, &ex, &ey);
   if (!lossList.empty())
-    render::pascalText(x1 + 13 + 24, afterY, lossList, 15);
+    render::pascalText(px1 + 13 + 24, afterY, lossList, 15);
   render::present();
   waitSpacePrompt();
   if (render::quit)
@@ -511,8 +570,7 @@ void showRiverCrossingAnimation(int method, const std::string& msg, const std::s
   }
   render::popupClose();
   render::present();
-  if (!render::headless)
-    SDL_Delay(900);
+  render::animationDelay(0x384);
 }
 
 bool ferryCrossing(std::string& outMsg)
@@ -766,8 +824,7 @@ void handleRiver()
       game.cashCents -= 500;
       for (int i = 0; i < days; ++i)
       {
-        if (!render::headless)
-          SDL_Delay(500);
+        render::animationDelay(500);
         game.dailyUpdate(0);
         showPendingMessages();
         render::fillRect(0, 9, SCR_W, 11, 0);

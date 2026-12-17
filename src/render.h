@@ -73,5 +73,8 @@ namespace render
   void flushInputEvents();
   int waitKey(bool* gotText = nullptr, std::string* textOut = nullptr);
   int pollKeyNonBlocking();
+void clearAnimationFrames();
+const std::vector<std::vector<uint8_t>>& capturedAnimationFrames();
+void animationDelay(int ms);
 
 } // namespace render
