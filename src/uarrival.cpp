@@ -455,7 +455,7 @@ namespace uarrival
                                   const std::string& leaderName, const std::string& epitaph)
   {
     TombstoneInfo tomb;
-    tomb.landmark = currentLandmark & 0xFF; // Tomb.A := Lo(CurrentLandmark)
+    tomb.landmark = currentLandmark & 0xFF; // Tomb.F0 := Lo(CurrentLandmark)
     tomb.deathPlace = deathPlaceByte & 0xFF;
     tomb.deathDate = deathDateByte & 0xFF;
     tomb.name = truncatePascal(leaderName, 10); // string[10]

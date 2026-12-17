@@ -164,9 +164,9 @@ namespace uarrival
 
   struct TombstoneInfo
   {
-    int landmark = 0;   // Tomb.A := Lo(CurrentLandmark)
-    int deathPlace = 0; // Tomb.B := DeathPlaceByte
-    int deathDate = 0;  // Tomb.C := DeathDateByte
+    int landmark = 0;   // Tomb.F0 := Lo(CurrentLandmark)
+    int deathPlace = 0; // Tomb.F1 := DeathPlaceByte
+    int deathDate = 0;  // Tomb.F2 := DeathDateByte
     std::string name;   // LeaderName
     std::string epitaph;
   };
