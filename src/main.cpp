@@ -25,6 +25,15 @@
 #include "app_runner.h"
 
 static const int SCR_W = 320, SCR_H = 200;
+// ---------------------------------------------------------------------------
+// Menu/UI organization mirrors the original Turbo Pascal units and procedures:
+//   0x00000 main menu loop       0x00320 travel menu/events/map/Dalles
+//   0x04420 river menu/outcomes  0x06060 hunting         0x07ce0 pacing/trade/
+//   scoring/fort store           0x0c000 help/management 0x0d080 setup/store
+//   0x0f340 management options   0x10490 shared text/dialog wrappers
+// Each screen procedure maps to its original Pascal procedure (address noted
+// above it); menu loops use the same draw -> input -> case dispatch pattern.
+// ---------------------------------------------------------------------------
 
 struct Renderer {
     SDL_Window* win = nullptr;
@@ -690,81 +699,19 @@ struct App {
         }
     }
 
-    int menu(const std::string& title, const std::string& intro,
-             const std::vector<std::string>& options, const std::string& imgName = "",
-             int clipY = 0, int clipH = 200) {
-        (void)clipY; (void)clipH;
-        int sel = 0;
-        const int maxChars = 38;
-        auto titleLines = wrapDisplayLines(title, maxChars);
-        auto introLines = intro.empty() ? std::vector<std::string>{} : wrapDisplayLines(intro, maxChars);
-        std::vector<std::vector<std::string>> optLines;
-        int optRows = 0;
-        for (auto& o : options) {
-            auto lines = wrapDisplayLines(o, maxChars);
-            if (lines.empty()) lines.emplace_back("");
-            optRows += (int)lines.size();
-            optLines.push_back(std::move(lines));
-        }
-        int imgH = 0;
-        if (!imgName.empty()) if (auto* img = assets.image(imgName)) imgH = img->height;
-        int lineH = 9;
-        auto calcHeight = [&](int lh) {
-            int h = (int)titleLines.size() * lh + 2;
-            if (!introLines.empty()) h += (int)introLines.size() * lh + 2;
-            h += optRows * lh;
-            return h;
-        };
-        int contentH = calcHeight(lineH);
-        if (imgH + contentH + 4 > SCR_H) imgH = 0;
-        if (contentH > SCR_H - 6) { lineH = 8; contentH = calcHeight(lineH); }
-        const bool ornament = imgName.empty();
-        int y0 = imgH ? imgH + 2 : (ornament ? 37 : 4);
-        if (y0 + contentH > SCR_H - 4) y0 = std::max(2, SCR_H - contentH - 4);
-        const int tx = ornament ? 36 : 12;
+    // 0x10490:0x1bb3 YES/NO prompt wrapper used by every Pascal menu/dialog.
+    // Runs 0xd95 with allow-list "YESNOyesno" (1..3 chars, Enter commits) and
+    // repeats until the first character is Y/y or N/n.  Returns 'Y', 'N', or
+    // 0 when the UI is quitting.
+    char readYesNo(int x, int y) {
         while (true) {
-            r.clear(0);
-            if (!imgName.empty() && imgH > 0) {
-                if (auto* img = assets.image(imgName))
-                    r.drawSprite(img, 0, 0, img->width, img->height, (SCR_W - img->width) / 2, 0, true);
-            } else if (ornament) {
-                // Original menu screens use the BANNER ornament strips around
-                // their text (0x10490:0x1df2); keep this framing for the
-                // remaining dialog/choice helpers.
-                ornamentFrame(20, 170);
-            }
-            int y = y0;
-            for (auto& ln : titleLines) { r.text(tx, y, ln, 15); y += lineH; }
-            if (!introLines.empty()) {
-                y += 1;
-                for (auto& ln : introLines) { r.text(tx, y, ln, 15); y += lineH; }
-                y += 1;
-            }
-            for (int i = 0; i < (int)optLines.size(); ++i) {
-                int color = (i == sel) ? 15 : 15;
-                for (auto& ln : optLines[i]) { r.text(tx, y, ln, color); y += lineH; }
-            }
-            int py = std::min(180, y + 4);
-            if (ornament) {
-                r.pascalText(36, py, "What is your choice? ", 15);
-                r.pascalText(36 + 21 * 8, py, "_", 15);
-            }
+            std::string ans = readMenuInput(x, y, "YESNOyesno", false, 3, 1);
+            if (r.quit || ans.empty()) return 0;
+            char c = ans[0];
+            if (c == 'Y' || c == 'y') return 'Y';
+            if (c == 'N' || c == 'n') return 'N';
+            r.fillRect(x, y, 3 * 8 + 9, 8, 0);
             r.present();
-            bool isYesNo = options.size() == 2 && options[0] == "Yes" && options[1] == "No";
-            if (isYesNo) {
-                // 0x10490:0x1bb3: accept YES/NO/Y/N (case-insensitive, 1..3
-                // chars) and commit with Enter; first char selects the answer.
-                std::string in = readMenuInput(36 + 21 * 8, py, "YESNOyesno", false, 3, 1);
-                if (r.quit || in.empty()) return -1;
-                char c0 = in[0];
-                return (c0 == 'Y' || c0 == 'y') ? 0 : 1;
-            }
-            std::string allowed;
-            int nopts = std::min<int>(9, (int)options.size());
-            for (int i = 1; i <= nopts; ++i) allowed.push_back((char)('0' + i));
-            std::string in = readMenuInput(tx + 21 * 8, py, allowed);
-            if (r.quit || in.empty()) return -1;
-            return in[0] - '1';
         }
     }
 
@@ -798,82 +745,6 @@ struct App {
             int k = r.waitKey();
             if (r.quit) return;
             if (k == SDLK_SPACE || k == SDLK_RETURN) break;
-        }
-    }
-
-    int choice(const std::string& title, const std::string& text, const std::vector<std::string>& opts,
-               const std::string& imgName = "", int clipY = 0, int clipH = 200) {
-        return menu(title, text, opts, imgName, clipY, clipH);
-    }
-
-    bool yesNo(const std::string& title, const std::string& text) {
-        // Original yes/no prompts print the question and read Y/N directly
-        // with 0x10490:0x1bb3 (YESNOyesno, 1..3 chars, Enter commits,
-        // first char normalized to uppercase).  No "Yes/No" option list is
-        // shown by the original helper.
-        const int maxChars = 38;
-        auto titleLines = wrapDisplayLines(title, maxChars);
-        auto lines = wrapDisplayLines(text, maxChars);
-        while (true) {
-            r.clear(0);
-            ornamentFrame(20, 170);
-            int y = 37;
-            if (!titleLines.empty()) {
-                y = 27;
-                for (auto& ln : titleLines) { centeredText(y, ln, 15); y += 9; }
-                y += 4;
-            }
-            int lastX = 36, lastY = y;
-            for (auto& ln : lines) {
-                r.text(36, y, ln, 15);
-                lastX = 36 + (int)ln.size() * 8;
-                lastY = y;
-                y += 9;
-            }
-            r.present();
-            std::string ans;
-            while (true) {
-                ans = readMenuInput(lastX, lastY, "YESNOyesno", false, 3, 1);
-                if (r.quit || ans.empty()) return false;
-                char c = ans[0];
-                if (c == 'Y' || c == 'y') return true;
-                if (c == 'N' || c == 'n') return false;
-                // 0x1bb3 re-prompts until first character is Y/y/N/n.
-                r.fillRect(lastX, lastY, 3 * 8 + 9, 8, 0);
-                r.present();
-            }
-        }
-    }
-
-    std::string inputText(const std::string& title, const std::string& prompt,
-                          const std::string& initial = "", int maxLen = 15) {
-        std::string s = initial;
-        const int maxChars = 38;
-        auto titleLines = wrapDisplayLines(title, maxChars);
-        auto promptLines = wrapDisplayLines(prompt, maxChars);
-        r.flushInputEvents();
-        SDL_StartTextInput();
-        while (true) {
-            if (r.quit) { SDL_StopTextInput(); return initial; }
-            r.clear(0);
-            int y = 6;
-            for (auto& ln : titleLines) { r.text(12, y, ln, 15); y += 9; }
-            for (auto& ln : promptLines) { r.text(12, y, ln, 15); y += 9; }
-            y += 4;
-            r.text(12, y, s + "_", 15);
-            r.present();
-            bool gotText = true; std::string add;
-            int k = r.waitKey(&gotText, &add);
-            if (r.quit) { SDL_StopTextInput(); return initial; }
-            if (!gotText) {
-                if (k == SDLK_BACKSPACE) { if (!s.empty()) s.pop_back(); }
-                else if (k == SDLK_RETURN) { SDL_StopTextInput(); return s; }
-                else if (k == SDLK_ESCAPE) { SDL_StopTextInput(); return initial; }
-            } else {
-                for (char c : add) {
-                    if (c >= 32 && c < 127 && (int)s.size() < maxLen) s.push_back(c);
-                }
-            }
         }
     }
 
@@ -1047,15 +918,9 @@ struct App {
         while (true) {
             drawScreen();
             // 0x1bb3 normalizes YES/NO/Y/N to a single uppercase Y or N.
-            std::string ans;
-            while (true) {
-                ans = readMenuInput(200, 192, "YESNOyesno", false, 3, 1);
-                if (r.quit || ans.empty()) return false;
-                char c = ans[0];
-                if (c == 'Y' || c == 'y') { ans = "Y"; break; }
-                if (c == 'N' || c == 'n') { ans = "N"; break; }
-            }
-            if (ans == "Y") {
+            char ans = readYesNo(200, 192);
+            if (!ans) return false;
+            if (ans == 'Y') {
                 r.clear(0);
                 return true;
             }
@@ -1079,18 +944,13 @@ struct App {
         }
     }
 
-    int numberInput(const std::string& title, const std::string& prompt, int maxLen = 4) {
-        std::string s = inputText(title, prompt, "", maxLen);
-        if (s.empty()) return 0;
-        int v = 0;
-        for (char c : s) if (c >= '0' && c <= '9') v = v * 10 + (c - '0');
-        return v;
-    }
-
     static std::string money(int cents) {
         return otFormatMoneyCents(cents, false);
     }
 
+    // =====================================================================
+    // Travel module (original 0x00320): status, travel menu, events
+    // =====================================================================
     // 0x320:0x0bd4 / 0x088e travel status screen used after "Continue on
     // trail": scenery strip + TRAVELOX wagon, white panel (0,71)-(319,188),
     // right-aligned labels at x=160 and values at x=168 (black on white).
@@ -2002,9 +1862,7 @@ struct App {
         r.pascalText(14, 155, otWrapText(msg, 274), 15);
         r.pascalText(14, 192, "Are you willing to trade? ", 15);
         r.present();
-        std::string ans = readMenuInput(14 + 26 * 8, 192, "YESNOyesno", false, 3, 1);
-        if (r.quit || ans.empty()) return false;
-        if (ans[0] != 'Y' && ans[0] != 'y') return false;
+        if (readYesNo(14 + 26 * 8, 192) != 'Y') return false;
         // Apply trade to supplies (inventory snapshot arithmetic).
         x[offerItem] = R::add(x[offerItem], R::fromInt(offered));
         x[needItem] = R::sub(x[needItem], R::fromInt(wanted));
@@ -2042,6 +1900,9 @@ struct App {
         waitSpacePrompt();
     }
 
+    // =====================================================================
+    // Occupation / family / month / Matt's store module (original 0x0d080)
+    // =====================================================================
     int occupationMenu() {
         // Exact port of 0xd080:0x1f2.
         const std::string mainStr =
@@ -2236,6 +2097,9 @@ struct App {
         r.present();
     }
 
+    // =====================================================================
+    // River crossing module (original 0x04420)
+    // =====================================================================
     void riverIntro() {
         r.clear(0);
         ornamentFrame(22, 170);
@@ -2827,15 +2691,7 @@ struct App {
         int ex = 0, ey = 0;
         r.pascalTextEx(26, 78, msg, 15, &ex, &ey);
         r.present();
-        while (true) {
-            std::string ans = readMenuInput(ex, ey, "YESNOyesno", false, 3, 1);
-            if (r.quit || ans.empty()) return false;
-            char c = ans[0];
-            if (c == 'Y' || c == 'y') return true;
-            if (c == 'N' || c == 'n') return false;
-            r.fillRect(ex, ey, 33, 8, 0);
-            r.present();
-        }
+        return readYesNo(ex, ey) == 'Y';
     }
 
     void showRaftDamage(const raft::Damage& d) {
@@ -3052,16 +2908,9 @@ struct App {
         int ex = 0, ey = 0;
         r.pascalTextEx(49, 78, wrapped, 15, &ex, &ey, 0);
         r.present();
-        while (true) {
-            std::string ans = readMenuInput(ex, ey, "YESNOyesno", false, 3, 1);
-            if (r.quit) { r.popupClose(); return false; }
-            if (ans.empty()) { r.popupClose(); return false; }
-            char c = ans[0];
-            if (c == 'Y' || c == 'y') { r.popupClose(); return true; }
-            if (c == 'N' || c == 'n') { r.popupClose(); return false; }
-            r.fillRect(ex, ey, 33, 8, 0);
-            r.present();
-        }
+        char c = readYesNo(ex, ey);
+        r.popupClose();
+        return c == 'Y';
     }
 
     // 0x320:0x37ac distance popup: 1e64(36,71,282,109), 1938 wrap 224 px,
@@ -3376,9 +3225,9 @@ struct App {
         int ex = 21, ey = 79;
         r.pascalTextEx(21, 79, otWrapText(msg, 280), 15, &ex, &ey);
         r.present();
-        std::string ans = readMenuInput(ex, ey, "YESNOyesno", false, 3, 1);
-        if (r.quit || ans.empty()) { r.popupClose(); return; }
-        bool yes = (ans[0] == 'Y' || ans[0] == 'y');
+        char ans = readYesNo(ex, ey);
+        if (!ans) { r.popupClose(); return; }
+        bool yes = (ans == 'Y');
         bool repaired = Real48::compare(game.rngReal(), Real48::fromDouble(0.5)) < 0;
         auto refreshPopup = [&](const std::string& text) {
             r.fillRect(13, 76, 307 - 13, 107 - 76, 0);
@@ -3604,11 +3453,11 @@ struct App {
                         "You pass a gravesite.  Would you\\like to look closer? ",
                         15, &ex, &ey);
                     r.present();
-                    std::string ans = readMenuInput(ex, ey, "YESNOyesno", false, 3, 1);
+                    char ans = readYesNo(ex, ey);
                     r.popupClose();
                     r.present();
-                    if (r.quit || ans.empty()) return;
-                    if (ans[0] != 'N' && ans[0] != 'n') {
+                    if (!ans) return;
+                    if (ans == 'Y') {
                         auto tr = tombRecords_[activeTombSlot_];
                         renderTombstone(tr);
                         r.present();
@@ -4126,6 +3975,56 @@ struct App {
         return arrived;
     }
 
+    // 0x320:0x3ec5 travel-menu case dispatch (1..9).  Returns false when
+    // the menu loop must exit (ESC/save or quit); otherwise leaves the
+    // chosen action's state updates in game/app and returns true.
+    bool dispatchTravelMenuChoice(int k, bool& arrived) {
+        arrived = false;
+        switch (k) {
+            case SDLK_ESCAPE:
+                saveGame();
+                return false;
+            case '1': // 0x320:0x361a continue on trail
+                arrived = runContinueSegment();
+                return true;
+            case '2': // 0x320:0x3a82 check supplies
+                showSupplies();
+                break;
+            case '3': // 0x320:0x2d16 look at map
+                showMap();
+                break;
+            case '4': // 0x7ce0:0x24bf change pace
+                changePace();
+                break;
+            case '5': // 0x7ce0:0x27cf change food rations
+                changeRations();
+                break;
+            case '6': // 0x7ce0:0x2950 stop to rest
+                restPrompt();
+                break;
+            case '7': // 0x7ce0:0x11c3 attempt to trade
+                doTrade();
+                break;
+            case '8': // 0x320:0x3f2e: DS:0x1729 selects talk vs hunt
+                if (landmarkTalk) {
+                    talkToPeople();
+                } else {
+                    handleHunt();
+                    if (r.quit) return false;
+                    // 0x320:0x3f41..3f4d: hunting spends the day.
+                    game.dailyUpdate(0);
+                }
+                break;
+            case '9': // 0x320:0x3f50: fort trading post -> 0x7ce0:0x1d3c
+                if (landmarkTalk && landmarkHasStore(game.currentLandmark))
+                    openFortStore();
+                break;
+            default:
+                break;
+        }
+        return !r.quit;
+    }
+
     void travelLoop(bool initialFromStart = true) {
         bool firstOuter = true;
         bool reachedOregonHandled = false;
@@ -4167,41 +4066,10 @@ struct App {
                     (landmarkTalk && landmarkHasStore(game.currentLandmark)) ? "123456789" : "12345678");
                 if (r.quit) return;
                 int k = travelIn.empty() ? SDLK_ESCAPE : (int)travelIn[0];
-                if (k == SDLK_ESCAPE) {
-                    saveGame();
-                    return;
-                } else if (k == '1') {
-                    arrived = runContinueSegment();
-                    if (r.quit) return;
-                    if (arrived) break;
-                    continue;
-                } else if (k == '2') showSupplies();
-                else if (k == '3') showMap();
-                else if (k == '4') changePace();
-                else if (k == '5') changeRations();
-                else if (k == '6') restPrompt();
-                else if (k == '7') doTrade();
-                else if (k == '8') {
-                    // 0x320:0x3f2e checks DS:0x1729 (landmark talk flag),
-                    // not the store-location flag: after a day/event stop at
-                    // a fort the menu shows "8. Hunt for food" and must hunt.
-                    if (landmarkTalk) {
-                        talkToPeople();
-                    } else {
-                        handleHunt();
-                        if (r.quit) return;
-                        // 0x320:0x3f41..3f4d: hunting spends the day via
-                        // dailyUpdate(0) after returning from the hunt.
-                        game.dailyUpdate(0);
-                    }
-                } else if (k == '9') {
-                    // 0x320:0x3f50 dispatches option 9 to the fort store;
-                    // the menu only offers it when the talk option is active
-                    // at a store landmark.
-                    if (landmarkTalk && landmarkHasStore(game.currentLandmark))
-                        openFortStore();
-                }
-                if (r.quit) return;
+                if (k == SDLK_ESCAPE) { saveGame(); return; }
+                if (!dispatchTravelMenuChoice(k, arrived) || r.quit) return;
+                if (arrived) break;
+                continue;
             }
             if (game.gameOver) break;
             if (game.reachedOregon) {
@@ -4247,6 +4115,9 @@ struct App {
         }
     }
 
+    // =====================================================================
+    // Arrival / scoring / Top Ten / Pace / Rations / Rest / Trade (original 0x07ce0)
+    // =====================================================================
     void handleVictory() {
         // 0x7ce0:0x39a opening popup: 1e64(36,65,284,115), congrats message,
         // SPACE wait, then 1ee3 restore.
@@ -4525,16 +4396,9 @@ struct App {
         int ex = 0, ey = 0;
         r.pascalTextEx(0, 175, "Would you like to write\\an epitaph? ", 15, &ex, &ey);
         r.present();
-        std::string ans;
-        while (true) {
-            ans = readMenuInput(ex, ey, "YESNOyesno", false, 3, 1);
-            if (r.quit || ans.empty()) return;
-            char c = ans[0];
-            if (c == 'Y' || c == 'y' || c == 'N' || c == 'n') break;
-            r.fillRect(ex, ey, 33, 8, 0);
-            r.present();
-        }
-        if (ans[0] == 'N' || ans[0] == 'n') {
+        char ans = readYesNo(ex, ey);
+        if (!ans) return;
+        if (ans == 'N') {
             tombRecords_[slot] = rec;
             savefmt::writeTombstoneRecords(tombRecords_, "TOMB.REC");
             syncTombstonesFromRecords();
@@ -4567,16 +4431,8 @@ struct App {
             int cex = 0, cey = 0;
             r.pascalTextEx(0, 175, "Would you like to make\\changes? ", 15, &cex, &cey);
             r.present();
-            char ch = 0;
-            while (true) {
-                std::string s = readMenuInput(cex, cey, "YESNOyesno", false, 3, 1);
-                if (r.quit || s.empty()) return;
-                char c = s[0];
-                if (c == 'Y' || c == 'y') { ch = 'Y'; break; }
-                if (c == 'N' || c == 'n') { ch = 'N'; break; }
-                r.fillRect(cex, cey, 33, 8, 0);
-                r.present();
-            }
+            char ch = readYesNo(cex, cey);
+            if (!ch) return;
             if (ch == 'N') break;
         }
         tombRecords_[slot] = rec;
@@ -4648,16 +4504,7 @@ struct App {
         int ex = 0, ey = 0;
         r.pascalTextEx(41, 159, "Would you like to see how\\points are earned? ", 15, &ex, &ey);
         r.present();
-        std::string ans;
-        while (true) {
-            ans = readMenuInput(ex, ey, "YESNOyesno", false, 3, 1);
-            if (r.quit || ans.empty()) return;
-            char c0 = ans[0];
-            if (c0 == 'Y' || c0 == 'y') break;
-            if (c0 == 'N' || c0 == 'n') return;
-            r.fillRect(ex, ey, 33, 8, 0);
-            r.present();
-        }
+        if (readYesNo(ex, ey) != 'Y') return;
         // Page 1: On Arriving in Oregon (0x0c000:0x4f8..0x5ad)
         r.clear(0);
         r.fillRect(0, 0, SCR_W, 1, 1);
@@ -4712,24 +4559,21 @@ struct App {
         if (r.quit) return;
     }
 
-    int managementMenu() {
-        // Exact port of 0xf340:0xfad (Management Options screen).
+    // ---------------------------------------------------------------------
+    // Management Options unit (original module 0x0f340)
+    // ---------------------------------------------------------------------
+    // 0x0f340:0x0fad Management Options screen.
+    int drawManagementOptions() {
         r.clear(0);
-        auto centered = [&](int y, const std::string& t, int color) {
-            r.text(160 - (int)t.size() * 4, y, t, color);
-        };
-        centered(0, "The Oregon Trail", 15);
-        centered(10, "Version 2.0", 15);
-        // 0x1ceb0:0x17db(1) + 0x1ceb0:0x16a1(0,22,319,22): separator line.
+        centeredText(0, "The Oregon Trail", 15);
+        centeredText(10, "Version 2.0", 15);
         r.fillRect(0, 22, SCR_W, 1, 1);
-        centered(27, "Management Options", 15);
+        centeredText(27, "Management Options", 15);
         int y = r.pascalText(26, 53,
             "You may:\\\\  1. See the current Top Ten list\\  2. See the original Top Ten list\\"
             "  3. Erase the current Top Ten list\\  4. Erase the tombstone messages\\"
             "  5. Erase saved games\\  6. Turn joystick ",
             15);
-        // 0x1855 saved cursor (157e,1580) at end of line 6 (116) and stored
-        // next-line Y in 157c (125).
         r.pascalText(26 + 19 * 8, 116, joystickOn ? "on" : "off", 15);
         r.pascalText(26, y,
             "  7. Calibrate joystick\\  8. Return to the main menu\\\\What is your choice? ",
@@ -4754,14 +4598,8 @@ struct App {
         y = r.pascalTextEx(34, y, "\\Do you want to do this? ", 15, &ex, &ey);
         (void)y;
         r.present();
-        while (true) {
-            std::string ans = readMenuInput(ex, ey, "YESNOyesno", false, 3, 1);
-            if (r.quit || ans.empty()) return;
-            char c = ans[0];
-            if (c == 'Y' || c == 'y') break;
-            if (c == 'N' || c == 'n') return;
-            r.fillRect(ex, ey, 33, 8, 0); r.present();
-        }
+        char c = readYesNo(ex, ey);
+        if (c != 'Y') return;
         r.clear(0);
         centeredText(90, "Can't detect joystick \"A\".", 15);
         r.present();
@@ -4784,17 +4622,9 @@ struct App {
             "replaced by those on the original\\list.\\\\Do you want to do this? ",
             15, &ex, &ey);
         r.present();
-        while (true) {
-            std::string ans = readMenuInput(ex, ey, "YESNOyesno", false, 3, 1);
-            if (r.quit || ans.empty()) return;
-            char c = ans[0];
-            if (c == 'Y' || c == 'y') {
-                game.resetTopTen(assets.defaultHighScores());
-                persistHighScores();
-                return;
-            }
-            if (c == 'N' || c == 'n') return;
-            r.fillRect(ex, ey, 33, 8, 0); r.present();
+        if (readYesNo(ex, ey) == 'Y') {
+            game.resetTopTen(assets.defaultHighScores());
+            persistHighScores();
         }
     }
 
@@ -4810,27 +4640,18 @@ struct App {
         int y = r.pascalTextEx(34, 48, otWrapText(body, 248), 15, &ex, &ey);
         y = r.pascalTextEx(34, y, "\\Do you want to do this? ", 15, &ex, &ey);
         r.present();
-        while (true) {
-            std::string ans = readMenuInput(ex, ey, "YESNOyesno", false, 3, 1);
-            if (r.quit || ans.empty()) return;
-            char c = ans[0];
-            if (c == 'Y' || c == 'y') {
-                r.fillRect(0, 23, SCR_W, SCR_H - 23, 0);
-                r.text(36, 90, "Removing tombstones...", 15);
-                r.present();
-                for (auto& tr : tombRecords_) tr.fill(0);
-                savefmt::zeroTombstoneRecords("TOMB.REC");
-                game.tombstones.clear();
-                while (true) {
-                    int k = r.waitKey();
-                    if (r.quit) return;
-                    if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break;
-                }
-                return;
-            }
-            if (c == 'N' || c == 'n') return;
-            r.fillRect(ex, ey, 33, 8, 0);
+        if (readYesNo(ex, ey) == 'Y') {
+            r.fillRect(0, 23, SCR_W, SCR_H - 23, 0);
+            r.text(36, 90, "Removing tombstones...", 15);
             r.present();
+            for (auto& tr : tombRecords_) tr.fill(0);
+            savefmt::zeroTombstoneRecords("TOMB.REC");
+            game.tombstones.clear();
+            while (true) {
+                int k = r.waitKey();
+                if (r.quit) return;
+                if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break;
+            }
         }
     }
 
@@ -4862,14 +4683,7 @@ struct App {
             int pex = 0, pey = 0;
             r.pascalTextEx(32, 79, "Are you sure you want to erase\\ALL saved games? ", 15, &pex, &pey);
             r.present();
-            while (true) {
-                std::string ans = readMenuInput(pex, pey, "YESNOyesno", false, 3, 1);
-                if (r.quit || ans.empty()) return;
-                char c = ans[0];
-                if (c == 'Y' || c == 'y') break;
-                if (c == 'N' || c == 'n') return;
-                r.fillRect(pex, pey, 33, 8, 0); r.present();
-            }
+            if (readYesNo(pex, pey) != 'Y') return;
             r.clear(0);
             r.text(36, 90, "Removing saved games...", 15);
             r.present();
@@ -4906,39 +4720,34 @@ struct App {
         clearInner(30, 165);
     }
 
+    // 0x0f340:0x0d54 toggle joystick screen.
+    void joystickToggleScreen() {
+        joystickOn = !joystickOn;
+        r.fillRect(0, 23, SCR_W, SCR_H - 23, 0);
+        std::string msg = std::string("The joystick is now turned ") +
+            (joystickOn ? "off." : "on.") +
+            "\\\\The computer will " + (joystickOn ? "ignore" : "use") +
+            " input from\\your joystick during hunting and \\floating games.";
+        r.pascalText(10, 75, msg, 15);
+        r.present();
+        waitSpacePrompt();
+    }
+
+    // 0x0f340 main dispatcher: repeat menu, clear screen, case 1..8.
     void management() {
-        while (true) {
-            int c = managementMenu();
-            // 0xf340:0x109f clears the screen after reading the choice and
-            // before dispatching any management operation.
+        while (!r.quit) {
+            int choice = drawManagementOptions();
             r.clear(0);
-            if (c == 8) return;
-            if (c == 1) showTopTen(false);
-            else if (c == 2) showTopTen(true);
-            else if (c == 3) {
-                eraseTopTenScreen();
-            } else if (c == 4) {
-                eraseTombstonesScreen();
-            } else if (c == 5) {
-                eraseSavedGamesScreen();
-            } else if (c == 6) {
-                // 0xf340:0xd54 joystick toggle screen: clear content below the
-                // header line, print message at (10,75), wait SPACE.
-                joystickOn = !joystickOn;
-                // 0xf340:0xd54: clear (0,23)-(319,199) and show the exact
-                // message (the on/off and use/ignore wording is inverted
-                // relative to the menu flag in the original binary).
-                r.fillRect(0, 23, SCR_W, SCR_H - 23, 0);
-                std::string msg = std::string("The joystick is now turned ") +
-                    (joystickOn ? "off." : "on.") +
-                    "\\\\The computer will " + (joystickOn ? "ignore" : "use") +
-                    " input from\\your joystick during hunting and \\floating games.";
-                r.pascalText(10, 75, msg, 15);
-                r.present();
-                waitSpacePrompt();
-                if (r.quit) return;
-            } else if (c == 7) {
-                calibrateJoystickScreen();
+            switch (choice) {
+                case 1: showTopTen(false); break;          // current Top Ten
+                case 2: showTopTen(true); break;           // original Top Ten
+                case 3: eraseTopTenScreen(); break;        // 0xf340:0x009b
+                case 4: eraseTombstonesScreen(); break;    // 0xf340:0x0264
+                case 5: eraseSavedGamesScreen(); break;    // 0xf340:0x04b3
+                case 6: joystickToggleScreen(); break;     // 0xf340:0x0d54
+                case 7: calibrateJoystickScreen(); break;  // 0xf340:0x0980
+                case 8: return;
+                default: break;
             }
         }
     }
@@ -5048,16 +4857,7 @@ struct App {
         showSaveQuestion("Leaving the Oregon Trail",
                          "Do you want to save your game? ", 14, 96);
         r.present();
-        int qx = 14 + 29 * 8, qy = 96;
-        while (true) {
-            std::string ans = readMenuInput(qx, qy, "YESNOyesno", false, 3, 1);
-            if (r.quit || ans.empty()) return;
-            char c = ans[0];
-            if (c == 'Y' || c == 'y') break;
-            if (c == 'N' || c == 'n') return;
-            r.fillRect(qx, qy, 33, 8, 0);
-            r.present();
-        }
+        if (readYesNo(14 + 29 * 8, 96) != 'Y') return;
         auto recs = savefmt::readGameRecords("GAMES.REC");
         int slot = -1;
         for (int i = 0; i < savefmt::kGameSlots; ++i)
@@ -5070,15 +4870,7 @@ struct App {
             int ex = 0, ey = 0;
             r.pascalTextEx(14, 80, msg, 15, &ex, &ey);
             r.present();
-            while (true) {
-                std::string ans = readMenuInput(ex, ey, "YESNOyesno", false, 3, 1);
-                if (r.quit || ans.empty()) return;
-                char c = ans[0];
-                if (c == 'Y' || c == 'y') break;
-                if (c == 'N' || c == 'n') return;
-                r.fillRect(ex, ey, 33, 8, 0);
-                r.present();
-            }
+            if (readYesNo(ex, ey) != 'Y') return;
             int eraseIdx = savedGamesSelect(recs, "Erase ");
             if (eraseIdx < 0 || r.quit) return;
             // 0x0cdb0:0x229..0x25f: compact records down by one and save
@@ -5124,7 +4916,12 @@ struct App {
     }
     int occupationInt() const { return (int)game.occupation; }
 
-    void startNewTravel() {
+    // ---------------------------------------------------------------------
+    // New game / Continue saved game unit (original module 0x0d080)
+    // ---------------------------------------------------------------------
+    // 0xd080:0x20ee: if a saved game exists, prompt and load it; otherwise
+    // fall through to the new-game setup procedure.
+    bool loadOrCreateGame() {
         auto recs = savefmt::readGameRecords("GAMES.REC");
         bool anySaved = false;
         for (auto& rec : recs) if (!savefmt::gameRecordEmpty(rec)) anySaved = true;
@@ -5136,23 +4933,20 @@ struct App {
             int ex = 0, ey = 0;
             r.pascalTextEx(16, 95, "Would you like to continue\\a saved game? ", 15, &ex, &ey);
             r.present();
-            bool yes = false;
-            while (true) {
-                std::string ans = readMenuInput(ex, ey, "YESNOyesno", false, 3, 1);
-                if (r.quit || ans.empty()) return;
-                char c = ans[0];
-                if (c == 'Y' || c == 'y') { yes = true; break; }
-                if (c == 'N' || c == 'n') break;
-                r.fillRect(ex, ey, 33, 8, 0); r.present();
-            }
-            if (yes) {
-                if (loadGame()) {
-                    travelLoop(true);
-                    return;
-                }
-                if (r.quit) return;
+            char ans = readYesNo(ex, ey);
+            if (!ans) return false;
+            if (ans == 'Y') {
+                if (loadGame()) return true;
+                if (r.quit) return false;
             }
         }
+        newGameSetup();
+        return !r.quit;
+    }
+
+    // 0xd080:0x1f7c new-game setup: occupation, leader/family names, month,
+    // Matt's store, and initial weather/state.  Returns ready at Independence.
+    void newGameSetup() {
         game.newGame();
         // Occupation (exact 0xd080:0x1f2 screen)
         int occ = occupationMenu();
@@ -5239,6 +5033,15 @@ struct App {
         real48ToBytes(wB, game.rawWeatherB);
         game.atFort = true;
         landmarkTalk = true;
+    }
+
+    // 0xd080:0x2217: main-menu "Travel the trail" entry.  It sets the run
+    // flags, calls 0x20ee (continue or create), then enters the 0x320 travel
+    // wrapper.
+    void startNewTravel() {
+        game.gameOver = false;
+        game.reachedOregon = false;
+        if (!loadOrCreateGame() || r.quit) return;
         travelLoop(true);
     }
 
@@ -5266,13 +5069,11 @@ struct App {
         }
     }
 
-    int mainMenu() {
-        // Exact layout from module 0 (main menu) and module 0x14c60:
-        // 0x10490:0x2be1 draws BANNER.PCC crops rect (0,0,306,29) at (8,0)
-        // and rect (0,36,306,19) at (8,30) and (8,165) (1df2(165,30)).
-        // Main text uses 0x1855: X=36, Y=63, 9 px line pitch, with the
-        // sound-state word printed at the saved cursor (164,108) and the
-        // remaining menu + prompt drawn from Y=117.
+    // ---------------------------------------------------------------------
+    // Main program unit (original module 0x00000, with 0x10490:0x2be1 draw)
+    // ---------------------------------------------------------------------
+    // 0x10490:0x2be1 main menu screen.
+    void drawMainMenuScreen() {
         r.clear(0);
         if (auto* banner = assets.image("BANNER")) {
             r.drawSprite(banner, 0, 0, 306, 29, 8, 0, true);
@@ -5286,10 +5087,26 @@ struct App {
             "  5. Choose Management Options\\  6. End\\\\What is your choice? ",
             15);
         r.present();
-        std::string in = readMenuInput(204, 144, "123456");
-        if (r.quit) return 5;
-        if (in.empty()) return -1;
-        return in[0] - '1';
+    }
+
+    // 0x00000:0x0134..0x0307 main menu loop: draw screen, read choice with
+    // 0xd95/0x180b, dispatch via case 1..6, repeat until "End".
+    void mainMenuLoop() {
+        while (!r.quit) {
+            drawMainMenuScreen();
+            std::string in = readMenuInput(204, 144, "123456");
+            if (r.quit || in.empty()) return;
+            int choice = in[0] - '0';
+            switch (choice) {
+                case 1: startNewTravel(); break;       // 0xd080:0x2217
+                case 2: learnAboutTrail(); break;      // 0xc6b0:0x051b
+                case 3: showTopTen(false, true); break;// 0x0c000:0x0433
+                case 4: soundToggleScreen(); break;    // 0x00000:0x026f
+                case 5: management(); break;           // 0x0f340:0x0fad
+                case 6: return;                        // 0x2059:0x42fb exit
+                default: break;
+            }
+        }
     }
 
     int runReplay(const std::vector<int>& keys, uint32_t seedValue, std::vector<std::vector<uint8_t>>* framesOut = nullptr,
@@ -5329,15 +5146,7 @@ struct App {
         }
         joystickOn = savefmt::readJoycal("JOYCAL.REC")[8] != 0;
         sound.setEnabled(false);
-        while (!r.quit) {
-            int c = mainMenu();
-            if (c < 0 || c == 5) break;
-            if (c == 0) startNewTravel();
-            else if (c == 1) learnAboutTrail();
-            else if (c == 2) showTopTen(false, true);
-            else if (c == 3) soundToggleScreen();
-            else if (c == 4) management();
-        }
+        mainMenuLoop();
         if (framesOut) *framesOut = r.replayFrames;
         if (extrasOut) {
             extrasOut->delays = r.trailDelayTrace;
@@ -5369,15 +5178,7 @@ struct App {
             syncTombstonesFromRecords();
         }
         joystickOn = savefmt::readJoycal("JOYCAL.REC")[8] != 0;
-        while (!r.quit) {
-            int c = mainMenu();
-            if (c < 0 || c == 5) break;
-            if (c == 0) startNewTravel();
-            else if (c == 1) learnAboutTrail();
-            else if (c == 2) showTopTen(false, true);
-            else if (c == 3) soundToggleScreen();
-            else if (c == 4) management();
-        }
+        mainMenuLoop();
         sound.shutdown();
         r.shutdown();
         return 0;

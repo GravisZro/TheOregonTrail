@@ -74,6 +74,12 @@ port**.  This file records the honest status of each subsystem.
   store rules covered by unit tests.
 
 
+- **Menu system structure** — the reconstruction's menu loops and screen
+  procedures are organised after the original Pascal units and procedures
+  (main menu `0x00000` loop/case dispatch, management `0x0f340`, travel menu
+  `0x00320:0x3cb3/0x3ec5`, setup/store `0x0d080`, pace/rations/rest/trade
+  `0x7ce0`, shared `0x10490` input/dialog wrappers) rather than a generic menu
+  framework; dead approximation helpers were removed.
 - **Unicorn full-app playthrough validation** — `tests/playthrough_test.cpp`
   (CTest `unicon_playthrough_validation`) runs the original unpacked 16-bit
   image in Unicorn and the SDL reconstruction headlessly with the identical

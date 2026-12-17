@@ -38,7 +38,10 @@ emulator.
   - `game_data.h` — landmark table extracted from `DS:0x896` of the original.
   - `main.cpp` — SDL2 320x200 UI, menus, store, travel loop, map, hunting and
     Columbia River rafting mini-games, using the original images/font/palette
-    without generated substitute assets.
+    without generated substitute assets. Menu screens and dispatchers are
+    organised as Pascal-style procedures matching the original modules
+    (`0x00000`, `0x00320`, `0x04420`, `0x07ce0`, `0x0d080`, `0x0f340`, ...),
+    with shared `0x10490` text/dialog wrappers.
   - `hunting.{h,cpp}` — explicit equivalents of the hunting module.
   - `raft.{h,cpp}` — explicit port of the Columbia River raft module.
   - `real48.{h,cpp}` — Borland 48-bit software real arithmetic (parity-tested).
