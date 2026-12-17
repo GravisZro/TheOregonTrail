@@ -114,11 +114,11 @@ int runReplay(const std::vector<int>& keys, uint32_t seedValue, std::vector<std:
   {
     std::ifstream tf("TOMB.REC", std::ios::binary);
     if (tf.good())
-      tombRecords_ = savefmt::readTombstoneRecords("TOMB.REC");
+      tombRecords = savefmt::readTombstoneRecords("TOMB.REC");
     else
     {
       for (int i = 0; i < 2; ++i)
-        std::memcpy(tombRecords_[i].data(), asset_tomb_rec + i * 55, 55);
+        std::memcpy(tombRecords[i].data(), asset_tomb_rec + i * 55, 55);
     }
     syncTombstonesFromRecords();
   }
@@ -168,12 +168,12 @@ int run()
     std::ifstream tf("TOMB.REC", std::ios::binary);
     if (tf.good())
     {
-      tombRecords_ = savefmt::readTombstoneRecords("TOMB.REC");
+      tombRecords = savefmt::readTombstoneRecords("TOMB.REC");
     }
     else
     {
       for (int i = 0; i < 2; ++i)
-        std::memcpy(tombRecords_[i].data(), asset_tomb_rec + i * 55, 55);
+        std::memcpy(tombRecords[i].data(), asset_tomb_rec + i * 55, 55);
     }
     syncTombstonesFromRecords();
   }

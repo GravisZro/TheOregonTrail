@@ -14,5 +14,5 @@ extern OplSound sound;
 extern Game game;
 extern bool joystickOn; // DS:0x1411
 extern int talkCycle;   // DS:0x1740
-extern std::array<savefmt::TombstoneRecord, 2> tombRecords_;
-extern int activeTombSlot_;
+extern std::array<savefmt::TombstoneRecord, 2> tombRecords;
+extern int activeTombSlot;

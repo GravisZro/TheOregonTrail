@@ -507,121 +507,121 @@ namespace uhunt
 
   void Simulation::start(Rng rng, int landmarkIndex, int* bullets)
   {
-    rng_ = std::move(rng);
-    landmarkIndex_ = landmarkIndex;
-    bullets_ = bullets;
-    ops_.clear();
-    keyQueue_.clear();
+    m_rng = std::move(rng);
+    m_landmarkIndex = landmarkIndex;
+    m_bullets = bullets;
+    m_ops.clear();
+    m_keyQueue.clear();
 
     for (int i = 0; i < 18; ++i)
-      entities_[i] = Entity {};
-    hunter_ = Target {};
-    targets_[0] = targets_[1] = targets_[2] = Target {};
+      m_entities[i] = Entity {};
+    m_hunter = Target {};
+    m_targets[0] = m_targets[1] = m_targets[2] = Target {};
     for (int i = 0; i < 4; ++i)
-      flags_[i] = 0;
-    terrainFlags_[0] = terrainFlags_[1] = terrainFlags_[2] = 0;
+      m_flags[i] = 0;
+    m_terrainFlags[0] = m_terrainFlags[1] = m_terrainFlags[2] = 0;
 
-    pollCounter_ = 5;
-    moveCounter_ = 0;
-    turnRemaining_ = 0;
-    turnDir_ = 0;
-    walking_ = 0;
-    bulletTimer_ = 0;
-    bulletPeriod_ = 4;
-    bulletActive_ = 0;
-    bulletW_ = 2;
-    bulletH_ = 2;
-    bulletX_ = bulletY_ = 0;
-    bulletVx_ = bulletVy_ = 0;
-    noviceFlag_ = 0;
-    meat_ = 0;
-    killCount_ = 0;
-    frameCounter_ = 0;
-    elapsedTicks_ = 0;
-    syncDue_ = false;
-    bulletResult_ = 0;
-    bulletHitIndex_ = 0;
+    m_pollCounter = 5;
+    m_moveCounter = 0;
+    m_turnRemaining = 0;
+    m_turnDir = 0;
+    m_walking = 0;
+    m_bulletTimer = 0;
+    m_bulletPeriod = 4;
+    m_bulletActive = 0;
+    m_bulletW = 2;
+    m_bulletH = 2;
+    m_bulletX = m_bulletY = 0;
+    m_bulletVx = m_bulletVy = 0;
+    m_noviceFlag = 0;
+    m_meat = 0;
+    m_killCount = 0;
+    m_frameCounter = 0;
+    m_elapsedTicks = 0;
+    m_syncDue = false;
+    m_bulletResult = 0;
+    m_bulletHitIndex = 0;
 
     // HuntForFood clears the device before StartGame (0x6060:0x1981 and
     // 0x6060:0x0449), and StartGame proceeds from a cleared screen.
     emit(RenderOp::ClearScreen);
 
     // 0x6060:0x05ae -- StartGame.
-    int numAnimals = rng_(4) + 5;
+    int numAnimals = m_rng(4) + 5;
     for (int i = 0; i < 17; ++i)
-      entities_[i].state = 0;
+      m_entities[i].state = 0;
 
-    int region = terrainForLandmark(landmarkIndex_);
+    int region = terrainForLandmark(m_landmarkIndex);
     const uint8_t* choices = kRegionChoices[region];
 
     // CanHunt0, CanHunt1, CanHunt2 (P-0x38..P-0x3a).
-    terrainFlags_[0] = (landmarkIndex_ > 3 && landmarkIndex_ < 13) ? 1 : 0;
-    terrainFlags_[1] = (landmarkIndex_ > 6) ? 1 : 0;
-    terrainFlags_[2] = (landmarkIndex_ < 7) ? 1 : 0;
+    m_terrainFlags[0] = (m_landmarkIndex > 3 && m_landmarkIndex < 13) ? 1 : 0;
+    m_terrainFlags[1] = (m_landmarkIndex > 6) ? 1 : 0;
+    m_terrainFlags[2] = (m_landmarkIndex < 7) ? 1 : 0;
 
     // Facing[0..1] := FacingRight.
-    flags_[0] = kFacingRight;
-    flags_[1] = kFacingRight;
+    m_flags[0] = kFacingRight;
+    m_flags[1] = kFacingRight;
 
     for (int i = 1; i <= numAnimals; ++i)
     {
-      int animalType = rng_(6);
+      int animalType = m_rng(6);
       int slot = i + 2;
-      entities_[slot].state = 2;
+      m_entities[slot].state = 2;
       placeEntity(slot, 0, choices[animalType], true);
     }
 
     // LoadImage('hunter.pcc', HunterImage) -- no simulation effect.
-    hunter_.entity = 0;
-    hunter_.facing = (int8_t)(rng_(8) - 4);
-    hunter_.frameBase = (int16_t)(hunter_.facing * 3);
-    hunter_.subframe = 0;
-    hunter_.vx = hunter_.vy = 0;
-    hunter_.meat = 0;
+    m_hunter.entity = 0;
+    m_hunter.facing = (int8_t)(m_rng(8) - 4);
+    m_hunter.frameBase = (int16_t)(m_hunter.facing * 3);
+    m_hunter.subframe = 0;
+    m_hunter.vx = m_hunter.vy = 0;
+    m_hunter.meat = 0;
 
-    walking_ = 0;
+    m_walking = 0;
     updateVelocity();
-    entities_[0].state = 1;
-    entities_[17].state = 1;
-    placeEntity(0, 1, hunter_.frameBase, true);
+    m_entities[0].state = 1;
+    m_entities[17].state = 1;
+    placeEntity(0, 1, m_hunter.frameBase, true);
 
-    turnRemaining_ = 0;
-    bulletActive_ = 0;
-    bulletW_ = 2;
-    bulletH_ = 2;
-    period_[0] = 9;
-    period_[1] = 6;
-    period_[2] = 6;
-    bulletPeriod_ = 4;
-    killCount_ = 0;
-    meat_ = 0;
+    m_turnRemaining = 0;
+    m_bulletActive = 0;
+    m_bulletW = 2;
+    m_bulletH = 2;
+    m_period[0] = 9;
+    m_period[1] = 6;
+    m_period[2] = 6;
+    m_bulletPeriod = 4;
+    m_killCount = 0;
+    m_meat = 0;
 
     // while KeyPressed do Key := ReadKey; (input already flushed by main).
-    noviceFlag_ = 0;
-    frameCounter_ = 0;
+    m_noviceFlag = 0;
+    m_frameCounter = 0;
 
     // 0x6060:0x1480 FrameStep prologue.  The main loop is split into
     // single-iteration frameStep() calls; the prologue is performed here.
-    moveCounter_ = period_[0];
-    pollCounter_ = 5;
+    m_moveCounter = m_period[0];
+    m_pollCounter = 5;
     for (int lane = 1; lane <= 2; ++lane)
     {
-      countdown_[lane] = period_[lane];
-      active_[lane] = 0;
+      m_countdown[lane] = m_period[lane];
+      m_active[lane] = 0;
     }
-    elapsedTicks_ = 0;
-    syncDue_ = false;
-    bulletTimer_ = 0;
+    m_elapsedTicks = 0;
+    m_syncDue = false;
+    m_bulletTimer = 0;
   }
 
   void Simulation::queueKey(int keyCode)
   {
-    keyQueue_.push_back(keyCode);
+    m_keyQueue.push_back(keyCode);
   }
 
   void Simulation::addTimerTicks(int ticks)
   {
-    elapsedTicks_ += ticks;
+    m_elapsedTicks += ticks;
   }
 
   void Simulation::emitFillBlack(int x1, int y1, int x2, int y2)
@@ -638,7 +638,7 @@ namespace uhunt
   }
   void Simulation::emitSpriteFrame(int entityIndex, int frame, int x, int y)
   {
-    if (entities_[entityIndex].state == 1 || entityIndex == 0)
+    if (m_entities[entityIndex].state == 1 || entityIndex == 0)
     {
       emit(RenderOp::DrawHunter, frame, x, y);
     }
@@ -651,9 +651,9 @@ namespace uhunt
   void Simulation::updateVelocity()
   {
     int dx = 0, dy = 0;
-    angleVelocity(hunter_.facing, dx, dy);
-    hunter_.vx = (int16_t)dx;
-    hunter_.vy = (int16_t)dy;
+    angleVelocity(m_hunter.facing, dx, dy);
+    m_hunter.vx = (int16_t)dx;
+    m_hunter.vy = (int16_t)dy;
   }
 
   bool huntOverlap(int ax, int ay, int aw, int ah, int bx, int by, int bw, int bh)
@@ -715,7 +715,7 @@ namespace uhunt
 
   int Simulation::checkCollision(int currentIndex, const Entity& rect, int* hitIndex) const
   {
-    return huntCheckCollision(entities_, currentIndex, rect, hitIndex);
+    return huntCheckCollision(m_entities, currentIndex, rect, hitIndex);
   }
 
   bool Simulation::placeEntity(int slot, int kind, int type, bool draw)
@@ -739,15 +739,15 @@ namespace uhunt
     int hit = 0;
     do
     {
-      int x = rng_(318 - r.w);
+      int x = m_rng(318 - r.w);
       x = x + (x & 1 ? 1 : 0); // Ord(Odd(X))
       x = x + (x % 4);
-      int y = rng_(199 - r.h);
+      int y = m_rng(199 - r.h);
       e.x = (int16_t)x;
       e.y = (int16_t)y;
     }
     while (checkCollision(slot, e, &hit) != 0);
-    entities_[slot] = e;
+    m_entities[slot] = e;
     if (draw)
     {
       if (slot == 0)
@@ -766,17 +766,17 @@ namespace uhunt
       return;
     if (key == 0x0d)
     { // #13
-      walking_ = (walking_ == 0) ? 1 : 0;
+      m_walking = (m_walking == 0) ? 1 : 0;
     }
     else if (key == 0x3c || key == 0x2c)
     { // '<', ','
-      turnRemaining_ = 1;
-      turnDir_ = kFacingLeft;
+      m_turnRemaining = 1;
+      m_turnDir = kFacingLeft;
     }
     else if (key == 0x3e || key == 0x2e)
     { // '>', '.'
-      turnRemaining_ = 1;
-      turnDir_ = kFacingRight;
+      m_turnRemaining = 1;
+      m_turnDir = kFacingRight;
     }
     else if (key == 0x20)
     { // ' '
@@ -816,30 +816,30 @@ namespace uhunt
     }
     else if (key == 0x10)
     { // #16
-      noviceFlag_ = (noviceFlag_ == 0) ? 1 : 0;
+      m_noviceFlag = (m_noviceFlag == 0) ? 1 : 0;
     }
   }
 
   void Simulation::aimTo(int target)
   {
     // 0x6060:0x0eec AimStep.
-    int diff = (int)hunter_.facing - target;
+    int diff = (int)m_hunter.facing - target;
     if ((diff > 0 && diff < 4) || diff < -4)
-      turnDir_ = kFacingRight;
+      m_turnDir = kFacingRight;
     else
-      turnDir_ = kFacingLeft;
+      m_turnDir = kFacingLeft;
     diff = diff < 0 ? -diff : diff;
     if (diff < 4)
-      turnRemaining_ = diff;
+      m_turnRemaining = diff;
     else
-      turnRemaining_ = 8 - diff;
+      m_turnRemaining = 8 - diff;
   }
 
   void Simulation::turnStep()
   {
     // 0x6060:0x0da4 TurnStep.
-    int newDir = hunter_.facing;
-    if (turnDir_ == kFacingLeft)
+    int newDir = m_hunter.facing;
+    if (m_turnDir == kFacingLeft)
       ++newDir;
     else
       --newDir;
@@ -847,64 +847,64 @@ namespace uhunt
       newDir = 3;
     if (newDir > 3)
       newDir = -4;
-    hunter_.facing = (int8_t)newDir;
-    hunter_.frameBase = (int16_t)(newDir * 3);
-    hunter_.subframe = 0;
+    m_hunter.facing = (int8_t)newDir;
+    m_hunter.frameBase = (int16_t)(newDir * 3);
+    m_hunter.subframe = 0;
     updateVelocity();
-    int posIndex = hunter_.entity;
-    emit(RenderOp::DrawHunter, hunter_.frameBase + hunter_.subframe, entities_[posIndex].x, entities_[posIndex].y);
+    int posIndex = m_hunter.entity;
+    emit(RenderOp::DrawHunter, m_hunter.frameBase + m_hunter.subframe, m_entities[posIndex].x, m_entities[posIndex].y);
   }
 
   void Simulation::drawBullet(int color)
   {
     // 0x6060:0x0b8c DrawBullet.
-    emitPixel(bulletX_, bulletY_, color);
-    emitPixel(bulletX_ + 1, bulletY_, color);
-    emitPixel(bulletX_, bulletY_ - 1, color);
-    emitPixel(bulletX_ + 1, bulletY_ - 1, color);
+    emitPixel(m_bulletX, m_bulletY, color);
+    emitPixel(m_bulletX + 1, m_bulletY, color);
+    emitPixel(m_bulletX, m_bulletY - 1, color);
+    emitPixel(m_bulletX + 1, m_bulletY - 1, color);
   }
 
   void Simulation::fire()
   {
     // 0x6060:0x0cce Fire.
-    if (bulletActive_ != 0 || !bullets_ || *bullets_ <= 0)
+    if (m_bulletActive != 0 || !m_bullets || *m_bullets <= 0)
       return;
-    bulletActive_ = 1;
-    bulletTimer_ = bulletPeriod_;
-    --(*bullets_);
-    bulletVx_ = (int)((int16_t)hunter_.vx * 2);
-    bulletVy_ = (int)((int16_t)hunter_.vy * 2);
+    m_bulletActive = 1;
+    m_bulletTimer = m_bulletPeriod;
+    --(*m_bullets);
+    m_bulletVx = (int)((int16_t)m_hunter.vx * 2);
+    m_bulletVy = (int)((int16_t)m_hunter.vy * 2);
     int ox = 0, oy = 0;
-    muzzleOffset(hunter_.facing, ox, oy);
-    bulletX_ = entities_[0].x + ox;
-    bulletY_ = entities_[0].y + oy;
+    muzzleOffset(m_hunter.facing, ox, oy);
+    m_bulletX = m_entities[0].x + ox;
+    m_bulletY = m_entities[0].y + oy;
     drawBullet(3);
     // SoundFlag <> 0: Sound(Bullet.Y + 50); Delay(10); NoSound.
-    emit(RenderOp::Beep, bulletY_ + 0x32, 10);
+    emit(RenderOp::Beep, m_bulletY + 0x32, 10);
   }
 
   void Simulation::stepBullet()
   {
     // 0x6060:0x0c0d StepBullet.
-    bulletResult_ = 0;
-    bulletHitIndex_ = 0;
+    m_bulletResult = 0;
+    m_bulletHitIndex = 0;
     drawBullet(0);
-    bulletX_ += bulletVx_;
-    bulletY_ += bulletVy_;
-    if (bulletX_ < 0 || bulletX_ > 318 || bulletY_ < 1 || bulletY_ > 199)
+    m_bulletX += m_bulletVx;
+    m_bulletY += m_bulletVy;
+    if (m_bulletX < 0 || m_bulletX > 318 || m_bulletY < 1 || m_bulletY > 199)
     {
-      bulletActive_ = 0;
+      m_bulletActive = 0;
       return;
     }
-    entities_[17].state = 0;
-    entities_[17].x = (int16_t)bulletX_;
-    entities_[17].y = (int16_t)bulletY_;
-    entities_[17].w = (int16_t)bulletW_;
-    entities_[17].h = (int16_t)bulletH_;
+    m_entities[17].state = 0;
+    m_entities[17].x = (int16_t)m_bulletX;
+    m_entities[17].y = (int16_t)m_bulletY;
+    m_entities[17].w = (int16_t)m_bulletW;
+    m_entities[17].h = (int16_t)m_bulletH;
     int hit = 0;
-    int res = checkCollision(17, entities_[17], &hit);
-    bulletResult_ = res;
-    bulletHitIndex_ = hit;
+    int res = checkCollision(17, m_entities[17], &hit);
+    m_bulletResult = res;
+    m_bulletHitIndex = hit;
     if (res == 0)
       drawBullet(3);
   }
@@ -912,16 +912,16 @@ namespace uhunt
   void Simulation::applyFacingTo(Target& target, int slot)
   {
     int frameBase = target.frameBase;
-    uint8_t flag = flags_[slot];
+    uint8_t flag = m_flags[slot];
     huntApplyFacing((int)target.facing, frameBase, flag);
     target.frameBase = (int16_t)frameBase;
-    flags_[slot] = flag;
+    m_flags[slot] = flag;
   }
 
   void Simulation::applyFacing(int lane)
   {
     // 0x6060:0x0201 ApplyFacing(Targets[Slot], Slot).
-    applyFacingTo(targets_[lane], lane);
+    applyFacingTo(m_targets[lane], lane);
   }
 
   int Simulation::moveEntity(int entityIndex, Target& desc, int arg)
@@ -929,7 +929,7 @@ namespace uhunt
     // 0x6060:0x0881 MoveEntity(Delta, Entity, Collision).
     (void)entityIndex;
     int posIndex = desc.entity;
-    Entity& ent = entities_[posIndex];
+    Entity& ent = m_entities[posIndex];
 
     int oldX = ent.x;
     int oldY = ent.y;
@@ -947,16 +947,16 @@ namespace uhunt
     int newBottom = ent.h + newY;
 
     // Positions[17] := moved snapshot; temporarily hide the mover's kind.
-    entities_[17].state = ent.state;
-    entities_[17].x = (int16_t)newX;
-    entities_[17].y = (int16_t)newY;
-    entities_[17].w = ent.w;
-    entities_[17].h = ent.h;
+    m_entities[17].state = ent.state;
+    m_entities[17].x = (int16_t)newX;
+    m_entities[17].y = (int16_t)newY;
+    m_entities[17].w = ent.w;
+    m_entities[17].h = ent.h;
     ent.state = 0;
 
     int hit = 0;
-    int collision = checkCollision(17, entities_[17], &hit);
-    ent.state = entities_[17].state;
+    int collision = checkCollision(17, m_entities[17], &hit);
+    ent.state = m_entities[17].state;
     if (collision != 0)
       return collision;
 
@@ -1011,26 +1011,26 @@ namespace uhunt
   void Simulation::removeTarget(int lane)
   {
     // Part of 0x6060:0x10b2 TargetStep when Collision = 4.
-    Entity& ent = entities_[lane];
+    Entity& ent = m_entities[lane];
     ent.state = 0;
-    active_[lane] = 0;
-    period_[lane] = 50;
+    m_active[lane] = 0;
+    m_period[lane] = 50;
     emitFillBlack(ent.x, ent.y, ent.x + ent.w, ent.y + ent.h);
   }
 
   void Simulation::bounceTarget(int lane)
   {
     // Part of 0x6060:0x10b2 TargetStep on animal collision.
-    Target& t = targets_[lane];
+    Target& t = m_targets[lane];
     t.vx = (int16_t)(-t.vx);
     t.facing = (int8_t)(-t.facing);
-    t.vy = (int16_t)(rng_(5) - 2);
+    t.vy = (int16_t)(m_rng(5) - 2);
   }
 
   int Simulation::targetStep(int lane)
   {
     // 0x6060:0x10b2 TargetStep.
-    Target& t = targets_[lane];
+    Target& t = m_targets[lane];
     int res = moveEntity(lane, t, lane);
     if (res == 0)
     {
@@ -1050,9 +1050,9 @@ namespace uhunt
   void Simulation::spawnTarget(int lane)
   {
     // 0x6060:0x11ed SpawnTarget.
-    if (killCount_ >= 4)
+    if (m_killCount >= 4)
       return; // TargetActive[0] >= 4
-    if (rng_(100) > 6)
+    if (m_rng(100) > 6)
       return;
 
     int animalType = 0;
@@ -1060,39 +1060,39 @@ namespace uhunt
     do
     {
       ok = true;
-      animalType = rng_(6);
-      if (animalType == 0 && terrainFlags_[0] == 0)
+      animalType = m_rng(6);
+      if (animalType == 0 && m_terrainFlags[0] == 0)
         ok = false;
-      if (animalType == 1 && terrainFlags_[1] == 0)
+      if (animalType == 1 && m_terrainFlags[1] == 0)
         ok = false;
-      if (animalType == 2 && terrainFlags_[2] == 0)
+      if (animalType == 2 && m_terrainFlags[2] == 0)
         ok = false;
     }
     while (!ok);
 
     const SpawnRecord& rec = kSpawnTable[animalType];
-    int delay = rng_(rec.b) + rec.a;
-    period_[lane] = delay;
-    countdown_[lane] = delay;
-    int value = rng_(rec.d) + rec.c;
+    int delay = m_rng(rec.b) + rec.a;
+    m_period[lane] = delay;
+    m_countdown[lane] = delay;
+    int value = m_rng(rec.d) + rec.c;
 
-    Target& t = targets_[lane];
+    Target& t = m_targets[lane];
     t.meat = (int16_t)value;
     t.entity = (uint8_t)lane;
     t.frameBase = (int16_t)(animalType * 4);
-    flags_[lane] = kFacingRight;
+    m_flags[lane] = kFacingRight;
     t.subframe = 0;
 
     HuntRect ar;
     animalFrameRect(t.frameBase, ar);
-    Entity& ent = entities_[lane];
+    Entity& ent = m_entities[lane];
     ent.w = (int16_t)ar.w;
     ent.h = (int16_t)ar.h;
 
     int hit = 0;
     do
     {
-      if (rng_(2) == 1)
+      if (m_rng(2) == 1)
       {
         t.vx = -4;
         ent.x = (int16_t)(316 - ent.w);
@@ -1104,13 +1104,13 @@ namespace uhunt
         ent.x = 0;
         t.facing = 2;
       }
-      t.vy = (int16_t)(rng_(5) - 2);
-      ent.y = (int16_t)rng_(199 - ent.h);
+      t.vy = (int16_t)(m_rng(5) - 2);
+      ent.y = (int16_t)m_rng(199 - ent.h);
       ok = (checkCollision(lane, ent, &hit) == 0);
     }
     while (!ok);
 
-    active_[lane] = 1;
+    m_active[lane] = 1;
     ent.state = 3;
     applyFacing(lane);
     emit(RenderOp::DrawAnimal, t.frameBase + t.subframe, ent.x, ent.y);
@@ -1124,39 +1124,39 @@ namespace uhunt
     {
       ++freeSlot;
     }
-    while (freeSlot <= 17 && entities_[freeSlot].state != 0);
+    while (freeSlot <= 17 && m_entities[freeSlot].state != 0);
     if (freeSlot > 17)
       return;
 
-    entities_[freeSlot] = entities_[hitIndex];
-    entities_[freeSlot].state = 2;
-    active_[hitIndex] = 0;
-    entities_[hitIndex].state = 0;
+    m_entities[freeSlot] = m_entities[hitIndex];
+    m_entities[freeSlot].state = 2;
+    m_active[hitIndex] = 0;
+    m_entities[hitIndex].state = 0;
 
-    if (entities_[freeSlot].x & 1)
+    if (m_entities[freeSlot].x & 1)
     {
-      emitLine(entities_[freeSlot].x, entities_[freeSlot].y, entities_[freeSlot].x,
-               entities_[freeSlot].y + entities_[freeSlot].h, 0);
-      entities_[freeSlot].x = (int16_t)(entities_[freeSlot].x + 1);
+      emitLine(m_entities[freeSlot].x, m_entities[freeSlot].y, m_entities[freeSlot].x,
+               m_entities[freeSlot].y + m_entities[freeSlot].h, 0);
+      m_entities[freeSlot].x = (int16_t)(m_entities[freeSlot].x + 1);
     }
-    int frame = targets_[hitIndex].frameBase + 3;
-    emit(RenderOp::DrawAnimal, frame, entities_[freeSlot].x, entities_[freeSlot].y);
+    int frame = m_targets[hitIndex].frameBase + 3;
+    emit(RenderOp::DrawAnimal, frame, m_entities[freeSlot].x, m_entities[freeSlot].y);
 
-    meat_ += targets_[hitIndex].meat;
-    ++killCount_;
+    m_meat += m_targets[hitIndex].meat;
+    ++m_killCount;
   }
 
   void Simulation::walkStep()
   {
     // 0x6060:0x0e98 WalkStep.
-    int res = moveEntity(hunter_.entity, hunter_, -1);
+    int res = moveEntity(m_hunter.entity, m_hunter, -1);
     if (res == 0)
     {
-      hunter_.subframe = (uint8_t)((hunter_.subframe + 1) % 3);
+      m_hunter.subframe = (uint8_t)((m_hunter.subframe + 1) % 3);
     }
     else
     {
-      walking_ = 0;
+      m_walking = 0;
     }
   }
 
@@ -1164,70 +1164,70 @@ namespace uhunt
   {
     // One iteration of the 0x6060:0x1480 FrameStep repeat loop.  The loop's
     // prologue is done by start(); timer waiting is driven by timerSyncDue().
-    syncDue_ = false;
+    m_syncDue = false;
 
-    --pollCounter_;
-    if (pollCounter_ <= 0)
+    --m_pollCounter;
+    if (m_pollCounter <= 0)
     {
       int key = 0;
-      if (!keyQueue_.empty())
+      if (!m_keyQueue.empty())
       {
-        key = keyQueue_.front();
-        keyQueue_.erase(keyQueue_.begin());
+        key = m_keyQueue.front();
+        m_keyQueue.erase(m_keyQueue.begin());
       }
       handleKey(key);
-      if (turnRemaining_ > 0)
+      if (m_turnRemaining > 0)
       {
         turnStep();
-        --turnRemaining_;
+        --m_turnRemaining;
       }
-      pollCounter_ = 5;
+      m_pollCounter = 5;
     }
 
-    --moveCounter_;
-    if (moveCounter_ <= 0)
+    --m_moveCounter;
+    if (m_moveCounter <= 0)
     {
-      moveCounter_ = period_[0];
-      if (walking_ != 0)
+      m_moveCounter = m_period[0];
+      if (m_walking != 0)
         walkStep();
     }
 
-    --bulletTimer_;
-    if (bulletActive_ != 0)
+    --m_bulletTimer;
+    if (m_bulletActive != 0)
     {
-      if (bulletTimer_ <= 0)
+      if (m_bulletTimer <= 0)
       {
-        bulletTimer_ = bulletPeriod_;
+        m_bulletTimer = m_bulletPeriod;
         stepBullet();
-        if (bulletResult_ != 0)
-          bulletActive_ = 0;
-        if (bulletResult_ == 3)
-          handleAnimalHit(bulletHitIndex_);
+        if (m_bulletResult != 0)
+          m_bulletActive = 0;
+        if (m_bulletResult == 3)
+          handleAnimalHit(m_bulletHitIndex);
       }
     }
 
     for (int lane = 1; lane <= 2; ++lane)
     {
-      --countdown_[lane];
-      if (countdown_[lane] == 0)
+      --m_countdown[lane];
+      if (m_countdown[lane] == 0)
       {
-        if (active_[lane] != 0)
+        if (m_active[lane] != 0)
           targetStep(lane);
         else
           spawnTarget(lane);
       }
-      if (countdown_[lane] <= 0)
-        countdown_[lane] = period_[lane];
+      if (m_countdown[lane] <= 0)
+        m_countdown[lane] = m_period[lane];
     }
 
-    ++frameCounter_;
-    if (frameCounter_ % 7 == 0)
-      syncDue_ = true;
+    ++m_frameCounter;
+    if (m_frameCounter % 7 == 0)
+      m_syncDue = true;
   }
 
   int Simulation::finalMeat() const
   {
-    return finalHuntMeat(meat_);
+    return finalHuntMeat(m_meat);
   }
 
 } // namespace uhunt

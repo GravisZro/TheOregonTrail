@@ -24,19 +24,19 @@ bool OplSound::init()
     if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0)
       return false;
   }
-  chip_ = nm_opl_create();
-  if (!chip_)
+  m_chip = nm_opl_create();
+  if (!m_chip)
     return false;
-  nm_opl_reset(chip_);
+  nm_opl_reset(m_chip);
   SDL_AudioSpec want {}, have {};
-  want.freq = (int)nm_opl_sample_rate(chip_);
+  want.freq = (int)nm_opl_sample_rate(m_chip);
   want.format = AUDIO_S16SYS;
   want.channels = 1;
   want.samples = 1024;
   want.callback = &OplSound::sdlCallback;
   want.userdata = this;
-  device_ = SDL_OpenAudioDevice(nullptr, 0, &want, &have, 0);
-  if (!device_)
+  m_device = SDL_OpenAudioDevice(nullptr, 0, &want, &have, 0);
+  if (!m_device)
     return false;
   // Silence all operators, then set a simple 2-op sine voice on channel 0.
   writeReg(0x01, 0x20);
@@ -50,29 +50,29 @@ bool OplSound::init()
   writeReg(0x63, 0xf0);
   writeReg(0xA0, 0);
   writeReg(0xB0, 0);
-  SDL_PauseAudioDevice(device_, 0);
+  SDL_PauseAudioDevice(m_device, 0);
   return true;
 }
 
 void OplSound::shutdown()
 {
-  if (device_)
+  if (m_device)
   {
-    SDL_CloseAudioDevice(device_);
-    device_ = 0;
+    SDL_CloseAudioDevice(m_device);
+    m_device = 0;
   }
-  if (chip_)
+  if (m_chip)
   {
-    nm_opl_destroy(chip_);
-    chip_ = nullptr;
+    nm_opl_destroy(m_chip);
+    m_chip = nullptr;
   }
 }
 
 void OplSound::writeReg(uint8_t reg, uint8_t val)
 {
-  if (!chip_)
+  if (!m_chip)
     return;
-  nm_opl_write(chip_, reg, val);
+  nm_opl_write(m_chip, reg, val);
 }
 
 void OplSound::sdlCallback(void* userdata, uint8_t* stream, int len)
@@ -83,12 +83,12 @@ void OplSound::sdlCallback(void* userdata, uint8_t* stream, int len)
 void OplSound::callback(uint8_t* stream, int len)
 {
   int count = len / 2;
-  if (!chip_ || !enabled_)
+  if (!m_chip || !m_enabled)
   {
     std::memset(stream, 0, len);
     return;
   }
-  nm_opl_generate(chip_, reinterpret_cast<int16_t*>(stream), count);
+  nm_opl_generate(m_chip, reinterpret_cast<int16_t*>(stream), count);
 }
 
 void OplSound::setFrequency(int freqHz)
@@ -112,24 +112,24 @@ void OplSound::setFrequency(int freqHz)
 
 void OplSound::playTone(int freqHz, int ms)
 {
-  if (!enabled_ || !chip_)
+  if (!m_enabled || !m_chip)
     return;
-  if (device_)
-    SDL_LockAudioDevice(device_);
+  if (m_device)
+    SDL_LockAudioDevice(m_device);
   setFrequency(freqHz);
-  if (device_)
-    SDL_UnlockAudioDevice(device_);
+  if (m_device)
+    SDL_UnlockAudioDevice(m_device);
   SDL_Delay((Uint32)ms);
-  if (device_)
-    SDL_LockAudioDevice(device_);
+  if (m_device)
+    SDL_LockAudioDevice(m_device);
   writeReg(0xB0, 0x00);
-  if (device_)
-    SDL_UnlockAudioDevice(device_);
+  if (m_device)
+    SDL_UnlockAudioDevice(m_device);
 }
 
 void OplSound::playJingle()
 {
-  if (!enabled_)
+  if (!m_enabled)
     return;
   const int notes[] = { 523, 659, 784, 1047 };
   for (int n : notes)

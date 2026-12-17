@@ -193,7 +193,7 @@ void AssetStore::parsePcl()
     std::string name = extractPclName(data + prev, off - prev);
     if (name.empty())
       name = "IMG" + std::to_string(idx);
-    images_[name].push_back(std::move(img));
+    m_images[name].push_back(std::move(img));
     ++idx;
     // The metadata block (0x0c 0x01 <name> ...) sits immediately after
     // this image's RLE data and names the next image in the archive.
@@ -220,7 +220,7 @@ void AssetStore::parseRecords()
     HighScore s;
     s.name.assign((const char*)r + 1, L);
     s.score = rd16(r + 16);
-    defaultHighScores_.push_back(s);
+    m_defaultHighScores.push_back(s);
   }
   // Dialogues: each entry is rounded up to a 143-byte boundary.
   const uint8_t* dl = asset_dialogs_rec;
@@ -236,7 +236,7 @@ void AssetStore::parseRecords()
     if (off + 31 + ml > len)
       break;
     d.text.assign((const char*)dl + off + 31, ml);
-    dialogues_.push_back(std::move(d));
+    m_dialogues.push_back(std::move(d));
     size_t total = 30 + ml;
     size_t step = ((total + 142) / 143) * 143;
     off += step;
@@ -257,7 +257,7 @@ void AssetStore::parseRecords()
     if (el > 40)
       el = 40;
     t.epitaph.assign((const char*)r + 15, el);
-    tombstones_.push_back(std::move(t));
+    m_tombstones.push_back(std::move(t));
   }
   // Songs: each line is one ABC-style tune.
   const uint8_t* sg = asset_songs_txt;
@@ -269,7 +269,7 @@ void AssetStore::parseRecords()
     {
       if (!cur.empty())
       {
-        songs_.push_back(cur);
+        m_songs.push_back(cur);
         cur.clear();
       }
     }
@@ -277,7 +277,7 @@ void AssetStore::parseRecords()
       cur.push_back(c);
   }
   if (!cur.empty())
-    songs_.push_back(cur);
+    m_songs.push_back(cur);
 }
 
 bool BitmapFont::decodeGft(const uint8_t* data, size_t len)
@@ -366,33 +366,33 @@ bool AssetStore::load()
     for (int i = 0; i < 768; ++i)
     {
       uint8_t v6 = (uint8_t)(src[i] >> 2);
-      palette_.rgb[i / 3][i % 3] = (uint8_t)((v6 << 2) | (v6 >> 4));
+      m_palette.rgb[i / 3][i % 3] = (uint8_t)((v6 << 2) | (v6 >> 4));
     }
   }
-  font_.decodeGft(asset_bit8x8_gft, asset_bit8x8_gft_size);
+  m_font.decodeGft(asset_bit8x8_gft, asset_bit8x8_gft_size);
   // Logo PCX.
   IndexedImage logo;
   if (decodePcxAt(asset_logo_256, asset_logo_256_size, 0, logo))
   {
-    logoPixels_ = std::move(logo.pixels);
+    m_logoPixels = std::move(logo.pixels);
   }
-  if (!font_.valid)
+  if (!m_font.valid)
     return false;
   parsePcl();
   parseRecords();
-  return images_.count("TRAVELOX") > 0;
+  return m_images.count("TRAVELOX") > 0;
 }
 
 const IndexedImage* AssetStore::image(const std::string& name) const
 {
-  auto it = images_.find(name);
-  if (it == images_.end() || it->second.empty())
+  auto it = m_images.find(name);
+  if (it == m_images.end() || it->second.empty())
     return nullptr;
   return &it->second[0];
 }
 const std::vector<IndexedImage>& AssetStore::frames(const std::string& name) const
 {
   static const std::vector<IndexedImage> empty;
-  auto it = images_.find(name);
-  return it == images_.end() ? empty : it->second;
+  auto it = m_images.find(name);
+  return it == m_images.end() ? empty : it->second;
 }

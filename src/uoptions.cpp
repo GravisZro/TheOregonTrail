@@ -132,7 +132,7 @@ void eraseTombstonesScreen()
   {
     render::text(36, 90, "Removing tombstones...", 15);
     render::present();
-    for (auto& tr : tombRecords_)
+    for (auto& tr : tombRecords)
       tr.fill(0);
     savefmt::zeroTombstoneRecords("TOMB.REC");
     game.tombstones.clear();

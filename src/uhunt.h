@@ -69,99 +69,99 @@ namespace uhunt
     void frameStep();           // one iteration of 0x6060:0x1480
     bool timerSyncDue() const
     {
-      return syncDue_;
+      return m_syncDue;
     }
     void addTimerTicks(int ticks);
     bool timeUp() const
     {
-      return elapsedTicks_ >= 565;
+      return m_elapsedTicks >= 565;
     }
 
     int rawMeat() const
     {
-      return meat_;
+      return m_meat;
     }
     // 0x6060:0x1a13: if raw meat >= 3 it is halved (truncating).
     int finalMeat() const;
 
     const Entity& entity(int index) const
     {
-      return entities_[index];
+      return m_entities[index];
     }
     const Target& target(int lane) const
     {
-      return targets_[lane];
+      return m_targets[lane];
     }
     int angle() const
     {
-      return hunter_.facing;
+      return m_hunter.facing;
     }
     int hunterFrameBase() const
     {
-      return hunter_.frameBase;
+      return m_hunter.frameBase;
     }
     int killCount() const
     {
-      return killCount_;
+      return m_killCount;
     }
     int bulletX() const
     {
-      return bulletX_;
+      return m_bulletX;
     }
     int bulletY() const
     {
-      return bulletY_;
+      return m_bulletY;
     }
     bool bulletActive() const
     {
-      return bulletActive_ != 0;
+      return m_bulletActive != 0;
     }
     bool walking() const
     {
-      return walking_ != 0;
+      return m_walking != 0;
     }
     int frameCounter() const
     {
-      return frameCounter_;
+      return m_frameCounter;
     }
     int elapsedTicks() const
     {
-      return elapsedTicks_;
+      return m_elapsedTicks;
     }
 
     std::vector<RenderOp> takeOps()
     {
-      return std::move(ops_);
+      return std::move(m_ops);
     }
 
     // Test-only accessors used by Unicorn parity tests.
     Entity& debugEntity(int i)
     {
-      return entities_[i];
+      return m_entities[i];
     }
     Target& debugTarget(int lane)
     {
-      return targets_[lane];
+      return m_targets[lane];
     }
     void debugSetRng(Rng rng)
     {
-      rng_ = std::move(rng);
+      m_rng = std::move(rng);
     }
     uint8_t debugFlag(int lane) const
     {
-      return flags_[lane];
+      return m_flags[lane];
     }
     void debugSetFlag(int lane, uint8_t v)
     {
-      flags_[lane] = v;
+      m_flags[lane] = v;
     }
     int debugPeriod(int lane) const
     {
-      return period_[lane];
+      return m_period[lane];
     }
     int debugActive(int lane) const
     {
-      return active_[lane];
+      return m_active[lane];
     }
     int debugTargetStep(int lane)
     {
@@ -171,7 +171,7 @@ namespace uhunt
   private:
     void emit(RenderOp::Type t, int a = 0, int b = 0, int c = 0, int d = 0, int e = 0)
     {
-      ops_.push_back(RenderOp { t, a, b, c, d, e });
+      m_ops.push_back(RenderOp { t, a, b, c, d, e });
     }
     void emitFillBlack(int x1, int y1, int x2, int y2);
     void emitLine(int x1, int y1, int x2, int y2, int color);
@@ -197,40 +197,40 @@ namespace uhunt
     void walkStep(); // 0xe98
     int moveEntity(int entityIndex, Target& desc, int arg);
 
-    Rng rng_;
-    int* bullets_ = nullptr;
-    int landmarkIndex_ = 0;
+    Rng m_rng;
+    int* m_bullets = nullptr;
+    int m_landmarkIndex = 0;
 
-    Entity entities_[18];
-    Target hunter_;                     // descriptor at P-0x24 (entity 0)
-    Target targets_[3];                 // lanes 1 and 2 (B[1], B[2])
-    uint8_t flags_[4] = { 0, 0, 0, 0 }; // P-8 + index (Facing array)
+    Entity m_entities[18];
+    Target m_hunter;                     // descriptor at P-0x24 (entity 0)
+    Target m_targets[3];                 // lanes 1 and 2 (B[1], B[2])
+    uint8_t m_flags[4] = { 0, 0, 0, 0 }; // P-8 + index (Facing array)
 
-    uint8_t terrainFlags_[3] = { 0, 0, 0 }; // P-0x38..0x3a (CanHunt0..2)
-    int period_[3] = { 9, 6, 6 };           // P-0x30 + 2*i (Periods[0..2])
-    int countdown_[3] = { 0, 0, 0 };        // P-0x56 + 2*i (SpawnTimers[1..2])
-    int active_[3] = { 0, 0, 0 };           // P-0x57 + i (TargetActive[1..2])
-    int pollCounter_ = 5;                   // P-0x28 (KeyTimer)
-    int moveCounter_ = 0;                   // P-0x26 (FrameTimer)
-    int turnRemaining_ = 0;                 // P-0x36 (TurnAmount)
-    int turnDir_ = 0;                       // P-0x37 (AimFacing)
-    int walking_ = 0;                       // P-0x33 (Walking)
-    int bulletTimer_ = 0;                   // P-0x32 (BulletTimer)
-    int bulletPeriod_ = 4;                  // P-0x2a (Periods[3])
-    int bulletActive_ = 0;                  // P-0xb (BulletActive)
-    int bulletW_ = 2, bulletH_ = 2;         // P-0xf / P-0xd
-    int bulletX_ = 0, bulletY_ = 0;         // P-0x13 / P-0x11
-    int bulletVx_ = 0, bulletVy_ = 0;       // P-0x16 / P-0x18
-    int noviceFlag_ = 0;                    // P-0x2fd (DebugFlag)
-    int meat_ = 0;                          // P-0xa (Meat)
-    int killCount_ = 0;                     // P-0x57 (TargetActive[0])
-    int frameCounter_ = 0;                  // P-4 (32-bit FrameCounter)
-    int elapsedTicks_ = 0;
-    bool syncDue_ = false;
-    int bulletResult_ = 0; // P-0x19 (BulletHit)
-    int bulletHitIndex_ = 0;
-    std::vector<int> keyQueue_;
-    std::vector<RenderOp> ops_;
+    uint8_t m_terrainFlags[3] = { 0, 0, 0 }; // P-0x38..0x3a (CanHunt0..2)
+    int m_period[3] = { 9, 6, 6 };           // P-0x30 + 2*i (Periods[0..2])
+    int m_countdown[3] = { 0, 0, 0 };        // P-0x56 + 2*i (SpawnTimers[1..2])
+    int m_active[3] = { 0, 0, 0 };           // P-0x57 + i (TargetActive[1..2])
+    int m_pollCounter = 5;                   // P-0x28 (KeyTimer)
+    int m_moveCounter = 0;                   // P-0x26 (FrameTimer)
+    int m_turnRemaining = 0;                 // P-0x36 (TurnAmount)
+    int m_turnDir = 0;                       // P-0x37 (AimFacing)
+    int m_walking = 0;                       // P-0x33 (Walking)
+    int m_bulletTimer = 0;                   // P-0x32 (BulletTimer)
+    int m_bulletPeriod = 4;                  // P-0x2a (Periods[3])
+    int m_bulletActive = 0;                  // P-0xb (BulletActive)
+    int m_bulletW = 2, m_bulletH = 2;         // P-0xf / P-0xd
+    int m_bulletX = 0, m_bulletY = 0;         // P-0x13 / P-0x11
+    int m_bulletVx = 0, m_bulletVy = 0;       // P-0x16 / P-0x18
+    int m_noviceFlag = 0;                    // P-0x2fd (DebugFlag)
+    int m_meat = 0;                          // P-0xa (Meat)
+    int m_killCount = 0;                     // P-0x57 (TargetActive[0])
+    int m_frameCounter = 0;                  // P-4 (32-bit FrameCounter)
+    int m_elapsedTicks = 0;
+    bool m_syncDue = false;
+    int m_bulletResult = 0; // P-0x19 (BulletHit)
+    int m_bulletHitIndex = 0;
+    std::vector<int> m_keyQueue;
+    std::vector<RenderOp> m_ops;
   };
 
   // Shared logic helpers (also parity-tested against the original machine code).

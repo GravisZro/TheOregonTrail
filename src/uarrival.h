@@ -324,49 +324,49 @@ namespace raft
 
     bool finished() const
     {
-      return done_ || allDead_;
+      return m_done || m_allDead;
     }
     bool allDead() const
     {
-      return allDead_;
+      return m_allDead;
     }
     bool landed() const
     {
-      return landed_;
+      return m_landed;
     }
     int frameNumber() const
     {
-      return f4_;
+      return m_f4;
     }
     int lostCount() const
     {
-      return lostCount_;
+      return m_lostCount;
     }
     int currentSteer() const
     {
-      return curSteer_;
+      return m_curSteer;
     }
     int targetSteer() const
     {
-      return targetSteer_;
+      return m_targetSteer;
     }
     int steeringTimer() const
     {
-      return f6_;
+      return m_f6;
     }
     const Obj& object(int index) const
     {
-      return objs_[index];
+      return m_objs[index];
     }
 
     std::vector<Op> takeOps()
     {
-      return std::move(ops_);
+      return std::move(m_ops);
     }
     // Test helper: apply a raft damage outcome with lost counter reset.
     Damage debugDamage(int code)
     {
-      lostCount_ = 0;
+      m_lostCount = 0;
       return buildDamage(code);
     }
 
@@ -390,35 +390,35 @@ namespace raft
     void killAllParty();
     void removePartySlot(int idx);
 
-    Game* game_ = nullptr;
-    Rng rng_;
-    RngReal rngReal_;
-    std::vector<int> aliveOrder_;
-    std::vector<int> keyQueue_;
-    std::vector<Op> ops_;
-    std::vector<std::string> pendingLines_;
+    Game* m_game = nullptr;
+    Rng m_rng;
+    RngReal m_rngReal;
+    std::vector<int> m_aliveOrder;
+    std::vector<int> m_keyQueue;
+    std::vector<Op> m_ops;
+    std::vector<std::string> m_pendingLines;
 
-    Obj objs_[9];
-    bool vga_ = true;
-    int bgColor_ = 0x85;       // FillColor
-    int lineColor_ = 0xc7;     // LineColor
-    int rightBase_ = 0x64;     // P-0x66
-    int midB_ = 0x59;          // P-0x68
-    int midA_ = 0xbe;          // P-0x6a
-    int leftBase_ = 0x5f;      // P-0x6c
-    int curSteer_ = 0;         // Speed, P-0x6e
-    int targetSteer_ = -1;     // Direction, P-0x70
-    int f6_ = -12;             // Timer, P-0xf6
-    int f4_ = 1;               // FrameCounter, P-0xf4
-    bool fd_ = false;          // FlagFD (finished)
-    bool fe_ = false;          // FlagFE (landing window at frame 2015)
-    bool landingFlag_ = false; // Obstacles[8].Active (frame 2000)
-    bool fb_ = false;          // FlagFB (raft bottom > 0x82)
-    bool fc_ = false;          // FlagFC (raft top + 14 < 0x32)
-    bool done_ = false;
-    bool landed_ = false;
-    bool allDead_ = false;
-    int lostCount_ = 0; // DrownedCount, DS:0x177a
+    Obj m_objs[9];
+    bool m_vga = true;
+    int m_bgColor = 0x85;       // FillColor
+    int m_lineColor = 0xc7;     // LineColor
+    int m_rightBase = 0x64;     // P-0x66
+    int m_midB = 0x59;          // P-0x68
+    int m_midA = 0xbe;          // P-0x6a
+    int m_leftBase = 0x5f;      // P-0x6c
+    int m_curSteer = 0;         // Speed, P-0x6e
+    int m_targetSteer = -1;     // Direction, P-0x70
+    int m_f6 = -12;             // Timer, P-0xf6
+    int m_f4 = 1;               // FrameCounter, P-0xf4
+    bool m_fd = false;          // FlagFD (finished)
+    bool m_fe = false;          // FlagFE (landing window at frame 2015)
+    bool m_landingFlag = false; // Obstacles[8].Active (frame 2000)
+    bool m_fb = false;          // FlagFB (raft bottom > 0x82)
+    bool m_fc = false;          // FlagFC (raft top + 14 < 0x32)
+    bool m_done = false;
+    bool m_landed = false;
+    bool m_allDead = false;
+    int m_lostCount = 0; // DrownedCount, DS:0x177a
   };
 
   // Direct mapping of DS:0x3399 collision geometry (also parity-testable).

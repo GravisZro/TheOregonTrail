@@ -555,7 +555,7 @@ void persistHighScores()
 void syncTombstonesFromRecords()
 {
   game.tombstones.clear();
-  for (auto& r : tombRecords_)
+  for (auto& r : tombRecords)
   {
     if (r[0] == 0 && r[1] == 0 && r[2] == 0 && r[3] == 0 && r[14] == 0)
       continue;
@@ -569,8 +569,8 @@ void storeTombstone(int slot, const std::string& name, const std::string& epitap
 {
   if (slot < 0 || slot > 1)
     slot = 0;
-  tombRecords_[slot] = savefmt::makeTombstoneRecord(game, name, epitaph);
-  savefmt::writeTombstoneRecords(tombRecords_, "TOMB.REC");
+  tombRecords[slot] = savefmt::makeTombstoneRecord(game, name, epitaph);
+  savefmt::writeTombstoneRecords(tombRecords, "TOMB.REC");
   syncTombstonesFromRecords();
 }
 

@@ -737,7 +737,7 @@ namespace raft
     op.y1 = std::min(y1, y2);
     op.y2 = std::max(y1, y2);
     op.color = color;
-    ops_.push_back(op);
+    m_ops.push_back(op);
   }
   void Simulation::emitLine(int x1, int y1, int x2, int y2, int color)
   {
@@ -748,7 +748,7 @@ namespace raft
     op.x2 = x2;
     op.y2 = y2;
     op.color = color;
-    ops_.push_back(op);
+    m_ops.push_back(op);
   }
   void Simulation::emitSprite(const FloatRect& r, int dx, int dy, int keyColor, bool expand)
   {
@@ -765,37 +765,37 @@ namespace raft
     op.dx = dx;
     op.dy = dy;
     op.keyColor = keyColor;
-    ops_.push_back(op);
+    m_ops.push_back(op);
   }
 
   void Simulation::start(Game& game, Rng rng, RngReal rngReal)
   {
-    game_ = &game;
-    rng_ = std::move(rng);
+    m_game = &game;
+    m_rng = std::move(rng);
     if (rngReal)
-      rngReal_ = std::move(rngReal);
+      m_rngReal = std::move(rngReal);
     else
-      rngReal_ = []()
+      m_rngReal = []()
       {
         return Real48::fromInt(1);
       };
-    ops_.clear();
-    keyQueue_.clear();
-    pendingLines_.clear();
+    m_ops.clear();
+    m_keyQueue.clear();
+    m_pendingLines.clear();
     for (int i = 0; i < 9; ++i)
-      objs_[i] = Obj {};
-    aliveOrder_.clear();
+      m_objs[i] = Obj {};
+    m_aliveOrder.clear();
     for (int i = 0; i < (int)game.party.size(); ++i)
       if (game.party[i].alive)
-        aliveOrder_.push_back(i);
+        m_aliveOrder.push_back(i);
 
     // 0x412e color setup using VGA mode (DS:0x179a = 1).
-    vga_ = true;
-    bgColor_ = vga_ ? 0x85 : 1;
-    lineColor_ = vga_ ? 0xc7 : 0;
+    m_vga = true;
+    m_bgColor = m_vga ? 0x85 : 1;
+    m_lineColor = m_vga ? 0xc7 : 0;
 
     // 0x3b21 initialization.
-    emitFill(0, 0, 319, 199, bgColor_);
+    emitFill(0, 0, 319, 199, m_bgColor);
     // 0x7ce0:0x3c16/0x3c24 fill the two river-bank triangles with lineColor
     // using the 3-point arrays at DS:0x5ee and DS:0x5e2.
     for (int y = 0; y <= 95; ++y)
@@ -803,66 +803,66 @@ namespace raft
       int xr = 190 - 2 * y;
       if (xr < 0)
         xr = 0;
-      emitFill(0, y, xr, y, lineColor_);
+      emitFill(0, y, xr, y, m_lineColor);
     }
     for (int y = 89; y <= 199; ++y)
     {
       int xl = (y <= 198) ? (318 - 2 * (y - 89)) : 99;
-      emitFill(xl, y, 319, y, lineColor_);
+      emitFill(xl, y, 319, y, m_lineColor);
     }
     for (int i = 2; i <= 5; ++i)
-      objs_[i] = Obj {};
-    rightBase_ = 0x64;
-    midB_ = 0x59;
-    midA_ = 0xbe;
-    leftBase_ = 0x5f;
+      m_objs[i] = Obj {};
+    m_rightBase = 0x64;
+    m_midB = 0x59;
+    m_midA = 0xbe;
+    m_leftBase = 0x5f;
 
     // Raft (object 0).
-    objs_[0].frame = 0;
-    objs_[0].x = 0xbe;
-    objs_[0].yb = 0x73;
-    objs_[0].xr = 0xe1;
-    objs_[0].yt = 0x59;
+    m_objs[0].frame = 0;
+    m_objs[0].x = 0xbe;
+    m_objs[0].yb = 0x73;
+    m_objs[0].xr = 0xe1;
+    m_objs[0].yt = 0x59;
 
     // Object 8 (trail / landing, frame 13).
-    objs_[8].frame = 13;
-    objs_[8].x = rightBase_ + 0x3e;
-    objs_[8].yb = 0xc7;
-    objs_[8].xr = objs_[8].x + 0x21;
-    objs_[8].yt = 0xc7 - 0x1f;
-    objs_[8].active = 0;
+    m_objs[8].frame = 13;
+    m_objs[8].x = m_rightBase + 0x3e;
+    m_objs[8].yb = 0xc7;
+    m_objs[8].xr = m_objs[8].x + 0x21;
+    m_objs[8].yt = 0xc7 - 0x1f;
+    m_objs[8].active = 0;
 
     // Object 7 (direction sign, frame 12).
-    objs_[7].frame = 12;
-    objs_[7].x = rightBase_ + 0x2e;
-    objs_[7].yb = 0xc7;
-    objs_[7].xr = objs_[7].x + 0x19;
-    objs_[7].yt = 0xc7 - 0x16;
-    objs_[7].active = 0;
+    m_objs[7].frame = 12;
+    m_objs[7].x = m_rightBase + 0x2e;
+    m_objs[7].yb = 0xc7;
+    m_objs[7].xr = m_objs[7].x + 0x19;
+    m_objs[7].yt = 0xc7 - 0x16;
+    m_objs[7].active = 0;
 
-    curSteer_ = 0;
-    targetSteer_ = -1;
-    f6_ = -12;
-    f4_ = 1;
-    fd_ = false;
-    fe_ = false;
-    landingFlag_ = false;
-    fb_ = fc_ = false;
-    done_ = landed_ = allDead_ = false;
-    lostCount_ = 0;
+    m_curSteer = 0;
+    m_targetSteer = -1;
+    m_f6 = -12;
+    m_f4 = 1;
+    m_fd = false;
+    m_fe = false;
+    m_landingFlag = false;
+    m_fb = m_fc = false;
+    m_done = m_landed = m_allDead = false;
+    m_lostCount = 0;
 
     drawScene();
   }
 
   void Simulation::queueKey(int keyCode)
   {
-    keyQueue_.push_back(keyCode);
+    m_keyQueue.push_back(keyCode);
   }
 
   void Simulation::drawScene()
   {
     int lastX = 0, lastY = 0;
-    const Obj& raftObj = objs_[0];
+    const Obj& raftObj = m_objs[0];
     for (int i = 0; i <= 9; ++i)
     {
       FloatRect r = kMainRects[i];
@@ -880,10 +880,10 @@ namespace raft
         for (int k = count;; --k)
         {
           int x1 = raftObj.x - 4;
-          int y1 = leftBase_ - halfTrunc(x1) - k;
+          int y1 = m_leftBase - halfTrunc(x1) - k;
           int x2 = raftObj.xr;
-          int y2 = leftBase_ - halfTrunc(x2) - k - 1;
-          emitLine(x1, y1, x2, y2, lineColor_);
+          int y2 = m_leftBase - halfTrunc(x2) - k - 1;
+          emitLine(x1, y1, x2, y2, m_lineColor);
           if (k == 0)
             break;
         }
@@ -891,7 +891,7 @@ namespace raft
       if (lastY < 0x26)
       {
         int cnt = roundHalfPos(0x26 - lastY);
-        if (vga_)
+        if (m_vga)
           ++lastY;
         if (cnt >= 1)
         {
@@ -913,19 +913,19 @@ namespace raft
         for (int k = count;; --k)
         {
           int x1 = raftObj.x - 0x0c;
-          int y1 = k + 0xc7 - halfTrunc(x1 - rightBase_);
+          int y1 = k + 0xc7 - halfTrunc(x1 - m_rightBase);
           int x2 = raftObj.xr + 8;
-          int y2 = k + 0xc7 - halfTrunc(x2 - rightBase_);
-          emitLine(x1, y1, x2, y2, lineColor_);
+          int y2 = k + 0xc7 - halfTrunc(x2 - m_rightBase);
+          emitLine(x1, y1, x2, y2, m_lineColor);
           if (k == 0)
             break;
         }
       }
       int x1 = raftObj.x - 0x0a;
-      int y1 = 0xc7 - halfTrunc(raftObj.x - 0x0c - rightBase_);
+      int y1 = 0xc7 - halfTrunc(raftObj.x - 0x0c - m_rightBase);
       int x2 = raftObj.xr + 6;
-      int y2 = 0xc7 - halfTrunc(raftObj.xr + 8 - rightBase_);
-      emitLine(x1, y1, x2, y2, lineColor_);
+      int y2 = 0xc7 - halfTrunc(raftObj.xr + 8 - m_rightBase);
+      emitLine(x1, y1, x2, y2, m_lineColor);
     }
   }
 
@@ -933,10 +933,10 @@ namespace raft
   {
     if (std::abs(delta) > 1)
       delta = delta / 2; // C truncation toward zero
-    objs_[0].yb += delta;
-    objs_[0].yt += delta;
-    objs_[0].x += 2 * delta;
-    objs_[0].xr += 2 * delta;
+    m_objs[0].yb += delta;
+    m_objs[0].yt += delta;
+    m_objs[0].x += 2 * delta;
+    m_objs[0].xr += 2 * delta;
     if (delta != 0)
     {
       drawScene();
@@ -946,7 +946,7 @@ namespace raft
       Op op;
       op.type = Op::Delay;
       op.ms = 6;
-      ops_.push_back(op);
+      m_ops.push_back(op);
     }
   }
 
@@ -965,15 +965,15 @@ namespace raft
     if (!left && !right)
       return;
     if (left)
-      --targetSteer_;
+      --m_targetSteer;
     else
-      ++targetSteer_;
-    if (targetSteer_ < -1)
-      targetSteer_ = -1;
-    if (targetSteer_ > 1)
-      targetSteer_ = 1;
-    if (targetSteer_ != curSteer_)
-      f6_ = 0;
+      ++m_targetSteer;
+    if (m_targetSteer < -1)
+      m_targetSteer = -1;
+    if (m_targetSteer > 1)
+      m_targetSteer = 1;
+    if (m_targetSteer != m_curSteer)
+      m_f6 = 0;
   }
 
   bool Simulation::rectsOverlap(const Obj& a, const Obj& b) const
@@ -992,18 +992,18 @@ namespace raft
 
   void Simulation::removeObstacle(int idx)
   {
-    Obj& o = objs_[idx];
+    Obj& o = m_objs[idx];
     // 0x3554 clamps right/bottom before Bar(A, D, C, B) and then zeros the
     // four rectangle fields in the order C, A, D, B.
     int x2 = std::min(o.xr, 0x13f);
     int yt = std::max(o.yt, 0);
-    emitFill(o.x, yt, x2, o.yb, bgColor_);
+    emitFill(o.x, yt, x2, o.yb, m_bgColor);
     o.xr = o.x = o.yb = o.yt = 0;
   }
 
   void Simulation::collision(int idx, int& outFront, int& outState) const
   {
-    collisionGeometry(objs_[0], objs_[idx], outFront, outState);
+    collisionGeometry(m_objs[0], m_objs[idx], outFront, outState);
   }
 
   void Simulation::updateObstacles()
@@ -1011,32 +1011,32 @@ namespace raft
     int freeSlot = 0;
     for (int i = 2; i <= 5; ++i)
     {
-      if (objs_[i].xr == 0)
+      if (m_objs[i].xr == 0)
         freeSlot = i;
     }
     static const uint8_t kRaw004[6] = { 0x7c, 0x71, 0x3d, 0x0a, 0xd7, 0x23 };
-    Real48 gate = rngReal_();
+    Real48 gate = m_rngReal();
     Real48 c04;
     std::memcpy(c04.b, kRaw004, 6);
     if (Real48::compare(gate, c04) < 0 && freeSlot > 0)
     {
       while (true)
       {
-        int frame = rng_(2) + 10;
-        int type = rng_(2);
-        Obj& o = objs_[freeSlot];
+        int frame = m_rng(2) + 10;
+        int type = m_rng(2);
+        Obj& o = m_objs[freeSlot];
         o.frame = frame;
         if (type == 0)
         {
           o.x = 0;
           o.xr = 0x14;
-          int y = rng_(0xb4 - leftBase_) + leftBase_ + 0x14;
+          int y = m_rng(0xb4 - m_leftBase) + m_leftBase + 0x14;
           o.yb = y;
           o.yt = y - 0x13;
         }
         else if (type == 1)
         {
-          o.x = rng_(rightBase_ - 0x14);
+          o.x = m_rng(m_rightBase - 0x14);
           o.xr = o.x + 0x14;
           o.yb = 0xc7;
           o.yt = 0xc7 - 0x13;
@@ -1049,7 +1049,7 @@ namespace raft
           // Pascal calls RectIntersect() for every other slot; an empty
           // slot (all four coordinates zero) cannot overlap a spawned
           // obstacle because spawned obstacles have yt > 0.
-          if (rectsOverlap(o, objs_[j]))
+          if (rectsOverlap(o, m_objs[j]))
           {
             ok = false;
             break;
@@ -1059,10 +1059,10 @@ namespace raft
           break;
       }
     }
-    lostCount_ = 0; // DS:0x177a reset at 0x3781
+    m_lostCount = 0; // DS:0x177a reset at 0x3781
     for (int i = 2; i <= 5; ++i)
     {
-      Obj& o = objs_[i];
+      Obj& o = m_objs[i];
       if (!(o.xr > 0))
         continue;
       o.x += 2;
@@ -1088,8 +1088,8 @@ namespace raft
         Op op;
         op.type = Op::DamageOp;
         op.damage = d;
-        ops_.push_back(op);
-        if (allDead_ || game_->gameOver)
+        m_ops.push_back(op);
+        if (m_allDead || m_game->gameOver)
           return;
         removeObstacle(i);
         drawScene();
@@ -1099,11 +1099,11 @@ namespace raft
 
   void Simulation::updateSpecial(int idx)
   {
-    Obj& o = objs_[idx];
+    Obj& o = m_objs[idx];
     if (o.xr > 0x13d)
     {
       o.active = 0;
-      emitFill(o.x, o.yt, 0x13f, o.yb, lineColor_);
+      emitFill(o.x, o.yt, 0x13f, o.yb, m_lineColor);
       return;
     }
     FloatRect r;
@@ -1117,20 +1117,20 @@ namespace raft
 
   void Simulation::updateSpecials()
   {
-    Obj& sign = objs_[7];
+    Obj& sign = m_objs[7];
     if (sign.active == 0)
     {
       Op op;
       op.type = Op::Delay;
       op.ms = 6;
-      ops_.push_back(op);
+      m_ops.push_back(op);
     }
     else
     {
       updateSpecial(7);
       if (sign.active == 0)
       {
-        sign.x = rightBase_ + 0x2e;
+        sign.x = m_rightBase + 0x2e;
         sign.yb = 0xc7;
         sign.xr = sign.x + 0x17; // 0x32fa reset uses 0x17 (setup used 0x19)
         sign.yt = 0xc7 - 0x16;
@@ -1138,7 +1138,7 @@ namespace raft
     }
     // Original tests Obstacles[8].Active here (not a separate permanent
     // flag); UpdateSpecial(8) clears Active when the trail scrolls past 0x13D.
-    if (objs_[8].active != 0)
+    if (m_objs[8].active != 0)
     {
       updateSpecial(8);
     }
@@ -1147,18 +1147,18 @@ namespace raft
       Op op;
       op.type = Op::Delay;
       op.ms = 6;
-      ops_.push_back(op);
+      m_ops.push_back(op);
     }
   }
 
   void Simulation::killAllParty()
   {
-    for (int i = 0; i < (int)game_->party.size(); ++i)
+    for (int i = 0; i < (int)m_game->party.size(); ++i)
     {
-      game_->party[i].alive = false;
-      game_->party[i].health = 0;
+      m_game->party[i].alive = false;
+      m_game->party[i].health = 0;
     }
-    allDead_ = true;
+    m_allDead = true;
   }
 
   void Simulation::removePartySlot(int idx)
@@ -1166,22 +1166,22 @@ namespace raft
     // 0x10490:0x2fcb: drowning the leader sets the all-dead flag; otherwise
     // move the last active party member into the vacated slot and mark the
     // trailing slot dead.
-    if (idx == 0 && game_->aliveCount() <= 1)
+    if (idx == 0 && m_game->aliveCount() <= 1)
     {
-      if (!game_->party.empty())
+      if (!m_game->party.empty())
       {
-        game_->party[0].alive = false;
-        game_->party[0].health = 0;
+        m_game->party[0].alive = false;
+        m_game->party[0].health = 0;
       }
-      allDead_ = true;
-      game_->gameOver = true;
-      game_->won = false;
-      game_->deathMessage = "Everyone in the party\\has died.";
+      m_allDead = true;
+      m_game->gameOver = true;
+      m_game->won = false;
+      m_game->deathMessage = "Everyone in the party\\has died.";
       return;
     }
     int last = -1;
-    for (int i = (int)game_->party.size() - 1; i >= 0; --i)
-      if (game_->party[i].alive)
+    for (int i = (int)m_game->party.size() - 1; i >= 0; --i)
+      if (m_game->party[i].alive)
       {
         last = i;
         break;
@@ -1190,19 +1190,19 @@ namespace raft
       return;
     if (idx == 0)
     {
-      allDead_ = true;
+      m_allDead = true;
     }
     if (idx == last)
     {
-      game_->party[last].alive = false;
-      game_->party[last].health = 0;
+      m_game->party[last].alive = false;
+      m_game->party[last].health = 0;
       return;
     }
-    Person moved = game_->party[last];
+    Person moved = m_game->party[last];
     moved.alive = true;
-    game_->party[idx] = moved;
-    game_->party[last].alive = false;
-    game_->party[last].health = 0;
+    m_game->party[idx] = moved;
+    m_game->party[last].alive = false;
+    m_game->party[last].health = 0;
   }
 
   void Simulation::drownParty(const Real48& threshold)
@@ -1210,7 +1210,7 @@ namespace raft
     static const uint8_t zeroBytes[6] = { 0, 0, 0, 0, 0, 0 };
     Real48 zero;
     std::memcpy(zero.b, zeroBytes, 6);
-    int n = game_->aliveCount();
+    int n = m_game->aliveCount();
     if (n <= 0)
       return;
     int start = (n > 1) ? 1 : 0;
@@ -1220,18 +1220,18 @@ namespace raft
       // 0x10490:0x3325 compares random_real() against the loss probability
       // for each party slot from the last active slot down to slot 1 (or
       // slot 0 when only the leader remains).
-      Real48 rv = rngReal_();
+      Real48 rv = m_rngReal();
       if (Real48::compare(rv, th) < 0)
       {
         std::string name;
-        if (idx >= 0 && idx < (int)game_->party.size())
-          name = game_->party[idx].name;
-        pendingLines_.push_back(name + " (drowned)\\");
+        if (idx >= 0 && idx < (int)m_game->party.size())
+          name = m_game->party[idx].name;
+        m_pendingLines.push_back(name + " (drowned)\\");
         removePartySlot(idx);
-        ++lostCount_;
+        ++m_lostCount;
         // UUI.DrownPeople checks DrownedCount > 10 (0x10490:0x33dd),
         // one beyond the >9 raft-destruction threshold.
-        if (lostCount_ > 10)
+        if (m_lostCount > 10)
         {
           th = zero;
         }
@@ -1244,9 +1244,9 @@ namespace raft
     // 0x10490:0x3426: Oxen := Trunc(OxenCount + 0.5); roll once per ox;
     // OxenCount := Oxen - Lost (clamped at zero).  Game keeps the fractional
     // original oxen value as oxen - (oxenHalfWounded ? 0.5 : 0).
-    Real48 ox = Real48::fromInt(game_->oxen);
+    Real48 ox = Real48::fromInt(m_game->oxen);
     Real48 half = Real48::fromDouble(0.5);
-    if (game_->oxenHalfWounded)
+    if (m_game->oxenHalfWounded)
       ox = Real48::sub(ox, half);
     int n = Real48::add(ox, half).toIntTrunc();
     int lost = 0;
@@ -1254,7 +1254,7 @@ namespace raft
     {
       for (int i = 1; i <= n; ++i)
       {
-        Real48 rv = rngReal_();
+        Real48 rv = m_rngReal();
         if (Real48::compare(rv, threshold) < 0)
           ++lost;
       }
@@ -1265,19 +1265,19 @@ namespace raft
     }
     else if (lost == 1)
     {
-      pendingLines_.push_back("1 ox\\");
+      m_pendingLines.push_back("1 ox\\");
     }
     else if (lost >= 2 && lost <= 20)
     {
-      pendingLines_.push_back(std::to_string(lost) + " oxen\\");
+      m_pendingLines.push_back(std::to_string(lost) + " oxen\\");
     }
     if (lost > 0)
-      ++lostCount_;
+      ++m_lostCount;
     int remain = n - lost;
     if (remain < 0)
       remain = 0;
-    game_->oxen = remain;
-    game_->oxenHalfWounded = false;
+    m_game->oxen = remain;
+    m_game->oxenHalfWounded = false;
   }
 
   void Simulation::loseSupplies(const Real48& threshold)
@@ -1285,33 +1285,33 @@ namespace raft
     // 0x10490:0x358f: LoadResourceRecord / loop items 1..6 (clothing..food)
     // with short-circuit (R[I] > 0) and Random < P, then StoreResourceRecord.
     // Oxen (item 0) are not touched by LoseSupplies.
-    int rec[7] = { 0, game_->clothing, game_->bullets, game_->wheels, game_->axles, game_->tongues, game_->food };
+    int rec[7] = { 0, m_game->clothing, m_game->bullets, m_game->wheels, m_game->axles, m_game->tongues, m_game->food };
     for (int idx = 1; idx <= 6; ++idx)
     {
       if (!(rec[idx] > 0))
         continue;
-      Real48 rv = rngReal_();
+      Real48 rv = m_rngReal();
       if (Real48::compare(rv, threshold) < 0)
       {
-        int lost = rng_(rec[idx]) + 1;
+        int lost = m_rng(rec[idx]) + 1;
         rec[idx] -= lost;
-        pendingLines_.push_back(resourceLossLine(idx, lost) + "\\");
-        ++lostCount_;
+        m_pendingLines.push_back(resourceLossLine(idx, lost) + "\\");
+        ++m_lostCount;
       }
     }
-    game_->clothing = std::max(0, rec[1]);
-    game_->bullets = std::max(0, rec[2]);
-    game_->wheels = std::max(0, rec[3]);
-    game_->axles = std::max(0, rec[4]);
-    game_->tongues = std::max(0, rec[5]);
-    game_->food = std::max(0, rec[6]);
+    m_game->clothing = std::max(0, rec[1]);
+    m_game->bullets = std::max(0, rec[2]);
+    m_game->wheels = std::max(0, rec[3]);
+    m_game->axles = std::max(0, rec[4]);
+    m_game->tongues = std::max(0, rec[5]);
+    m_game->food = std::max(0, rec[6]);
   }
 
   Damage Simulation::buildDamage(int code)
   {
     Damage d;
     d.code = code;
-    pendingLines_.clear();
+    m_pendingLines.clear();
     auto rb = [](uint8_t a, uint8_t b, uint8_t c, uint8_t d0, uint8_t e, uint8_t f)
     {
       Real48 r;
@@ -1327,12 +1327,12 @@ namespace raft
     // landing (crash animation/sound, or a 500 ms pause when sound is off).
     if (code != 8)
     {
-      if (!game_->soundOn)
+      if (!m_game->soundOn)
       {
         Op delay;
         delay.type = Op::Delay;
         delay.ms = 500;
-        ops_.push_back(delay);
+        m_ops.push_back(delay);
       }
       else
       {
@@ -1344,7 +1344,7 @@ namespace raft
         {
           for (int i = 0; i <= outer; ++i)
             for (int j = 0; j < 4; ++j)
-              (void)rng_(n);
+              (void)m_rng(n);
         };
         burst(0x2bc, 0x898 - 0xc8);
         burst(0x7d0, 0x2710 - 0x7d0);
@@ -1353,17 +1353,17 @@ namespace raft
         b1.type = Op::Beep;
         b1.freq = 700;
         b1.ms = 60;
-        ops_.push_back(b1);
+        m_ops.push_back(b1);
         Op b2;
         b2.type = Op::Beep;
         b2.freq = 4000;
         b2.ms = 60;
-        ops_.push_back(b2);
+        m_ops.push_back(b2);
         Op b3;
         b3.type = Op::Beep;
         b3.freq = 8000;
         b3.ms = 60;
-        ops_.push_back(b3);
+        m_ops.push_back(b3);
       }
     }
     if (code >= 2 && code <= 5)
@@ -1393,11 +1393,11 @@ namespace raft
     else if (code == 8)
       intro = "The raft has missed the landing.";
 
-    d.lossLines = pendingLines_;
+    d.lossLines = m_pendingLines;
     for (const auto& ln : d.lossLines)
       d.lossList += ln;
 
-    if (lostCount_ > 9)
+    if (m_lostCount > 9)
     {
       d.destroyed = true;
       d.allDead = true;
@@ -1405,10 +1405,10 @@ namespace raft
       d.lossLines.clear();
       d.lossList = "\\"; // 0x2e9c single separator byte
       killAllParty();
-      allDead_ = true;
-      game_->gameOver = true;
-      game_->won = false;
-      game_->deathMessage = "Everyone in the party\\has died.";
+      m_allDead = true;
+      m_game->gameOver = true;
+      m_game->won = false;
+      m_game->deathMessage = "Everyone in the party\\has died.";
     }
     else
     {
@@ -1421,12 +1421,12 @@ namespace raft
         d.mainText = intro + "  You have lost:\\";
       else
         d.mainText = intro;
-      d.allDead = allDead_;
-      if (allDead_)
+      d.allDead = m_allDead;
+      if (m_allDead)
       {
-        game_->gameOver = true;
-        game_->won = false;
-        game_->deathMessage = "Everyone in the party\\has died.";
+        m_game->gameOver = true;
+        m_game->won = false;
+        m_game->deathMessage = "Everyone in the party\\has died.";
       }
     }
     return d;
@@ -1434,85 +1434,85 @@ namespace raft
 
   void Simulation::frameStep()
   {
-    if (done_ || allDead_)
+    if (m_done || m_allDead)
       return;
     int key = 0;
-    if (!keyQueue_.empty())
+    if (!m_keyQueue.empty())
     {
-      key = keyQueue_.front();
-      keyQueue_.erase(keyQueue_.begin());
+      key = m_keyQueue.front();
+      m_keyQueue.erase(m_keyQueue.begin());
     }
     handleKey(key);
 
-    if ((f6_ & 1) != 0 || f6_ > 6)
+    if ((m_f6 & 1) != 0 || m_f6 > 6)
     {
-      int delta = curSteer_ + targetSteer_;
+      int delta = m_curSteer + m_targetSteer;
       moveRaft(delta);
-      fb_ = (objs_[0].yb > 0x82);
-      fc_ = (objs_[0].yt + 0x0e < 0x32);
-      if (fc_ || (fb_ && !fe_))
+      m_fb = (m_objs[0].yb > 0x82);
+      m_fc = (m_objs[0].yt + 0x0e < 0x32);
+      if (m_fc || (m_fb && !m_fe))
       {
         Damage d = buildDamage(9);
         Op op;
         op.type = Op::DamageOp;
         op.damage = d;
-        ops_.push_back(op);
-        curSteer_ = -curSteer_;
-        if (fb_)
-          targetSteer_ = -1;
+        m_ops.push_back(op);
+        m_curSteer = -m_curSteer;
+        if (m_fb)
+          m_targetSteer = -1;
         else
-          targetSteer_ = 1;
+          m_targetSteer = 1;
       }
-      if (fb_ && fe_)
+      if (m_fb && m_fe)
       {
-        fd_ = true;
-        landed_ = true;
+        m_fd = true;
+        m_landed = true;
       }
     }
 
     updateObstacles();
-    if (allDead_ || game_->gameOver)
+    if (m_allDead || m_game->gameOver)
     {
-      done_ = true;
+      m_done = true;
       return;
     }
-    if (game_->gameOver)
+    if (m_game->gameOver)
     {
-      done_ = true;
+      m_done = true;
       return;
     }
     updateSpecials();
 
-    if (f6_ == 6)
-      curSteer_ = targetSteer_;
+    if (m_f6 == 6)
+      m_curSteer = m_targetSteer;
 
-    if (f4_ % 600 == 0)
-      objs_[7].active = 1;
-    if (f4_ == 0x7d0)
+    if (m_f4 % 600 == 0)
+      m_objs[7].active = 1;
+    if (m_f4 == 0x7d0)
     {
-      landingFlag_ = true;
-      objs_[8].active = 1;
+      m_landingFlag = true;
+      m_objs[8].active = 1;
     }
-    if (f4_ == 0x7df)
-      fe_ = true;
-    if (f4_ == 0x834)
+    if (m_f4 == 0x7df)
+      m_fe = true;
+    if (m_f4 == 0x834)
     {
       Damage d = buildDamage(8);
       Op op;
       op.type = Op::DamageOp;
       op.damage = d;
-      ops_.push_back(op);
-      fd_ = true;
-      if (allDead_)
-        done_ = true;
+      m_ops.push_back(op);
+      m_fd = true;
+      if (m_allDead)
+        m_done = true;
     }
 
-    ++f6_;
-    ++f4_;
-    if (fd_)
-      done_ = true;
-    if (allDead_)
-      done_ = true;
+    ++m_f6;
+    ++m_f4;
+    if (m_fd)
+      m_done = true;
+    if (m_allDead)
+      m_done = true;
   }
 
 } // namespace raft
@@ -2739,8 +2739,8 @@ void handleDeath()
     return;
   if (ans == 'N')
   {
-    tombRecords_[slot] = rec;
-    savefmt::writeTombstoneRecords(tombRecords_, "TOMB.REC");
+    tombRecords[slot] = rec;
+    savefmt::writeTombstoneRecords(tombRecords, "TOMB.REC");
     syncTombstonesFromRecords();
     render::fillRect(0, 172, SCR_W, SCR_H - 172, 0);
     centeredText(172, "All of the people", 15);
@@ -2782,8 +2782,8 @@ void handleDeath()
     if (ch == 'N')
       break;
   }
-  tombRecords_[slot] = rec;
-  savefmt::writeTombstoneRecords(tombRecords_, "TOMB.REC");
+  tombRecords[slot] = rec;
+  savefmt::writeTombstoneRecords(tombRecords, "TOMB.REC");
   syncTombstonesFromRecords();
   render::fillRect(0, 172, SCR_W, SCR_H - 172, 0);
   centeredText(172, "All of the people", 15);

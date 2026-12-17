@@ -64,27 +64,27 @@ public:
   const std::vector<IndexedImage>& frames(const std::string& name) const;
   const Palette& palette() const
   {
-    return palette_;
+    return m_palette;
   }
   const BitmapFont& font() const
   {
-    return font_;
+    return m_font;
   }
   const std::vector<HighScore>& defaultHighScores() const
   {
-    return defaultHighScores_;
+    return m_defaultHighScores;
   }
   const std::vector<Dialogue>& dialogues() const
   {
-    return dialogues_;
+    return m_dialogues;
   }
   const std::vector<Tombstone>& tombstones() const
   {
-    return tombstones_;
+    return m_tombstones;
   }
   const std::vector<uint8_t>& logo() const
   {
-    return logoPixels_;
+    return m_logoPixels;
   }
   int logoWidth() const
   {
@@ -96,18 +96,18 @@ public:
   }
   const std::vector<std::string>& songs() const
   {
-    return songs_;
+    return m_songs;
   }
 
 private:
-  Palette palette_;
-  BitmapFont font_;
-  std::map<std::string, std::vector<IndexedImage>> images_;
-  std::vector<HighScore> defaultHighScores_;
-  std::vector<Dialogue> dialogues_;
-  std::vector<Tombstone> tombstones_;
-  std::vector<uint8_t> logoPixels_;
-  std::vector<std::string> songs_;
+  Palette m_palette;
+  BitmapFont m_font;
+  std::map<std::string, std::vector<IndexedImage>> m_images;
+  std::vector<HighScore> m_defaultHighScores;
+  std::vector<Dialogue> m_dialogues;
+  std::vector<Tombstone> m_tombstones;
+  std::vector<uint8_t> m_logoPixels;
+  std::vector<std::string> m_songs;
   void parsePcl();
   void parseRecords();
 };

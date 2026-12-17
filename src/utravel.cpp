@@ -1711,7 +1711,7 @@ void processDailyEvents()
   {
     // 0x320:28b3..2934 gravesite threshold from active DS:1742
     // tombstone record (loaded from TOMB.REC for this trail half).
-    const auto& tr = tombRecords_[activeTombSlot_];
+    const auto& tr = tombRecords[activeTombSlot];
     bool passedThreshold = tr[0] == (uint8_t)game.currentLandmark && tr[1] == (uint8_t)game.nextLandmark &&
                            tr[2] > (uint8_t)std::max(0, std::min(255, game.distanceRemaining));
     bool atLandmark = tr[0] == tr[1] && tr[0] == (uint8_t)game.currentLandmark && landmarkTalk;
@@ -1795,7 +1795,7 @@ void processDailyEvents()
       else if (idx == 4)
       {
         // 0x320:0xfca Gravesite prompt.
-        tombRecords_[activeTombSlot_][2] = 0;
+        tombRecords[activeTombSlot][2] = 0;
         render::popupOpen(20, 72, 299, 101, 3);
         int ex = 33, ey = 79;
         render::pascalTextEx(33, 79, "You pass a gravesite.  Would you\\like to look closer? ", 15, &ex, &ey);
@@ -1807,7 +1807,7 @@ void processDailyEvents()
           return;
         if (ans == 'Y')
         {
-          auto tr = tombRecords_[activeTombSlot_];
+          auto tr = tombRecords[activeTombSlot];
           renderTombstone(tr);
           render::present();
           waitSpacePrompt();
@@ -2563,10 +2563,10 @@ void travelLoop(bool initialFromStart)
     // (Fort Bridger, landmark 8).
     if ((firstOuter && initialFromStart) || game.currentLandmark == 8)
     {
-      activeTombSlot_ = (game.currentLandmark < 8) ? 0 : 1;
+      activeTombSlot = (game.currentLandmark < 8) ? 0 : 1;
       std::ifstream tf("TOMB.REC", std::ios::binary);
       if (tf.good())
-        tombRecords_ = savefmt::readTombstoneRecords("TOMB.REC");
+        tombRecords = savefmt::readTombstoneRecords("TOMB.REC");
     }
     setupLandmarkState();
     bool lookAround = true;
