@@ -82,6 +82,11 @@ namespace render
   // Present the screen by replaying the recorded draw order over durationMs.
   // Headless mode returns immediately so parity captures stay synchronous.
   void presentReveal(int durationMs = 200);
+  // Headless test support: capture the draw-order snapshots that
+  // presentReveal() would replay, without delaying presentation.
+  void setCaptureTransitions(bool enable);
+  void clearCapturedTransitions();
+  const std::vector<std::vector<std::vector<uint8_t>>>& capturedTransitions();
   // SDL joystick support (original UUI.GetJoystickPosition / DetectJoystick /
   // GetKey joystick mapping and JOYCAL.REC calibration state).
   bool joystickPresent();

@@ -174,7 +174,10 @@ or hardware/error paths; they are documented rather than claimed exact:
 - Full CTest suite: 4/4 tests passed; `unicorn_playthrough_validation` covers
   blocking frames, river animation frames, raft frames, map presentation and
   intermediate trail-delay frames (212 `event_snowbound`, 40
-  `event_wheel_nospare`, 36 `event_badwater`).
+  `event_wheel_nospare`, 36 `event_badwater`), plus recorded draw-order
+  transition validation across every menu family and direct checks for
+  non-progressive `present()`/CGA paths. New management erase scenarios cover
+  Top Ten, tombstones, and empty/populated saved-game erase flows.
 - New `continue_mid_leg` scenario validates the restored
   `MilesPastLandmarkMessage` screen and post-message menu state.
 - `occupation_advice`, `month_advice`, `top_ten_points_pages` cover newly

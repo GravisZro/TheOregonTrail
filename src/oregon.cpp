@@ -142,6 +142,7 @@ int runReplay(const std::vector<int>& keys, uint32_t seedValue, std::vector<std:
     extrasOut->presentedCga = render::replayPresentedCga;
     extrasOut->animationFrames = render::capturedAnimationFrames();
     extrasOut->delayFrames = render::trailDelayFrames;
+    extrasOut->transitions = render::capturedTransitions();
   }
   return 0;
 }

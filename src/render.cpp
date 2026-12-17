@@ -48,10 +48,12 @@ namespace render
   static std::vector<std::vector<uint8_t>> transitionFrames;
   static bool transitionRecording = false;
   static bool transitionPlaying = false;
+  static bool captureTransitionsFlag = false;
+  static std::vector<std::vector<std::vector<uint8_t>>> capturedTransitionStorage;
 
   static void recordTransitionFrame()
   {
-    if (headless || cgaMode || transitionPlaying || !transitionRecording)
+    if ((headless && !captureTransitionsFlag) || cgaMode || transitionPlaying || !transitionRecording)
       return;
     if (transitionFrames.size() < 512)
       transitionFrames.emplace_back(fb, fb + SCR_W * SCR_H);
@@ -59,11 +61,55 @@ namespace render
 
   void beginTransition()
   {
-    if (headless || cgaMode || transitionPlaying)
+    if ((headless && !captureTransitionsFlag) || cgaMode || transitionPlaying)
       return;
     transitionFrames.clear();
     transitionRecording = true;
     transitionFrames.emplace_back(fb, fb + SCR_W * SCR_H);
+  }
+
+  static std::vector<std::vector<uint8_t>> sampledTransition(
+      const std::vector<std::vector<uint8_t>>& history, const std::vector<uint8_t>& finalFrame, size_t maxSteps)
+  {
+    std::vector<std::vector<uint8_t>> frames = history;
+    if (frames.empty() || frames.back() != finalFrame)
+      frames.push_back(finalFrame);
+    std::vector<std::vector<uint8_t>> unique;
+    for (auto& f : frames)
+      if (unique.empty() || unique.back() != f)
+        unique.push_back(std::move(f));
+    if (unique.size() <= maxSteps)
+      return unique;
+    std::vector<std::vector<uint8_t>> out;
+    for (size_t i = 0; i < maxSteps; ++i)
+    {
+      size_t idx = (size_t)((uint64_t)i * (unique.size() - 1) / (maxSteps - 1));
+      if (out.empty() || out.back() != unique[idx])
+        out.push_back(unique[idx]);
+    }
+    return out;
+  }
+
+  void setCaptureTransitions(bool enable)
+  {
+    captureTransitionsFlag = enable;
+    if (!enable)
+    {
+      transitionRecording = false;
+      transitionFrames.clear();
+    }
+  }
+
+  void clearCapturedTransitions()
+  {
+    capturedTransitionStorage.clear();
+    transitionFrames.clear();
+    transitionRecording = false;
+  }
+
+  const std::vector<std::vector<std::vector<uint8_t>>>& capturedTransitions()
+  {
+    return capturedTransitionStorage;
   }
 
 bool init(const Palette* p, const BitmapFont* f)
@@ -177,7 +223,7 @@ bool init(const Palette* p, const BitmapFont* f)
   void clear(int idx)
   {
     std::memset(fb, idx, sizeof(fb));
-    if (!headless && !cgaMode && !transitionPlaying)
+    if ((!headless || captureTransitionsFlag) && !cgaMode && !transitionPlaying)
     {
       transitionFrames.clear();
       transitionRecording = true;
@@ -666,6 +712,13 @@ bool init(const Palette* p, const BitmapFont* f)
   {
     if (headless)
     {
+      if (captureTransitionsFlag && !transitionFrames.empty())
+      {
+        std::vector<uint8_t> finalFb(fb, fb + SCR_W * SCR_H);
+        auto frames = sampledTransition(transitionFrames, finalFb, 24);
+        if (frames.size() >= 2)
+          capturedTransitionStorage.push_back(std::move(frames));
+      }
       transitionRecording = false;
       transitionFrames.clear();
       return;
@@ -681,24 +734,7 @@ bool init(const Palette* p, const BitmapFont* f)
     auto history = std::move(transitionFrames);
     transitionFrames.clear();
     transitionRecording = false;
-    if (history.back() != finalFb)
-      history.push_back(finalFb);
-    // Preserve exact draw order but bound the size of each presented step.
-    std::vector<const std::vector<uint8_t>*> steps;
-    if (history.size() <= 60)
-    {
-      for (const auto& frame : history)
-        steps.push_back(&frame);
-    }
-    else
-    {
-      for (int i = 0; i < 60; ++i)
-      {
-        size_t idx = (size_t)((uint64_t)i * (history.size() - 1) / 59);
-        if (steps.empty() || steps.back() != &history[idx])
-          steps.push_back(&history[idx]);
-      }
-    }
+    auto steps = sampledTransition(history, finalFb, 60);
     transitionPlaying = true;
     uint32_t start = SDL_GetTicks();
     bool skipped = false;
@@ -732,7 +768,7 @@ bool init(const Palette* p, const BitmapFont* f)
       }
       if (quit || skipped)
         break;
-      std::memcpy(fb, steps[i]->data(), sizeof(fb));
+      std::memcpy(fb, steps[i].data(), sizeof(fb));
       presentFrame();
     }
     if (!quit && !skipped)

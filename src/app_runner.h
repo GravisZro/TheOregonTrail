@@ -30,6 +30,8 @@ struct ReplayExtras
   std::vector<std::vector<uint8_t>> animationFrames;
   // Framebuffers captured immediately before each recorded trail delay.
   std::vector<std::vector<uint8_t>> delayFrames;
+  // Draw-order snapshots for each progressive transition (when captured).
+  std::vector<std::vector<std::vector<uint8_t>>> transitions;
 };
 
 std::vector<std::vector<uint8_t>> runReconstructionReplay(const std::vector<int>& keys, uint32_t seed,

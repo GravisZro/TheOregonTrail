@@ -204,11 +204,14 @@ void eraseSavedGamesScreen()
   std::string in = readMenuInput(ex, ey, "12");
   if (render::quit || in.empty())
     return;
+  // 0xf340:0x0510 UUI.ClearRegion(0, $17, $13F, $C7) before the branch.
+  render::beginTransition();
+  render::fillRect(0, 23, SCR_W, SCR_H - 23, 0);
   if (in[0] == '2')
   {
     int pex = 0, pey = 0;
     render::pascalTextEx(32, 79, "Are you sure you want to erase\\ALL saved games? ", 15, &pex, &pey);
-    render::present();
+    render::presentReveal();
     char ans = readYesNo(pex, pey);
     if (render::quit)
       return;

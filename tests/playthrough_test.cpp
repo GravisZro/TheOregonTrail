@@ -738,6 +738,8 @@ struct Scenario {
     bool requireFullTrailTiming = false;
     bool checkMapDisplay = false;
     bool checkRiverAnimation = false;
+    bool checkTransitions = false;
+    int exactTransitions = -1;
 };
 
 static std::vector<int> charKeys(const std::string& s) {
@@ -843,6 +845,112 @@ static bool compareFrames(const std::string& name, uint32_t seed, const HostPale
     return ok;
 }
 
+static bool test_transition_capture_mechanics() {
+    render::headless = true;
+    render::cgaMode = false;
+    render::setCaptureTransitions(true);
+    render::clearCapturedTransitions();
+    // A direct present (no transition) must not record a progressive sequence.
+    render::clear(0);
+    render::fillRect(0, 0, 4, 4, 7);
+    render::present();
+    if (!render::capturedTransitions().empty()) {
+        std::fprintf(stderr, "transition mechanics: direct present recorded frames\n");
+        render::setCaptureTransitions(false);
+        return false;
+    }
+    // A progressive present records the exact draw order: clear, fill 1, fill 2.
+    render::clear(0);
+    render::fillRect(0, 0, 2, 2, 3);
+    render::fillRect(2, 2, 2, 2, 5);
+    render::presentReveal();
+    const auto& trs = render::capturedTransitions();
+    if (trs.size() != 1 || trs[0].size() < 3 ||
+        trs[0].front().size() != (size_t)kScrW * kScrH ||
+        trs[0].front()[0] != 0 || trs[0][1][0] != 3 ||
+        trs[0].back()[0] != 3 || trs[0].back()[(size_t)2 * kScrW + 2] != 5) {
+        std::fprintf(stderr, "transition mechanics: draw-order capture mismatch\n");
+        render::setCaptureTransitions(false);
+        return false;
+    }
+    // A partial transition starts from the current screen and records the change.
+    render::clearCapturedTransitions();
+    render::clear(0);
+    render::fillRect(0, 0, 4, 4, 11);
+    render::present();
+    render::beginTransition();
+    render::fillRect(0, 0, 1, 1, 12);
+    render::presentReveal();
+    const auto& part = render::capturedTransitions();
+    if (part.size() != 1 || part[0].size() < 2 ||
+        part[0].front()[0] != 11 || part[0].back()[0] != 12) {
+        std::fprintf(stderr, "transition mechanics: partial transition capture mismatch\n");
+        render::setCaptureTransitions(false);
+        return false;
+    }
+    // CGA map/screen drawing has no progressive transition capture path.
+    render::clearCapturedTransitions();
+    render::cgaMode = true;
+    render::cgaClear(0);
+    render::cgaSet(1, 1, 1);
+    render::presentReveal();
+    if (!render::capturedTransitions().empty()) {
+        std::fprintf(stderr, "transition mechanics: CGA path recorded transition\n");
+        render::cgaMode = false;
+        render::setCaptureTransitions(false);
+        return false;
+    }
+    render::cgaMode = false;
+    render::setCaptureTransitions(false);
+    render::clearCapturedTransitions();
+    return true;
+}
+
+static bool validateTransitions(const Scenario& sc, const ReplayExtras& extras) {
+    if (!sc.checkTransitions) return true;
+    const auto& trs = extras.transitions;
+    if (trs.empty()) {
+        std::fprintf(stderr, "[%s] FAIL: no progressive transitions captured\n",
+                     sc.name.c_str());
+        return false;
+    }
+    if (sc.exactTransitions >= 0 && (int)trs.size() != sc.exactTransitions) {
+        std::fprintf(stderr, "[%s] FAIL: transition count orig-expected=%d rec=%zu\n",
+                     sc.name.c_str(), sc.exactTransitions, trs.size());
+        return false;
+    }
+    size_t progressiveFrames = 0;
+    for (size_t ti = 0; ti < trs.size(); ++ti) {
+        const auto& seq = trs[ti];
+        if (seq.size() < 2) {
+            std::fprintf(stderr, "[%s] FAIL: transition %zu not progressive (%zu frames)\n",
+                         sc.name.c_str(), ti, seq.size());
+            return false;
+        }
+        for (size_t fi = 0; fi < seq.size(); ++fi) {
+            if (seq[fi].size() != (size_t)kScrW * kScrH) {
+                std::fprintf(stderr, "[%s] FAIL: transition %zu frame %zu bad size %zu\n",
+                             sc.name.c_str(), ti, fi, seq[fi].size());
+                return false;
+            }
+            if (fi > 0 && seq[fi] == seq[fi - 1]) {
+                std::fprintf(stderr, "[%s] FAIL: transition %zu duplicate frame %zu\n",
+                             sc.name.c_str(), ti, fi);
+                return false;
+            }
+        }
+        if (seq.front() == seq.back()) {
+            std::fprintf(stderr, "[%s] FAIL: transition %zu has no visual change\n",
+                         sc.name.c_str(), ti);
+            return false;
+        }
+        progressiveFrames += seq.size();
+    }
+    std::printf("[%s] PASS: %zu progressive transitions valid (%zu draw-order frames)\n",
+                sc.name.c_str(), trs.size(), progressiveFrames);
+    return true;
+}
+
 static bool runScenario(const Scenario& sc, const std::string& sourceDir,
                         const std::string& unpacked, const HostPalette& pal)
 {
@@ -875,11 +983,16 @@ static bool runScenario(const Scenario& sc, const std::string& sourceDir,
         raftScript.stopAtRaftEnd = sc.raftStopAtEnd;
     }
     ReplayExtras extras;
+    render::setCaptureTransitions(sc.checkTransitions);
+    render::clearCapturedTransitions();
     auto recFrames = runReconstructionReplay(
         sc.keys, sc.seed, workDir, hasRaftScript ? &raftScript : nullptr, &extras);
+    render::setCaptureTransitions(false);
+    render::clearCapturedTransitions();
     char label[256];
     std::snprintf(label, sizeof(label), "%s", sc.name.c_str());
     if (!compareFrames(label, sc.seed, pal, origFrames, recFrames)) ok = false;
+    if (!validateTransitions(sc, extras)) ok = false;
     if (sc.checkRiverAnimation) {
         std::string animLabel = sc.name + "_river_anim";
         const auto& origAnim = emu.riverFrames();
@@ -1035,6 +1148,8 @@ int main(int argc, char** argv) {
         return 2;
     }
 
+    if (!test_transition_capture_mechanics()) return 2;
+
     // JOYCAL.REC calibration byte-format round trip (SDL joystick axes are
     // stored as four little-endian words plus the enabled flag).
     {
@@ -1111,6 +1226,39 @@ int main(int argc, char** argv) {
         add(charKeys("8")); enter();
         add(charKeys("6")); enter();
         scenarios.push_back({"calibration_no_joystick", 0x12345678u, keys});
+    }
+
+    // Management erase dialogs: Top Ten list, tombstone messages, and saved
+    // games (empty and populated branches).
+    {
+        std::vector<int> keys;
+        auto add = [&](const std::vector<int>& k) { keys.insert(keys.end(), k.begin(), k.end()); };
+        auto enter = [&]() { keys.push_back(kKeyEnter); };
+        add(charKeys("5")); enter();
+        add(charKeys("3")); enter(); add(charKeys("Y")); enter();
+        add(charKeys("8")); enter();
+        add(charKeys("6")); enter();
+        scenarios.push_back({"management_erase_topten", 0x12345678u, keys});
+    }
+    {
+        std::vector<int> keys;
+        auto add = [&](const std::vector<int>& k) { keys.insert(keys.end(), k.begin(), k.end()); };
+        auto enter = [&]() { keys.push_back(kKeyEnter); };
+        add(charKeys("5")); enter();
+        add(charKeys("4")); enter(); add(charKeys("Y")); enter();
+        add(charKeys("8")); enter();
+        add(charKeys("6")); enter();
+        scenarios.push_back({"management_erase_tombstones", 0x12345678u, keys});
+    }
+    {
+        std::vector<int> keys;
+        auto add = [&](const std::vector<int>& k) { keys.insert(keys.end(), k.begin(), k.end()); };
+        auto enter = [&]() { keys.push_back(kKeyEnter); };
+        add(charKeys("5")); enter();
+        add(charKeys("5")); enter(); keys.push_back(kKeySpace);
+        add(charKeys("8")); enter();
+        add(charKeys("6")); enter();
+        scenarios.push_back({"management_erase_savedgames_none", 0x12345678u, keys});
     }
 
     // New game setup: banker, names, confirmation, month, Matt's store.
@@ -1349,6 +1497,19 @@ int main(int argc, char** argv) {
         g.encodeSaveRecord(gr.data());
         return gr;
     };
+    {
+        auto gr = makeSave(0, kLandmarks[0].next, kLandmarks[0].distance);
+        std::vector<int> keys;
+        auto add = [&](const std::vector<int>& k) { keys.insert(keys.end(), k.begin(), k.end()); };
+        auto enter = [&]() { keys.push_back(kKeyEnter); };
+        add(charKeys("5")); enter();
+        add(charKeys("5")); enter();
+        add(charKeys("2")); enter();
+        keys.push_back('Y'); enter();
+        add(charKeys("8")); enter();
+        add(charKeys("6")); enter();
+        scenarios.push_back({"management_erase_savedgames_all", 0x12345678u, keys, gr});
+    }
     // Continue a saved game between landmarks: initial travel screen shows the
     // "Your party is now <n> miles past ..." screen and drops landmark mode.
     {
@@ -2019,6 +2180,34 @@ int main(int argc, char** argv) {
         gr[0x85] = 0; gr[0x86] = 0; gr[0x87] = 83; gr[0x88] = 2;
         scenarios.push_back({"map_blank_route", 0x12345678u, k, gr});
         scenarios.back().checkMapDisplay = true;
+    }
+
+    {
+        static const char* kTransitionScenarios[] = {
+            "main_menu_learn_sound", "top_ten_screen", "top_ten_points_pages",
+            "management_options", "management_erase_topten",
+            "management_erase_tombstones", "management_erase_savedgames_none",
+            "management_erase_savedgames_all", "calibration_no_joystick",
+            "new_game_banker_setup", "occupation_advice", "month_advice",
+            "travel_supplies", "travel_pace", "travel_rations", "travel_rest",
+            "travel_store", "travel_store_buy_food", "travel_map", "travel_talk",
+            "travel_trade", "travel_menu_all_at_store_landmark",
+            "travel_menu_all_between_landmarks", "arrival_lm01_yes",
+            "victory_carpenter", "victory_from_save_lm17",
+            "death_raft_no_epitaph", "death_raft_epitaph", "raft_success",
+            "dalles_barlow_prompt", "continue_lm_01_rivermenu",
+            "river_info_pages", "shallow_kansas_ford", "branch_lm07_choice1",
+            "branch_lm07_map", "event_gravesite_yes", "event_badwater",
+            "map_history_route"
+        };
+        for (auto& sc : scenarios) {
+            for (const char* name : kTransitionScenarios) {
+                if (sc.name == name) {
+                    sc.checkTransitions = true;
+                    break;
+                }
+            }
+        }
     }
 
     if (const char* listEnv = std::getenv("OT_LIST_SCENARIOS")) {
