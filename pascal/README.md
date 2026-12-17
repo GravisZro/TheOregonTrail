@@ -72,9 +72,12 @@ invocation unit: it declares the public interface, allocates the `U` data block
 in the shared TP data segment, links `UFONT.OBJ` with `{$L}`, and calls
 `InitLibrary` from its unit initialization section. The current reconstruction
 is functionally linkable and builds the full TP project, but it is not yet
-instruction-identical to the original 0x321e-byte module (the original assembly
-rasterizer fragments and fixed register-save/DS prologues are represented by C
-and compiler-generated code).
+instruction-identical to the original 0x321e-byte module. The fixed
+register-save/DS-reload ABI wrapper (`push ds/es/si/di`, `DS = seg U`, restore
+on exit) is emitted around every C routine with inline assembly, and
+stack-local pointer arguments are passed as far `SS:offset` pointers; the
+remaining differences are the original raw assembly rasterizer/MDA fragments
+(implemented as C equivalents) and compiler-generated body/helper layout.
 
 ### Turbo C version used for UFONT
 
@@ -236,11 +239,11 @@ and retain documented compiler-emission residuals:
   reconstructed `UFONT.C` compiles with TC 2.01 + TASM 2.01 to `UFONT.OBJ` and
   links into the full Pascal project through `UFONT.PAS` (TP unit code
   `0x3F50` / data `0xC6E`, vs original code span `0x321e` and `0xC6E` data).
-  Entry names, public interface, data layout and behavior are reconstructed,
-  but the implementation is not yet instruction-identical: the original
-  compiler-generated fixed ES/SI/DI-save/DS-reload prologues, raw MDA/CRTC and
-  video-rasterizer assembly fragments, and exact helper placement/code shape
-  are represented here by C equivalents and compiler-generated helpers.
+  Entry names, public interface, data layout, ABI wrapper and behavior are
+  reconstructed, but the implementation is not yet instruction-identical: the
+  original raw MDA/CRTC and video-rasterizer assembly fragments are represented
+  by C equivalents, and body/helper code shape differs from the original
+  compiler output.
 - `UPCX.PAS` — compiled code `0x4db2` bytes vs original code span `0x4b2a`;
   all 49/49 MAP offsets and 79/79 entries match, with the original span plus a
   `+0x288`-byte TP init/link tail; 506/19,242 prefix bytes (2.63%) differ from
