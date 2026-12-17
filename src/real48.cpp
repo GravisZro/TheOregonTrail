@@ -6,6 +6,73 @@
 static constexpr uint64_t kHidden = 1ull << 39;
 static constexpr uint64_t kMask39 = kHidden - 1;
 
+// Portable 64x64 -> 128-bit multiply using 32-bit limbs.
+static void mul64(uint64_t a, uint64_t b, uint64_t& hi, uint64_t& lo)
+{
+  const uint64_t a0 = (uint32_t)a;
+  const uint64_t a1 = a >> 32;
+  const uint64_t b0 = (uint32_t)b;
+  const uint64_t b1 = b >> 32;
+  const uint64_t p00 = a0 * b0;
+  const uint64_t p01 = a0 * b1;
+  const uint64_t p10 = a1 * b0;
+  const uint64_t p11 = a1 * b1;
+  const uint64_t middle = (p00 >> 32) + (uint32_t)p01 + (uint32_t)p10;
+  lo = (p00 & 0xffffffffull) | (middle << 32);
+  hi = p11 + (p01 >> 32) + (p10 >> 32) + (middle >> 32);
+}
+
+static int bitLength128(uint64_t hi, uint64_t lo)
+{
+  if (hi != 0)
+  {
+    int bits = 64;
+    while (hi)
+    {
+      hi >>= 1;
+      ++bits;
+    }
+    return bits;
+  }
+  int bits = 0;
+  while (lo)
+  {
+    lo >>= 1;
+    ++bits;
+  }
+  return bits;
+}
+
+static uint64_t shiftRight128(uint64_t hi, uint64_t lo, int shift)
+{
+  if (shift <= 0)
+    return lo;
+  if (shift >= 128)
+    return 0;
+  if (shift >= 64)
+    return hi >> (shift - 64);
+  return (lo >> shift) | (hi << (64 - shift));
+}
+
+// Exact floor((num << shift) / den) for 40-bit num and den.
+static uint64_t divShifted(uint64_t num, int shift, uint64_t den)
+{
+  uint64_t rem = 0, q = 0;
+  const int totalBits = 40 + shift;
+  for (int bit = totalBits - 1; bit >= 0; --bit)
+  {
+    const uint64_t nextBit = (bit >= shift) ? ((num >> (bit - shift)) & 1ull) : 0ull;
+    rem = (rem << 1) | nextBit;
+    q <<= 1;
+    if (rem >= den)
+    {
+      rem -= den;
+      q |= 1ull;
+    }
+  }
+  return q;
+}
+
 uint64_t Real48::mantissa40() const
 {
   if (b[0] == 0)
@@ -209,19 +276,12 @@ Real48 Real48::mul(const Real48& a, const Real48& b)
 {
   if (a.b[0] == 0 || b.b[0] == 0)
     return Real48 {};
-  unsigned __int128 p = (unsigned __int128)a.mantissa40() * b.mantissa40();
+  uint64_t hi = 0, lo = 0;
+  mul64(a.mantissa40(), b.mantissa40(), hi, lo);
   // Product has bit length 79 or 80.
-  int top = 0;
-  {
-    unsigned __int128 t = p;
-    while (t)
-    {
-      t >>= 1;
-      ++top;
-    }
-  }
-  int k = top - 40; // 39 or 40
-  uint64_t m = (uint64_t)(p >> k);
+  const int top = bitLength128(hi, lo);
+  const int k = top - 40; // 39 or 40
+  uint64_t m = shiftRight128(hi, lo, k);
   int exp = (int)a.b[0] + (int)b.b[0] + k - 168;
   if (exp <= 0 || exp > 255)
     return Real48 {};
@@ -241,12 +301,12 @@ Real48 Real48::div(const Real48& a, const Real48& b)
   uint64_t q;
   if (m1 >= m2)
   {
-    q = (uint64_t)(((unsigned __int128)m1 << 39) / m2);
+    q = divShifted(m1, 39, m2);
     exp = (int)a.b[0] - (int)b.b[0] + 129;
   }
   else
   {
-    q = (uint64_t)(((unsigned __int128)m1 << 40) / m2);
+    q = divShifted(m1, 40, m2);
     exp = (int)a.b[0] - (int)b.b[0] + 128;
   }
   if (q >= (1ull << 40))
