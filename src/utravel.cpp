@@ -761,8 +761,8 @@ int currentStatusBandColor()
 
 void drawTravelStatus()
 {
-  // 0x320:0xbd4 calls 0x88e (which includes the 50 ms pacing delay).
-  render::trailDelay(50);
+  // 0x320:0xbd4 / 0x88e.  Draw order in the original: clear, scenery, ox,
+  // status bars, 50 ms pacing delay, right-hand values, then left labels.
   render::clear(0);
   if (auto* sc = assets.image("SCENERY"))
   {
@@ -778,6 +778,7 @@ void drawTravelStatus()
   int bandColor = currentStatusBandColor();
   render::fillRect(0, 71, SCR_W, 114 - 71 + 1, bandColor);
   render::fillRect(0, 115, SCR_W, 188 - 115 + 1, 3);
+  render::trailDelay(50);
   const char* labels[6] = { "Date:", "Weather:", "Health:", "Food:", "Next landmark:", "Miles traveled:" };
   std::string values[6] = { dateString(),
                             Game::weatherName(game.weather),
@@ -786,11 +787,12 @@ void drawTravelStatus()
                             std::to_string(game.distanceRemaining) + " miles",
                             std::to_string(game.totalMiles) + " miles" };
   for (int i = 0; i < 6; ++i)
+    render::text(168, 132 + i * 9, values[i], 0, 3);
+  for (int i = 0; i < 6; ++i)
   {
     int y = 132 + i * 9;
     int lx = 160 - (int)std::strlen(labels[i]) * 8;
     render::text(lx, y, labels[i], 0, 3);
-    render::text(168, y, values[i], 0, 3);
   }
 }
 
@@ -803,11 +805,12 @@ void redrawTravelStatusLower()
     updateTravelStatusValuesOnly();
     return;
   }
-  render::trailDelay(50);
   int bandColor = currentStatusBandColor();
   render::fillRect(0, 71, SCR_W, 114 - 71 + 1, bandColor);
-  render::fillRect(0, 128, SCR_W, 188 - 128 + 1, 3);
-  const char* labels[6] = { "Date:", "Weather:", "Health:", "Food:", "Next landmark:", "Miles traveled:" };
+  // 0x320:0x88e fills only the right-hand value column; the left labels
+  // drawn by DrawStatusPanel remain untouched, then Delay(50) precedes text.
+  render::fillRect(168, 128, SCR_W - 168, 188 - 128 + 1, 3);
+  render::trailDelay(50);
   std::string values[6] = { dateString(),
                             Game::weatherName(game.weather),
                             game.healthName(),
@@ -815,12 +818,7 @@ void redrawTravelStatusLower()
                             std::to_string(game.distanceRemaining) + " miles",
                             std::to_string(game.totalMiles) + " miles" };
   for (int i = 0; i < 6; ++i)
-  {
-    int y = 132 + i * 9;
-    int lx = 160 - (int)std::strlen(labels[i]) * 8;
-    render::text(lx, y, labels[i], 0, 3);
-    render::text(168, y, values[i], 0, 3);
-  }
+    render::text(168, 132 + i * 9, values[i], 0, 3);
 }
 
 void updateTravelStatusValuesOnly()
@@ -828,8 +826,8 @@ void updateTravelStatusValuesOnly()
   // 0x320:0x88e popup-open branch: fills only the right-hand value
   // column white and redraws the six status values, leaving the
   // weather-colored band and left labels untouched.
-  render::trailDelay(50);
   render::fillRect(168, 128, SCR_W - 168, 188 - 128 + 1, 3);
+  render::trailDelay(50);
   const char* values[6] = { nullptr, nullptr, nullptr, nullptr, nullptr, nullptr };
   std::string vs[6] = { dateString(),
                         Game::weatherName(game.weather),
@@ -880,14 +878,40 @@ void drawTravelAnimation(int moved)
   int panelY = 70 - kSecond[next] - srect[3];
   int phase = game.roughTrail ? 1 : 0;
   int bonus = (game.currentLandmark > 5) ? 5 : 0;
-  bool dustDelayPending = false;
+  bool dustFlag = false;
   for (int i = 0; i <= moved; ++i)
   {
-    if (dustDelayPending)
+    // 0x320:0x31df draw order: ox frame, ground line, pending dust-strip
+    // delay, dust save/line/shifted restore, key poll, scenery crop last.
+    int threshold = 1 + ((i < moved) ? (phase * 38 + bonus) : 0);
+    int frame = i % 3;
+    const int* orect = kOxRects[frame];
+    if (auto* tx = assets.image("TRAVELOX"))
+      render::drawSprite(tx, orect[0], orect[1], orect[2] + 1, orect[3] + 1, 212, 39, false);
+    render::line(244, 39, 292, 39, 0);
+    if (dustFlag)
     {
       render::trailDelay(50); // 0x320:0x331d
-      dustDelayPending = false;
+      dustFlag = false;
     }
+    int roll = game.rngInt(50);
+    if (roll < threshold && i < moved)
+    {
+      dustFlag = true;
+      // 0x320:0x332c..0x336f: save (244,40)-(292,70), draw the dust line
+      // at y=70, then PutImage the saved block at (244,39).
+      uint8_t savedDust[31][49];
+      for (int yy = 0; yy < 31; ++yy)
+        for (int xx = 0; xx < 49; ++xx)
+          savedDust[yy][xx] = render::fb[(size_t)(40 + yy) * SCR_W + (244 + xx)];
+      render::line(244, 70, 292, 70, 0);
+      for (int yy = 0; yy < 31; ++yy)
+        for (int xx = 0; xx < 49; ++xx)
+          render::fb[(size_t)(39 + yy) * SCR_W + (244 + xx)] = savedDust[yy][xx];
+    }
+    (void)render::pollKeyNonBlocking();
+    if (render::quit)
+      return;
     int panelX = 212 - 8 - srect[2] - 2 * game.distanceRemaining + 2 * i;
     // 0x320:3288..3480: odd/even pair alignment plus a +1 offset
     // for next-landmark code 0x0a (Kansas River leg).
@@ -900,20 +924,6 @@ void drawTravelAnimation(int moved)
       if (auto* sc = assets.image("SCENERY"))
         render::drawSprite(sc, srect[0], srect[1], srect[2] + 1, srect[3] + 1, panelX, panelY, false);
     }
-    int frame = i % 3;
-    const int* orect = kOxRects[frame];
-    if (auto* tx = assets.image("TRAVELOX"))
-      render::drawSprite(tx, orect[0], orect[1], orect[2] + 1, orect[3] + 1, 212, 39, false);
-    render::line(244, 39, 292, 39, 0);
-    int threshold = 1 + ((i < moved) ? (phase * 38 + bonus) : 0);
-    int roll = game.rngInt(50);
-    if (roll < threshold && i < moved)
-    {
-      dustDelayPending = true;
-    }
-    (void)render::pollKeyNonBlocking();
-    if (render::quit)
-      return;
     render::present();
     render::trailDelay(60); // 0x320:0x34be
   }
@@ -1416,6 +1426,9 @@ void eventLoseDays(const std::string& msg, int maxDays)
   int half = ((int)full.size() * 8 + 30) / 2;
   render::popupOpen(160 - half, 71, 160 + half, 90, 3);
   centeredText(78, full, 15);
+  // 0x320:0xccd WaitDays starts with UpdateEnterPrompt(GameTick663): paint
+  // the white status-bar strip before the 1000 ms initial wait.
+  render::fillRect(0, 115, SCR_W, 128 - 115, 3);
   render::present();
   render::trailDelay(1000); // 0x320:0x0ced
   for (int i = 0; i < days; ++i)

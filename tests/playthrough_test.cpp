@@ -104,10 +104,12 @@ public:
         raftStopAtEnd_ = stopAtRaftEnd;
     }
     void setCaptureRiverDelays(bool on) { captureRiverDelays_ = on; }
+    void setCaptureTrailDelays(bool on) { captureTrailDelays_ = on; }
     const std::vector<std::vector<uint8_t>>& riverFrames() const { return riverFrames_; }
     bool exhausted() const { return exhausted_; }
     bool reachedEnd() const { return done_ && !exhausted_; }
     const std::vector<int>& delayTrace() const { return delays_; }
+    const std::vector<std::vector<uint8_t>>& trailFrames() const { return trailFrames_; }
 
 private:
     static void delayCb(uc_engine* uc, uint64_t addr, uint32_t size, void* user) {
@@ -119,7 +121,14 @@ private:
         // Record only delays initiated directly by the travel module
         // (day-loop/animation/status/event pacing), excluding sound/menu
         // pacing loops in other modules.
-        if (retCs == 0x1042) self->delays_.push_back((int)ms);
+        if (retCs == 0x1042) {
+            self->delays_.push_back((int)ms);
+            if (self->captureTrailDelays_) {
+                std::vector<uint8_t> frame;
+                self->captureFramebuffer(frame);
+                self->trailFrames_.push_back(std::move(frame));
+            }
+        }
         // River-crossing animation delay calls come from module 0x04420
         // (runtime CS 0x1452); each entry captures the framebuffer before
         // the delay so intermediate animation frames can be compared.
@@ -674,6 +683,8 @@ private:
     std::set<int> raftCaptures_;
     bool raftStopAtEnd_ = false;
     bool captureRiverDelays_ = false;
+    bool captureTrailDelays_ = false;
+    std::vector<std::vector<uint8_t>> trailFrames_;
     std::vector<std::vector<uint8_t>> riverFrames_;
     int raftFrame_ = 0;
     bool raftKeyPending_ = false;
@@ -849,6 +860,16 @@ int main(int argc, char** argv) {
         scenarios.push_back({"top_ten_screen", 0x12345678u, keys});
     }
 
+    // Top Ten "points are earned" explanation pages (Y branch).
+    {
+        std::vector<int> keys;
+        auto add = [&](const std::vector<int>& k) { keys.insert(keys.end(), k.begin(), k.end()); };
+        add(charKeys("3")); keys.push_back(kKeyEnter);
+        add(charKeys("Y")); keys.push_back(kKeyEnter);
+        for (int i = 0; i < 3; ++i) keys.push_back(kKeySpace);
+        add(charKeys("6")); keys.push_back(kKeyEnter);
+        scenarios.push_back({"top_ten_points_pages", 0x12345678u, keys});
+    }
     // Management options: current/original Top Ten, joystick toggle, return.
     {
         std::vector<int> keys;
@@ -892,6 +913,62 @@ int main(int argc, char** argv) {
         space();                                  // final message
         space();                                  // Independence scene
         scenarios.push_back({"new_game_banker_setup", 0x12345678u, keys});
+    }
+
+    // Occupation menu option 4 ("find out the differences") advice screen.
+    {
+        std::vector<int> keys;
+        auto addStr = [&](const std::string& t) { for (unsigned char c : t) keys.push_back((int)c); };
+        auto add = [&](const std::vector<int>& k) { keys.insert(keys.end(), k.begin(), k.end()); };
+        auto enter = [&]() { keys.push_back(kKeyEnter); };
+        auto space = [&]() { keys.push_back(kKeySpace); };
+        add(charKeys("1")); enter();
+        add(charKeys("4")); enter(); space();
+        add(charKeys("1")); enter();
+        addStr("Zeke"); enter(); addStr("Anna"); enter(); addStr("Mary"); enter();
+        addStr("Joey"); enter(); addStr("Beth"); enter();
+        add(charKeys("Y")); enter();
+        add(charKeys("1")); enter();
+        for (int i = 0; i < 4; ++i) space();
+        add(charKeys("1")); enter(); add(charKeys("3")); enter();
+        add(charKeys("2")); enter(); addStr("500"); enter();
+        add(charKeys("3")); enter(); add(charKeys("5")); enter();
+        add(charKeys("4")); enter(); add(charKeys("5")); enter();
+        add(charKeys("5")); enter(); add(charKeys("1")); enter();
+        add(charKeys("1")); enter(); add(charKeys("1")); enter();
+        space(); space(); space();
+        scenarios.push_back({"occupation_advice", 0x12345678u, keys});
+    }
+
+    // New-game month menu option 6 ("Ask for advice").
+    {
+        std::vector<int> keys;
+        auto addStr = [&](const std::string& t) { for (unsigned char c : t) keys.push_back((int)c); };
+        auto enter = [&]() { keys.push_back(kKeyEnter); };
+        auto space = [&]() { keys.push_back(kKeySpace); };
+        for (unsigned char c : std::string("1")) keys.push_back(c); enter();
+        for (unsigned char c : std::string("1")) keys.push_back(c); enter();
+        addStr("Zeke"); enter(); addStr("Anna"); enter(); addStr("Mary"); enter();
+        addStr("Joey"); enter(); addStr("Beth"); enter();
+        for (unsigned char c : std::string("Y")) keys.push_back(c); enter();
+        for (unsigned char c : std::string("6")) keys.push_back(c); enter();
+        space();
+        for (unsigned char c : std::string("1")) keys.push_back(c); enter();
+        for (int i = 0; i < 4; ++i) space();
+        for (unsigned char c : std::string("1")) keys.push_back(c); enter();
+        for (unsigned char c : std::string("3")) keys.push_back(c); enter();
+        for (unsigned char c : std::string("2")) keys.push_back(c); enter();
+        addStr("500"); enter();
+        for (unsigned char c : std::string("3")) keys.push_back(c); enter();
+        for (unsigned char c : std::string("5")) keys.push_back(c); enter();
+        for (unsigned char c : std::string("4")) keys.push_back(c); enter();
+        for (unsigned char c : std::string("5")) keys.push_back(c); enter();
+        for (unsigned char c : std::string("5")) keys.push_back(c); enter();
+        for (unsigned char c : std::string("1")) keys.push_back(c); enter();
+        for (unsigned char c : std::string("1")) keys.push_back(c); enter();
+        for (unsigned char c : std::string("1")) keys.push_back(c); enter();
+        space(); space(); space();
+        scenarios.push_back({"month_advice", 0x12345678u, keys});
     }
 
     // Initial travel menu options (each scenario returns to/sits at a menu).
@@ -1724,6 +1801,7 @@ int main(int argc, char** argv) {
         bool hasRaftScript = !sc.raftKeys.empty() || !sc.raftCaptures.empty();
         if (hasRaftScript) emu.setRaftScript(sc.raftKeys, sc.raftCaptures, sc.raftStopAtEnd);
         if (sc.checkRiverAnimation) emu.setCaptureRiverDelays(true);
+        if (sc.checkTrailTiming) emu.setCaptureTrailDelays(true);
         auto origFrames = emu.run();
         ReplayRaftScript raftScript;
         if (hasRaftScript) {
@@ -1785,6 +1863,44 @@ int main(int argc, char** argv) {
                     }
                 }
                 timingOk = false;
+            }
+            if (!timingOk) ok = false;
+            const auto& of = emu.trailFrames();
+            const auto& rf = extras.delayFrames;
+            size_t frameDiffs = 0;
+            if (of.size() != rf.size()) {
+                std::fprintf(stderr, "[%s] trail delay frame count mismatch: orig=%zu rec=%zu\n",
+                             sc.name.c_str(), of.size(), rf.size());
+                timingOk = false;
+            } else {
+                for (size_t fi = 0; fi < of.size(); ++fi) {
+                    if (of[fi].size() != rf[fi].size()) {
+                        frameDiffs += 1;
+                        continue;
+                    }
+                    bool frameDiff = false;
+                    for (size_t pi = 0; pi < of[fi].size(); ++pi) {
+                        if (std::memcmp(pal.rgb[of[fi][pi]], pal.rgb[rf[fi][pi]], 3) != 0) {
+                            frameDiff = true;
+                            if (frameDiffs < 3) {
+                                int fw = of[fi].size() == (size_t)640 * 200 ? 640 : kScrW;
+                                std::fprintf(stderr,
+                                    "[%s] trail delay frame %zu (delay=%d) first diff at (%zu,%zu) orig=%u rec=%u\n",
+                                    sc.name.c_str(), fi, rd[fi], pi % fw, pi / fw, of[fi][pi], rf[fi][pi]);
+                            }
+                            break;
+                        }
+                    }
+                    if (frameDiff) ++frameDiffs;
+                }
+                if (frameDiffs > 0) {
+                    std::fprintf(stderr, "[%s] trail delay frames differing: %zu/%zu\n",
+                                 sc.name.c_str(), frameDiffs, of.size());
+                    timingOk = false;
+                } else if (of.size() > 0) {
+                    std::printf("[%s] PASS: trail delay frames pixel-perfect (%zu frames)\n",
+                                sc.name.c_str(), of.size());
+                }
             }
             if (!timingOk) ok = false;
         }

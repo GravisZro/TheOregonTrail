@@ -839,6 +839,9 @@ int occupationMenu()
       int c = in[0] - '0';
       if (c < 4)
         return c - 1;
+      // 0x0d080:0x01f2 calls HideCursor (ClearRegion 0,19..319,170) before
+      // drawing the occupation explanation over the ornament backdrop.
+      clearInner(0, 170);
       int x = 36, y = 34;
       int e1x, e1y;
       y = render::pascalTextEx(x, y,

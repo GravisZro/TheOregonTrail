@@ -179,7 +179,10 @@ port**.  This file records the honest status of each subsystem.
   steps + 50 ms dust delay, 50 ms status-band refresh, 500 ms post-day
   pacing, and event day-loss 1000 ms / 50 ms / 650 ms delays are implemented;
   the libunicorn `event_snowbound` test compares the full 212-delay timing
-  trace against the original (36850 ms total) alongside pixel parity.
+  trace against the original (36850 ms total) alongside pixel parity, and also
+  compares all 212 framebuffers captured immediately before each trail delay
+  (animation, dust, status refresh, popups and LoseDays frames).  See
+  `re/RENDER_ORDER_AUDIT.md` for the draw/present/delay ordering audit.
 - **Map display scaling** — the 640×200 CGA map fills the 960×600 SDL window
   instead of being aspect-letterboxed; libunicorn map scenarios verify both
   the native 640×200 framebuffer and the 960×600 presented scaling.

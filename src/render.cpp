@@ -20,6 +20,7 @@ namespace render
   std::vector<std::vector<uint8_t>> replayFrames;
   std::vector<std::vector<uint8_t>> replayPresentedCga;
   std::vector<int> trailDelayTrace;
+  std::vector<std::vector<uint8_t>> trailDelayFrames;
   bool replayExhausted = false;
   bool replayRaft = false;
   bool replayRaftStopAtEnd = false;
@@ -404,6 +405,7 @@ bool init(const Palette* p, const BitmapFont* f)
     if (headless)
     {
       trailDelayTrace.push_back(ms);
+      trailDelayFrames.emplace_back(fb, fb + SCR_W * SCR_H);
       return;
     }
     SDL_Delay((Uint32)ms);

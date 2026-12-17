@@ -25,6 +25,7 @@ namespace render
   extern std::vector<std::vector<uint8_t>> replayFrames;
   extern std::vector<std::vector<uint8_t>> replayPresentedCga;
   extern std::vector<int> trailDelayTrace;
+  extern std::vector<std::vector<uint8_t>> trailDelayFrames;
   extern bool replayExhausted;
   extern bool replayRaft;
   extern bool replayRaftStopAtEnd;
