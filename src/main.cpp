@@ -1942,8 +1942,10 @@ struct App {
         auto unitFactor = [&](int item) -> R {
             return item == 2 ? fromBytes(raw20) : fromBytes(raw1);
         };
+        // 0x7ce0:0x12b6..1334: price table value divided by 20 for bullets
+        // (table stores $2 per box of 20, not per bullet).
         auto itemValue = [&](int item) -> R {
-            return R::mul(unitFactor(item), table[item]);
+            return R::div(table[item], unitFactor(item));
         };
         R needValue = itemValue(needItem);
         R offerValue = itemValue(offerItem);
@@ -1980,11 +1982,24 @@ struct App {
             return false;
         }
         bool he = R::compare(game.rngReal(), fromBytes(raw67)) <= 0;
-        std::string msg = "You meet another emigrant who wants " +
-            tradeItemPhrase(needItem, wanted) + ".  " +
-            (he ? "He" : "She") + " will trade you " +
-            tradeItemPhrase(offerItem, offered) + ".";
-        r.pascalText(14, 155, otWrapText(msg, 276), 15);
+        // 0x7ce0:0x152a..1673: if the party does not have the requested
+        // amount, print the first sentence plus "You don't have this." and
+        // wait SPACE instead of offering the trade.  Otherwise wrap the two
+        // sentences separately (276px then 274px) at the saved cursor.
+        int haveNeed = x[needItem].toIntTrunc();
+        std::string part1 = "You meet another emigrant who wants " +
+            tradeItemPhrase(needItem, wanted) + ".  ";
+        if (haveNeed < wanted) {
+            part1 += "You don't have this.";
+            r.pascalText(14, 155, otWrapText(part1, 276), 15);
+            r.present();
+            waitSpacePrompt();
+            return false;
+        }
+        std::string msg = part1 + std::string(he ? "He" : "She") +
+            " will trade you " + tradeItemPhrase(offerItem, offered) + ".";
+        // 0x7ce0:0x1664 wraps the complete offer sentence at 274 px.
+        r.pascalText(14, 155, otWrapText(msg, 274), 15);
         r.pascalText(14, 192, "Are you willing to trade? ", 15);
         r.present();
         std::string ans = readMenuInput(14 + 26 * 8, 192, "YESNOyesno", false, 3, 1);
@@ -2132,26 +2147,27 @@ struct App {
             {
                 int c = in[0] - '0';
                 if (c <= 3) { game.pace = c - 1; return; }
+                // 0x7ce0:0x25d7..2693 exact pace-help layout.
                 r.clear(0);
-                int y = 10;
-                int ex2 = 0, ey2 = 0;
+                // setcolor(1); line(10,18)-(56,18) in cyan.
+                r.fillRect(10, 18, 56 - 10 + 1, 1, 1);
                 const char* paras[3] = {
                     "steady - You travel about 8 hours a day, taking frequent rests.  You take care not to get too tired.",
                     "strenuous - You travel about 12 hours a day, starting just after sunrise and stopping shortly before sunset.  You stop to rest only when necessary.  You finish each day feeling very tired.",
                     "grueling - You travel about 16 hours a day, starting before sunrise and continuing until dark.  You almost never stop to rest.  You do not get enough sleep at night.  You finish each day feeling absolutely exhausted, and your health suffers."
                 };
-                for (int i = 0; i < 3; ++i) {
-                    std::string wrapped = otWrapText(paras[i], 300);
-                    y = r.pascalTextEx(10, y, wrapped, 15, &ex2, &ey2);
-                    r.fillRect(10, y + 8, 70, 1, 15);
-                    y += 18;
-                }
+                int ex2 = 0, ey2 = 0;
+                // First two source strings carry a trailing '\' newline.
+                int y = r.pascalTextEx(10, 10, otWrapText(paras[0], 300) + "\\",
+                                       15, &ex2, &ey2);
+                r.fillRect(10, y + 8, 80 - 10 + 1, 1, 1);
+                y = r.pascalTextEx(10, y, otWrapText(paras[1], 300) + "\\",
+                                   15, &ex2, &ey2);
+                r.fillRect(10, y + 8, 68 - 10 + 1, 1, 1);
+                r.pascalText(10, y, otWrapText(paras[2], 300), 15);
                 r.present();
-                while (true) {
-                    int kk = r.waitKey();
-                    if (r.quit) return;
-                    if (kk == SDLK_SPACE || kk == SDLK_RETURN || kk == SDLK_ESCAPE) break;
-                }
+                waitSpacePrompt();
+                if (r.quit) return;
                 // 0x7ce0:0x26a1 loops back to the pace menu after option 4.
                 continue;
             }
@@ -2689,6 +2705,19 @@ struct App {
         sim.start([this](int n) { return game.rngInt(n); }, game.currentLandmark, &game.bullets);
         applyHuntingOps(sim.takeOps());
         r.present();
+        if (r.headless) {
+            // Deterministic replay: match the original timer-loop hook where
+            // the 7-frame timer sync advances one tick per iteration, with no
+            // scripted input consumed during the hunt.
+            // Original 0x6060:0x183b exits when elapsed ticks > 565.
+            while (sim.elapsedTicks() <= 565 && !r.quit) {
+                sim.frameStep();
+                auto ops = sim.takeOps();
+                if (!ops.empty()) applyHuntingOps(ops);
+                if (sim.timerSyncDue()) sim.addTimerTicks(1);
+            }
+            return sim.finalMeat();
+        }
         uint64_t nextTick = SDL_GetTicks() + 55;
         auto pump = [&]() {
             SDL_Event ev;
@@ -2750,16 +2779,16 @@ struct App {
         int meat = runHuntingGame();
         if (r.quit) return;
         std::string msg = game.addFoodFromHunt(meat);
-        // 0x6060:0x1bc0 result screen: clear, draw supplies.pcc crop
-        // DS:0xdc0 (67,51,79,41) at (180-41,20), wrap result to 240 px at
-        // X=36,Y=50, wait for key.
+        // 0x6060:0x1bc0 result screen: clear, draw SUPPLIES.PCC crop
+        // DS:0xdc0 (67,51,79,41) with inclusive 3ea rect at
+        // (20, 180-41) = (20,139), wrap result to 240 px at X=36,Y=50,
+        // print the SPACE prompt at (55,192), delay 500 ms, then wait for
+        // SPACE/ENTER via 0xd95 allow-list " \r".
         r.clear(0);
         if (auto* sup = assets.image("SUPPLIES"))
-            r.drawSprite(sup, 67, 51, 79, 41, 139, 20, false);
+            r.drawSprite(sup, 67, 51, 79 + 1, 41 + 1, 20, 139, false);
         r.pascalText(36, 50, otWrapText(msg, 240), 15);
-        // 0x6060:0x1c4a draws the 15a0 prompt, then 0x1c5c delays 500 ms
-        // before accepting SPACE/ENTER via allow-list " \r".
-        r.text(55, 191, "Press SPACE BAR to continue", 15);
+        r.text(55, 192, "Press SPACE BAR to continue", 15);
         r.present();
         SDL_Delay(500);
         while (true) {
@@ -4156,8 +4185,15 @@ struct App {
                     // 0x320:0x3f2e checks DS:0x1729 (landmark talk flag),
                     // not the store-location flag: after a day/event stop at
                     // a fort the menu shows "8. Hunt for food" and must hunt.
-                    if (landmarkTalk) talkToPeople();
-                    else handleHunt();
+                    if (landmarkTalk) {
+                        talkToPeople();
+                    } else {
+                        handleHunt();
+                        if (r.quit) return;
+                        // 0x320:0x3f41..3f4d: hunting spends the day via
+                        // dailyUpdate(0) after returning from the hunt.
+                        game.dailyUpdate(0);
+                    }
                 } else if (k == '9') {
                     // 0x320:0x3f50 dispatches option 9 to the fort store;
                     // the menu only offers it when the talk option is active

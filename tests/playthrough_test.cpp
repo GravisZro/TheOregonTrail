@@ -1194,6 +1194,88 @@ int main(int argc, char** argv) {
         scenarios.push_back({"fort_menu_8_hunt_after_stop", 0x12345678u, keys, gr});
     }
 
+    // Exhaustive travel-menu numeric option coverage both at a store
+    // landmark and between landmarks (including hunting).
+    {
+        auto addOpt = [](std::vector<int>& k, const std::string& s) {
+            for (unsigned char c : s) k.push_back((int)c);
+        };
+        auto enter = [](std::vector<int>& k) { k.push_back(kKeyEnter); };
+        auto space = [](std::vector<int>& k) { k.push_back(kKeySpace); };
+
+        // At a store landmark (Fort Kearney, landmark 3): options 2..9,
+        // including 8. Talk to people and 9. Buy supplies.
+        {
+            auto gr = makeSave(3, 4, 250);
+            std::vector<int> k = {'1', kKeyEnter, 'Y', kKeyEnter, kKeySpace};
+            // 2. Check supplies
+            addOpt(k, "2"); enter(k); space(k);
+            // 3. Look at map
+            addOpt(k, "3"); enter(k); space(k);
+            // 4. Change pace -> 4. find out what paces mean -> help -> 1
+            addOpt(k, "4"); enter(k);
+            addOpt(k, "4"); enter(k); space(k);
+            addOpt(k, "1"); enter(k);
+            // 5. Change food rations -> 2. meager
+            addOpt(k, "5"); enter(k);
+            addOpt(k, "2"); enter(k);
+            // 6. Stop to rest -> 1 day
+            addOpt(k, "6"); enter(k);
+            addOpt(k, "1"); enter(k);
+            // 7. Attempt to trade -> accept offer
+            addOpt(k, "7"); enter(k);
+            addOpt(k, "Y"); enter(k);
+            // 8. Talk to people
+            addOpt(k, "8"); enter(k); space(k);
+            // 9. Buy supplies (fort store) -> 8. Leave store
+            addOpt(k, "9"); enter(k);
+            addOpt(k, "8"); enter(k);
+            scenarios.push_back({"travel_menu_all_at_store_landmark",
+                                 0x12345678u, k, gr});
+        }
+
+        // Between landmarks (Chimney Rock leg stopped by an event): at the
+        // landmark first talk (8) then Continue; after the stop the menu has
+        // 8. Hunt for food (and no 9), exercising options 1..8 plus hunting.
+        {
+            auto gr = makeSave(4, 5, 86);
+            real48ToBytes(Real48::fromInt(31), &gr[0x6a]); // force Snow bound
+            std::vector<int> k = {'1', kKeyEnter, 'Y', kKeyEnter, kKeySpace};
+            // 8. Talk to people at the non-store landmark.
+            addOpt(k, "8"); enter(k); space(k);
+            // 1. Continue on trail; Snow bound prompt Enter stops the day
+            // immediately, leaving the party between landmarks.
+            addOpt(k, "1"); enter(k);
+            space(k); // distance popup
+            enter(k); // event prompt Enter -> stop day loop
+            // Between landmarks: 9 is not accepted; 2. Check supplies.
+            addOpt(k, "9");
+            addOpt(k, "2"); enter(k); space(k);
+            // 3. Look at map
+            addOpt(k, "3"); enter(k); space(k);
+            // 4. Change pace -> help -> steady
+            addOpt(k, "4"); enter(k);
+            addOpt(k, "4"); enter(k); space(k);
+            addOpt(k, "1"); enter(k);
+            // 5. Change food rations -> meager
+            addOpt(k, "5"); enter(k);
+            addOpt(k, "2"); enter(k);
+            // 6. Stop to rest -> 1 day
+            addOpt(k, "6"); enter(k);
+            addOpt(k, "1"); enter(k);
+            // 7. Attempt to trade -> accept offer
+            addOpt(k, "7"); enter(k);
+            addOpt(k, "Y"); enter(k);
+            // 8. Hunt for food: instructions SPACE, run out the hunt timer,
+            // result screen SPACE.
+            addOpt(k, "8"); enter(k);
+            space(k); // instructions
+            space(k); // result screen after no-input hunt
+            scenarios.push_back({"travel_menu_all_between_landmarks",
+                                 0x12345678u, k, gr});
+        }
+    }
+
     // Landmark arrival flow: low remaining distance forces arrival on the
     // first travel day, exercising the outer 0x320:0x11d / 0x3f93 / 0x3a6 /
     // 0x4d4 landmark scene, prompt, look-around scene, map-history append and

@@ -161,7 +161,12 @@ port**.  This file records the honest status of each subsystem.
   death/epitaph/tombstone/Top-Ten-name flow (`0x7ce0:0xf37`, `0x2fcb`
   compaction, N/Y/changes branches) are also pixel-perfect. Severe thunderstorm
   now includes the four flash/20 ms redraw cycles and 80×5 ms sound-loop timing
-  plus its RNG stream. Remaining gaps: non-empty fire/thief edge branches,
+  plus its RNG stream. Exhaustive travel-menu scenarios now exercise every
+  numeric option at store and non-store landmarks and between landmarks,
+  including the complete hunting flow (instructions, timed hunt, result screen
+  and hunting-day `dailyUpdate(0)`), pace-help layout, and the two-sentence
+  trade offer calculations/wrapping/have-item check. Remaining gaps: non-empty
+  fire/thief edge branches,
   remaining rare event seeds/branches, and full ox-team animation dust
   capture/restore flourishes (`0x31df`).
 - **On-trail timing** — day-loop 300 ms pacing, ox-team animation 60 ms
