@@ -11,6 +11,10 @@ The matching Turbo Pascal 5.0 compiler toolchain (`TPC.EXE`, `TURBO.TPL`,
 `other/RECONSTRUCTION.md` for the compiler identification, original executable
 layout and the latest compilation/instruction-parity verification notes.
 
+Compiler flags/directives and exact parity-build records are in
+`pascal/COMPILER_SETTINGS.md`. All parity builds use TPC defaults with only the
+source-level directives documented there.
+
 ## Building
 
 These sources target **Borland Turbo Pascal 5.0** for DOS. The original Borland

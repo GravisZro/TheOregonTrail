@@ -14,10 +14,12 @@ address-coverage audit in `re/AUDIT.md`.
 - Every game routine was compared with the C++ production call graph, not just
   symbol names.  Library-heavy units (`UFONT`, `UPCX`, `UIMAGE`, `UMEM`) are
   additionally grouped by replacement layer.
-- Pascal itself is the reference here.  Earlier Turbo Pascal verification
-  found `UARRIVAL`, `UUI`, `UFONT`, `UPCX` and `UMEM` are not yet byte-identical
-  to the original modules, so any residual differences in those transcriptions
-  are inherited by C++.
+- Pascal itself is the reference here.  Updated Turbo Pascal verification
+  (`pascal/RECONSTRUCTION.md`, `pascal/COMPILER_SETTINGS.md`) now has
+  `UARRIVAL` and `UUI` at exact instruction-level parity modulo allowed
+  DS/link operands, `UFONT`/`UPCX` with all original function entries/offsets
+  and only documented compiler-emission residuals, and `UMEM` with a TP5
+  prologue/value-string ABI residual.
 
 ## Remediation completed in this pass
 

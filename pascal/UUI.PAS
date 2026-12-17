@@ -134,7 +134,7 @@ const
     (94, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
   NoteFreq: array[0..11] of Word = (
     2093, 2218, 2349, 2489, 2637, 2794, 2960, 3136, 3322, 3520, 3729, 3951);
-  LocationNames: array[0..17] of string[27] = (
+  LocationNames: array[0..17] of string[36] = (
     'Independence',
     'the Kansas River crossing',
     'the Big Blue River crossing',
@@ -170,7 +170,7 @@ var
   JoystickCalibrated: Byte;
   LastButton1, LastButton2: Byte;
   LastJoyX, LastJoyY: Integer;
-  SettingsName: string[11];
+  SettingsName: string[12];
   SavedImage: Pointer;
   SavedImageSize: Word;
   BannerImage: Pointer;
@@ -287,11 +287,16 @@ procedure PlayMusicAndWait(Tune, Keys: string; var Ch: Char);
 var
   EscPress: Byte;
   KeyBuf1, KeyBuf2: Char;
-  RKey, C, TChar: Char;
-  Octave, Tempo, DelayUnit, DefLen, NoteMode, NoteLen, PosI, Dots: Integer;
+  RKey: Char;
+  Octave, Tempo, DelayUnit, DefLen, NoteMode: Integer;
+  PadInt: Integer;
+  NoteLen, PosI: Integer;
+  C: Char;
+  Dots: Integer;
   LastDigit: Char;
   Code: Integer;
   CalcReal: Real;
+  TChar: Char;
   S3: string[3];
   Staccato: Byte;
   label MusicDone;
@@ -323,18 +328,19 @@ var
     NoteLen := DefLen;
     Dots := 0;
     C := Tune[PosI];
-    if Pos(C, '1234567890') <= 0 then
-      Exit;
-    S := '';
-    while Pos(C, '1234567890') > 0 do
+    if Pos(C, '1234567890') > 0 then
     begin
-      S := S + C;
-      PosI := PosI + 1;
-      C := Tune[PosI];
+      S := '';
+      while Pos(C, '1234567890') > 0 do
+      begin
+        S := S + C;
+        PosI := PosI + 1;
+        C := Tune[PosI];
+      end;
+      Val(S, NoteLen, Code);
+      if NoteLen > $40 then
+        NoteLen := $40;
     end;
-    Val(S, NoteLen, Code);
-    if NoteLen > $40 then
-      NoteLen := $40;
     while C = '.' do
     begin
       Dots := Dots + 1;
@@ -556,8 +562,8 @@ var
 
   function MatchKey(C: Char): Boolean;
   var
-    I, Len: Integer;
     Found: Boolean;
+    I, Len: Integer;
   begin
     I := 1;
     Found := False;
@@ -613,7 +619,7 @@ begin
     goto InputDone;
   end;
   if MatchKey(Chr(Key)) and (Integer(StrLen(S)) < Integer(b)) then
-    S := S + Chr(Key)
+    S := Concat(S, Chr(Key))
   else if Key = 8 then
   begin
     if Length(S) <> 0 then
@@ -641,8 +647,8 @@ procedure ReadChoice(a, b: Byte; Choices: string; var S: string);
 var
   Special: Boolean;
 begin
+  EscCount := 0;
   repeat
-    EscCount := 0;
     ReadInput(a, b, Choices, S);
     Special := (SoundKey = 19) and (InputResult = 4);
     if Special then
@@ -683,7 +689,9 @@ end;
 
 procedure DrawFontText(S: string);
 var
+  Pad1: array[1..84] of Byte;
   R: Word;
+  Pad2: Word;
 begin
   R := UFont.DrawString(S, TextCursorX, TextCursorY + 6);
   TextCursorX := TextCursorX + StrLen(S) * 8;
@@ -711,8 +719,9 @@ end;
 
 procedure PlayTone(StartFreq, EndFreq, Duration: Integer; KeepSound: Boolean);
 var
-  Diff, Step, DelayTime, Count: Integer;
+  Step: Integer;
   Ratio: Real;
+  DelayTime, Diff, Count: Integer;
 begin
   Diff := Abs(EndFreq - StartFreq);
   if Duration <> 0 then
@@ -762,7 +771,7 @@ end;
 
 procedure PlayRandomTone(Base, Top, Count: Integer);
 var
-  Diff, I, J, Freq: Integer;
+  Diff, I, Freq, J: Integer;
 begin
   Diff := Abs(Top - Base);
   I := 0;
@@ -781,8 +790,9 @@ end;
 
 procedure GetJoystickPosition(Channel: Byte; var A, B: Integer; var B1, B2: Byte);
 var
-  Data: array[1..200] of Byte;
+  Data: array[0..200] of Byte;
   I: Word;
+  Pad: Word;
   M1, M2, X1, X2: Byte;
 begin
   A := 0;
@@ -976,8 +986,8 @@ end;
 
 procedure PascalText(X, Y: Word; S: string);
 var
-  P: Integer;
   Tmp: string;
+  P: Integer;
 begin
   SetTextPos(X, Y);
   repeat
@@ -1004,7 +1014,7 @@ end;
 function WrapText(W: Integer; S: string): string;
 var
   WordPart, Line, Candidate, Out: string;
-  P, LastW: Integer;
+  LastW, P: Integer;
   label WrapOuter, WrapInner, WrapDone;
 begin
   Out := '';
@@ -1083,7 +1093,7 @@ end;
 
 function CountLines(S: string): Word;
 var
-  Count, I: Integer;
+  I, Count: Integer;
 begin
   Count := 0;
   for I := 1 to Length(S) do
@@ -1180,11 +1190,12 @@ end;
 
 procedure SelectSavedGame(Prefix: TStr6; var Slot: Integer);
 var
-  I, Last, StartIdx, EndIdx, Row: Integer;
-  RangeStr: string[6];
+  Last, I, Row, StartIdx, EndIdx: Integer;
   Ch: Char;
+  RangeStr: string[6];
   Lines: array[0..39] of string[27];
   Locs: array[0..39] of string[27];
+  Pad: array[0..127] of Byte;
   TempRec: TSaveRecord;
   Recs: TSaveArray;
 begin
@@ -1245,8 +1256,8 @@ end;
 
 procedure ReadHighScores;
 var
-  F: file of TScoreTable;
   Code: Word;
+  F: file of TScoreTable;
 begin
   Assign(F, 'hiscores.rec');
   repeat
@@ -1348,8 +1359,8 @@ procedure DrawTombstone(Rec: TTombstone);
 var
   Line1, Line2, Line3: string[42];
   P: Integer;
-  FillColor, LineColor: Word;
-  FontResult: Word;
+  Pad: Word;
+  FontResult, FillColor, LineColor: Word;
 begin
   if GraphicsColourFlag <> 0 then
   begin
@@ -1389,7 +1400,7 @@ begin
   SetFillStyle(1, LineColor);
   SetColor(LineColor);
   PieSlice($B8, $64, $5A, $B4, $5A);
-  SetFillPattern(FillPattern, 4);
+  inline($B8/$04/$00/$50/$BF/$70/$0C/$1E/$57/$9A/$D2/$16/$FB/$2C);
   SetFillStyle(1, 15);
   SetColor(15);
   PieSlice($BE, $64, 0, $B4, $5A);
@@ -1407,8 +1418,8 @@ procedure DrawTopTenTable(Title: string; var Table: TScoreTable; Count: Word);
 var
   Scores: TScoreTable absolute Table;
   I: Word;
-  Y: Word;
   Score: Integer;
+  Y: Word;
 begin
   CenteredText(Title, $A0, 8);
   PascalText(0, $1F, '  Name            Points    Rating\\');
@@ -1613,7 +1624,7 @@ end;
 
 function LoseOxen(P: Real): string;
 var
-  Oxen, Lost, I: Integer;
+  Oxen, I, Lost: Integer;
   S: string;
 begin
   Oxen := Trunc(OxenCount + 0.5);
@@ -1683,9 +1694,8 @@ end;
 procedure ShowSupplies(MoneyFlag: Byte);
 var
   R: TResourceRecord;
-  I: Word;
+  X, Y, I: Word;
   S: TStr8;
-  X, Y: Word;
 begin
   LoadResourceRecord(R);
   CenteredText('Your Supplies', $A0, 10);
@@ -1720,7 +1730,7 @@ end;
 
 procedure SelectRandomPerson(var Index: Byte);
 var
-  Count, R: Byte;
+  R, Count: Byte;
 begin
   Count := AliveCount;
   R := RandomInt(Count);
@@ -1926,13 +1936,15 @@ procedure InitializeProgram;
 var
   Mem: LongInt;
   R: Word;
-  Path: string[79];
+  PadW: Word;
   Ch: Char;
+  PadS: string;
+  Path: string[79];
 procedure ReadJoyCalFile;
 var
   F: file of TJoyCalRecord;
-  Code: Word;
   Data: TJoyCalRecord;
+  Code: Word;
 begin
   Assign(F, 'JOYCAL.REC');
   repeat

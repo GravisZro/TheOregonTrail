@@ -29,6 +29,10 @@ type
     Active: Byte;
   end;
 
+  TStr6Pack = packed record
+    PeopleStr, OxenStr, PartsStr, ClothesStr, BulletsStr, FoodStr: string[6];
+  end;
+
 const
   S_Congrats = 'Congratulations!  You have\made it to Oregon!  Let''s\see how many points you have\received.';
   S_PointsTitle = 'Points for arriving in Oregon';
@@ -202,7 +206,6 @@ var
   Answer: string;                { DS:0x141A }
   FortFlag: Word;                { DS:0x151A }
   QuitRequested: Byte;           { DS:0x1520 }
-  IntVec0, IntVec1, IntVec2, IntVec3: Word; { DS:0x1536..153C }
   TickCount: LongInt;            { DS:0x153E }
   MenuChoice: Word;              { DS:0x1570 }
   CursorX, CursorY: Integer;     { DS:0x157A,0x157C }
@@ -235,18 +238,14 @@ procedure ArrivalInOregon;
 var
   ScoreLines: string;
   TmpStr: string;
-  PeopleStr: string[6];
-  OxenStr: string[6];
-  PartsStr: string[6];
-  ClothesStr: string[6];
-  BulletsStr: string[6];
-  FoodStr: string[6];
-  Rank: Integer;
   InsertIndex: Integer;
+  SaveY: Integer;
   I, J: Integer;
   TotalScore: Integer;
   ScoreValues: array[0..7] of Integer;
-  SaveY: Integer;
+  Pad8: array[0..7] of Byte;
+  Strs: TStr6Pack;
+  Rank: Integer;
 
   procedure ComputeScore;
   var
@@ -283,18 +282,18 @@ begin
   UUI.PascalText($A0 - SaveY, 4, ScoreLines);
   UUI.SetTextAttr(3, 0);
 
-  Str(UUI.AliveCount:5, PeopleStr);
+  Str(UUI.AliveCount:5, Strs.PeopleStr);
   ScoreValues[0] := UUI.AliveCount * (500 - Trunc(Health / 35.0) * 100);
   ScoreValues[1] := 50;
-  Str(Trunc(Oxen + 0.5):5, OxenStr);
+  Str(Trunc(Oxen + 0.5):5, Strs.OxenStr);
   ScoreValues[2] := Trunc(Oxen + 0.5) * 4;
-  Str(SpareWheel + SpareAxle + SpareTongue:5, PartsStr);
+  Str(SpareWheel + SpareAxle + SpareTongue:5, Strs.PartsStr);
   ScoreValues[3] := (SpareWheel + SpareAxle + SpareTongue) * 2;
-  Str(ClothingCount:5, ClothesStr);
+  Str(ClothingCount:5, Strs.ClothesStr);
   ScoreValues[4] := ClothingCount * 2;
-  Str(Bullets:5, BulletsStr);
+  Str(Bullets:5, Strs.BulletsStr);
   ScoreValues[5] := Trunc(Bullets / 50.0);
-  Str(Food:5, FoodStr);
+  Str(Food:5, Strs.FoodStr);
   ScoreValues[6] := Trunc(Food / 25.0);
   ScoreValues[7] := Trunc(Money / 5.0);
 
@@ -302,34 +301,34 @@ begin
     TmpStr := S_People
   else
     TmpStr := S_Person;
-  ScoreLines := PeopleStr + TmpStr + S_In + UUI.HealthName + S_HealthWagon;
+  ScoreLines := Strs.PeopleStr + TmpStr + S_In + UUI.HealthName + S_HealthWagon;
 
   if Oxen > 1.0 then
     TmpStr := S_Oxen
   else
     TmpStr := S_Ox;
-  ScoreLines := ScoreLines + OxenStr + TmpStr + S_Backslash;
+  ScoreLines := ScoreLines + Strs.OxenStr + TmpStr + S_Backslash;
 
   TmpStr := S_SparePart;
   if ScoreValues[3] <> 2 then
     TmpStr := TmpStr + S_S;
-  ScoreLines := ScoreLines + PartsStr + TmpStr + S_Backslash;
+  ScoreLines := ScoreLines + Strs.PartsStr + TmpStr + S_Backslash;
 
   if ScoreValues[4] <> 2 then
     TmpStr := S_Sets
   else
     TmpStr := S_Set;
-  ScoreLines := ScoreLines + ClothesStr + TmpStr + S_OfClothing;
+  ScoreLines := ScoreLines + Strs.ClothesStr + TmpStr + S_OfClothing;
 
   TmpStr := S_Bullet;
-  if BulletsStr <> S_FiveSpaces then
+  if Strs.BulletsStr <> S_FiveSpaces then
     TmpStr := TmpStr + S_S;
-  ScoreLines := ScoreLines + BulletsStr + TmpStr + S_Backslash;
+  ScoreLines := ScoreLines + Strs.BulletsStr + TmpStr + S_Backslash;
 
   TmpStr := S_Pound;
-  if FoodStr <> S_FiveSpaces then
+  if Strs.FoodStr <> S_FiveSpaces then
     TmpStr := TmpStr + S_S;
-  ScoreLines := ScoreLines + FoodStr + TmpStr + S_OfFood;
+  ScoreLines := ScoreLines + Strs.FoodStr + TmpStr + S_OfFood;
 
   ScoreLines := ScoreLines + S_SixSpaces + UUI.FormatMoney(Money, False) + S_Cash;
 
@@ -424,8 +423,8 @@ var
 
   procedure PressSpaceBar;
   var
-    Size: Word;
     Bitmap: Pointer;
+    Size: Word;
   begin
     Size := ImageSize(1, $BE, $13E, $C7);
     GetMem(Bitmap, Size);
@@ -491,8 +490,8 @@ end;
 procedure TradeWithEmigrant;
 var
   Supplies: TResourceRecord;
-  Pad10: string[9];
-  SexStr: string[5];
+  Pad10: string[7];
+  SexStr: string[6];
   RType, GType: Integer;
   Factor: Integer;
   HaveCount: Integer;
@@ -860,9 +859,8 @@ end;
 procedure RestPrompt;
 var
   Days, I: Integer;
-  DateStr: string[255];
 begin
-  UUI.DrawResultPanel($5D, $40, $108, $37);
+  UUI.DrawResultPanel($37, $40, $108, $5D);
   UUI.PascalText(CursorX, CursorY, S_RestQ);
   GotoXY($17, $0B);
   UUI.ReadChoice(1, 1, S_Digits, Answer);
@@ -926,25 +924,25 @@ var
       begin
         SetColor(LineColor);
         for I := $35 - Y downto 0 do
-          Line(A - 4, LeftBase - Trunc((A - 4) / 2.0) - I,
-               C, LeftBase - Trunc(C / 2.0) - I - 1);
-      end;
-      if Y < $26 then
-      begin
-        Count := Round(($26 - Y) / 2.0);
-        if GraphicsColourFlag <> 0 then
-          Y := Y + 1;
-        for I := Count downto 1 do
-          UImage.DrawImage(FloatImage, AnimRectsTail[Count], X, Y);
+          Line(A - 4, LeftBase - Trunc((A - 4) * 0.5) - I,
+               C, LeftBase - Trunc(C * 0.5) - I - 1);
+        if Y < $26 then
+        begin
+          Count := Round(($26 - Y) * 0.5);
+          if GraphicsColourFlag <> 0 then
+            Y := Y + 1;
+          for I := Count downto 1 do
+            UImage.DrawImage(FloatImage, AnimRectsTail[Count], X, Y);
+        end;
       end;
       if B + 9 > $84 then
       begin
         SetColor(LineColor);
         for I := B + 9 - $84 downto 0 do
-          Line(A - $C, I + $C7 - Trunc((A - $C - RightBase) / 2.0),
-               C + 8, I + $C7 - Trunc((C + 8 - RightBase) / 2.0));
-        Line(A - $A, I + $C7 - Trunc((A - $C - RightBase) / 2.0),
-             C + 6, I + $C7 - Trunc((C + 8 - RightBase) / 2.0));
+          Line(A - $C, I + $C7 - Trunc((A - $C - RightBase) * 0.5),
+               C + 8, I + $C7 - Trunc((C + 8 - RightBase) * 0.5));
+        Line(A - $A, I + $C7 - Trunc((A - $C - RightBase) * 0.5),
+             C + 6, I + $C7 - Trunc((C + 8 - RightBase) * 0.5));
       end;
     end;
   end;
@@ -994,7 +992,7 @@ var
     end;
     if DrownedCount > 9 then
     begin
-      MessageText := LossText + S_Destroyed;
+      MessageText := MessageText + S_Destroyed;
       LossText := S_Backslash;
       AbortFlag := 1;
     end
@@ -1015,7 +1013,7 @@ var
     Delay($1F4);
     if AbortFlag <> 0 then
     begin
-      UUI.DrawResultPanel($6D, $50, $102, $3E);
+      UUI.DrawResultPanel($3E, $50, $102, $6D);
       UUI.PascalText(CursorX, CursorY, S_EveryoneDied);
       UUI.WaitSpace;
       UUI.RestorePalette;
@@ -1040,7 +1038,7 @@ var
         if C > $13D then
         begin
           Active := 0;
-          SetFillStyle(1, FillColor);
+          SetFillStyle(1, LineColor);
           Bar(A, D, $13F, B);
         end
         else
@@ -1241,17 +1239,17 @@ var
     Bar(0, 0, $13F, $C7);
     for I := 2 to 5 do
     begin
-      Obstacles[I].A := 0;
-      Obstacles[I].B := 0;
-      Obstacles[I].C := 0;
       Obstacles[I].D := 0;
+      Obstacles[I].B := 0;
+      Obstacles[I].A := 0;
+      Obstacles[I].C := 0;
       Obstacles[I].Kind := 0;
       Obstacles[I].Active := 0;
     end;
-    LeftBase := $5F;
-    MidA := $BE;
-    MidB := $59;
     RightBase := $64;
+    MidB := $59;
+    MidA := $BE;
+    LeftBase := $5F;
     SetFillStyle(1, LineColor);
     SetColor(LineColor);
     inline($B8/$03/$00/$50/$BF/$EE/$05/$1E/$57/$9A/$D2/$16/$FB/$2C);
@@ -1297,6 +1295,7 @@ var
   procedure HandleKey;
   var
     Key: Char;
+    PadKey: Integer;
     OldSpeed: Integer;
   begin
     OldSpeed := Speed;
@@ -1412,9 +1411,9 @@ begin
   UImage.LoadImage(S_FloatPcc, FloatImage);
   CaptureFrames(True);
   InitSimulation;
-  UMem.SetInterruptVector($1C, Ptr(IntVec3, IntVec2));
+  UMem.SetInterruptVector($1C, UUI.TimerVector);
   FrameStep;
-  UMem.SetInterruptVector($1C, Ptr(IntVec1, IntVec0));
+  UMem.SetInterruptVector($1C, UUI.OldTimerVector);
   CaptureFrames(False);
   UImage.FreeImage(FloatImage);
   if (AbortFlag <> 0) or (QuitRequested <> 0) then
