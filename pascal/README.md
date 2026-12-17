@@ -49,9 +49,10 @@ compiled and linked headlessly, producing an executable that prints
 `AddAndDouble(10, 5) = 30`. The working TC 2.01 command is
 `TCC -ms -p -k- -r- -u- -zCCODE -zP -zA -zRCONST -zS -zT -zDDATA -zG -zB -c HELPER.C`;
 a bare `TCC -c -ms` object uses `_TEXT`/`_DATA` segments and fails TP5 linking
-with `Error 51: Invalid PUBLIC definition`. Turbo C 2.01 inline assembly is
-single-line `asm` syntax and requires `TASM.EXE`, which is not present on the
-supplied Turbo C disks.
+with `Error 51: Invalid PUBLIC definition`. Turbo C 2.01 inline assembly uses
+single-line `asm` statements and requires `TASM.EXE`; TASM 2.01 is provided in
+`other/TA2.01/Disk1.img` (`TASM.ZIP`), and the inline-assembly demo was also
+built and run successfully with that assembler.
 
 `UFONT.C` is its language-faithful reconstruction and is **not** part of the
 Turbo Pascal build. `UFONT.PAS` is a Turbo Pascal 5.0 compatibility translation

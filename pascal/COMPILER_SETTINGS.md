@@ -41,8 +41,9 @@ The relevant Turbo C comparison used disks under `other/TC1.0`,
 while TC 2.0/2.01 code generation is identical for the reconstructed module.
 The external source report resolves the choice in favor of **Turbo C 2.01**.
 A local C/Pascal demo in `other/demo/` was built with TC 2.01 using the
-`-zCCODE -zP -zA -zRCONST -zS -zT -zDDATA -zG -zB` linkage flags and linked
-with TP 5.0. See `pascal/README.md` for full details.
+`-zCCODE -zP -zA -zRCONST -zS -zT -zDDATA -zG -zB` linkage flags, with inline
+assembly assembled by TASM 2.01 from `other/TA2.01/Disk1.img` (`TASM.ZIP`),
+and linked with TP 5.0. See `pascal/README.md` for full details.
 
 ## Directive/flag experiments
 
