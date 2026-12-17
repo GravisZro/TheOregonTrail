@@ -364,7 +364,7 @@ var
     begin
       Freq := NoteFreq[NoteMode];
       for I := 7 downto Octave do
-        Freq := Round(Freq * 2.0);
+        Freq := Round(Freq / 2.0);
       if SoundFlag <> 0 then
         Sound(Freq);
     end

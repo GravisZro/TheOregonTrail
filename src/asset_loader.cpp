@@ -294,8 +294,8 @@ bool BitmapFont::decodeGft(const uint8_t* data, size_t len)
     return false;
   if (std::memcmp(data + 4, "BIT8X8", 6) != 0)
     return false;
-  uint16_t firstChar = rd16(data + 0x24);
-  uint16_t lastChar = rd16(data + 0x26);
+  firstChar = rd16(data + 0x24);
+  lastChar = rd16(data + 0x26);
   uint32_t tableOff = (uint32_t)data[0x48] | ((uint32_t)data[0x49] << 8);
   uint32_t compOff = (uint32_t)data[0x4c] | ((uint32_t)data[0x4d] << 8);
   uint16_t count = rd16(data + 0x50);
@@ -312,6 +312,7 @@ bool BitmapFont::decodeGft(const uint8_t* data, size_t len)
   for (int i = count; i < 256; ++i)
     widths[i] = 8;
   height = rows;
+  ascent = rd16(data + 0x2a);
   descent = rd16(data + 0x2e);
   size_t bytesPerRow = (offsets[count] + 7) / 8;
   if (bytesPerRow == 0 || compOff + bytesPerRow * rows > len)
@@ -358,8 +359,6 @@ bool BitmapFont::decodeGft(const uint8_t* data, size_t len)
     }
   }
   valid = true;
-  (void)firstChar;
-  (void)lastChar;
   return true;
 }
 

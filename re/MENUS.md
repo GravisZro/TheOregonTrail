@@ -25,7 +25,7 @@ Decoration helpers shared by many screens:
 
 | Screen / menu | Original code & decorations | Original layout (strings/coords) | Status in this port |
 |---|---|---|---|
-| Startup MECC logo | `0x10490:0x45ce`, `0x418c`, `0x182e0:0x12b1`, `LOGO.256` | PCX reveal scanlines, 100 INT 1Ch ticks or key | Implemented earlier (verified) |
+| Startup MECC logo | `0x10490:0x45ce`, `0x418c`, `0x182e0:0x12b1`, `LOGO.256` / `LOGO.004` | PCX reveal scanlines, 100 INT 1Ch ticks or key; VGA LOGO.256/PAL.256 and CGA LOGO.004 mode-4 palette (`cga` arg) | Implemented (verified VGA timing; CGA palette path) |
 | Main menu (incl. sound toggle page) | `0x00000:0x134`, `0x10490:0x2be1`; `BANNER.PCC` crops `(0,0,306,29)` at (8,0), `(0,36,306,19)` at (8,30)/(8,165) | Text at (36,63), sound state (164,108), rest/prompt from Y=117, cursor (204,144) | **Exact** |
 | Main menu → Learn about the trail | `0xc6b0:0x51b`; keeps main BANNER/ornament backdrop | Pages at `0x1582+0x12/0x1c` (X=36), centered Control-S/Esc headings, credits Y=70..160 | **Implemented from original strings/coords** (pages 1-4 + info/credits) |
 | Occupation selection | `0xd080:0x1f2`; `1df2(0,170)` ornaments; `FAMILY` not here | String (36,37) + dynamic “Find out the differences…”; prompt (36, finalY); advice overlay `0xd080:0x2dc` at (36,34) | **Exact** |

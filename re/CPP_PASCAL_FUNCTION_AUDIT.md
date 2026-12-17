@@ -89,6 +89,16 @@ address-coverage audit in `re/AUDIT.md`.
   regenerating the name prompt, matching `ArrivalInOregon`.
 - **Broken-wagon WaitDays pacing** and **render ordering fixes** remain in
   place from `1cb3b6c` / `de091da` (`re/RENDER_ORDER_AUDIT.md`).
+- **UUI music parser parity**: `ParseLength` now parses dot suffixes even
+  without leading digits and no longer force-clamps a parsed zero length;
+  `AdjustNote` checks the original symbol for sharp/flat; `PlayNote` halves
+  the base frequency once per octave step as the original `0x10490:0445`
+  division does.  The matching Pascal `UUI.PAS` line was corrected from
+  `* 2.0` to `/ 2.0` so its Real48 divide call target now matches too.
+- **UARRIVAL/UUI panel and loss text parity** confirmed in C++: rest-popup
+  and all-dead/crash panel rectangles use the corrected Pascal coordinates,
+  raft destruction appends the destroyed message to the main text, and
+  obstacle clearing uses `LineColor`.
 
 ## Remaining platform/library gaps
 
@@ -97,16 +107,22 @@ or hardware/error paths; they are documented rather than claimed exact:
 
 - **UFONT (52 unique implementation routines):** C++ provides
   `BitmapFont::decodeGft`, `render::glyph`, `render::text` and `cgaText`.
-  Font handles/slots, driver install/mode switching, EMS/memory blocks,
-  render callbacks/modes, Tseng banking, scaling, font state fields/style
-  flags, background/XOR/color-translation modes, and the width-table advance
-  in `DrawString` are not ported (`re/GRAPHICS_AUDIT.md` G-05/G-06).
+  The VGA `DrawString`/`DrawGlyph` path (`0x150C0:0x301F` and callback
+  `0x150C0:0x224E`) is now reproduced: width-table advance with spacing/
+  Field14 fixed-advance rules, first/last-char range checks, 128-char cap,
+  horizontal/vertical alignment with ascent/descent/Y-adjust, ScaleX/Y,
+  Field0C bit-3 vertical stacking, underline/bold flags, and SET/AND/OR/XOR
+  render modes with transparent-background skipping.  Font handles/slots,
+  driver install/mode switching, EMS/memory blocks, non-VGA planar/Tseng
+  provider callbacks, palette color-translation tables and raw blitters remain
+  replaced (`re/GRAPHICS_AUDIT.md` G-05/G-06).
 - **UPCX (84 unique implementation routines):** `AssetStore::parsePcl`,
-  `decodePcxAt` and `render` blits cover the shipped VGA assets.  Archive
-  handles/IDs, refill buffering, all decode modes, per-image palettes,
-  operation/transparency flags, video-mode detection/switching, cursor/printer
-  routines and raw relocation helpers are replaced or omitted
-  (`re/GRAPHICS_AUDIT.md` G-01/G-07..G-10).
+  `decodePcxAt` and `render` blits cover the shipped VGA/CGA assets
+  (1/2/4-bit single-plane, 8-bit single-plane and 4-plane planar PCX, plus
+  optional embedded PCX palette trailers).  Archive handles/IDs, refill
+  buffering, general operation/transparency flags, video-mode detection/
+  switching, cursor/printer routines and raw relocation helpers are replaced or
+  omitted (`re/GRAPHICS_AUDIT.md` G-01/G-07..G-10).
 - **UMEM / disk errors:** interrupt-vector and search-path helpers are replaced
   by embedded assets, fixed relative save filenames and SDL timing.  Pascal's
   `HandleDiskError`/`FatalDiskError` retry dialogs are not modelled.
@@ -143,7 +159,7 @@ or hardware/error paths; they are documented rather than claimed exact:
 | `USAVE.PAS` | `saveGame` + `savefmt` + `savedGamesSelect` | adapted; no disk-error retries |
 | `USETUP.PAS` | `startNewTravel`, `loadOrCreateGame`, `newGameSetup`, `occupationMenu`, `inputOnFamily`, `inputOtherNames`, `nameConfirmation`, `monthMenu`, `storeIntro`, `openStore`, `storeMenu`, `drawStoreItemBase` | adapted; normal setup/store/advice paths pixel-tested; some error/cap branches approximate |
 | `UHUNT.PAS` | `handleHunt`, `runHuntingGame`, `hunting::Simulation` methods/tables | close direct port; rules/tables parity-tested; intermediate hunting frames not pixel-compared |
-| `UIMAGE.PAS` | `AssetStore::load`, `decodePcxAt`, `render::drawImageRect`/`drawSprite`, `showMeccScreen`, `showTrailStart` | library-replacement; progressive LOGO reveal implemented; CGA/LOGO.004 startup path absent |
+| `UIMAGE.PAS` | `AssetStore::load`, `decodePcxAt`, `render::drawImageRect`/`drawSprite`, `showMeccScreen`, `showTrailStart` | library-replacement; progressive LOGO reveal implemented; VGA `LOGO.256`/`PAL.256` and CGA `LOGO.004` startup paths implemented (`cga`/`CGA`/`-cga`) |
 | `UMEM.PAS` | SDL/asset/save replacements | native replacement; original interrupt/path helpers absent |
 | `USOUND.PAS` | `OplSound` | Pascal is empty stub; independent audio implementation |
 | `UFONT.PAS` | `BitmapFont::decodeGft`, `render::glyph`/`text`, `cgaText` | partial library-replacement (see above) |

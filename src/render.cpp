@@ -350,8 +350,8 @@ bool init(const Palette* p, const BitmapFont* f)
   }
   void fontSetScale(int xScale, int yScale)
   {
-    fontState.xScale = xScale > 0 ? xScale : 1;
-    fontState.yScale = yScale > 0 ? yScale : 1;
+    fontState.xScale = xScale;
+    fontState.yScale = yScale;
     fontState.aspectActive = !(xScale == 1 && yScale == 1);
   }
 
@@ -369,18 +369,11 @@ bool init(const Palette* p, const BitmapFont* f)
     fb[(size_t)y * SCR_W + x] = (uint8_t)color;
   }
 
-  static uint8_t fontPatternValue(int glyphBit, int fg, int bg, bool transparent)
-  {
-    if (glyphBit)
-      return (uint8_t)(fg & 0xff);
-    if (transparent)
-      return 0;
-    return (uint8_t)(bg & 0xff);
-  }
-
   static void drawGlyphEx(int x, int y, unsigned char ch, int fg, int bg, bool allowBold)
   {
     if (!font || !font->valid)
+      return;
+    if (ch < font->firstChar || ch > font->lastChar)
       return;
     int widthBits = std::max(1, std::min(16, (int)font->charWidth(ch)));
     bool transparent = (fontState.flags & 0x20) != 0;
@@ -391,26 +384,22 @@ bool init(const Palette* p, const BitmapFont* f)
       {
         int gb = (g >> (7 - col)) & 1;
         int px = x + col, py = y + row;
-        uint8_t pat = fontPatternValue(gb, fg, bg, transparent);
-        switch (fontState.style)
+        // Render callback 0x150C0:224E (VGA 256-colour mode): transparent
+        // glyph pixels are skipped in every render mode; opaque background
+        // pixels use the background colour as the pattern value.
+        if (!gb && transparent)
+          continue;
+        uint8_t pat = (gb != 0) ? (uint8_t)(fg & 0xff) : (uint8_t)(bg & 0xff);
+        if (fontState.style == 0)
         {
-          case 0:
-            if (gb || !transparent)
-              fontPutPixel(px, py, pat);
-            break;
-          case 1:
-            if (gb || !transparent)
-              fontPutPixel(px, py, fontGetPixel(px, py) & pat);
-            break;
-          case 2:
-            if (gb || !transparent)
-              fontPutPixel(px, py, fontGetPixel(px, py) | pat);
-            break;
-          default:
-            if (gb || !transparent)
-              fontPutPixel(px, py, fontGetPixel(px, py) ^ pat);
-            break;
+          fontPutPixel(px, py, pat);
+          continue;
         }
+        uint8_t old = fontGetPixel(px, py);
+        uint8_t val = (fontState.style == 1) ? (old & pat)
+                    : (fontState.style == 2) ? (old | pat)
+                                             : (old ^ pat);
+        fontPutPixel(px, py, val);
       }
     }
     int heightOffset = font->height - (int)font->descent + fontState.yAdjust;
@@ -456,13 +445,16 @@ bool init(const Palette* p, const BitmapFont* f)
     auto measure = [&](const std::string& line) -> int
     {
       int total = 0;
-      for (size_t i = 0; i < line.size(); ++i)
+      size_t len = std::min<size_t>(line.size(), 0x80);
+      for (size_t i = 0; i < len; ++i)
       {
         unsigned char ch = (unsigned char)line[i];
+        if (ch < font->firstChar || ch > font->lastChar)
+          continue;
         if ((fontState.flags & 0x10) != 0 && fontState.fixedAdvance != 0)
           total += fontState.fixedAdvance;
         else
-          total += (int)font->charWidth(ch) + (i + 1 < line.size() ? fontState.spacing : 0);
+          total += (int)font->charWidth(ch) + (i + 1 < len ? fontState.spacing : 0);
       }
       return total;
     };
@@ -479,7 +471,7 @@ bool init(const Palette* p, const BitmapFont* f)
         if (ly == 1)
           dy = -font->height;
         else if (ly == 2)
-          dy = -((int)font->descent);
+          dy = -((int)font->ascent);
         else if (ly == 4)
           dy = -(font->height >> 1);
       }
@@ -494,26 +486,26 @@ bool init(const Palette* p, const BitmapFont* f)
       int px = cx + off.first;
       int py = off.second;
       bool transparent = bg < 0;
-      bool prevTransparentSet = false;
-      uint16_t oldFlags = 0;
+      uint16_t oldFlags = fontState.flags;
       if (transparent)
-      {
-        oldFlags = fontState.flags;
-        prevTransparentSet = (fontState.flags & 0x20) != 0;
         fontState.flags |= 0x20;
-      }
-      for (size_t i = 0; i < line.size(); ++i)
+      else
+        fontState.flags &= (uint16_t)~0x20;
+      size_t len = std::min<size_t>(line.size(), 0x80);
+      for (size_t i = 0; i < len; ++i)
       {
         unsigned char ch = (unsigned char)line[i];
-        if ((fontState.flags & 8) != 0 && fontState.field0c != 0)
-          py += font->height;
+        if (ch < font->firstChar || ch > font->lastChar)
+          continue;
         drawGlyphEx(px, py, ch, color, bg < 0 ? 0 : bg, true);
-        if ((fontState.flags & 8) == 0 || fontState.field0c == 0)
+        // DrawString 0x150C0:31D1 tests slot Field0C bit 3 for vertical
+        // stacking (incrementing Y instead of advancing X).
+        if ((fontState.field0c & 8) != 0)
+          py += font->height;
+        else
           px += advanceFor(ch);
       }
-      if (transparent)
-        fontState.flags = oldFlags;
-      (void)prevTransparentSet;
+      fontState.flags = oldFlags;
       line.clear();
     };
     for (char rawCh : s)

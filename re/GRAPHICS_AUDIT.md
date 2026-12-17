@@ -219,8 +219,10 @@ generic text wrapping/panels and invented placement rather than transcribed
 
 ## Progress log (recent fixes)
 
-- `render` now implements UFONT-compatible font state and drawing modes: per-glyph width-table advance, background/transparent/XOR/AND/OR rendering, underline/bold flags, fixed advance/spacing, Y adjustment, scale/alignment attributes and clipping; `re_graphics::outtext/outtextxy` use the decoded BIT8X8 font.
+- `render` now matches the VGA UFONT path (`0x150C0:0x301F` DrawString and callback `0x150C0:0x224E`): per-glyph width-table advance with last-char spacing rule and Field14 fixed advance (gated by Flags bit `0x10`), first/last-char range handling and 128-char cap, horizontal/vertical alignment using the GFT ascent/descent fields, ScaleX/Y, Field0C bit-3 vertical stacking, underline/bold flags, and SET/AND/OR/XOR render modes where transparent glyph background pixels are skipped. `re_graphics::outtext/outtextxy` use the decoded BIT8X8 font.
 - PCX decoding now recognizes standard embedded 768-byte palette trailers on standalone PCX files, and `LOGO.004` is decoded for the `oregontrail cga` startup path with the CGA mode-4 palette.
+- `UUI` music parsing now matches `ParseLength`/`AdjustNote`/`PlayNote` (dot suffixes with no leading digits, no artificial zero-length clamp, original-character sharp/flat checks, and repeated Real48 `Round(Freq / 2.0)` per octave step).
+- `UARRIVAL` raft deletion text and all-dead/rest popup geometry plus `UUI` tombstone/panel details were rechecked against the corrected Pascal modules; C++ already matched the corrected coordinates/text, with obstacle clearing using `LineColor`.
 
 - Real48 6-byte floating point library parity-tested against runtime helpers
   0xa29..0xb20; GAMES.REC 40×143 snapshot, HISCORES.REC 10×18, TOMB.REC 2×55

@@ -93,7 +93,7 @@ segment addresses and external far-call link targets were allowed to differ.
 | USAVE | `0x0cdb0` | `0x2c5 / 0x2c5` | `1/1` | Match modulo DS addresses after correcting local declaration order/reserved frame slot |
 | USETUP | `0x0d080` | `0x22bb / 0x22bb` | `17/17` | Match modulo DS addresses after moving `OrnamentFrame` before the loop and `SpaceFlag := False` inside the loop |
 | UOPTIONS | `0x0f340` | `0x114d / 0x114d` | `7/7` | Match modulo DS addresses |
-| UUI | `0x10490` | `0x47c5 / 0x47c5` | `82/82` starts + interrupt wrapper | **Match** modulo allowed DS/link addresses; 83/83 functions, 6575/6575 instructions, zero data/string-gap differences |
+| UUI | `0x10490` | `0x47c5 / 0x47c5` | `82/82` starts + interrupt wrapper | **Match** modulo allowed DS/link addresses; 83/83 functions, 6575/6575 instructions, zero data/string-gap differences; PlayNote uses the original Real48 division target (`Round(Freq / 2.0)` at `0x10490:0445`) |
 | UIMAGE | `0x14c60` | `0x45e / 0x45e` | `6/6` | Match modulo DS/code-segment addresses after fixing `TPCXHeader` to 128 bytes, parameter order and reserved local frame layout |
 | UFONT | `0x150c0` | `0x321e / 0x3316` | 40-entry original order; raw blobs/callbacks preserved | **Residual only**: TP5 prologue/epilogue ordering/encoding, 45 DS-segment reload sites, DS relocation offsets, and +232-byte init/smart-link tail; 5151/5151 instructions structurally match |
 | UPCX | `0x182e0` | `0x4b2a / 0x4db2` | 49/49 MAP offsets; 79/79 original entries | **Residual only**: original code span `0x4b2a` + `0x288` TP init/link tail; 506/19242 prefix bytes differ (2.63%) from prologue/epilogue/result-order/value-string residuals |

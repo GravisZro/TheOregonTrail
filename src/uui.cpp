@@ -624,17 +624,18 @@ int playMusicAndWait(const std::string& tune)
     noteLen = defLen;
     dots = 0;
     char c = at(pos);
-    if (!isDigit(c))
-      return;
-    int val = 0;
-    while (isDigit(at(pos)))
+    if (isDigit(c))
     {
-      val = val * 10 + (at(pos) - '0');
-      ++pos;
+      int val = 0;
+      while (isDigit(at(pos)))
+      {
+        val = val * 10 + (at(pos) - '0');
+        ++pos;
+      }
+      noteLen = val > 0x40 ? 0x40 : val;
     }
-    noteLen = val > 0x40 ? 0x40 : val;
-    if (noteLen < 1)
-      noteLen = 1;
+    // The original ParseLength falls through to dot parsing even when no
+    // leading digits were present.
     while (at(pos) == '.')
     {
       ++dots;
@@ -651,13 +652,12 @@ int playMusicAndWait(const std::string& tune)
       dur = (int)std::lround(dur / 2.0);
     if (noteMode <= 11)
     {
-      double freq = (double)kNoteFreq[noteMode];
-      int shift = 7 - octave;
-      if (shift > 0)
-        freq /= std::pow(2.0, shift);
-      else if (shift < 0)
-        freq *= std::pow(2.0, -shift);
-      sound.noteOn((int)std::lround(freq));
+      // PlayNote 0x10490:0413..0458 halves the base frequency once per
+      // octave step from 7 downto Octave (including Octave itself).
+      int freq = kNoteFreq[noteMode];
+      for (int i = 7; i >= octave; --i)
+        freq = (int)std::lround((double)freq / 2.0);
+      sound.noteOn(freq);
     }
     else
       sound.noteOff();
@@ -672,17 +672,7 @@ int playMusicAndWait(const std::string& tune)
     if (r != 0)
       return r;
     if (staccato)
-    {
-      bool toggle2 = false;
-      r = musicWait(dur, toggle2);
-      if (toggle2)
-      {
-        game.soundOn = !game.soundOn;
-        sound.setEnabled(game.soundOn);
-      }
-      if (r != 0)
-        return r;
-    }
+      render::delay(dur);
     return 0;
   };
 
@@ -690,13 +680,14 @@ int playMusicAndWait(const std::string& tune)
   {
     ++pos;
     char c = at(pos);
+    // AdjustNote checks the original character for both branches; a '-'
+    // does not cause a following '#' to be consumed as a sharp.
     if (c == '-')
     {
       ++pos;
       if (noteMode > 0 && noteMode != 5)
         --noteMode;
     }
-    c = at(pos);
     if (c == '#' || c == '+')
     {
       ++pos;

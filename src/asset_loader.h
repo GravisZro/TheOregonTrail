@@ -42,19 +42,28 @@ struct BitmapFont
 {
   bool valid = false;
   int height = 8;
+  uint16_t firstChar = 0;
+  uint16_t lastChar = 255;
+  uint16_t ascent = 0;
   uint16_t descent = 0;
   uint8_t widths[256] {};
   uint8_t glyphs[256][8] {};
   bool decodeGft(const uint8_t* data, size_t len);
   uint8_t glyphRow(unsigned char ch, int row) const
   {
-    if (!valid || row < 0 || row >= height)
+    if (!valid || row < 0 || row >= height || ch < firstChar || ch > lastChar)
       return 0;
-    return glyphs[ch][row];
+    unsigned idx = (unsigned)(ch - firstChar);
+    return idx < 256 ? glyphs[idx][row] : 0;
   }
   uint8_t charWidth(unsigned char ch) const
   {
-    return valid ? widths[ch] : 8;
+    if (!valid)
+      return 8;
+    if (ch < firstChar || ch > lastChar)
+      return 0;
+    unsigned idx = (unsigned)(ch - firstChar);
+    return idx < 256 ? widths[idx] : 8;
   }
 };
 
