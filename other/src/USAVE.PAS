@@ -2,8 +2,8 @@ unit USAVE;
 
 { Reconstructed from image module 0x0cdb0.
   The original unit contains the "save game" screen reached from the travel
-  menu (Esc).  Calls into UUI / USetup are named after their behaviour; the
-  original code addresses are retained in comments. }
+  menu (Esc).  Calls into UUI / USetup are identified from the original call targets
+  and string literals in re/oregon_annotated.asm. }
 
 interface
 

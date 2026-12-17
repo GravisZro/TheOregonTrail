@@ -52,12 +52,12 @@ module:
 | New game / Matt's store | `0x0d080` | `USETUP.PAS` |
 | Joystick / options | `0x0f340` | `UOPTIONS.PAS` |
 | UI/text wrappers | `0x10490` | `UUI.PAS` |
-| Image loader | `0x14c60` | `UIMAGE.PAS` |
+| Image loader | `0x14c60` | `UIMAGE.PAS` (in progress) |
 | Font library | `0x150c0` | `UFONT.PAS` |
 | PCX library | `0x182e0` | `UPCX.PAS` |
 | Memory/interrupt helpers | `0x1ce10` | `UMEM.PAS` |
 | Game data tables | shared DS | `UGDATA.PAS` |
 
-`UGDATA.PAS`, `UMEM.PAS`, `USAVE.PAS`, `OREGON.PAS` are the initial
+`UGDATA.PAS`, `UMEM.PAS`, `USAVE.PAS`, `OREGON.PAS` and `UIMAGE.PAS` are the initial
 source files. Further units are being translated from
-`re/oregon_annotated.asm` and the behavioural reconstruction in `src/`.
+`re/oregon_annotated.asm` and the disassembled machine code in `re/oregon_annotated.asm` only.
