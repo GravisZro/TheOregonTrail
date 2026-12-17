@@ -24,7 +24,8 @@ emulator.
   - The SDL renderer loads the decoded original `BIT8X8.GFT` font directly;
     no generated/substitute artwork is used.
 - `re/` — unpacked image, full NASM disassembly, annotated disassembly, function
-  map, complete audit (`re/AUDIT.md`, `re/function_map.tsv`), rendering audit
+  map, complete audit (`re/AUDIT.md`, `re/function_map.tsv`), function-level
+  C++/Pascal audit (`re/CPP_PASCAL_FUNCTION_AUDIT.md`), rendering audit
   (`re/GRAPHICS_AUDIT.md`, `re/RENDER_ORDER_AUDIT.md`) and reverse-engineering
   notes (`re/NOTES.md`).
 - `pascal/` — reconstructed Turbo Pascal 5.0 source units and main program,

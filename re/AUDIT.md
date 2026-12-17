@@ -1,5 +1,10 @@
 # Complete assembly-to-C++ audit
 
+> **Scope caveat:** this file audits assembly-function address coverage and
+> source-symbol existence.  It is not a behavioral function-level equivalence
+> proof; see `re/CPP_PASCAL_FUNCTION_AUDIT.md` for the C++ vs. Pascal audit,
+> including unreachable/mis-mapped entries in `re/function_map.tsv`.
+
 This audit covers **every function and instruction** in the recursive 16-bit
 disassembly `re/oregon_annotated.asm`:
 
