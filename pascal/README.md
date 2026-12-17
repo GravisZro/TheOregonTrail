@@ -39,8 +39,10 @@ SDL_VIDEODRIVER=dummy dosbox -conf /dev/null \
 ```
 
 Put `TPC.EXE`, `TURBO.TPL`, `GRAPH.TPU`, `TCC.EXE`, `TASM.EXE`, and the
-`pascal/*.PAS`/`UFONT.C` files in the mounted directory (`/tmp/tp-build`
-above) before building.
+`pascal/*.PAS`/`UFONT.C`/`UFONTASM.ASM` files in the mounted directory
+(`/tmp/tp-build` above) before building. Assemble `UFONTASM.ASM` first
+(`TASM UFONTASM.ASM`) so `UFONTASM.OBJ` exists when `TPC UFONT.PAS` links
+both UFONT objects.
 
 The original `0x150C0` UFONT module was a C/assembly hybrid, not a Turbo Pascal
 unit. It is structured like a Turbo Pascal external unit: a TP-style unit-init
@@ -66,18 +68,23 @@ single-line `asm` statements and requires `TASM.EXE`; TASM 2.01 is provided in
 `other/TA2.01/Disk1.img` (`TASM.ZIP`), and the inline-assembly demo was also
 built and run successfully with that assembler.
 
-`UFONT.C` is its C/assembly reconstruction and is compiled to `UFONT.OBJ` by
-Turbo C 2.01/TASM 2.01. `UFONT.PAS` is the reconstructed Turbo Pascal
-invocation unit: it declares the public interface, allocates the `U` data block
-in the shared TP data segment, links `UFONT.OBJ` with `{$L}`, and calls
+`UFONT.C` is its C reconstruction and is compiled to `UFONT.OBJ` by Turbo C
+2.01/TASM 2.01. `UFONTASM.ASM` contains the original raw assembly fragments
+(`0x0922..0x0975` MDA/CRTC helper and `0x191E..0x2FDA` rasterizer callbacks
+and bank helpers) as instruction-for-instruction assembly with only the
+data/call operands relocated to TP5 symbols; it assembles to `UFONTASM.OBJ`
+with TASM 2.01. `UFONT.PAS` is the reconstructed Turbo Pascal invocation
+unit: it declares the public interface, allocates the `U` data block in the
+shared TP data segment, links both objects with `{$L}`, and calls
 `InitLibrary` from its unit initialization section. The current reconstruction
 is functionally linkable and builds the full TP project, but it is not yet
 instruction-identical to the original 0x321e-byte module. The fixed
 register-save/DS-reload ABI wrapper (`push ds/es/si/di`, `DS = seg U`, restore
 on exit) is emitted around every C routine with inline assembly, and
 stack-local pointer arguments are passed as far `SS:offset` pointers; the
-remaining differences are the original raw assembly rasterizer/MDA fragments
-(implemented as C equivalents) and compiler-generated body/helper layout.
+remaining differences are compiler-generated body/helper layout and the frame
+adapter/shims used to attach the raw callbacks to the reconstructed C entry
+points.
 
 ### Turbo C version used for UFONT
 
@@ -238,11 +245,12 @@ and retain documented compiler-emission residuals:
   module is a Turbo C 2.01/assembly hybrid linked through a TP5 unit stub. The
   reconstructed `UFONT.C` compiles with TC 2.01 + TASM 2.01 to `UFONT.OBJ` and
   links into the full Pascal project through `UFONT.PAS` (TP unit code
-  `0x3F50` / data `0xC6E`, vs original code span `0x321e` and `0xC6E` data).
+  `0x4C50` / data `0xC6E`, vs original code span `0x321e` and `0xC6E` data).
   Entry names, public interface, data layout, ABI wrapper and behavior are
-  reconstructed, but the implementation is not yet instruction-identical: the
-  original raw MDA/CRTC and video-rasterizer assembly fragments are represented
-  by C equivalents, and body/helper code shape differs from the original
+  reconstructed, and the original raw MDA/CRTC and video-rasterizer assembly
+  fragments are now preserved as raw assembly in `UFONTASM.ASM`; the
+  implementation is still not instruction-identical because the C function
+  bodies/helper layout and the TP5/TC attachment shims differ from the original
   compiler output.
 - `UPCX.PAS` — compiled code `0x4db2` bytes vs original code span `0x4b2a`;
   all 49/49 MAP offsets and 79/79 entries match, with the original span plus a

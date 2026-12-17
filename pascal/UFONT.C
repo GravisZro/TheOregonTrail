@@ -65,17 +65,21 @@
  *
  * Build for Turbo Pascal 5.0 with Turbo C 2.01 and TASM 2.01:
  *
+ *   TASM UFONTASM.ASM
  *   TCC -mm -p -k- -r- -u- -zCCODE -zP -zA -zRCONST -zS -zT -zDDATA -zG -zB \
  *       -DUFONT_REAL_DOS -c UFONT.C
  *   TPC UFONT.PAS
  *
- * UFONT.PAS supplies the TP unit-init stub and the private data block U;
- * this object has no C data segment, group record, or unresolved Turbo C
- * runtime helpers.  Wrapped functions emit the original ABI wrapper around
- * their C bodies with UFONT_ENTER()/UFONT_LEAVE(): push ds/es/si/di, load
- * DS with seg U, and restore them on return; stack-local pointer/out
- * parameters are far pointers (SS:offset).  By default (without __TURBOC__)
- * the file also builds with a portable host simulation for syntax checking.
+ * UFONTASM.ASM holds the original raw assembly fragments (0x0922..0x0975 and
+ * 0x191E..0x2FDA) plus the raw-callback frame adapter, SetMdaCrtcMode shim,
+ * and the real-mode INT wrapper.  UFONT.PAS supplies the TP unit-init stub
+ * and the private data block U; these objects have no C data segment, group
+ * record, or unresolved Turbo C runtime helpers.  Wrapped functions emit the
+ * original ABI wrapper around their C bodies with UFONT_ENTER()/UFONT_LEAVE():
+ * push ds/es/si/di, load DS with seg U, and restore them on return;
+ * stack-local pointer/out parameters are far pointers (SS:offset).  By default
+ * (without __TURBOC__) the file also builds with a portable host simulation
+ * for syntax checking.
  */
 
 #ifdef __TURBOC__
@@ -447,18 +451,10 @@ static void port_out16(u16 port, u16 v)
     asm out dx, ax;
 }
 
-static void x86_int(u8 vec, X86Regs UFONT_FAR *r)
-{
-    /* Borland / Turbo C pseudoregister interface. */
-    _AX = r->ax; _BX = r->bx; _CX = r->cx; _DX = r->dx;
-    _SI = r->si; _DI = r->di; _BP = r->bp;
-    _DS = r->ds; _ES = r->es;
-    geninterrupt(vec);
-    r->ax = _AX; r->bx = _BX; r->cx = _CX; r->dx = _DX;
-    r->si = _SI; r->di = _DI; r->bp = _BP;
-    r->ds = _DS; r->es = _ES;
-    r->flags = _FLAGS;
-}
+/* Real-mode INT wrapper is implemented in UFONTASM.ASM (UFONT_X86_INT):
+   Turbo C's _BP pseudo-register assignment clobbers the C frame pointer,
+   so the register save/restore and INT instruction live in assembly. */
+void ufont_x86_int(u8 vec, X86Regs UFONT_FAR *r);
 
 /* Far pointer to a C object in the real-mode program's data/stack segment. */
 static FarPtr farptr_of(const void UFONT_FAR *ptr)
@@ -516,7 +512,7 @@ static void port_out16(u16 port, u16 v)
     g_sim_ports[(u16)(port + 1)] = (u8)(v >> 8);
 }
 
-static void x86_int(u8 vec, X86Regs UFONT_FAR *r)
+static void ufont_x86_int(u8 vec, X86Regs UFONT_FAR *r)
 {
     /* Host compile-check fallback: do not execute real DOS/BIOS calls.
        Preserve the error-return convention by setting CF for services that
@@ -591,6 +587,25 @@ typedef struct {
     int first_bank_valid;
 } GlyphContext;
 
+/* Layout contract consumed by UFONTASM.ASM's raw-callback dispatcher. */
+#ifdef __TURBOC__
+typedef char ufont_assert_ctx_size[(sizeof(GlyphContext) == 0x35) ? 1 : -1];
+typedef char ufont_assert_ctx_x[(offsetof(GlyphContext, x) == 0) ? 1 : -1];
+typedef char ufont_assert_ctx_y[(offsetof(GlyphContext, y) == 2) ? 1 : -1];
+typedef char ufont_assert_ctx_ch[(offsetof(GlyphContext, ch) == 4) ? 1 : -1];
+typedef char ufont_assert_ctx_fg[(offsetof(GlyphContext, fg_word) == 6) ? 1 : -1];
+typedef char ufont_assert_ctx_bg[(offsetof(GlyphContext, bg_word) == 8) ? 1 : -1];
+typedef char ufont_assert_ctx_flags[(offsetof(GlyphContext, flags) == 10) ? 1 : -1];
+typedef char ufont_assert_ctx_style[(offsetof(GlyphContext, style) == 12) ? 1 : -1];
+typedef char ufont_assert_ctx_wbits[(offsetof(GlyphContext, width_bits) == 14) ? 1 : -1];
+typedef char ufont_assert_ctx_bmofs[(offsetof(GlyphContext, bitmap_ofs) == 16) ? 1 : -1];
+typedef char ufont_assert_ctx_hoff[(offsetof(GlyphContext, height_offset) == 22) ? 1 : -1];
+typedef char ufont_assert_ctx_slot[(offsetof(GlyphContext, slot) == 24) ? 1 : -1];
+typedef char ufont_assert_ctx_page[(offsetof(GlyphContext, page) == 26) ? 1 : -1];
+typedef char ufont_assert_ctx_font[(offsetof(GlyphContext, font_data) == 34) ? 1 : -1];
+typedef char ufont_assert_ctx_drv[(offsetof(GlyphContext, drv) == 42) ? 1 : -1];
+#endif
+
 /* =========================================================================
  * Forward declarations (definitions follow in original module order).
  * ========================================================================= */
@@ -603,7 +618,8 @@ int  GetVersionString(FarPtr buffer);
 static int ufont_resolve_font_slot(u16 slot, TSlotRec UFONT_FAR * UFONT_FAR *out);
 int  SetPage(u16 page);
 void InitLibrary(void);
-static void ufont_set_mda_crtc_mode(u8 mode);
+extern void ufont_set_mda_crtc_mode(u8 mode);
+extern int  ufont_run_callback(u16 callback_ofs, GlyphContext UFONT_FAR *ctx);
 static int ufont_set_video_control(u16 value);
 int  SelectFont(u16 handle);
 int  GetActiveFont(void);
@@ -633,16 +649,6 @@ int  SetFontRenderMode(u16 value);
 int  DrawGlyph(u16 ch, u16 x, u16 y);
 void InstallDrivers(void);
 
-static void ufont_cb_191e(GlyphContext UFONT_FAR *ctx);
-static void ufont_cb_1cde(GlyphContext UFONT_FAR *ctx);
-static void ufont_cb_1f7c(GlyphContext UFONT_FAR *ctx);
-static void ufont_cb_224e(GlyphContext UFONT_FAR *ctx);
-static void ufont_cb_2416(GlyphContext UFONT_FAR *ctx);
-static void ufont_cb_26fd(GlyphContext UFONT_FAR *ctx);
-static void ufont_helper_2a10(GlyphContext UFONT_FAR *ctx);
-static void ufont_cb_2a29(GlyphContext UFONT_FAR *ctx);
-static void ufont_helper_2c87(GlyphContext UFONT_FAR *ctx);
-static void ufont_cb_2cd7(GlyphContext UFONT_FAR *ctx);
 int  SetFontScale(u16 x_scale, u16 y_scale);
 int  DrawString(FarPtr str, u16 x, u16 y);
 
@@ -694,10 +700,10 @@ int SetDisplayMode(u16 mode)
         } else {
             ufont_zero(&r, sizeof(r));
             r.ax = 0x0F00;              /* INT 10h AH=0Fh: get mode */
-            x86_int(0x10, &r);
+            ufont_x86_int(0x10, &r);
             if (REG_AL(r) != drv->video_mode) {
                 r.ax = drv->video_mode; /* INT 10h AH=00h: set mode */
-                x86_int(0x10, &r);
+                ufont_x86_int(0x10, &r);
             }
         }
     } else if (mode == 0) {
@@ -707,7 +713,7 @@ int SetDisplayMode(u16 mode)
         } else {
             ufont_zero(&r, sizeof(r));
             r.ax = 0x0003;              /* 80x25 colour text mode */
-            x86_int(0x10, &r);
+            ufont_x86_int(0x10, &r);
         }
     } else {
         { UFONT_LEAVE(); return UFONT_ERR_INVALID_ARG; }
@@ -971,38 +977,8 @@ void InitLibrary(void)
 }
 
 /* =========================================================================
- * 0x150C0:0922 -- Program MDA/Hercules CRTC and clear/fill B000 VRAM.
- * Entry convention in the original: AL = 2 (clear 0x8000 bytes of zero) or
- * 0x20 (fill 0x0FA0 bytes with 0x0720).  This helper has no frame.
+ * 0x150C0:0922 -- SetMdaCrtcMode raw assembly is in UFONTASM.ASM.
  * ========================================================================= */
-static void ufont_set_mda_crtc_mode(u8 mode)
-{
-    u16 i;
-    u16 cnt;
-    u16 fill_value;
-    int table_a;
-
-    if (mode == 2) {
-        cnt = 0x4000;
-        fill_value = 0x0000;
-        table_a = 1;
-    } else {
-        cnt = 0x07D0;
-        fill_value = 0x0720;
-        table_a = 0;
-    }
-
-    port_out8(0x03B8, mode);
-    for (i = 0; i < 12; i++) {
-        port_out8(0x03B4, (u8)i);
-        port_out8(0x03B5, table_a ? crtc_a_byte(i) : crtc_b_byte(i));
-    }
-
-    for (i = 0; i < cnt; i++)
-        mem_wr16(make_far(0xB000, 0), (u16)(i * 2), fill_value);
-
-    port_out8(0x03B8, (u8)(mode + 8));
-}
 
 /* =========================================================================
  * 0x150C0:0976 -- SetVideoControl(value): write value (or 1 for values
@@ -1173,7 +1149,7 @@ static int ufont_check_ems_driver(void)
 
     ufont_zero(&r, sizeof(r));
     r.ax = 0x3567;                    /* DOS get interrupt vector 67h */
-    x86_int(0x21, &r);
+    ufont_x86_int(0x21, &r);
 
     for (i = 0; i < 8; i++) {
         if (mem_rd8(make_far(r.es, 0x000A), (u16)i) != ems_byte(i))
@@ -1212,7 +1188,7 @@ static s32 ufont_calc_font_file_size(FarPtr filename)
         r.ds = p.seg;
         r.dx = p.off;
     }
-    x86_int(0x21, &r);
+    ufont_x86_int(0x21, &r);
     handle = r.ax;
     if (REG_CF(r))
         { UFONT_LEAVE(); return -1; }
@@ -1227,7 +1203,7 @@ static s32 ufont_calc_font_file_size(FarPtr filename)
         r.ds = p.seg;
         r.dx = p.off;
     }
-    x86_int(0x21, &r);
+    ufont_x86_int(0x21, &r);
     if (r.ax != 0x0054) {
         result = UFONT_ERR_FILE_READ;
         goto close_file;
@@ -1245,7 +1221,7 @@ static s32 ufont_calc_font_file_size(FarPtr filename)
     r.bx = handle;
     r.cx = seek_hi;
     r.dx = seek_lo;
-    x86_int(0x21, &r);
+    ufont_x86_int(0x21, &r);
 
     ufont_zero(&r, sizeof(r));
     r.ax = 0x3F00;                    /* read 0x202-byte table */
@@ -1256,7 +1232,7 @@ static s32 ufont_calc_font_file_size(FarPtr filename)
         r.ds = p.seg;
         r.dx = p.off;
     }
-    x86_int(0x21, &r);
+    ufont_x86_int(0x21, &r);
 
     count = (u16)(((u16)U.font_buffer[0x26] |
                    ((u16)U.font_buffer[0x27] << 8)) -
@@ -1280,7 +1256,7 @@ close_file:
     ufont_zero(&r, sizeof(r));
     r.ax = 0x3E00;                    /* close */
     r.bx = handle;
-    x86_int(0x21, &r);
+    ufont_x86_int(0x21, &r);
     { UFONT_LEAVE(); return result; }
 }
 
@@ -1296,14 +1272,14 @@ static s32 ufont_get_available_memory(u16 mode)
     ufont_zero(&r, sizeof(r));
     if (mode == 0) {
         r.ax = 0x4200;                /* EMS available pages -> BX */
-        x86_int(0x67, &r);
+        ufont_x86_int(0x67, &r);
         if (REG_AH(r) != 0)
             { UFONT_LEAVE(); return UFONT_ERR_EMS_STATUS; }
         { UFONT_LEAVE(); return (s32)ufont_shl_u16(r.bx, 14); }
     } else if (mode == 1) {
         r.bx = 0xFFFF;
         r.ax = 0x4800;                /* DOS allocate probe */
-        x86_int(0x21, &r);
+        ufont_x86_int(0x21, &r);
         { UFONT_LEAVE(); return (s32)ufont_shl_u16(r.bx, 4); }
     }
     { UFONT_LEAVE(); return UFONT_ERR_INVALID_MEM_MODE; }
@@ -1330,7 +1306,7 @@ static int ufont_allocate_block(u32 size, TMemHandle UFONT_FAR *h, u16 mode)
             pages++;
 
         r.ax = 0x4200;                /* EMS available pages -> BX */
-        x86_int(0x67, &r);
+        ufont_x86_int(0x67, &r);
         if (REG_AH(r) != 0)
             { UFONT_LEAVE(); return UFONT_ERR_EMS_STATUS; }
         if (pages > r.bx)
@@ -1338,7 +1314,7 @@ static int ufont_allocate_block(u32 size, TMemHandle UFONT_FAR *h, u16 mode)
 
         r.bx = pages;
         r.ax = 0x4300;                /* EMS allocate pages -> DX handle */
-        x86_int(0x67, &r);
+        ufont_x86_int(0x67, &r);
         if (REG_AH(r) != 0)
             { UFONT_LEAVE(); return UFONT_ERR_EMS_STATUS; }
         h->ofs = r.dx;
@@ -1352,7 +1328,7 @@ static int ufont_allocate_block(u32 size, TMemHandle UFONT_FAR *h, u16 mode)
         paras = (u16)(((sz_hi << 12) | (sz_lo >> 4)) + 1);
         r.bx = paras;
         r.ax = 0x4800;                /* DOS allocate paragraphs -> AX */
-        x86_int(0x21, &r);
+        ufont_x86_int(0x21, &r);
         if (REG_CF(r))
             { UFONT_LEAVE(); return UFONT_ERR_OUT_OF_MEMORY; }
         h->ofs = 0;
@@ -1374,14 +1350,14 @@ static int ufont_free_block(TMemHandle h)
     if (h.seg == 0) {
         r.dx = h.ofs;
         r.ax = 0x4500;                /* EMS release handle */
-        x86_int(0x67, &r);
+        ufont_x86_int(0x67, &r);
         if (REG_AH(r) != 0)
             { UFONT_LEAVE(); return UFONT_ERR_EMS_STATUS; }
         { UFONT_LEAVE(); return 0; }
     } else {
         r.es = h.seg;
         r.ax = 0x4900;                /* DOS free memory */
-        x86_int(0x21, &r);
+        ufont_x86_int(0x21, &r);
         if (REG_CF(r))
             { UFONT_LEAVE(); return UFONT_ERR_FREE_FAILED; }
         { UFONT_LEAVE(); return 0; }
@@ -1410,7 +1386,7 @@ static int ufont_lock_block(TMemHandle h, FarPtr UFONT_FAR *out)
         handle = h.ofs;
         r.dx = handle;
         r.ax = 0x4C00;                /* EMS get handle page count -> BX */
-        x86_int(0x67, &r);
+        ufont_x86_int(0x67, &r);
         if (REG_AH(r) != 0)
             { UFONT_LEAVE(); return UFONT_ERR_EMS_STATUS; }
 
@@ -1424,7 +1400,7 @@ static int ufont_lock_block(TMemHandle h, FarPtr UFONT_FAR *out)
             r.ax = (u16)(0x4400 | (i & 0xFF)); /* map logical page i to phys i */
             r.bx = i;
             r.dx = handle;
-            x86_int(0x67, &r);
+            ufont_x86_int(0x67, &r);
             if (REG_AH(r) != 0) {
                 failed = 1;
                 break;
@@ -1434,7 +1410,7 @@ static int ufont_lock_block(TMemHandle h, FarPtr UFONT_FAR *out)
             { UFONT_LEAVE(); return UFONT_ERR_EMS_STATUS; }
 
         r.ax = 0x4100;                /* EMS get page frame segment -> BX */
-        x86_int(0x67, &r);
+        ufont_x86_int(0x67, &r);
         if (REG_AH(r) != 0)
             { UFONT_LEAVE(); return UFONT_ERR_EMS_STATUS; }
         out->off = 0;
@@ -1485,7 +1461,7 @@ static int ufont_load_font_data(TMemHandle h, FarPtr filename)
         r.ds = p.seg;
         r.dx = p.off;
     }
-    x86_int(0x21, &r);
+    ufont_x86_int(0x21, &r);
     handle = r.ax;
     if (REG_CF(r))
         { UFONT_LEAVE(); return -1; }
@@ -1504,7 +1480,7 @@ static int ufont_load_font_data(TMemHandle h, FarPtr filename)
     r.cx = 0x0054;
     r.ds = base.seg;
     r.dx = base.off;
-    x86_int(0x21, &r);
+    ufont_x86_int(0x21, &r);
 
     row_read_size = block_rd16(base, 0x50);
     block_wr16(base, 0x44, 0x0054);
@@ -1516,7 +1492,7 @@ static int ufont_load_font_data(TMemHandle h, FarPtr filename)
     r.bx = handle;
     r.cx = 0;
     r.dx = block_rd16(base, 0x48);
-    x86_int(0x21, &r);
+    ufont_x86_int(0x21, &r);
 
     block_wr16(base, 0x48, 0x0254);
     bx = 0x0254;
@@ -1526,7 +1502,7 @@ static int ufont_load_font_data(TMemHandle h, FarPtr filename)
     r.cx = 0x0202;
     r.ds = base.seg;
     r.dx = (u16)(base.off + bx);
-    x86_int(0x21, &r);
+    ufont_x86_int(0x21, &r);
 
     /* Seek to compressed bitmap stream. */
     ufont_zero(&r, sizeof(r));
@@ -1534,7 +1510,7 @@ static int ufont_load_font_data(TMemHandle h, FarPtr filename)
     r.bx = handle;
     r.cx = 0;
     r.dx = block_rd16(base, 0x4C);
-    x86_int(0x21, &r);
+    ufont_x86_int(0x21, &r);
 
     bx = 0x0254 + 0x0202;
     block_wr16(base, 0x4E, base.seg);
@@ -1567,7 +1543,7 @@ static int ufont_load_font_data(TMemHandle h, FarPtr filename)
             r.ds = p.seg;
             r.dx = p.off;
         }
-        x86_int(0x21, &r);
+        ufont_x86_int(0x21, &r);
         if (REG_CF(r)) {
             result = UFONT_ERR_READ_ROW;
             goto close_file;
@@ -1642,7 +1618,7 @@ close_file:
     ufont_zero(&r, sizeof(r));
     r.ax = 0x3E00;
     r.bx = handle;
-    x86_int(0x21, &r);
+    ufont_x86_int(0x21, &r);
     { UFONT_LEAVE(); return result; }
 }
 
@@ -1752,7 +1728,7 @@ int CreateBuiltinFont(u16 mode, u16 font_type)
         ufont_zero(&r, sizeof(r));
         r.ax = 0x1130;
         r.bx = 0x0200;                /* BH=2: 8x14 BIOS font pointer */
-        x86_int(0x10, &r);
+        ufont_x86_int(0x10, &r);
         block_wr16(base, 0x4E, r.es);
         block_wr16(base, 0x4C, r.bp);
     } else if (font_type == 6) {
@@ -1769,7 +1745,7 @@ int CreateBuiltinFont(u16 mode, u16 font_type)
         ufont_zero(&r, sizeof(r));
         r.ax = 0x1130;
         r.bx = 0x0600;                /* BH=6: 8x16 BIOS font pointer */
-        x86_int(0x10, &r);
+        ufont_x86_int(0x10, &r);
         block_wr16(base, 0x4E, r.es);
         block_wr16(base, 0x4C, r.bp);
     } else {
@@ -2073,15 +2049,18 @@ int DrawGlyph(u16 ch, u16 x, u16 y)
     ctx.first_bank_valid = 0;
 
     switch (drv->callback_ofs) {
-    case 0x191E: ufont_cb_191e(&ctx); break;
-    case 0x1CDE: ufont_cb_1cde(&ctx); break;
-    case 0x1F7C: ufont_cb_1f7c(&ctx); break;
-    case 0x224E: ufont_cb_224e(&ctx); break;
-    case 0x2416: ufont_cb_2416(&ctx); break;
-    case 0x26FD: ufont_cb_26fd(&ctx); break;
-    case 0x2A29: ufont_cb_2a29(&ctx); break;
-    case 0x2CD7: ufont_cb_2cd7(&ctx); break;
-    default: break;
+    case 0x191E:
+    case 0x1CDE:
+    case 0x1F7C:
+    case 0x224E:
+    case 0x2416:
+    case 0x26FD:
+    case 0x2A29:
+    case 0x2CD7:
+        (void)ufont_run_callback(drv->callback_ofs, &ctx);
+        break;
+    default:
+        break;
     }
     { UFONT_LEAVE(); return 0; }
 }
@@ -2120,521 +2099,10 @@ void InstallDrivers(void)
 }
 
 /* =========================================================================
- * Shared C rasteriser primitives extracted from the original mode-specific
- * assembly callbacks (0x191E..0x2FD8).  The callbacks below keep the exact
- * entry order, mode setup/teardown, hardware port programming, colour
- * expansion, transparent/ROP/underline/bold semantics and recursion.
+ * 0x150C0:191E..0x2FDA -- mode callbacks and bank-switch helpers are the
+ * original raw assembly routines in UFONTASM.ASM, invoked from DrawGlyph
+ * through the relocated frame dispatcher UFONT_RUN_CALLBACK.
  * ========================================================================= */
-
-typedef enum {
-    UFONT_PIX_CGA2 = 0,       /* 0x191E: 320x200 4-colour interleaved CGA */
-    UFONT_PIX_CGA1 = 1,       /* 0x1CDE: 640x200 2-colour interleaved CGA */
-    UFONT_PIX_PLANAR = 2,     /* 0x1F7C: EGA/VGA 4-plane modes */
-    UFONT_PIX_LINEAR320 = 3,  /* 0x224E: mode 13h 320x200x256 */
-    UFONT_PIX_HERCULES = 4,   /* 0x2416: 720x348 Hercules mono */
-    UFONT_PIX_BANK3CD = 5,    /* 0x26FD: port 3CDh banked 256-colour */
-    UFONT_PIX_BANKGC9 = 6,    /* 0x2A29: GC reg 9 banked 640-wide 256 */
-    UFONT_PIX_TSENG = 8       /* 0x2CD7: Tseng F9/F6 banked 256-colour */
-} UFontPixelKind;
-
-static u8 ufont_get_glyph_bit(const GlyphContext UFONT_FAR *ctx, u16 row, u16 col)
-{
-    u16 row_start = (u16)(ctx->bitmap_ofs +
-                          (u16)(row * ctx->row_stride) +
-                          (u16)(col >> 3));
-    u8 b = mem_rd8(make_far(ctx->bitmap.seg, row_start), 0);
-    return (u8)((b >> (7 - (col & 7))) & 1);
-}
-
-static u16 ufont_get_pixel(int kind, GlyphContext UFONT_FAR *ctx, u16 x, u16 y)
-{
-    u16 off, bit, color;
-    u8 b;
-    int plane;
-
-    color = 0;
-    switch (kind) {
-    case UFONT_PIX_CGA2:
-        off = (u16)((y >> 1) * 0x50 + (x >> 2));
-        if (y & 1)
-            off = (u16)(off + 0x2000);
-        b = mem_rd8(make_far(0xB800, off), 0);
-        color = (u16)((b >> (6 - ((x & 3) * 2))) & 3);
-        break;
-    case UFONT_PIX_CGA1:
-        off = (u16)((y >> 1) * 0x50 + (x >> 3));
-        if (y & 1)
-            off = (u16)(off + 0x2000);
-        b = mem_rd8(make_far(0xB800, off), 0);
-        bit = (u16)(0x80 >> (x & 7));
-        if (b & bit)
-            color = 1;
-        break;
-    case UFONT_PIX_PLANAR:
-        off = (u16)((ctx->drv->page_size * ctx->page) +
-                    (u16)(y * (ctx->drv->width >> 3)) + (x >> 3));
-        bit = (u16)(0x80 >> (x & 7));
-        for (plane = 0; plane < ctx->drv->bits_per_pixel; plane++) {
-            port_out8(0x03CE, 4);
-            port_out8(0x03CF, (u8)plane);
-            b = mem_rd8(make_far(ctx->drv->video_seg, off), 0);
-            if (b & bit)
-                color |= (u16)(1u << plane);
-        }
-        break;
-    case UFONT_PIX_LINEAR320:
-        off = (u16)(y * 320 + x);
-        color = mem_rd8(make_far(0xA000, off), 0);
-        break;
-    case UFONT_PIX_HERCULES:
-        off = (u16)((ctx->page * 0x8000) + (y >> 2) * 0x5A +
-                    (y & 3) * 0x2000 + (x >> 3));
-        b = mem_rd8(make_far(0xB000, off), 0);
-        bit = (u16)(0x80 >> (x & 7));
-        if (b & bit)
-            color = 1;
-        break;
-    case UFONT_PIX_BANK3CD:
-        off = (u16)((u16)y * ctx->drv->width + x);
-        color = mem_rd8(make_far(0xA000, off), 0);
-        break;
-    case UFONT_PIX_BANKGC9:
-        off = (u16)(((y & 31) * 640) + x);
-        color = mem_rd8(make_far(0xA000, off), 0);
-        break;
-    case UFONT_PIX_TSENG:
-        off = (u16)((u16)y * ctx->drv->width + x);
-        color = mem_rd8(make_far(0xA000, off), 0);
-        break;
-    default:
-        break;
-    }
-    return color;
-}
-
-static void ufont_put_pixel(int kind, GlyphContext UFONT_FAR *ctx, u16 x, u16 y, u16 color)
-{
-    u16 off, bit, mask, v, plane, bank, regval;
-    u8 b;
-
-    switch (kind) {
-    case UFONT_PIX_CGA2:
-        off = (u16)((y >> 1) * 0x50 + (x >> 2));
-        if (y & 1)
-            off = (u16)(off + 0x2000);
-        bit = (u16)(6 - ((x & 3) * 2));
-        mask = (u16)(3u << bit);
-        b = mem_rd8(make_far(0xB800, off), 0);
-        b = (u8)((b & (u8)~mask) | (u8)((color & 3u) << bit));
-        mem_wr8(make_far(0xB800, off), 0, b);
-        break;
-    case UFONT_PIX_CGA1:
-        off = (u16)((y >> 1) * 0x50 + (x >> 3));
-        if (y & 1)
-            off = (u16)(off + 0x2000);
-        bit = (u16)(0x80 >> (x & 7));
-        b = mem_rd8(make_far(0xB800, off), 0);
-        if (color & 1)
-            b |= (u8)bit;
-        else
-            b &= (u8)~bit;
-        mem_wr8(make_far(0xB800, off), 0, b);
-        break;
-    case UFONT_PIX_PLANAR:
-        off = (u16)((ctx->drv->page_size * ctx->page) +
-                    (u16)(y * (ctx->drv->width >> 3)) + (x >> 3));
-        bit = (u16)(0x80 >> (x & 7));
-        for (plane = 0; plane < ctx->drv->bits_per_pixel; plane++) {
-            port_out8(0x03CE, 4);
-            port_out8(0x03CF, (u8)plane);
-            b = mem_rd8(make_far(ctx->drv->video_seg, off), 0);
-            if (color & (1u << plane))
-                b |= (u8)bit;
-            else
-                b &= (u8)~bit;
-            /* Program EGA/VGA for a single-plane byte write (mode 0). */
-            port_out8(0x03C4, 2);
-            port_out8(0x03C5, (u8)(1u << plane));
-            port_out8(0x03CE, 0); port_out8(0x03CF, 0);
-            port_out8(0x03CE, 1); port_out8(0x03CF, 0);
-            port_out8(0x03CE, 5); port_out8(0x03CF, 0);
-            port_out8(0x03CE, 8); port_out8(0x03CF, 0xFF);
-            mem_wr8(make_far(ctx->drv->video_seg, off), 0, b);
-        }
-        break;
-    case UFONT_PIX_LINEAR320:
-        off = (u16)(y * 320 + x);
-        mem_wr8(make_far(0xA000, off), 0, (u8)(color & 0xFF));
-        break;
-    case UFONT_PIX_HERCULES:
-        off = (u16)((ctx->page * 0x8000) + (y >> 2) * 0x5A +
-                    (y & 3) * 0x2000 + (x >> 3));
-        bit = (u16)(0x80 >> (x & 7));
-        b = mem_rd8(make_far(0xB000, off), 0);
-        if (color & 1)
-            b |= (u8)bit;
-        else
-            b &= (u8)~bit;
-        mem_wr8(make_far(0xB000, off), 0, b);
-        break;
-    case UFONT_PIX_BANK3CD:
-        {
-            u32 prod = ufont_mul16(y, ctx->drv->width);
-            u32 addr = ufont_add32_u16(prod, x);
-            off = ufont_lo16(addr);
-            bank = (u16)(ufont_hi16(addr) & 0xFF);
-        }
-        if (ctx->last_bank != (int)bank) {
-            ctx->last_bank = (int)bank;
-            port_out8(0x03CD, (u8)(((bank * 9u) | 0x0040u) & 0xFFu));
-        }
-        mem_wr8(make_far(0xA000, off), 0, (u8)(color & 0xFF));
-        break;
-    case UFONT_PIX_BANKGC9:
-        bank = (u16)(y >> 5);
-        regval = (u16)((bank * 5u) & 0xFFu);
-        if (ctx->last_bank != (int)bank) {
-            if (ctx->last_bank >= 0 && (int)bank == ctx->last_bank + 1)
-                ufont_helper_2a10(ctx);
-            else {
-                ctx->page_reg = (u8)regval;
-                port_out16(0x03CE, (u16)(((u16)ctx->page_reg << 8) | 0x0009));
-            }
-            ctx->last_bank = (int)bank;
-        }
-        off = (u16)(((y & 31) * 640) + x);
-        mem_wr8(make_far(0xA000, off), 0, (u8)(color & 0xFF));
-        break;
-    case UFONT_PIX_TSENG:
-        {
-            u32 prod = ufont_mul16(y, ctx->drv->width);
-            u32 addr = ufont_add32_u16(prod, x);
-            off = ufont_lo16(addr);
-            bank = (u16)(ufont_hi16(addr) & 0xFF);
-        }
-        if (ctx->last_bank != (int)bank) {
-            if (ctx->last_bank >= 0 && (int)bank == ctx->last_bank + 1) {
-                ufont_helper_2c87(ctx);
-            } else {
-                ctx->page_reg = (u8)bank;
-                {
-                    u8 bh = (u8)bank;
-                    u8 bl;
-                    u8 al;
-                    port_out16(0x03C4, (u16)(((u16)(bh & 1) << 8) | 0x00F9));
-                    bl = (u8)((bh & 2) << 4);
-                    al = port_in8(0x03CC);
-                    al = (u8)((al & 0xDF) | bl);
-                    port_out8(0x03C2, al);
-                    port_out8(0x03C4, 0xF6);
-                    al = port_in8(0x03C5);
-                    bl = (u8)((bh >> 2) + 7);
-                    bl = (u8)((~bl) & 5);
-                    al = (u8)((al & 0xF0) | bl);
-                    port_out8(0x03C5, al);
-                }
-            }
-            ctx->last_bank = (int)bank;
-        }
-        mem_wr8(make_far(0xA000, off), 0, (u8)(color & 0xFF));
-        break;
-    default:
-        (void)v;
-        break;
-    }
-}
-
-static void ufont_render_generic(GlyphContext UFONT_FAR *ctx, int kind)
-{
-    u16 row, col;
-    u8 glyph_bit;
-    u16 fg_val, bg_val;
-    u16 old_val, pattern, new_val;
-    int transparent;
-    int style;
-    int ignore_transparent_rop;
-    int skip_bg;
-
-    if (kind == UFONT_PIX_CGA1 || kind == UFONT_PIX_HERCULES) {
-        if (ctx->xor_mask == 0) {
-            fg_val = 1;
-            bg_val = 0;
-        } else {
-            fg_val = 0;
-            bg_val = 1;
-        }
-    } else if (kind == UFONT_PIX_CGA2) {
-        fg_val = (u16)(ctx->fg_word & 3);
-        bg_val = (u16)(ctx->bg_word & 3);
-    } else if (kind == UFONT_PIX_PLANAR) {
-        fg_val = (u16)(ctx->fg_word & 0x0F);
-        bg_val = (u16)(ctx->bg_word & 0x0F);
-    } else {
-        fg_val = (u16)(ctx->fg_word & 0xFF);
-        bg_val = (u16)(ctx->bg_word & 0xFF);
-    }
-
-    transparent = (ctx->flags & 0x20) != 0;
-    /* The original callbacks treat unknown style values as OR (0x191e,
-       0x1cde, 0x224e, 0x2416 and the banked callbacks all branch
-       0/3/1/default). */
-    style = (int)ctx->style;
-    if (style != 0 && style != 1 && style != 3)
-        style = 2;
-    /* CGA 2-colour and Hercules callbacks only test the transparent flag in
-       the style-0 path; for AND/OR/XOR they ignore it. */
-    ignore_transparent_rop =
-        (kind == UFONT_PIX_CGA1 || kind == UFONT_PIX_HERCULES);
-    skip_bg = 0;
-
-    for (row = 0; row < ctx->rows; row++) {
-        for (col = 0; col < ctx->width_bits; col++) {
-            glyph_bit = ufont_get_glyph_bit(ctx, row, col);
-            skip_bg = 0;
-            if (glyph_bit == 0 && transparent) {
-                if (ignore_transparent_rop && style != 0) {
-                    /* Keep the opaque background pattern. */
-                } else if (kind == UFONT_PIX_CGA2) {
-                    if (style == 0)
-                        skip_bg = 1;
-                    /* CGA2 AND/OR/XOR transparent uses a zero glyph mask. */
-                } else {
-                    /* Linear/planar/banked rasterizers skip transparent
-                       background pixels for every ROP style. */
-                    skip_bg = 1;
-                }
-            }
-            if (skip_bg)
-                continue;
-            if (glyph_bit != 0)
-                pattern = fg_val;
-            else if (transparent && !(ignore_transparent_rop && style != 0))
-                pattern = 0;
-            else
-                pattern = bg_val;
-            if (style == 0) {
-                ufont_put_pixel(kind, ctx, (u16)(ctx->x + col),
-                                (u16)(ctx->y + row), pattern);
-                continue;
-            }
-            old_val = ufont_get_pixel(kind, ctx, (u16)(ctx->x + col),
-                                      (u16)(ctx->y + row));
-            if (style == 1)
-                new_val = (u16)(old_val & pattern);
-            else if (style == 2)
-                new_val = (u16)(old_val | pattern);
-            else
-                new_val = (u16)(old_val ^ pattern);
-            ufont_put_pixel(kind, ctx, (u16)(ctx->x + col),
-                            (u16)(ctx->y + row), new_val);
-        }
-    }
-
-    /* Underline flag (bit 2): horizontal line WidthBits at Y+height_offset. */
-    if (ctx->flags & 4) {
-        for (col = 0; col < ctx->width_bits; col++)
-            ufont_put_pixel(kind, ctx, (u16)(ctx->x + col),
-                            (u16)(ctx->y + ctx->height_offset), fg_val);
-    }
-
-    /* Bold flag (bit 0): redraw at X+1 with transparent flag set. */
-    if (ctx->flags & 1) {
-        u16 saved_flags = ctx->slot_rec->flags;
-        ctx->slot_rec->flags = 0x0020;
-        DrawGlyph(ctx->ch, (u16)(ctx->x + 1), ctx->y);
-        ctx->slot_rec->flags = saved_flags;
-    }
-}
-
-/* =========================================================================
- * 0x150C0:191E -- callback mode 0 (320x200 4-colour CGA).
- * Expands FG/BG indices through DS:0x1CB4 colour table, then runs the
- * interleaved CGA raster path.
- * ========================================================================= */
-static void ufont_cb_191e(GlyphContext UFONT_FAR *vctx)
-{
-    GlyphContext UFONT_FAR *ctx = vctx;
-    u8 al = (u8)ctx->fg_word;
-    u8 fpat = U.color_table[al & 3];
-    ctx->fg_word = (u16)(((u16)fpat << 8) | fpat);
-    al = (u8)ctx->bg_word;
-    fpat = U.color_table[al & 3];
-    ctx->bg_word = (u16)(((u16)fpat << 8) | fpat);
-    ufont_render_generic(ctx, UFONT_PIX_CGA2);
-}
-
-/* =========================================================================
- * 0x150C0:1CDE -- callback mode 1 (640x200 2-colour CGA).
- * Sets xor_mask/inverted foreground based on FG==0 and runs interleaved
- * CGA 1-bit path.
- * ========================================================================= */
-static void ufont_cb_1cde(GlyphContext UFONT_FAR *vctx)
-{
-    GlyphContext UFONT_FAR *ctx = vctx;
-    ctx->xor_mask = 0xFFFF;
-    if (ctx->fg_word != 0) {
-        ctx->xor_mask = 0;
-        ctx->fg_word = 0xFFFF;
-    }
-    ufont_render_generic(ctx, UFONT_PIX_CGA1);
-}
-
-/* =========================================================================
- * 0x150C0:1F7C -- callback EGA/VGA planar modes (2..7,10,14,15,18).
- * ========================================================================= */
-static void ufont_cb_1f7c(GlyphContext UFONT_FAR *vctx)
-{
-    GlyphContext UFONT_FAR *ctx = vctx;
-    port_out16(0x03C4, 0x0F02);       /* sequencer map mask = all planes */
-    port_out16(0x03CE, (u16)(((ctx->style & 0xFF) << 11) | 0x0003));
-    port_out16(0x03CE, 0x0A05);       /* GC mode */
-    port_out16(0x03CE, 0x0007);
-    ufont_render_generic(ctx, UFONT_PIX_PLANAR);
-    /* Restore the EGA/VGA graphics-controller defaults exactly as the
-       original callback epilogue at 0x150C0:221D..0x223B does. */
-    port_out16(0x03C4, 0x0F02);
-    port_out16(0x03CE, 0xFF08);
-    port_out16(0x03CE, 0x0003);
-    port_out16(0x03CE, 0x0005);
-    port_out16(0x03CE, 0x0F07);
-}
-
-/* =========================================================================
- * 0x150C0:224E -- callback VGA 320x200 256-colour (mode 13h).
- * ========================================================================= */
-static void ufont_cb_224e(GlyphContext UFONT_FAR *vctx)
-{
-    GlyphContext UFONT_FAR *ctx = vctx;
-    ufont_render_generic(ctx, UFONT_PIX_LINEAR320);
-}
-
-/* =========================================================================
- * 0x150C0:2416 -- callback Hercules 720x348 mono.
- * ========================================================================= */
-static void ufont_cb_2416(GlyphContext UFONT_FAR *vctx)
-{
-    GlyphContext UFONT_FAR *ctx = vctx;
-    ctx->xor_mask = 0xFFFF;
-    if (ctx->fg_word != 0) {
-        ctx->xor_mask = 0;
-        ctx->fg_word = 0xFFFF;
-    }
-    ufont_render_generic(ctx, UFONT_PIX_HERCULES);
-}
-
-/* =========================================================================
- * 0x150C0:26FD -- callback banked 256-colour modes (11..13) using port 3CDh
- * for bank selection (bank register value = (bank*9)|0x40).
- * ========================================================================= */
-static void ufont_cb_26fd(GlyphContext UFONT_FAR *vctx)
-{
-    GlyphContext UFONT_FAR *ctx = vctx;
-    ufont_render_generic(ctx, UFONT_PIX_BANK3CD);
-}
-
-/* =========================================================================
- * 0x150C0:2A10 -- helper inside callback 6: advance GC register-9 bank value
- * by 5 and reset destination offset DI to original X coordinate.
- * Original entry uses BP frame locals [bp-0x14] and [bp+8].
- * ========================================================================= */
-static void ufont_helper_2a10(GlyphContext UFONT_FAR *vctx)
-{
-    GlyphContext UFONT_FAR *ctx = vctx;
-    u8 bh = (u8)(ctx->page_reg + 5);
-    ctx->page_reg = bh;
-    port_out16(0x03CE, (u16)(((u16)bh << 8) | 0x0009));
-    ctx->dest_di = ctx->x;    /* original DI := [bp+8] (destination X) */
-}
-
-/* =========================================================================
- * 0x150C0:2A29 -- callback GC-register-9 banked 640-wide 256-colour modes
- * (16/17; 32 scanlines per 0x5000-byte window).
- * ========================================================================= */
-static void ufont_cb_2a29(GlyphContext UFONT_FAR *vctx)
-{
-    GlyphContext UFONT_FAR *ctx = vctx;
-    u8 bh;
-    port_out16(0x03CE, 0x050F);
-    bh = (u8)(ctx->y >> 5);
-    ctx->page_reg = (u8)(bh * 5);
-    port_out16(0x03CE, (u16)(((u16)ctx->page_reg << 8) | 0x0009));
-    ctx->last_bank = (int)bh;
-    ufont_render_generic(ctx, UFONT_PIX_BANKGC9);
-    port_out16(0x03CE, 0x0009);
-    port_out16(0x03CE, 0x000F);
-}
-
-/* =========================================================================
- * 0x150C0:2C87 -- helper: increment bank byte [bp-0x14] and switch Tseng
- * bank through sequencer registers F9h/F6h, clock select 3CCh/3C2h and
- * sequencer data 3C5h.
- * ========================================================================= */
-static void ufont_helper_2c87(GlyphContext UFONT_FAR *vctx)
-{
-    GlyphContext UFONT_FAR *ctx = vctx;
-    u8 bh;
-    u8 bl;
-    u8 al;
-
-    bh = (u8)(ctx->page_reg + 1);
-    ctx->page_reg = bh;
-
-    bl = (u8)(bh & 1);
-    port_out16(0x03C4, (u16)(((u16)bl << 8) | 0x00F9));
-
-    bl = (u8)(bh & 2);
-    bl = (u8)(bl << 4);
-    al = port_in8(0x03CC);
-    al = (u8)((al & 0xDF) | bl);
-    port_out8(0x03C2, al);
-
-    port_out8(0x03C4, 0xF6);
-    al = port_in8(0x03C5);
-    bl = (u8)((bh >> 2) + 7);
-    bl = (u8)((~bl) & 5);
-    al = (u8)((al & 0xF0) | bl);
-    port_out8(0x03C5, al);
-}
-
-/* =========================================================================
- * 0x150C0:2CD7 -- callback Tseng-banked 256-colour modes (19..21).
- * Original sets sequencer reg 6=EAh, computes initial 32-bit address bank,
- * inlines bank selection, renders, then writes sequencer reg 6=AEh.
- * ========================================================================= */
-static void ufont_cb_2cd7(GlyphContext UFONT_FAR *vctx)
-{
-    GlyphContext UFONT_FAR *ctx = vctx;
-    u32 addr;
-    u8 bh;
-    u8 bl;
-    u8 al;
-
-    port_out16(0x03C4, 0xEA06);
-
-    addr = ufont_add32_u16(ufont_mul16(ctx->y, ctx->drv->width), ctx->x);
-    bh = (u8)(ufont_hi16(addr) & 0xFF);
-    ctx->page_reg = bh;
-    ctx->last_bank = (int)bh;
-
-    /* Inline bank-select sequence (same body as helper 0x2C87 without inc). */
-    bl = (u8)(bh & 1);
-    port_out16(0x03C4, (u16)(((u16)bl << 8) | 0x00F9));
-    bl = (u8)(bh & 2);
-    bl = (u8)(bl << 4);
-    al = port_in8(0x03CC);
-    al = (u8)((al & 0xDF) | bl);
-    port_out8(0x03C2, al);
-    port_out8(0x03C4, 0xF6);
-    al = port_in8(0x03C5);
-    bl = (u8)((bh >> 2) + 7);
-    bl = (u8)((~bl) & 5);
-    al = (u8)((al & 0xF0) | bl);
-    port_out8(0x03C5, al);
-
-    ufont_render_generic(ctx, UFONT_PIX_TSENG);
-
-    port_out16(0x03C4, 0xAE06);
-}
 
 /* =========================================================================
  * 0x150C0:2FDB -- SetFontScale(x_scale, y_scale): optional aspect scaling;

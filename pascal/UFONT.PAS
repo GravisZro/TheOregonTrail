@@ -42,6 +42,7 @@ var
   U: array[0..$C6D] of Byte;
 
 {$L UFONT.OBJ}
+{$L UFONTASM.OBJ}
 
 procedure InitLibrary; external;
 function Initialize(Handle: Word): Integer; external;
@@ -66,6 +67,11 @@ function DrawGlyph(Ch, X, Y: Word): Integer; external;
 procedure InstallDrivers; external;
 function SetFontScale(XScale, YScale: Word): Integer; external;
 function DrawString(var S: string; X, Y: Word): Integer; external;
+{ Internal assembly helpers (UFONTASM.ASM); declarations satisfy the TP5
+  object-public symbol check and are not called from Pascal. }
+procedure UFONT_SET_MDA_CRTC_MODE; external;
+procedure UFONT_RUN_CALLBACK; external;
+procedure UFONT_X86_INT; external;
 
 begin
   InitLibrary;
