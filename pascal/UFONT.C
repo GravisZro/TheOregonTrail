@@ -2283,6 +2283,9 @@ static void ufont_render_generic(GlyphContext *ctx, int kind)
     u16 fg_val, bg_val;
     u16 old_val, pattern, new_val;
     int transparent;
+    int style;
+    int ignore_transparent_rop;
+    int skip_bg;
 
     if (kind == UFONT_PIX_CGA1 || kind == UFONT_PIX_HERCULES) {
         if (ctx->xor_mask == 0) {
@@ -2304,61 +2307,58 @@ static void ufont_render_generic(GlyphContext *ctx, int kind)
     }
 
     transparent = (ctx->flags & 0x20) != 0;
+    /* The original callbacks treat unknown style values as OR (0x191e,
+       0x1cde, 0x224e, 0x2416 and the banked callbacks all branch
+       0/3/1/default). */
+    style = (int)ctx->style;
+    if (style != 0 && style != 1 && style != 3)
+        style = 2;
+    /* CGA 2-colour and Hercules callbacks only test the transparent flag in
+       the style-0 path; for AND/OR/XOR they ignore it. */
+    ignore_transparent_rop =
+        (kind == UFONT_PIX_CGA1 || kind == UFONT_PIX_HERCULES);
+    skip_bg = 0;
 
     for (row = 0; row < ctx->rows; row++) {
         for (col = 0; col < ctx->width_bits; col++) {
             glyph_bit = ufont_get_glyph_bit(ctx, row, col);
-            switch (ctx->style) {
-            case 0:
-                if (glyph_bit != 0)
-                    ufont_put_pixel(kind, ctx, (u16)(ctx->x + col),
-                                    (u16)(ctx->y + row), fg_val);
-                else if (!transparent)
-                    ufont_put_pixel(kind, ctx, (u16)(ctx->x + col),
-                                    (u16)(ctx->y + row), bg_val);
-                break;
-            case 1:
-                if (glyph_bit != 0)
-                    pattern = fg_val;
-                else if (transparent)
-                    pattern = 0;
-                else
-                    pattern = bg_val;
-                old_val = ufont_get_pixel(kind, ctx, (u16)(ctx->x + col),
-                                          (u16)(ctx->y + row));
-                new_val = (u16)(old_val & pattern);
-                ufont_put_pixel(kind, ctx, (u16)(ctx->x + col),
-                                (u16)(ctx->y + row), new_val);
-                break;
-            case 2:
-                if (glyph_bit != 0)
-                    pattern = fg_val;
-                else if (transparent)
-                    pattern = 0;
-                else
-                    pattern = bg_val;
-                old_val = ufont_get_pixel(kind, ctx, (u16)(ctx->x + col),
-                                          (u16)(ctx->y + row));
-                new_val = (u16)(old_val | pattern);
-                ufont_put_pixel(kind, ctx, (u16)(ctx->x + col),
-                                (u16)(ctx->y + row), new_val);
-                break;
-            case 3:
-                if (glyph_bit != 0)
-                    pattern = fg_val;
-                else if (transparent)
-                    pattern = 0;
-                else
-                    pattern = bg_val;
-                old_val = ufont_get_pixel(kind, ctx, (u16)(ctx->x + col),
-                                          (u16)(ctx->y + row));
-                new_val = (u16)(old_val ^ pattern);
-                ufont_put_pixel(kind, ctx, (u16)(ctx->x + col),
-                                (u16)(ctx->y + row), new_val);
-                break;
-            default:
-                break;
+            skip_bg = 0;
+            if (glyph_bit == 0 && transparent) {
+                if (ignore_transparent_rop && style != 0) {
+                    /* Keep the opaque background pattern. */
+                } else if (kind == UFONT_PIX_CGA2) {
+                    if (style == 0)
+                        skip_bg = 1;
+                    /* CGA2 AND/OR/XOR transparent uses a zero glyph mask. */
+                } else {
+                    /* Linear/planar/banked rasterizers skip transparent
+                       background pixels for every ROP style. */
+                    skip_bg = 1;
+                }
             }
+            if (skip_bg)
+                continue;
+            if (glyph_bit != 0)
+                pattern = fg_val;
+            else if (transparent && !(ignore_transparent_rop && style != 0))
+                pattern = 0;
+            else
+                pattern = bg_val;
+            if (style == 0) {
+                ufont_put_pixel(kind, ctx, (u16)(ctx->x + col),
+                                (u16)(ctx->y + row), pattern);
+                continue;
+            }
+            old_val = ufont_get_pixel(kind, ctx, (u16)(ctx->x + col),
+                                      (u16)(ctx->y + row));
+            if (style == 1)
+                new_val = (u16)(old_val & pattern);
+            else if (style == 2)
+                new_val = (u16)(old_val | pattern);
+            else
+                new_val = (u16)(old_val ^ pattern);
+            ufont_put_pixel(kind, ctx, (u16)(ctx->x + col),
+                            (u16)(ctx->y + row), new_val);
         }
     }
 
@@ -2422,6 +2422,13 @@ static void ufont_cb_1f7c(void *vctx)
     port_out16(0x03CE, 0x0A05);       /* GC mode */
     port_out16(0x03CE, 0x0007);
     ufont_render_generic(ctx, UFONT_PIX_PLANAR);
+    /* Restore the EGA/VGA graphics-controller defaults exactly as the
+       original callback epilogue at 0x150C0:221D..0x223B does. */
+    port_out16(0x03C4, 0x0F02);
+    port_out16(0x03CE, 0xFF08);
+    port_out16(0x03CE, 0x0003);
+    port_out16(0x03CE, 0x0005);
+    port_out16(0x03CE, 0x0F07);
 }
 
 /* =========================================================================
