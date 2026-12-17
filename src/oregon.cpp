@@ -10,7 +10,7 @@
 #include "uoptions.h"
 #include "usetup.h"
 #include "uui.h"
-#include "app.h"
+#include "globals.h"
 
 void soundToggleScreen()
 {

@@ -52,8 +52,8 @@ target_include_directories(ot_core PUBLIC src src/nuked ${SDL2_INCLUDE_DIRS})
 target_compile_definitions(ot_core PRIVATE OT_CORE_ONLY)
 
 add_library(ot_app STATIC
-    src/app.h
-    src/app.cpp
+    src/globals.h
+    src/globals.cpp
     src/render.h
     src/render.cpp
     src/app_runner.h

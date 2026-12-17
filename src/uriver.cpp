@@ -267,7 +267,7 @@ std::string Game::crossRiver(int method)
 #endif // OT_APP_ONLY
 
 #ifndef OT_CORE_ONLY
-#  include "app.h"
+#  include "globals.h"
 
 static std::string riverDepthString(const Game& g)
 {

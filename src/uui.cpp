@@ -549,7 +549,7 @@ void Game::dailyUpdate(int flag)
 #endif // OT_APP_ONLY
 
 #ifndef OT_CORE_ONLY
-#  include "app.h"
+#  include "globals.h"
 
 namespace {
 

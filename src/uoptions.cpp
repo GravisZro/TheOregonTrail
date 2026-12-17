@@ -3,7 +3,7 @@
 #include "helpers.h"
 #include "umgmt.h"
 #include "uui.h"
-#include "app.h"
+#include "globals.h"
 
 void management()
 {

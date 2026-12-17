@@ -2,7 +2,7 @@
 #include "render.h"
 #include <algorithm>
 #include "uui.h"
-#include "app.h"
+#include "globals.h"
 
 const std::vector<HighScore>& originalTopTenScores()
 {

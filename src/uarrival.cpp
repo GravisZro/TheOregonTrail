@@ -1648,7 +1648,7 @@ void Game::insertHighScore(const std::string& name, int score)
 #endif // OT_APP_ONLY
 
 #ifndef OT_CORE_ONLY
-#  include "app.h"
+#  include "globals.h"
 
 void openFortStore()
 {

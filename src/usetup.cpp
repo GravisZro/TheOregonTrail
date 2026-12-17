@@ -185,7 +185,7 @@ const char* Game::nextLandmarkName() const
 #endif // OT_APP_ONLY
 
 #ifndef OT_CORE_ONLY
-#  include "app.h"
+#  include "globals.h"
 
 std::string inputOnFamily(const std::string& prompt, int promptX, int promptY, int inputX, int inputY, int maxLen,
                           const std::string& initial, const std::vector<std::string>& listNames)

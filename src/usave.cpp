@@ -2,7 +2,7 @@
 #include "render.h"
 #include <cstring>
 #include "uui.h"
-#include "app.h"
+#include "globals.h"
 
 void showSaveQuestion(const char* title, const char* question, int x, int y)
 {

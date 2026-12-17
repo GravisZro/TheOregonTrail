@@ -737,7 +737,10 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount)
 #endif // OT_APP_ONLY
 
 #ifndef OT_CORE_ONLY
-#  include "app.h"
+#  include "globals.h"
+
+static bool eventStopRequested = false;
+static int activeTombSlot = 0;
 
 int currentStatusBandColor()
 {

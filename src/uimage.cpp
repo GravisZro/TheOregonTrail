@@ -1,6 +1,6 @@
 #include "uimage.h"
 #include "render.h"
-#include "app.h"
+#include "globals.h"
 
 void showMeccScreen()
 {

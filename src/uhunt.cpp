@@ -1,11 +1,11 @@
 #include "uhunt.h"
 #include "render.h"
 #include "helpers.h"
-// UHUNT module: UI methods (when built with SDL/app.h) and the
+// UHUNT module: UI methods (when built with SDL/globals.h) and the
 #include "uui.h"
 // exact UHUNT.PAS hunting simulation.
 #ifndef OT_CORE_ONLY
-#  include "app.h"
+#  include "globals.h"
 
 int mapHuntingKey(SDL_Keycode k)
 {
