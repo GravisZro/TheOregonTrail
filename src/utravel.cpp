@@ -591,21 +591,21 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
 
     void drawTravelStatus() {
         // 0x320:0xbd4 calls 0x88e (which includes the 50 ms pacing delay).
-        r.trailDelay(50);
-        r.clear(0);
+        renderer::trailDelay(50);
+        renderer::clear(0);
         if (auto* sc = assets.image("SCENERY")) {
             // 0x320:0xbd4: table DS:0xdd8 (landmarks 0..4) vs DS:0xde0
             // (landmark >=5) selects the scenery strip crop (height+1 rows).
             if (game.currentLandmark < 5)
-                r.drawSprite(sc, 0, 0, 320, 20, 0, 16, true);
+                renderer::drawSprite(sc, 0, 0, 320, 20, 0, 16, true);
             else
-                r.drawSprite(sc, 0, 24, 320, 22, 0, 16, true);
+                renderer::drawSprite(sc, 0, 24, 320, 22, 0, 16, true);
         }
         if (auto* tx = assets.image("TRAVELOX"))
-            r.drawSprite(tx, 88, 0, 81, 32, 212, 39, true);
+            renderer::drawSprite(tx, 88, 0, 81, 32, 212, 39, true);
         int bandColor = currentStatusBandColor();
-        r.fillRect(0, 71, SCR_W, 114 - 71 + 1, bandColor);
-        r.fillRect(0, 115, SCR_W, 188 - 115 + 1, 3);
+        renderer::fillRect(0, 71, SCR_W, 114 - 71 + 1, bandColor);
+        renderer::fillRect(0, 115, SCR_W, 188 - 115 + 1, 3);
         const char* labels[6] = {
             "Date:", "Weather:", "Health:", "Food:",
             "Next landmark:", "Miles traveled:"
@@ -621,22 +621,22 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         for (int i = 0; i < 6; ++i) {
             int y = 132 + i * 9;
             int lx = 160 - (int)std::strlen(labels[i]) * 8;
-            r.text(lx, y, labels[i], 0, 3);
-            r.text(168, y, values[i], 0, 3);
+            renderer::text(lx, y, labels[i], 0, 3);
+            renderer::text(168, y, values[i], 0, 3);
         }
     }
 
     void redrawTravelStatusLower() {
         // 0x320:0x88e: if a popup is still open, refresh only right-hand
         // values; otherwise refresh the weather band + status panel.
-        if (r.popupOpenState) {
+        if (renderer::popupOpenState) {
             updateTravelStatusValuesOnly();
             return;
         }
-        r.trailDelay(50);
+        renderer::trailDelay(50);
         int bandColor = currentStatusBandColor();
-        r.fillRect(0, 71, SCR_W, 114 - 71 + 1, bandColor);
-        r.fillRect(0, 128, SCR_W, 188 - 128 + 1, 3);
+        renderer::fillRect(0, 71, SCR_W, 114 - 71 + 1, bandColor);
+        renderer::fillRect(0, 128, SCR_W, 188 - 128 + 1, 3);
         const char* labels[6] = {
             "Date:", "Weather:", "Health:", "Food:",
             "Next landmark:", "Miles traveled:"
@@ -652,8 +652,8 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         for (int i = 0; i < 6; ++i) {
             int y = 132 + i * 9;
             int lx = 160 - (int)std::strlen(labels[i]) * 8;
-            r.text(lx, y, labels[i], 0, 3);
-            r.text(168, y, values[i], 0, 3);
+            renderer::text(lx, y, labels[i], 0, 3);
+            renderer::text(168, y, values[i], 0, 3);
         }
     }
 
@@ -661,8 +661,8 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         // 0x320:0x88e popup-open branch: fills only the right-hand value
         // column white and redraws the six status values, leaving the
         // weather-colored band and left labels untouched.
-        r.trailDelay(50);
-        r.fillRect(168, 128, SCR_W - 168, 188 - 128 + 1, 3);
+        renderer::trailDelay(50);
+        renderer::fillRect(168, 128, SCR_W - 168, 188 - 128 + 1, 3);
         const char* values[6] = {
             nullptr, nullptr, nullptr, nullptr, nullptr, nullptr
         };
@@ -676,7 +676,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         };
         (void)values;
         for (int i = 0; i < 6; ++i)
-            r.text(168, 132 + i * 9, vs[i], 0, 3);
+            renderer::text(168, 132 + i * 9, vs[i], 0, 3);
     }
 
     void drawTravelAnimation(int moved) {
@@ -704,7 +704,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         bool dustDelayPending = false;
         for (int i = 0; i <= moved; ++i) {
             if (dustDelayPending) {
-                r.trailDelay(50); // 0x320:0x331d
+                renderer::trailDelay(50); // 0x320:0x331d
                 dustDelayPending = false;
             }
             int panelX = 212 - 8 - srect[2] - 2 * game.distanceRemaining + 2 * i;
@@ -715,35 +715,35 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
             panelX += evenFix;
             if (panelX >= 0) {
                 if (auto* sc = assets.image("SCENERY"))
-                    r.drawSprite(sc, srect[0], srect[1], srect[2] + 1, srect[3] + 1,
+                    renderer::drawSprite(sc, srect[0], srect[1], srect[2] + 1, srect[3] + 1,
                                  panelX, panelY, false);
             }
             int frame = i % 3;
             const int* orect = kOxRects[frame];
             if (auto* tx = assets.image("TRAVELOX"))
-                r.drawSprite(tx, orect[0], orect[1], orect[2] + 1, orect[3] + 1,
+                renderer::drawSprite(tx, orect[0], orect[1], orect[2] + 1, orect[3] + 1,
                              212, 39, false);
-            r.line(244, 39, 292, 39, 0);
+            renderer::line(244, 39, 292, 39, 0);
             int threshold = 1 + ((i < moved) ? (phase * 38 + bonus) : 0);
             int roll = game.rngInt(50);
             if (roll < threshold && i < moved) {
                 dustDelayPending = true;
             }
-            (void)r.pollKeyNonBlocking();
-            if (r.quit) return;
-            r.present();
-            r.trailDelay(60); // 0x320:0x34be
+            (void)renderer::pollKeyNonBlocking();
+            if (renderer::quit) return;
+            renderer::present();
+            renderer::trailDelay(60); // 0x320:0x34be
         }
         // 0x320:0x34da: restore the static ox frame after the loop.
         if (auto* tx = assets.image("TRAVELOX"))
-            r.drawSprite(tx, 88, 0, 81, 32, 212, 39, false);
+            renderer::drawSprite(tx, 88, 0, 81, 32, 212, 39, false);
     }
 
     void drawStatus() {
         // 0x320:0xbd4 status screen: scenery/background cleared, white panel
         // bar(0,115,319,188), centered labels at Y=132+9*i and values at X=168.
-        r.clear(0);
-        r.fillRect(0, 115, SCR_W, 188 - 115 + 1, 3);
+        renderer::clear(0);
+        renderer::fillRect(0, 115, SCR_W, 188 - 115 + 1, 3);
         const char* labels[6] = {
             "Date:", "Weather:", "Health:", "Food:",
             "Next landmark:", "Miles traveled:"
@@ -759,15 +759,15 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         for (int i = 0; i < 6; ++i) {
             int y = 132 + i * 9;
             int lx = 160 - (int)strlen(labels[i]) * 8;
-            r.text(lx, y, labels[i], 0, 3);
-            r.text(168, y, values[i], 0, 3);
+            renderer::text(lx, y, labels[i], 0, 3);
+            renderer::text(168, y, values[i], 0, 3);
         }
     }
 
     void drawTravelScreen() {
         // Exact port of the travel status/menu screen at 0x320:0x3cb3
         // (0x10490:0x1b3c/0x1855/0x2c1e and BGI setfillstyle/bar).
-        r.clear(0);
+        renderer::clear(0);
         bool atPeople = landmarkTalk;
         if (atPeople) {
             // 0x10490:0x1f1b hashes landmark name; strips leading "the ".
@@ -776,16 +776,16 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
                 title.erase(0, 4);
             if (title.size() > 27) title.resize(27);
             int x = 160 - (int)title.size() * 4;
-            r.text(x, 0, title, 15);
+            renderer::text(x, 0, title, 15);
         }
         // Date string from 0x10490:0x2c1e: "<Month> <day>, <year>", centered
         // at X=160 with Y=9.
         std::string date = game.monthName(game.month) + " " + std::to_string(game.day) +
                            ", " + std::to_string(game.year);
-        r.text(160 - (int)date.size() * 4, 9, date, 15);
+        renderer::text(160 - (int)date.size() * 4, 9, date, 15);
 
         // White status box: setfillstyle(1,3); bar(2,28,310,72).
-        r.fillRect(2, 28, 310 - 2 + 1, 72 - 28 + 1, 3);
+        renderer::fillRect(2, 28, 310 - 2 + 1, 72 - 28 + 1, 3);
 
         // Status text: 0x1855 at X=14,Y=32, black (0) on white (3).
         const int statusX = 14;
@@ -795,27 +795,27 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
             "\\Health: " + game.healthName() +
             "\\Pace: " + Game::paceName(game.pace) +
             "\\Rations: " + Game::rationName(game.rations);
-        r.pascalText(statusX, statusY, status, 0, 3);
+        renderer::pascalText(statusX, statusY, status, 0, 3);
 
         // "You may:\" at (2,78); the 0x1855 trailing-newline behavior advances
         // the stored cursor to Y=96.
-        int y = r.pascalText(2, 78, "You may:\\", 15);
+        int y = renderer::pascalText(2, 78, "You may:\\", 15);
         const std::string items =
             "1. Continue on trail\\2. Check supplies\\3. Look at map\\"
             "4. Change pace\\5. Change food rations\\6. Stop to rest\\7. Attempt to trade";
-        y = r.pascalText(32, y, items, 15);
+        y = renderer::pascalText(32, y, items, 15);
         if (atPeople) {
-            y = r.pascalText(32, y, "8. Talk to people", 15);
+            y = renderer::pascalText(32, y, "8. Talk to people", 15);
             // 0x320:0x3e3c call 5(ctx): only store landmarks print option 9.
             if (landmarkHasStore(game.currentLandmark))
-                y = r.pascalText(32, y, "9. Buy supplies", 15);
+                y = renderer::pascalText(32, y, "9. Buy supplies", 15);
         } else {
-            y = r.pascalText(32, y, "8. Hunt for food", 15);
+            y = renderer::pascalText(32, y, "8. Hunt for food", 15);
         }
         (void)y;
         // Prompt from DS:0x684 at (2,192), exactly filling rows 192..199.
-        r.pascalText(2, 192, "What is your choice? ", 15);
-        r.pascalText(2 + 21 * 8, 192, "_", 15);
+        renderer::pascalText(2, 192, "What is your choice? ", 15);
+        renderer::pascalText(2 + 21 * 8, 192, "_", 15);
     }
 
     void drawSuppliesTextBlock(bool includeMoney) {
@@ -826,7 +826,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         };
         int nLabels = includeMoney ? 8 : 7;
         for (int i = 0; i < nLabels; ++i)
-            r.text(90, 30 + i * 9, labels[i], 15);
+            renderer::text(90, 30 + i * 9, labels[i], 15);
         int vals[7] = {
             game.oxen, game.clothing, game.bullets,
             game.wheels, game.axles, game.tongues, game.food
@@ -834,19 +834,19 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         for (int i = 0; i < 7; ++i) {
             char buf[32];
             snprintf(buf, sizeof(buf), "%4d", vals[i]);
-            r.text(222, 30 + i * 9, buf, 15);
+            renderer::text(222, 30 + i * 9, buf, 15);
         }
         if (includeMoney) {
             std::string m = money(game.cashCents);
             if (m.size() > 8) m = m.substr(0, 8);
-            r.text(212 + (8 - (int)m.size()) * 8, 30 + 7 * 9, m, 15);
+            renderer::text(212 + (8 - (int)m.size()) * 8, 30 + 7 * 9, m, 15);
         }
     }
 
     void showSupplies() {
         // Exact port of 0x320:0x3a82 and the supplies summary renderer at
         // 0x10490:0x37d5.
-        r.clear(0);
+        renderer::clear(0);
         if (auto* sup = assets.image("SUPPLIES")) {
             struct Crop { int sx, sy, w, h, dx, dy; };
             static const Crop crops[5] = {
@@ -857,10 +857,10 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
                 {67, 51, 80, 42, 210, 129}
             };
             for (auto& c : crops)
-                r.drawSprite(sup, c.sx, c.sy, c.w, c.h, c.dx, c.dy, true);
+                renderer::drawSprite(sup, c.sx, c.sy, c.w, c.h, c.dx, c.dy, true);
         }
         drawSuppliesTextBlock();
-        r.present();
+        renderer::present();
         waitSpacePrompt();
     }
 
@@ -868,19 +868,19 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         // 0x320:0x2d16/0x2ab6: initializes BGI CGAHI 640x200 2-color mode,
         // displays MAP.PCX at native 1bpp resolution, draws visited route
         // segments, then waits via the shared bottom prompt (1,190)-(318,198).
-        r.cgaMode = true;
-        r.cgaClear(0);
+        renderer::cgaMode = true;
+        renderer::cgaClear(0);
         const IndexedImage* map = assets.image("MAP");
         if (map) {
             for (int y = 0; y < 200 && y < map->height; ++y) {
                 for (int x = 0; x < 640 && x < map->width; ++x) {
                     uint8_t c = map->pixels[(size_t)y * map->width + x];
-                    r.cgaSet(x, y, c != 0);
+                    renderer::cgaSet(x, y, c != 0);
                 }
             }
         }
         // Route overlay from 0x320:0x2ab6 (BGI setcolor(0) => CGA pixel 0).
-        auto mapPixelOff = [&](int x, int y) { r.cgaSet(x, y, 0); };
+        auto mapPixelOff = [&](int x, int y) { renderer::cgaSet(x, y, 0); };
         auto mapLine = [&](int x1, int y1, int x2, int y2) {
             int dx = std::abs(x2 - x1), sx = x1 < x2 ? 1 : -1;
             int dy = -std::abs(y2 - y1), sy = y1 < y2 ? 1 : -1;
@@ -922,84 +922,84 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
             mapLine(cx, cy, px, py);
             mapLine(cx - 1, cy, px - 1, py);
         }
-        r.present();
+        renderer::present();
         waitSpacePrompt();
-        r.cgaMode = false;
-        r.present();
+        renderer::cgaMode = false;
+        renderer::present();
     }
 
     void showTrailStart() {
-        r.clear(0);
+        renderer::clear(0);
         std::string img = "P" + std::to_string(game.currentLandmark);
-        if (auto* p = assets.image(img)) r.drawImage(p, 0, 0);
-        r.fillRect(61, 166, 259 - 61 + 1, 187 - 166 + 1, 3);
+        if (auto* p = assets.image(img)) renderer::drawImage(p, 0, 0);
+        renderer::fillRect(61, 166, 259 - 61 + 1, 187 - 166 + 1, 3);
         auto whiteCentered = [&](int y, const std::string& t) {
-            r.text(160 - (int)t.size() * 4, y, t, 0, 3);
+            renderer::text(160 - (int)t.size() * 4, y, t, 0, 3);
         };
         whiteCentered(169, landmarkDisplayName(game.currentLandmark));
         whiteCentered(178, dateString());
-        r.text(55, 192, "Press SPACE BAR to continue", 15);
-        r.present();
+        renderer::text(55, 192, "Press SPACE BAR to continue", 15);
+        renderer::present();
         while (true) {
-            int k = r.waitKey();
-            if (r.quit) return;
+            int k = renderer::waitKey();
+            if (renderer::quit) return;
             if (k == SDLK_SPACE || k == SDLK_RETURN) break;
         }
     }
 
     bool arrivalPrompt(const LandmarkDef& lm) {
-        r.popupOpen(36, 71, 282, 109, 3);
+        renderer::popupOpen(36, 71, 282, 109, 3);
         std::string msg = std::string("You are now at ") + lm.name +
                           ".  Would you like to look around? ";
         std::string wrapped = otWrapText(msg, 228);
         int ex = 0, ey = 0;
-        r.pascalTextEx(49, 78, wrapped, 15, &ex, &ey, 0);
-        r.present();
+        renderer::pascalTextEx(49, 78, wrapped, 15, &ex, &ey, 0);
+        renderer::present();
         char c = readYesNo(ex, ey);
-        r.popupClose();
+        renderer::popupClose();
         return c == 'Y';
     }
 
     void distancePopup(const std::string& msg) {
         drawTravelScreen();
-        r.popupOpen(36, 71, 282, 109, 3);
-        r.pascalText(42, 77, otWrapText(msg, 224), 15);
-        r.present();
+        renderer::popupOpen(36, 71, 282, 109, 3);
+        renderer::pascalText(42, 77, otWrapText(msg, 224), 15);
+        renderer::present();
         while (true) {
-            int k = r.waitKey();
-            if (r.quit) break;
+            int k = renderer::waitKey();
+            if (renderer::quit) break;
             if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE) break;
         }
-        r.popupClose();
-        r.present();
+        renderer::popupClose();
+        renderer::present();
     }
 
     int branchMenu(const LandmarkDef& lm) {
         // 0x320:0x2dbe: popup 1e64(15,67,304,150) over the current screen,
         // dynamic landmark names, prompt input 1-3.
         while (true) {
-            r.popupOpen(15, 67, 304, 150, 3);
+            renderer::popupOpen(15, 67, 304, 150, 3);
             std::string msg =
                 "The trail divides here.  You may:\\\\ 1. head for " +
                 std::string(kLandmarks[lm.next].name) + "\\ 2. head for " +
                 std::string(kLandmarks[lm.alt_next].name) + "\\ 3. see the map\\\\" +
                 "What is your choice? ";
             int ex = 0, ey = 0;
-            r.pascalTextEx(28, 74, msg, 15, &ex, &ey);
-            r.present();
+            renderer::pascalTextEx(28, 74, msg, 15, &ex, &ey);
+            renderer::present();
             std::string in = readMenuInput(ex, ey, "123");
-            if (r.quit) { r.popupClose(); return -1; }
-            if (in.empty()) { r.popupClose(); return -1; }
+            if (renderer::quit) { renderer::popupClose(); return -1; }
+            if (in.empty()) { renderer::popupClose(); return -1; }
             int c = in[0] - '0';
             if (c == 3) {
-                r.popupClose();
+                renderer::popupClose();
                 showMap();
-                if (r.quit) return -1;
+                if (renderer::quit) return -1;
                 drawTravelScreen();
                 continue;
             }
-            r.popupClose();
-            r.present();
+            renderer::popupClose();
+            renderer::present();
             return c - 1;
         }
     }
@@ -1013,11 +1013,11 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
             // status overlay.
             std::string img = "P" + std::to_string(game.currentLandmark);
             if (assets.image(img)) {
-                r.clear(0);
-                r.drawImage(assets.image(img), 0, 0);
+                renderer::clear(0);
+                renderer::drawImage(assets.image(img), 0, 0);
                 drawStatus();
                 waitSpacePrompt();
-                if (r.quit) return;
+                if (renderer::quit) return;
             }
         }
         // Branch menu at South Pass / Blue Mountains.
@@ -1057,16 +1057,16 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
     }
 
     void drawEnterPromptBar() {
-        r.fillRect(0, 115, SCR_W, 128 - 115, 0);
+        renderer::fillRect(0, 115, SCR_W, 128 - 115, 0);
         centeredText(117, "Press ENTER to size up the situation", 15);
     }
 
     void eventPopupMessage(const std::string& msg, int yOffset) {
         int half = ((int)msg.size() * 8 + 30) / 2;
         int x1 = 160 - half, x2 = 160 + half;
-        r.popupOpen(x1, 71 + yOffset, x2, 90 + yOffset, 3);
+        renderer::popupOpen(x1, 71 + yOffset, x2, 90 + yOffset, 3);
         centeredText(78 + yOffset, msg, 15);
-        r.present();
+        renderer::present();
         // 0x10490:0x36de event prompt draws at (55,192) (one pixel lower
         // than the 15a0 continuation prompt at 191).
         const int px1 = 1, py1 = 190, px2 = 318, py2 = 198;
@@ -1074,13 +1074,13 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         std::vector<uint8_t> saved((size_t)pw * ph);
         for (int yy = 0; yy < ph; ++yy)
             for (int xx = 0; xx < pw; ++xx)
-                saved[(size_t)yy * pw + xx] = r.fb[(size_t)(py1 + yy) * SCR_W + (px1 + xx)];
-        r.fillRect(px1, py1, pw, ph, 0);
-        r.text(55, 192, "Press SPACE BAR to continue", 15);
-        r.present();
+                saved[(size_t)yy * pw + xx] = renderer::fb[(size_t)(py1 + yy) * SCR_W + (px1 + xx)];
+        renderer::fillRect(px1, py1, pw, ph, 0);
+        renderer::text(55, 192, "Press SPACE BAR to continue", 15);
+        renderer::present();
         while (true) {
-            int k = r.waitKey();
-            if (r.quit) { r.popupClose(); return; }
+            int k = renderer::waitKey();
+            if (renderer::quit) { renderer::popupClose(); return; }
             if (k == SDLK_SPACE || k == SDLK_RETURN) {
                 if (k == SDLK_RETURN) eventStopRequested = true;
                 break;
@@ -1088,10 +1088,10 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         }
         for (int yy = 0; yy < ph; ++yy)
             for (int xx = 0; xx < pw; ++xx)
-                r.fb[(size_t)(py1 + yy) * SCR_W + (px1 + xx)] = saved[(size_t)yy * pw + xx];
-        if (r.quit) { r.popupClose(); return; }
-        r.popupClose();
-        r.present();
+                renderer::fb[(size_t)(py1 + yy) * SCR_W + (px1 + xx)] = saved[(size_t)yy * pw + xx];
+        if (renderer::quit) { renderer::popupClose(); return; }
+        renderer::popupClose();
+        renderer::present();
     }
 
     void waitEventPrompt() {
@@ -1102,13 +1102,13 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         std::vector<uint8_t> saved((size_t)pw * ph);
         for (int yy = 0; yy < ph; ++yy)
             for (int xx = 0; xx < pw; ++xx)
-                saved[(size_t)yy * pw + xx] = r.fb[(size_t)(py1 + yy) * SCR_W + (px1 + xx)];
-        r.fillRect(px1, py1, pw, ph, 0);
-        r.text(55, 192, "Press SPACE BAR to continue", 15);
-        r.present();
+                saved[(size_t)yy * pw + xx] = renderer::fb[(size_t)(py1 + yy) * SCR_W + (px1 + xx)];
+        renderer::fillRect(px1, py1, pw, ph, 0);
+        renderer::text(55, 192, "Press SPACE BAR to continue", 15);
+        renderer::present();
         while (true) {
-            int k = r.waitKey();
-            if (r.quit) break;
+            int k = renderer::waitKey();
+            if (renderer::quit) break;
             if (k == SDLK_SPACE || k == SDLK_RETURN) {
                 if (k == SDLK_RETURN) eventStopRequested = true;
                 break;
@@ -1116,8 +1116,8 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         }
         for (int yy = 0; yy < ph; ++yy)
             for (int xx = 0; xx < pw; ++xx)
-                r.fb[(size_t)(py1 + yy) * SCR_W + (px1 + xx)] = saved[(size_t)yy * pw + xx];
-        r.present();
+                renderer::fb[(size_t)(py1 + yy) * SCR_W + (px1 + xx)] = saved[(size_t)yy * pw + xx];
+        renderer::present();
     }
 
     void eventLoseDays(const std::string& msg, int maxDays) {
@@ -1128,24 +1128,24 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         std::string full = msg + ".  Lose " + std::to_string(days) +
             " day" + (days > 1 ? "s" : "") + ".";
         int half = ((int)full.size() * 8 + 30) / 2;
-        r.popupOpen(160 - half, 71, 160 + half, 90, 3);
+        renderer::popupOpen(160 - half, 71, 160 + half, 90, 3);
         centeredText(78, full, 15);
-        r.present();
-        r.trailDelay(1000); // 0x320:0x0ced
+        renderer::present();
+        renderer::trailDelay(1000); // 0x320:0x0ced
         for (int i = 0; i < days; ++i) {
             game.dailyUpdate(0);
             // 0x320:0xccd/0x88e: while the event popup is open, 88e only
             // refreshes the right-hand status values (no band color change).
             updateTravelStatusValuesOnly(); // includes 0x88e's 50 ms delay
-            r.trailDelay(650); // 0x320:0x0d0c
+            renderer::trailDelay(650); // 0x320:0x0d0c
         }
-        r.fillRect(0, 115, SCR_W, 128 - 115, 0);
+        renderer::fillRect(0, 115, SCR_W, 128 - 115, 0);
         centeredText(117, "Press ENTER to size up the situation", 15);
-        r.present();
+        renderer::present();
         waitEventPrompt();
-        if (r.quit) { r.popupClose(); return; }
-        r.popupClose();
-        r.present();
+        if (renderer::quit) { renderer::popupClose(); return; }
+        renderer::popupClose();
+        renderer::present();
     }
 
     std::string eventItemName(int idx, int amt) {
@@ -1236,7 +1236,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         if (which < 0 || which > 5) return;
         if (auto* ev = assets.image("EVENTS")) {
             const int* rc = kRects[which];
-            r.drawSprite(ev, rc[0], rc[1], rc[2] + 1, rc[3] + 1, dx, dy, false);
+            renderer::drawSprite(ev, rc[0], rc[1], rc[2] + 1, rc[3] + 1, dx, dy, false);
         }
     }
 
@@ -1245,9 +1245,9 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         // only 3910 (without the 36de/1ee3 close), so DS:0x1578 remains set
         // and the next 88e status refresh takes the popup-open branch.
         int half = ((int)msg.size() * 8 + 30) / 2;
-        r.popupOpen(160 - half, 71, 160 + half, 90, 3);
+        renderer::popupOpen(160 - half, 71, 160 + half, 90, 3);
         centeredText(78, msg, 15);
-        r.present();
+        renderer::present();
     }
 
     void handleBrokenWagonEvent() {
@@ -1258,53 +1258,53 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         // bottom prompt bar to white, then blits the TRAVELOX broken-wagon
         // crop DS:0xe70 at (212,36) over the existing travel screen.  Do not
         // redraw the whole status screen here (preserves animation residue).
-        r.fillRect(0, 115, SCR_W, 128 - 115, 3);
-        r.fillRect(212, 36, 81, 35, 0);
+        renderer::fillRect(0, 115, SCR_W, 128 - 115, 3);
+        renderer::fillRect(212, 36, 81, 35, 0);
         if (auto* tx = assets.image("TRAVELOX"))
-            r.drawSprite(tx, 0, 35, 81, 35, 212, 36, true);
+            renderer::drawSprite(tx, 0, 35, 81, 35, 212, 36, true);
         const char* partNames[3] = {"wheel", "axle", "tongue"};
         int part = game.rngInt(3);
         std::string partName = partNames[std::max(0, std::min(2, part))];
         std::string msg = "Broken wagon " + partName +
             ".  Would you like to try to repair it? ";
-        r.popupOpen(8, 72, 311, 110, 3);
+        renderer::popupOpen(8, 72, 311, 110, 3);
         int ex = 21, ey = 79;
-        r.pascalTextEx(21, 79, otWrapText(msg, 280), 15, &ex, &ey);
-        r.present();
+        renderer::pascalTextEx(21, 79, otWrapText(msg, 280), 15, &ex, &ey);
+        renderer::present();
         char ans = readYesNo(ex, ey);
-        if (!ans) { r.popupClose(); return; }
+        if (!ans) { renderer::popupClose(); return; }
         bool yes = (ans == 'Y');
         bool repaired = Real48::compare(game.rngReal(), Real48::fromDouble(0.5)) < 0;
         auto refreshPopup = [&](const std::string& text) {
-            r.fillRect(13, 76, 307 - 13, 107 - 76, 0);
+            renderer::fillRect(13, 76, 307 - 13, 107 - 76, 0);
             int tx = 21, ty = 79;
-            r.pascalTextEx(21, 79, otWrapText(text, 280), 15, &tx, &ty);
-            r.present();
+            renderer::pascalTextEx(21, 79, otWrapText(text, 280), 15, &tx, &ty);
+            renderer::present();
         };
         if (yes && repaired) {
             refreshPopup("You were able to repair the wagon " + partName + ".");
             // 0x320:0x191f calls 0x80d with mode [0x662]: restore the black
             // ENTER-prompt strip while the popup remains open.
-            r.fillRect(0, 115, SCR_W, 128 - 115, 0);
+            renderer::fillRect(0, 115, SCR_W, 128 - 115, 0);
             centeredText(117, "Press ENTER to size up the situation", 15);
-            r.present();
+            renderer::present();
             waitEventPrompt();
-            if (r.quit) { r.popupClose(); return; }
-            r.popupClose();
-            r.present();
+            if (renderer::quit) { renderer::popupClose(); return; }
+            renderer::popupClose();
+            renderer::present();
             // 0x320:0x1af6 calls 0xccd(P, 1): 1000 ms wait, one day update
             // via 3be4/88e (50 ms), then 650 ms pacing.
-            r.trailDelay(1000);
+            renderer::trailDelay(1000);
             game.dailyUpdate(0);
             redrawTravelStatusLower();
-            r.trailDelay(650);
+            renderer::trailDelay(650);
             // 0x320:0x1b0e..0x1b52: restore white prompt bar, clear the dust
             // strip and redraw the static ox frame.
-            r.fillRect(0, 115, SCR_W, 128 - 115, 3);
-            r.fillRect(212, 35, 319 - 212 + 1, 40 - 35 + 1, 0);
+            renderer::fillRect(0, 115, SCR_W, 128 - 115, 3);
+            renderer::fillRect(212, 35, 319 - 212 + 1, 40 - 35 + 1, 0);
             if (auto* tx = assets.image("TRAVELOX"))
-                r.drawSprite(tx, 88, 0, 81, 32, 212, 39, false);
-            r.present();
+                renderer::drawSprite(tx, 88, 0, 81, 32, 212, 39, false);
+            renderer::present();
             return;
         }
         // Non-successful repair paths: build the replacement message.
@@ -1334,21 +1334,21 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         }
         if (!needTrade) {
             waitEventPrompt();
-            if (r.quit) { r.popupClose(); return; }
+            if (renderer::quit) { renderer::popupClose(); return; }
         } else {
             waitSpacePrompt();
-            if (r.quit) { r.popupClose(); return; }
+            if (renderer::quit) { renderer::popupClose(); return; }
             std::string tradeMsg = "Since you don't have a spare " + partName +
                 ", you must trade for one.";
             refreshPopup(tradeMsg);
             waitSpacePrompt();
-            if (r.quit) { r.popupClose(); return; }
+            if (renderer::quit) { renderer::popupClose(); return; }
         }
-        r.popupClose();
-        r.present();
+        renderer::popupClose();
+        renderer::present();
         game.dailyUpdate(0);
         drawTravelStatus();
-        r.present();
+        renderer::present();
     }
 
     void processDailyEvents() {
@@ -1397,16 +1397,16 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         th[12] = r6(0x7a,0x71,0x3d,0x0a,0xd7,0x23); // 0.01
         th[13] = r6(0x7b,0x71,0x3d,0x0a,0xd7,0x23); // 0.02
         th[14] = (Real48::compare(wA, r6(0x7d,0xcd,0xcc,0xcc,0xcc,0x4c)) < 0) ? r6(0x80,0,0,0,0,0) : zero; // rawWeatherA < 0.1 -> 0.5
-        for (int idx = 0; idx < 15 && !r.quit && !eventStopRequested; ++idx) {
+        for (int idx = 0; idx < 15 && !renderer::quit && !eventStopRequested; ++idx) {
             Real48 rv = game.rngReal();
             if (Real48::compare(rv, th[idx]) < 0) {
                 if (idx == 0) {
                     // 0x320:0xe77 Snow bound.
                     drawEventsCrop(2, 145, 49);
                     eventLoseDays("Snow bound", 10);
-                    if (r.quit) return;
-                    r.fillRect(145, 49, 181 - 145 + 1, 66 - 49 + 1, 0);
-                    r.present();
+                    if (renderer::quit) return;
+                    renderer::fillRect(145, 49, 181 - 145 + 1, 66 - 49 + 1, 0);
+                    renderer::present();
                 } else if (idx == 1) {
                     // 0x320:0xf05 Snakebite (only in cold weather).
                     if (game.weather1730 > 2) {
@@ -1414,7 +1414,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
                         if (pi >= 0) {
                             eventSetIllness(pi, 2, 10);
                             eventPopupMessage(game.party[pi].name + " has a snakebite.");
-                            if (r.quit) return;
+                            if (renderer::quit) return;
                         }
                     }
                 } else if (idx == 3) {
@@ -1440,39 +1440,39 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
                         }
                         // 0x10490:0x3b73 calls 3910 with vertical offset 0x13.
                         eventPopupMessage(msg, 19);
-                        if (r.quit) return;
+                        if (renderer::quit) return;
                     }
                 } else if (idx == 4) {
                     // 0x320:0xfca Gravesite prompt.
                     tombRecords_[activeTombSlot_][2] = 0;
-                    r.popupOpen(20, 72, 299, 101, 3);
+                    renderer::popupOpen(20, 72, 299, 101, 3);
                     int ex = 33, ey = 79;
-                    r.pascalTextEx(33, 79,
+                    renderer::pascalTextEx(33, 79,
                         "You pass a gravesite.  Would you\\like to look closer? ",
                         15, &ex, &ey);
-                    r.present();
+                    renderer::present();
                     char ans = readYesNo(ex, ey);
-                    r.popupClose();
-                    r.present();
+                    renderer::popupClose();
+                    renderer::present();
                     if (!ans) return;
                     if (ans == 'Y') {
                         auto tr = tombRecords_[activeTombSlot_];
                         renderTombstone(tr);
-                        r.present();
+                        renderer::present();
                         waitSpacePrompt();
-                        if (r.quit) return;
+                        if (renderer::quit) return;
                         drawTravelStatus();
                         drawEnterPromptBar();
-                        r.present();
-                        r.trailDelay(1000);
+                        renderer::present();
+                        renderer::trailDelay(1000);
                     }
                 } else if (idx == 5) {
                     // 0x320:0x1096 Indians help find food.
                     game.food += 30;
                     eventPopupMessage("Indians help find food.");
-                    if (r.quit) return;
+                    if (renderer::quit) return;
                     redrawTravelStatusLower();
-                    r.present();
+                    renderer::present();
                 } else if (idx == 6) {
                     // 0x320:0x1df8 Severe blizzard / thunderstorm.
                     if (game.weather1730 != 2 && game.weather1730 != 3) {
@@ -1482,12 +1482,12 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
                             real48ToBytes(wb, game.rawWeatherB);
                             // 0x320:0x1e92..0x1eb4: white weather band before
                             // the blizzard popup/ccd update.
-                            r.fillRect(0, 71, SCR_W, 114 - 71 + 1, 3);
+                            renderer::fillRect(0, 71, SCR_W, 114 - 71 + 1, 3);
                             drawEventsCrop(1, 148, 0);
                             eventLoseDays("Severe blizzard", 1);
-                            if (r.quit) return;
-                            r.fillRect(148, 0, 190 - 148 + 1, 16 - 0 + 1, 0);
-                            r.present();
+                            if (renderer::quit) return;
+                            renderer::fillRect(148, 0, 190 - 148 + 1, 16 - 0 + 1, 0);
+                            renderer::present();
                         } else {
                             Real48 wa = real48FromBytes(game.rawWeatherA);
                             wa = Real48::add(wa, Real48::fromInt(1));
@@ -1498,24 +1498,24 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
                             // delay; then 80 iterations of sound roll + 5 ms.
                             for (int i = 1; i <= 4; ++i) {
                                 drawEventsCrop(4, 148, 0);
-                                r.present();
+                                renderer::present();
                                 if (game.soundOn) (void)game.rngInt(140);
-                                r.fillRect(148, 0, 190 - 148 + 1, 16 - 0 + 1, 0);
-                                r.present();
-                                r.trailDelay(20);
+                                renderer::fillRect(148, 0, 190 - 148 + 1, 16 - 0 + 1, 0);
+                                renderer::present();
+                                renderer::trailDelay(20);
                                 drawEventsCrop(4, 148, 0);
-                                r.present();
+                                renderer::present();
                                 if (game.soundOn) (void)game.rngInt(140);
-                                r.trailDelay(20);
+                                renderer::trailDelay(20);
                             }
                             for (int i = 1; i <= 0x50; ++i) {
                                 if (game.soundOn) (void)game.rngInt(130);
-                                r.trailDelay(5);
+                                renderer::trailDelay(5);
                             }
                             eventLoseDays("Severe thunderstorm", 1);
-                            if (r.quit) return;
-                            r.fillRect(148, 0, 190 - 148 + 1, 16 - 0 + 1, 0);
-                            r.present();
+                            if (renderer::quit) return;
+                            renderer::fillRect(148, 0, 190 - 148 + 1, 16 - 0 + 1, 0);
+                            renderer::present();
                         }
                     }
                 } else if (idx == 7) {
@@ -1527,13 +1527,13 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
                         } else {
                             eventLoseDays("Heavy fog", 1);
                         }
-                        if (r.quit) return;
+                        if (renderer::quit) return;
                     } else if (game.currentLandmark < 11 && game.weather1730 > 4) {
                         drawEventsCrop(3, 148, 0);
                         eventPopupMessage("Hail storm");
-                        if (r.quit) return;
-                        r.fillRect(148, 0, 190 - 148 + 1, 17 - 0 + 1, 0);
-                        r.present();
+                        if (renderer::quit) return;
+                        renderer::fillRect(148, 0, 190 - 148 + 1, 17 - 0 + 1, 0);
+                        renderer::present();
                     }
                 } else if (idx == 8) {
                     // 0x320:0x1c72 -> broken wheel / ox / party injury.
@@ -1541,7 +1541,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
                     Real48 c33 = r6(0x7f,0x5c,0x8f,0xc2,0xf5,0x28);
                     if (Real48::compare(rr, c33) < 0) {
                         handleBrokenWagonEvent();
-                        if (r.quit) return;
+                        if (renderer::quit) return;
                     } else {
                         Real48 rr2 = game.rngReal();
                         if (Real48::compare(rr2, r6(0x80,0,0,0,0,0)) < 0) {
@@ -1560,7 +1560,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
                             std::string msg = "One of the oxen " +
                                 std::string(died ? "has died." : "is injured.");
                             eventPopupMessage(msg);
-                            if (r.quit) return;
+                            if (renderer::quit) return;
                             if (game.oxen == 0) {
                                 eventTradeStop = true;
                             }
@@ -1573,7 +1573,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
                                 std::string msg = game.party[pi].name +
                                     " has a broken " + (kind == 0 ? "arm." : "leg.");
                                 eventPopupMessage(msg);
-                                if (r.quit) return;
+                                if (renderer::quit) return;
                             }
                         }
                     }
@@ -1584,18 +1584,18 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
                         eventLoseDays("Lose trail", 5);
                     else
                         eventLoseDays("Wrong trail", 5);
-                    if (r.quit) return;
+                    if (renderer::quit) return;
                 } else if (idx == 10) {
                     // 0x320:0x10f6 Rough trail / Impassable trail.
                     Real48 rr = game.rngReal();
                     if (Real48::compare(rr, r6(0x80,0,0,0,0,0)) < 0) {
                         game.weather172b = 10;
                         eventPopupMessage("Rough trail");
-                        if (r.quit) return;
+                        if (renderer::quit) return;
                         game.roughTrail = true;
                     } else {
                         eventLoseDays("Impassable trail", 10);
-                        if (r.quit) return;
+                        if (renderer::quit) return;
                     }
                 } else if (idx == 11) {
                     // 0x320:0x2046 Find wild fruit.
@@ -1606,15 +1606,15 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
                     std::vector<uint8_t> saved((size_t)rw * rh);
                     for (int yy = 0; yy < rh; ++yy)
                         for (int xx = 0; xx < rw; ++xx)
-                            saved[(size_t)yy * rw + xx] = r.fb[(size_t)(ry + yy) * SCR_W + (rx + xx)];
+                            saved[(size_t)yy * rw + xx] = renderer::fb[(size_t)(ry + yy) * SCR_W + (rx + xx)];
                     drawEventsCrop(0, 166, 52);
                     eventPopupMessage("Find wild fruit.");
-                    if (r.quit) return;
+                    if (renderer::quit) return;
                     for (int yy = 0; yy < rh; ++yy)
                         for (int xx = 0; xx < rw; ++xx)
-                            r.fb[(size_t)(ry + yy) * SCR_W + (rx + xx)] = saved[(size_t)yy * rw + xx];
+                            renderer::fb[(size_t)(ry + yy) * SCR_W + (rx + xx)] = saved[(size_t)yy * rw + xx];
                     redrawTravelStatusLower();
-                    r.present();
+                    renderer::present();
                 } else if (idx == 12) {
                     // 0x320:0x145e fire / ox wanders off / person lost.
                     int kind = game.rngInt(3);
@@ -1656,40 +1656,40 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
                             // clears the ENTER prompt bar to white, then
                             // 0x1341 blits the TRAVELOX fire crop
                             // DS:0xe78 {88,37,88,31} at (212,39).
-                            r.fillRect(0, 115, SCR_W, 128 - 115, 3);
+                            renderer::fillRect(0, 115, SCR_W, 128 - 115, 3);
                             std::vector<uint8_t> savedFire((size_t)89 * 32);
                             for (int yy = 0; yy < 32; ++yy)
                                 for (int xx = 0; xx < 89; ++xx)
                                     savedFire[(size_t)yy * 89 + xx] =
-                                        r.fb[(size_t)(39 + yy) * SCR_W + (212 + xx)];
+                                        renderer::fb[(size_t)(39 + yy) * SCR_W + (212 + xx)];
                             if (auto* tx = assets.image("TRAVELOX"))
-                                r.drawSprite(tx, 88, 37, 88 + 1, 31 + 1, 212, 39, false);
+                                renderer::drawSprite(tx, 88, 37, 88 + 1, 31 + 1, 212, 39, false);
                             int y2 = 82 + 9 * (2 + losses);
-                            r.popupOpen(30, 71, 290, y2, 3);
-                            r.pascalText(43, 78, msg, 15, 0);
-                            r.present();
+                            renderer::popupOpen(30, 71, 290, y2, 3);
+                            renderer::pascalText(43, 78, msg, 15, 0);
+                            renderer::present();
                             waitEventPrompt();
-                            if (r.quit) { r.popupClose(); return; }
-                            r.popupClose();
+                            if (renderer::quit) { renderer::popupClose(); return; }
+                            renderer::popupClose();
                             for (int yy = 0; yy < 32; ++yy)
                                 for (int xx = 0; xx < 89; ++xx)
-                                    r.fb[(size_t)(39 + yy) * SCR_W + (212 + xx)] =
+                                    renderer::fb[(size_t)(39 + yy) * SCR_W + (212 + xx)] =
                                         savedFire[(size_t)yy * 89 + xx];
                             // 0x320:0x13bd: skip status redraw if the event
                             // prompt stop flag (DS:0x1618) was set.
                             if (!eventStopRequested) {
                                 redrawTravelStatusLower();
-                                r.present();
+                                renderer::present();
                             }
                         }
                     } else if (kind == 1) {
                         eventLoseDays("Ox wanders off", 3);
-                        if (r.quit) return;
+                        if (renderer::quit) return;
                     } else {
                         int pi = pickEventPartyMember();
                         if (pi >= 0) {
                             eventLoseDays(game.party[pi].name + " is lost", 5);
-                            if (r.quit) return;
+                            if (renderer::quit) return;
                         }
                     }
                 } else if (idx == 13) {
@@ -1726,17 +1726,17 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
                         else msg += "\\with the following:" + lines;
                         // 0x320:0x267d: clear ENTER bar, popup x26..294,
                         // message left-aligned at x35,y78.
-                        r.fillRect(0, 115, SCR_W, 128 - 115, 3);
+                        renderer::fillRect(0, 115, SCR_W, 128 - 115, 3);
                         int y2 = 81 + 9 * (2 + found);
-                        r.popupOpen(26, 71, 294, y2, 3);
-                        r.pascalText(35, 78, msg, 15, 0);
-                        r.present();
+                        renderer::popupOpen(26, 71, 294, y2, 3);
+                        renderer::pascalText(35, 78, msg, 15, 0);
+                        renderer::present();
                         waitEventPrompt();
-                        if (r.quit) { r.popupClose(); return; }
-                        r.popupClose();
+                        if (renderer::quit) { renderer::popupClose(); return; }
+                        renderer::popupClose();
                         if (!eventStopRequested)
-                            r.fillRect(293, 47, 319 - 293 + 1, 70 - 47 + 1, 0);
-                        r.present();
+                            renderer::fillRect(293, 47, 319 - 293 + 1, 70 - 47 + 1, 0);
+                        renderer::present();
                     } else {
                         // 0x320:0x23fb A thief comes during the night.
                         int choice = game.rngInt(4);
@@ -1758,16 +1758,16 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
                             // (DS:2+0x56, DS:0-0x16) = (298,48); restored
                             // after the popup closes.
                             drawEventsCrop(5, 298, 48);
-                            r.fillRect(0, 115, SCR_W, 128 - 115, 3);
-                            r.popupOpen(26, 71, 294, 99, 3);
-                            r.pascalText(35, 78, msg, 15, 0);
-                            r.present();
+                            renderer::fillRect(0, 115, SCR_W, 128 - 115, 3);
+                            renderer::popupOpen(26, 71, 294, 99, 3);
+                            renderer::pascalText(35, 78, msg, 15, 0);
+                            renderer::present();
                             waitEventPrompt();
-                            if (r.quit) { r.popupClose(); return; }
-                            r.popupClose();
+                            if (renderer::quit) { renderer::popupClose(); return; }
+                            renderer::popupClose();
                             if (!eventStopRequested)
-                                r.fillRect(293, 47, 319 - 293 + 1, 70 - 47 + 1, 0);
-                            r.present();
+                                renderer::fillRect(293, 47, 319 - 293 + 1, 70 - 47 + 1, 0);
+                            renderer::present();
                         } else {
                             // Nothing was stolen; no popup is shown.
                         }
@@ -1844,7 +1844,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
             const auto& lm0 = kLandmarks[std::max(0, std::min(17, game.currentLandmark))];
             if (lm0.alt_next != 0) {
                 int bc = branchMenu(lm0);
-                if (r.quit) return false;
+                if (renderer::quit) return false;
                 if (bc >= 0) {
                     if (bc == 0) {
                         game.nextLandmark = lm0.next;
@@ -1865,7 +1865,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         }
         if (!game.riverCrossed) {
             handleRiver();
-            if (r.quit) return false;
+            if (renderer::quit) return false;
             if (game.gameOver) return false;
             if (game.riverCrossed) {
                 if (game.distanceRemaining > 0) --game.distanceRemaining;
@@ -1876,7 +1876,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         }
         if (game.currentLandmark == 16 && game.branchChoice == -1) {
             handleDalles();
-            if (r.quit) return false;
+            if (renderer::quit) return false;
             if (game.gameOver || game.reachedOregon) return false;
         }
         // 0x320:0x356a no-oxen notice: sets the forced-trade stop flag.
@@ -1885,14 +1885,14 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
             game.noOxenFlag = true;
             game.missingPart = "an ox";
             std::string msg = "You are unable to continue your journey.  You have no oxen to pull your wagon.";
-            r.popupOpen(36, 63, 282, 101, 3);
+            renderer::popupOpen(36, 63, 282, 101, 3);
             int ex = 0, ey = 0;
-            r.pascalTextEx(42, 70, otWrapText(msg, 224), 15, &ex, &ey);
-            r.present();
+            renderer::pascalTextEx(42, 70, otWrapText(msg, 224), 15, &ex, &ey);
+            renderer::present();
             waitSpacePrompt();
-            if (r.quit) { r.popupClose(); return false; }
-            r.popupClose();
-            r.present();
+            if (renderer::quit) { renderer::popupClose(); return false; }
+            renderer::popupClose();
+            renderer::present();
             return false;
         }
         drawTravelStatus();
@@ -1902,37 +1902,37 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
             std::string msg = std::string("From ") + fromLm.name +
                 " it is " + std::to_string(game.distanceRemaining) +
                 " miles to " + toLm.name + ".";
-            r.popupOpen(36, 71, 282, 109, 3);
+            renderer::popupOpen(36, 71, 282, 109, 3);
             int tex = 0, tey = 0;
-            r.pascalTextEx(49, 78, otWrapText(msg, 224), 15, &tex, &tey);
-            r.present();
+            renderer::pascalTextEx(49, 78, otWrapText(msg, 224), 15, &tex, &tey);
+            renderer::present();
             waitSpacePrompt();
-            if (r.quit) return false;
-            r.popupClose();
-            r.present();
+            if (renderer::quit) return false;
+            renderer::popupClose();
+            renderer::present();
         }
-        r.fillRect(0, 115, SCR_W, 127 - 115 + 1, 0);
+        renderer::fillRect(0, 115, SCR_W, 127 - 115 + 1, 0);
         centeredText(117, "Press ENTER to size up the situation", 15);
-        r.present();
-        if (r.headless && r.replayKeys.empty()) {
-            r.waitKey();
+        renderer::present();
+        if (renderer::headless && renderer::replayKeys.empty()) {
+            renderer::waitKey();
             return false;
         }
         eventStopRequested = false;
         eventTradeStop = false;
         stopDayLoop = false;
-        while (!game.gameOver && !game.reachedOregon && !r.quit) {
-            r.trailDelay(300);
-            int k = r.pollKeyNonBlocking();
-            if (r.quit) return false;
+        while (!game.gameOver && !game.reachedOregon && !renderer::quit) {
+            renderer::trailDelay(300);
+            int k = renderer::pollKeyNonBlocking();
+            if (renderer::quit) return false;
             if (k == SDLK_RETURN || k == SDLK_ESCAPE) break;
-            if (r.popupOpenState) {
-                r.popupClose();
-                r.present();
+            if (renderer::popupOpenState) {
+                renderer::popupClose();
+                renderer::present();
             }
             eventStopRequested = false;
             processDailyEvents();
-            if (r.quit) return false;
+            if (renderer::quit) return false;
             landmarkTalk = false;
             if (eventStopRequested || eventTradeStop || game.noOxenFlag) {
                 stopDayLoop = true;
@@ -1952,29 +1952,29 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
             if (moved > game.distanceRemaining) moved = game.distanceRemaining;
             drawEnterPromptBar();
             drawTravelAnimation(moved);
-            if (r.quit) return false;
+            if (renderer::quit) return false;
             game.distanceRemaining -= moved;
             game.totalMiles += moved;
             game.milesTraveled += moved;
             redrawTravelStatusLower();
-            r.present();
-            if (!eventStopRequested) r.trailDelay(500);
+            renderer::present();
+            if (!eventStopRequested) renderer::trailDelay(500);
             if (game.distanceRemaining <= 0) break;
         }
         // 0x320:0x3a52..3a6c: when the day loop exits (arrival, stop or
         // Enter), 80d([0x663=0]) paints the blank white prompt bar.
-        r.fillRect(0, 115, SCR_W, 128 - 115, 3);
-        r.present();
+        renderer::fillRect(0, 115, SCR_W, 128 - 115, 3);
+        renderer::present();
         if (!stopDayLoop && game.distanceRemaining <= 0) arrived = true;
         return arrived;
     }
 
     void mustTradePrompt() {
         // 0x320:0x3b68 MustTradePrompt.
-        r.fillRect(0, 73, SCR_W, SCR_H - 73, 0);
-        r.pascalText(36, 105,
+        renderer::fillRect(0, 73, SCR_W, SCR_H - 73, 0);
+        renderer::pascalText(36, 105,
             "You must trade for " + game.missingPart + "\\to be able to continue.", 15);
-        r.present();
+        renderer::present();
         waitSpacePrompt();
     }
 
@@ -1987,7 +1987,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
             case '1': // 0x320:0x361a continue on trail
                 if (game.noOxenFlag || !game.missingPart.empty()) {
                     mustTradePrompt();
-                    return !r.quit;
+                    return !renderer::quit;
                 }
                 arrived = runContinueSegment();
                 return true;
@@ -2014,7 +2014,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
                     talkToPeople();
                 } else {
                     handleHunt();
-                    if (r.quit) return false;
+                    if (renderer::quit) return false;
                     // 0x320:0x3f41..3f4d: hunting spends the day.
                     game.dailyUpdate(0);
                 }
@@ -2026,13 +2026,13 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
             default:
                 break;
         }
-        return !r.quit;
+        return !renderer::quit;
     }
 
     void travelLoop(bool initialFromStart) {
         bool firstOuter = true;
         bool reachedOregonHandled = false;
-        while (!game.gameOver && !game.reachedOregon && !r.quit) {
+        while (!game.gameOver && !game.reachedOregon && !renderer::quit) {
             // 0x320:0x3f93 outer landmark iteration.
             // 0x3fe9..4004: load DS:1742 tombstone record from TOMB.REC at
             // initial entry and again when entering the second trail half
@@ -2046,39 +2046,39 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
             bool lookAround = true;
             if (!(firstOuter && initialFromStart)) {
                 lookAround = arrivalPrompt(kLandmarks[std::max(0, std::min(17, game.currentLandmark))]);
-                if (r.quit) return;
+                if (renderer::quit) return;
             }
             firstOuter = false;
             if (lookAround) {
                 showTrailStart();
-                if (r.quit) return;
+                if (renderer::quit) return;
             }
             recordMapVisit();
             bool runImmediate = !lookAround;
             bool arrived = false;
-            while (!game.gameOver && !game.reachedOregon && !r.quit) {
+            while (!game.gameOver && !game.reachedOregon && !renderer::quit) {
                 if (runImmediate) {
                     runImmediate = false;
                     arrived = runContinueSegment();
-                    if (r.quit) return;
+                    if (renderer::quit) return;
                     if (arrived) break;
                     continue;
                 }
                 drawTravelScreen();
-                r.present();
+                renderer::present();
                 std::string travelIn = readMenuInput(170, 192,
                     (landmarkTalk && landmarkHasStore(game.currentLandmark)) ? "123456789" : "12345678");
-                if (r.quit) return;
+                if (renderer::quit) return;
                 int k = travelIn.empty() ? SDLK_ESCAPE : (int)travelIn[0];
                 if (k == SDLK_ESCAPE) { saveGame(); return; }
-                if (!dispatchTravelMenuChoice(k, arrived) || r.quit) return;
+                if (!dispatchTravelMenuChoice(k, arrived) || renderer::quit) return;
                 if (arrived) break;
                 continue;
             }
             if (game.gameOver) break;
             if (game.reachedOregon) {
                 showTrailStart();
-                if (!r.quit) handleVictory();
+                if (!renderer::quit) handleVictory();
                 reachedOregonHandled = true;
                 break;
             }
@@ -2092,7 +2092,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
                 game.reachedOregon = true;
                 game.won = game.aliveCount() > 0;
                 showTrailStart();
-                if (!r.quit) handleVictory();
+                if (!renderer::quit) handleVictory();
                 reachedOregonHandled = true;
                 break;
             }
@@ -2115,7 +2115,7 @@ std::string Game::takeDamageOrLose(const std::string& what, int amount) {
         if (game.gameOver) handleDeath();
         else if (game.reachedOregon && !reachedOregonHandled) {
             showTrailStart();
-            if (!r.quit) handleVictory();
+            if (!renderer::quit) handleVictory();
         }
     }
 

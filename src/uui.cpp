@@ -458,7 +458,7 @@ void Game::dailyUpdate(int flag) {
 
     void ornamentStrip(int y) {
         if (auto* banner = assets.image("BANNER"))
-            r.drawSprite(banner, 0, 36, 306, 19, 8, y, true);
+            renderer::drawSprite(banner, 0, 36, 306, 19, 8, y, true);
     }
 
     void ornamentFrame(int topY, int bottomY) {
@@ -468,11 +468,11 @@ void Game::dailyUpdate(int flag) {
 
     void clearInner(int topY, int bottomY) {
         int y1 = topY + 19;
-        if (bottomY >= y1) r.fillRect(0, y1, SCR_W, bottomY - y1 + 1, 0);
+        if (bottomY >= y1) renderer::fillRect(0, y1, SCR_W, bottomY - y1 + 1, 0);
     }
 
     void centeredText(int y, const std::string& t, int color) {
-        r.text(160 - (int)t.size() * 4, y, t, color);
+        renderer::text(160 - (int)t.size() * 4, y, t, color);
     }
 
     bool landmarkHasStore(int idx) {
@@ -492,8 +492,8 @@ void Game::dailyUpdate(int flag) {
     }
 
     void promptAt(int x, int y) {
-        r.pascalText(x, y, "What is your choice? ", 15);
-        r.pascalText(x + 21 * 8, y, "_", 15);
+        renderer::pascalText(x, y, "What is your choice? ", 15);
+        renderer::pascalText(x + 21 * 8, y, "_", 15);
     }
 
     void waitSpacePrompt() {
@@ -502,44 +502,44 @@ void Game::dailyUpdate(int flag) {
         const char* kPrompt = "Press SPACE BAR to continue";
         const int x1 = 1, y1 = 190, x2 = 318, y2 = 198;
         const int w = x2 - x1 + 1, h = y2 - y1 + 1;
-        if (r.cgaMode) {
+        if (renderer::cgaMode) {
             std::vector<uint8_t> saved((size_t)w * h, 0);
             for (int y = 0; y < h; ++y)
                 for (int x = 0; x < w; ++x)
-                    saved[(size_t)y * w + x] = r.cgaFb[(size_t)(y1 + y) * 640 + (x1 + x)];
+                    saved[(size_t)y * w + x] = renderer::cgaFb[(size_t)(y1 + y) * 640 + (x1 + x)];
             for (int y = 0; y < h; ++y)
                 for (int x = 0; x < w; ++x)
-                    r.cgaFb[(size_t)(y1 + y) * 640 + (x1 + x)] = 0;
-            r.cgaText(55, 191, kPrompt, 15);
-            r.present();
+                    renderer::cgaFb[(size_t)(y1 + y) * 640 + (x1 + x)] = 0;
+            renderer::cgaText(55, 191, kPrompt, 15);
+            renderer::present();
             while (true) {
-                int k = r.waitKey();
-                if (r.quit) return;
+                int k = renderer::waitKey();
+                if (renderer::quit) return;
                 if (k == SDLK_SPACE || k == SDLK_RETURN) break;
             }
             for (int y = 0; y < h; ++y)
                 for (int x = 0; x < w; ++x)
-                    r.cgaFb[(size_t)(y1 + y) * 640 + (x1 + x)] = saved[(size_t)y * w + x];
-            r.present();
+                    renderer::cgaFb[(size_t)(y1 + y) * 640 + (x1 + x)] = saved[(size_t)y * w + x];
+            renderer::present();
             return;
         }
         std::vector<uint8_t> saved((size_t)w * h, 0);
         for (int y = 0; y < h; ++y)
             for (int x = 0; x < w; ++x)
-                saved[(size_t)y * w + x] = r.fb[(size_t)(y1 + y) * SCR_W + (x1 + x)];
-        r.fillRect(x1, y1, w, h, 0);
-        r.text(55, 191, kPrompt, 15);
-        r.present();
+                saved[(size_t)y * w + x] = renderer::fb[(size_t)(y1 + y) * SCR_W + (x1 + x)];
+        renderer::fillRect(x1, y1, w, h, 0);
+        renderer::text(55, 191, kPrompt, 15);
+        renderer::present();
         while (true) {
-            int k = r.waitKey();
-            if (r.quit) return;
+            int k = renderer::waitKey();
+            if (renderer::quit) return;
             // Original 15a0 d95 allow-list is " \r": SPACE or ENTER.
             if (k == SDLK_SPACE || k == SDLK_RETURN) break;
         }
         for (int y = 0; y < h; ++y)
             for (int x = 0; x < w; ++x)
-                r.fb[(size_t)(y1 + y) * SCR_W + (x1 + x)] = saved[(size_t)y * w + x];
-        r.present();
+                renderer::fb[(size_t)(y1 + y) * SCR_W + (x1 + x)] = saved[(size_t)y * w + x];
+        renderer::present();
     }
 
     void waitSpacePromptDeath() {
@@ -549,22 +549,22 @@ void Game::dailyUpdate(int flag) {
         std::vector<uint8_t> saved((size_t)w * h, 0);
         for (int y = 0; y < h; ++y)
             for (int x = 0; x < w; ++x)
-                saved[(size_t)y * w + x] = r.fb[(size_t)(y1 + y) * SCR_W + (x1 + x)];
-        r.fillRect(x1, y1, w, h, 0);
-        int oldX1 = r.clipX1, oldY1 = r.clipY1, oldX2 = r.clipX2, oldY2 = r.clipY2;
-        r.setClip(0, 190, SCR_W - 1, 198);
-        r.text(55, 192, kPrompt, 15, 0);
-        r.clipX1 = oldX1; r.clipY1 = oldY1; r.clipX2 = oldX2; r.clipY2 = oldY2;
-        r.present();
+                saved[(size_t)y * w + x] = renderer::fb[(size_t)(y1 + y) * SCR_W + (x1 + x)];
+        renderer::fillRect(x1, y1, w, h, 0);
+        int oldX1 = renderer::clipX1, oldY1 = renderer::clipY1, oldX2 = renderer::clipX2, oldY2 = renderer::clipY2;
+        renderer::setClip(0, 190, SCR_W - 1, 198);
+        renderer::text(55, 192, kPrompt, 15, 0);
+        renderer::clipX1 = oldX1; renderer::clipY1 = oldY1; renderer::clipX2 = oldX2; renderer::clipY2 = oldY2;
+        renderer::present();
         while (true) {
-            int k = r.waitKey();
-            if (r.quit) return;
+            int k = renderer::waitKey();
+            if (renderer::quit) return;
             if (k == SDLK_SPACE || k == SDLK_RETURN) break;
         }
         for (int y = 0; y < h; ++y)
             for (int x = 0; x < w; ++x)
-                r.fb[(size_t)(y1 + y) * SCR_W + (x1 + x)] = saved[(size_t)y * w + x];
-        r.present();
+                renderer::fb[(size_t)(y1 + y) * SCR_W + (x1 + x)] = saved[(size_t)y * w + x];
+        renderer::present();
     }
 
     std::string readMenuInput(int cursorX, int cursorY, const std::string& allowed,
@@ -572,15 +572,15 @@ void Game::dailyUpdate(int flag) {
                               int minLen) {
         std::string s;
         auto drawField = [&]() {
-            r.fillRect(cursorX, cursorY, maxLen * 8 + 9, 8, 0);
-            r.text(cursorX, cursorY, s + "_", 15);
-            r.present();
+            renderer::fillRect(cursorX, cursorY, maxLen * 8 + 9, 8, 0);
+            renderer::text(cursorX, cursorY, s + "_", 15);
+            renderer::present();
         };
         drawField();
         while (true) {
-            if (r.quit) return "";
-            int k = r.waitKey();
-            if (r.quit) return "";
+            if (renderer::quit) return "";
+            int k = renderer::waitKey();
+            if (renderer::quit) return "";
             if (k == SDLK_BACKSPACE) {
                 if (!s.empty()) s.pop_back();
                 drawField();
@@ -591,8 +591,8 @@ void Game::dailyUpdate(int flag) {
                 if ((int)s.size() >= minLen && (int)s.size() <= maxLen) {
                     // Original line input removes the trailing cursor cell
                     // when Enter commits (leaving the typed text visible).
-                    r.fillRect(cursorX + (int)s.size() * 8, cursorY, 8, 8, 0);
-                    r.present();
+                    renderer::fillRect(cursorX + (int)s.size() * 8, cursorY, 8, 8, 0);
+                    renderer::present();
                     return s;
                 }
                 continue;
@@ -626,12 +626,12 @@ void Game::dailyUpdate(int flag) {
     char readYesNo(int x, int y) {
         while (true) {
             std::string ans = readMenuInput(x, y, "YESNOyesno", false, 3, 1);
-            if (r.quit || ans.empty()) return 0;
+            if (renderer::quit || ans.empty()) return 0;
             char c = ans[0];
             if (c == 'Y' || c == 'y') return 'Y';
             if (c == 'N' || c == 'n') return 'N';
-            r.fillRect(x, y, 3 * 8 + 9, 8, 0);
-            r.present();
+            renderer::fillRect(x, y, 3 * 8 + 9, 8, 0);
+            renderer::present();
         }
     }
 
@@ -650,20 +650,20 @@ void Game::dailyUpdate(int flag) {
         if (contentH > SCR_H - 6) { lineH = 8; contentH = calcHeight(lineH); }
         int y0 = imgH ? imgH + 2 : 4;
         if (y0 + contentH > SCR_H - 4) y0 = std::max(2, SCR_H - contentH - 4);
-        r.clear(0);
+        renderer::clear(0);
         if (!imgName.empty() && imgH > 0) {
             if (auto* img = assets.image(imgName))
-                r.drawSprite(img, 0, 0, img->width, img->height, (SCR_W - img->width) / 2, 0, true);
+                renderer::drawSprite(img, 0, 0, img->width, img->height, (SCR_W - img->width) / 2, 0, true);
         }
         int y = y0;
-        for (auto& ln : titleLines) { r.text(12, y, ln, 15); y += lineH; }
-        for (auto& ln : lines) { r.text(12, y, ln, 15); y += lineH; }
+        for (auto& ln : titleLines) { renderer::text(12, y, ln, 15); y += lineH; }
+        for (auto& ln : lines) { renderer::text(12, y, ln, 15); y += lineH; }
         // 0x10490:0x15a0 continuation prompt at (55,191).
-        r.text(55, 191, "Press SPACE BAR to continue", 15);
-        r.present();
+        renderer::text(55, 191, "Press SPACE BAR to continue", 15);
+        renderer::present();
         while (true) {
-            int k = r.waitKey();
-            if (r.quit) return;
+            int k = renderer::waitKey();
+            if (renderer::quit) return;
             if (k == SDLK_SPACE || k == SDLK_RETURN) break;
         }
     }
@@ -700,18 +700,18 @@ void Game::dailyUpdate(int flag) {
         static const int16_t kGrayR[141] = {
             179,171,166,162,159,156,153,150,148,146,144,142,140,138,137,135,133,132,131,129,128,127,126,124,123,122,121,120,119,118,117,116,116,115,114,113,112,112,111,110,110,109,108,108,107,107,106,106,105,105,104,104,104,103,103,102,102,102,102,101,101,101,101,100,100,100,100,100,100,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99
         };
-        r.clear(0);
-        r.fillRect(0, 98, SCR_W, 189 - 98 + 1, 106);
+        renderer::clear(0);
+        renderer::fillRect(0, 98, SCR_W, 189 - 98 + 1, 106);
         for (int i = 0; i < 141; ++i) {
             int y = 24 + i;
             if (kGrayL[i] >= 0)
-                r.fillRect(kGrayL[i], y, kGrayR[i] - kGrayL[i] + 1, 1, 21);
-            r.fillRect(kWhiteL[i], y, kWhiteR[i] - kWhiteL[i] + 1, 1, 15);
+                renderer::fillRect(kGrayL[i], y, kGrayR[i] - kGrayL[i] + 1, 1, 21);
+            renderer::fillRect(kWhiteL[i], y, kWhiteR[i] - kWhiteL[i] + 1, 1, 15);
         }
-        r.fillRect(100, 165, 280 - 100 + 1, 1, 15);
+        renderer::fillRect(100, 165, 280 - 100 + 1, 1, 15);
         auto centeredAt188 = [&](int y, const std::string& t, int color) {
             int x = 188 - (int)t.size() * 4;
-            r.text(x, y, t, color, -1);
+            renderer::text(x, y, t, color, -1);
         };
         centeredAt188(70, "Here lies", 0);
         std::string name;
@@ -757,12 +757,12 @@ void Game::dailyUpdate(int flag) {
                 loc.erase(0, 4);
             locs[i] = loc.substr(0, 27);
         }
-        r.clear(0);
+        renderer::clear(0);
         centeredText(0, headingPrefix + "Saved Games", 15);
-        r.text(36, 18, "Leader", 15);
-        r.fillRect(36, 28, 8 * 6 + 1, 1, 1);
-        r.text(130, 18, "Current location", 15);
-        r.fillRect(130, 28, 8 * 16 + 1, 1, 1);
+        renderer::text(36, 18, "Leader", 15);
+        renderer::fillRect(36, 28, 8 * 6 + 1, 1, 1);
+        renderer::text(130, 18, "Current location", 15);
+        renderer::fillRect(130, 28, 8 * 16 + 1, 1, 1);
         std::string rangeStr;
         if (last >= 9) rangeStr = "0123456789";
         else {
@@ -771,30 +771,30 @@ void Game::dailyUpdate(int flag) {
         }
         int startIdx = 0;
         while (startIdx <= last) {
-            r.fillRect(0, 35, SCR_W, SCR_H - 35, 0);
+            renderer::fillRect(0, 35, SCR_W, SCR_H - 35, 0);
             int endIdx = (startIdx + 11 < last) ? startIdx + 11 : last;
             int cy = 35;
             for (int i = startIdx; i <= endIdx; ++i) {
-                r.text(8, cy, lines[i], 15);
+                renderer::text(8, cy, lines[i], 15);
                 cy += 9;
             }
             cy = 35;
             for (int i = startIdx; i <= endIdx; ++i) {
-                r.text(130, cy, locs[i], 15);
+                renderer::text(130, cy, locs[i], 15);
                 cy += 9;
             }
-            r.present();
+            renderer::present();
             startIdx = endIdx + 1;
             if (endIdx != last) {
                 waitSpacePrompt();
-                if (r.quit) return -1;
+                if (renderer::quit) return -1;
             }
         }
         while (true) {
-            r.pascalText(8, 168, "Which game? ", 15);
-            r.present();
+            renderer::pascalText(8, 168, "Which game? ", 15);
+            renderer::present();
             std::string in = readMenuInput(104, 168, rangeStr, false, 2, 1);
-            if (r.quit || in.empty()) return -1;
+            if (renderer::quit || in.empty()) return -1;
             int n = std::atoi(in.c_str());
             int slot = n - 1;
             if (slot < 0 || slot > last) continue;
@@ -805,16 +805,16 @@ void Game::dailyUpdate(int flag) {
     bool readTextFieldAt(int x, int y, int maxLen,
                          bool (*valid)(char), std::string& out) {
         std::string s;
-        r.flushInputEvents();
+        renderer::flushInputEvents();
         SDL_StartTextInput();
         while (true) {
-            if (r.quit) { SDL_StopTextInput(); return false; }
-            r.fillRect(x, y, maxLen * 8 + 9, 8, 0);
-            r.text(x, y, s + "_", 15);
-            r.present();
+            if (renderer::quit) { SDL_StopTextInput(); return false; }
+            renderer::fillRect(x, y, maxLen * 8 + 9, 8, 0);
+            renderer::text(x, y, s + "_", 15);
+            renderer::present();
             bool gotText = true; std::string add;
-            int k = r.waitKey(&gotText, &add);
-            if (r.quit) { SDL_StopTextInput(); return false; }
+            int k = renderer::waitKey(&gotText, &add);
+            if (renderer::quit) { SDL_StopTextInput(); return false; }
             if (!gotText) {
                 if (k == SDLK_BACKSPACE) { if (!s.empty()) s.pop_back(); }
                 else if (k == SDLK_RETURN) { SDL_StopTextInput(); out = s; return true; }

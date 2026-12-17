@@ -39,39 +39,39 @@
         for (const auto& op : ops) {
             switch (op.type) {
                 case hunting::RenderOp::ClearScreen:
-                    r.clear(0);
+                    renderer::clear(0);
                     break;
                 case hunting::RenderOp::FillBlack: {
                     int x1 = std::min(op.a, op.c), x2 = std::max(op.a, op.c);
                     int y1 = std::min(op.b, op.d), y2 = std::max(op.b, op.d);
-                    r.fillRect(x1, y1, x2 - x1 + 1, y2 - y1 + 1, 0);
+                    renderer::fillRect(x1, y1, x2 - x1 + 1, y2 - y1 + 1, 0);
                     break;
                 }
                 case hunting::RenderOp::Line:
-                    r.line(op.a, op.b, op.c, op.d, op.e);
+                    renderer::line(op.a, op.b, op.c, op.d, op.e);
                     break;
                 case hunting::RenderOp::PutPixel:
-                    r.pixel(op.a, op.b, op.c);
+                    renderer::pixel(op.a, op.b, op.c);
                     break;
                 case hunting::RenderOp::DrawTerrain:
                     if (auto* img = assets.image("TERRAIN")) {
                         hunting::HuntRect rc;
                         if (hunting::terrainObjectRect(op.a, rc))
-                            r.drawSprite(img, rc.x, rc.y, rc.w, rc.h, op.b, op.c, false);
+                            renderer::drawSprite(img, rc.x, rc.y, rc.w, rc.h, op.b, op.c, false);
                     }
                     break;
                 case hunting::RenderOp::DrawHunter:
                     if (auto* img = assets.image("HUNTER")) {
                         hunting::HuntRect rc;
                         if (hunting::hunterFrameRect(op.a, rc))
-                            r.drawSprite(img, rc.x, rc.y, rc.w, rc.h, op.b, op.c, false);
+                            renderer::drawSprite(img, rc.x, rc.y, rc.w, rc.h, op.b, op.c, false);
                     }
                     break;
                 case hunting::RenderOp::DrawAnimal:
                     if (auto* img = assets.image("ANIMALS")) {
                         hunting::HuntRect rc;
                         if (hunting::animalFrameRect(op.a, rc))
-                            r.drawSprite(img, rc.x, rc.y, rc.w, rc.h, op.b, op.c, false);
+                            renderer::drawSprite(img, rc.x, rc.y, rc.w, rc.h, op.b, op.c, false);
                     }
                     break;
                 case hunting::RenderOp::Beep:
@@ -85,19 +85,19 @@
         // Original 0x6060:0x1968 game loop.  Flush pending key input first.
         SDL_Event e;
         while (SDL_PollEvent(&e)) {
-            if (e.type == SDL_QUIT) { r.quit = true; return 0; }
-            if (e.type == SDL_WINDOWEVENT) r.handleWindowEvent(e);
+            if (e.type == SDL_QUIT) { renderer::quit = true; return 0; }
+            if (e.type == SDL_WINDOWEVENT) renderer::handleWindowEvent(e);
         }
         hunting::Simulation sim;
         sim.start([](int n) { return game.rngInt(n); }, game.currentLandmark, &game.bullets);
         applyHuntingOps(sim.takeOps());
-        r.present();
-        if (r.headless) {
+        renderer::present();
+        if (renderer::headless) {
             // Deterministic replay: match the original timer-loop hook where
             // the 7-frame timer sync advances one tick per iteration, with no
             // scripted input consumed during the hunt.
             // Original 0x6060:0x183b exits when elapsed ticks > 565.
-            while (sim.elapsedTicks() <= 565 && !r.quit) {
+            while (sim.elapsedTicks() <= 565 && !renderer::quit) {
                 sim.frameStep();
                 auto ops = sim.takeOps();
                 if (!ops.empty()) applyHuntingOps(ops);
@@ -109,29 +109,29 @@
         auto pump = [&]() {
             SDL_Event ev;
             while (SDL_PollEvent(&ev)) {
-                if (ev.type == SDL_QUIT) { r.quit = true; break; }
-                if (ev.type == SDL_WINDOWEVENT) { r.handleWindowEvent(ev); continue; }
+                if (ev.type == SDL_QUIT) { renderer::quit = true; break; }
+                if (ev.type == SDL_WINDOWEVENT) { renderer::handleWindowEvent(ev); continue; }
                 if (ev.type == SDL_KEYDOWN) {
                     int code = mapHuntingKey(ev.key.keysym.sym);
                     if (code) sim.queueKey(code);
                 }
             }
         };
-        while (!sim.timeUp() && !r.quit) {
+        while (!sim.timeUp() && !renderer::quit) {
             pump();
-            if (r.quit) break;
+            if (renderer::quit) break;
             sim.frameStep();
             auto ops = sim.takeOps();
             if (!ops.empty()) {
                 applyHuntingOps(ops);
-                r.present();
+                renderer::present();
             }
             if (sim.timerSyncDue()) {
-                while (!r.quit && SDL_GetTicks() < nextTick) {
+                while (!renderer::quit && SDL_GetTicks() < nextTick) {
                     pump();
                     SDL_Delay(1);
                 }
-                if (r.quit) break;
+                if (renderer::quit) break;
                 uint64_t now = SDL_GetTicks();
                 int ticks = 1;
                 nextTick += 55;
@@ -144,43 +144,43 @@
 
     void showHuntingInstructions() {
         // Exact layout from 0x6060:0x3bf.
-        r.clear(0);
+        renderer::clear(0);
         centeredText(9, "Hunting Instructions", 15);
-        r.pascalText(20, 33,
+        renderer::pascalText(20, 33,
             "Enter Key\\\\\\\\\\\\\\\\\\\\\\\\\\Space Bar", 15);
-        r.pascalText(120, 33,
+        renderer::pascalText(120, 33,
             "To start or stop walking\\\\\\To point the rifle\\(novice hunters)\\\\\\\\To point the rifle\\(expert hunters)\\\\\\\\To fire the rifle", 15);
         // 0x6060:0x3bf uses the loaded terrain.pcc image (DS:0x1404), not
         // HUNTER.PCC, with rects DS:0x1b2 and DS:0x1ba.
         if (auto* terrain = assets.image("TERRAIN")) {
             // 3ea inclusive crops: rect (144,1,56,48) / (144,63,36,14).
-            r.drawSprite(terrain, 144, 1, 56 + 1, 48 + 1, 28, 89, false);
-            r.drawSprite(terrain, 144, 63, 36 + 1, 14 + 1, 39, 59, false);
+            renderer::drawSprite(terrain, 144, 1, 56 + 1, 48 + 1, 28, 89, false);
+            renderer::drawSprite(terrain, 144, 63, 36 + 1, 14 + 1, 39, 59, false);
         }
         waitSpacePrompt();
     }
 
     void handleHunt() {
         showHuntingInstructions();
-        if (r.quit) return;
+        if (renderer::quit) return;
         int meat = runHuntingGame();
-        if (r.quit) return;
+        if (renderer::quit) return;
         std::string msg = game.addFoodFromHunt(meat);
         // 0x6060:0x1bc0 result screen: clear, draw SUPPLIES.PCC crop
         // DS:0xdc0 (67,51,79,41) with inclusive 3ea rect at
         // (20, 180-41) = (20,139), wrap result to 240 px at X=36,Y=50,
         // print the SPACE prompt at (55,192), delay 500 ms, then wait for
         // SPACE/ENTER via 0xd95 allow-list " \r".
-        r.clear(0);
+        renderer::clear(0);
         if (auto* sup = assets.image("SUPPLIES"))
-            r.drawSprite(sup, 67, 51, 79 + 1, 41 + 1, 20, 139, false);
-        r.pascalText(36, 50, otWrapText(msg, 240), 15);
-        r.text(55, 192, "Press SPACE BAR to continue", 15);
-        r.present();
+            renderer::drawSprite(sup, 67, 51, 79 + 1, 41 + 1, 20, 139, false);
+        renderer::pascalText(36, 50, otWrapText(msg, 240), 15);
+        renderer::text(55, 192, "Press SPACE BAR to continue", 15);
+        renderer::present();
         SDL_Delay(500);
         while (true) {
-            int k = r.waitKey();
-            if (r.quit) return;
+            int k = renderer::waitKey();
+            if (renderer::quit) return;
             if (k == SDLK_SPACE || k == SDLK_RETURN) break;
         }
     }

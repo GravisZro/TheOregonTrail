@@ -47,7 +47,7 @@ emulator.
     `UIMAGE.PAS` UI screens.
   - `oregon.cpp` — reconstructed `OREGON.PAS` main menu/loop.
   - `main.cpp` — thin SDL2 320x200 front-end/replay driver around the modules.
-  - `game.h` / `app.h` — shared `Game` and `App`/`Renderer` declarations.
+  - `game.h` / `app.h` — shared `Game` and front-end state/declarations.
   - `asset_loader.{h,cpp}` — verbatim embedded original resource arrays, PCL
     archive/PCX decoder, original BIT8X8.GFT decoder, palette, high scores,
     dialogues, tombstones and songs.  Original sprite sheets are blitted as

@@ -4,9 +4,36 @@
 #include <cstring>
 #include "helpers.h"
 
-Renderer r;
+namespace renderer {
 
-bool Renderer::init(const Palette* p, const BitmapFont* f) {
+SDL_Window* win = nullptr;
+SDL_Renderer* ren = nullptr;
+SDL_Texture* tex = nullptr;
+uint8_t fb[SCR_W * SCR_H]{};
+uint32_t rgba[SCR_W * SCR_H]{};
+const Palette* pal = nullptr;
+const BitmapFont* font = nullptr;
+bool quit = false;
+bool headless = false;
+std::deque<int> replayKeys;
+std::vector<std::vector<uint8_t>> replayFrames;
+std::vector<std::vector<uint8_t>> replayPresentedCga;
+std::vector<int> trailDelayTrace;
+bool replayExhausted = false;
+bool replayRaft = false;
+bool replayRaftStopAtEnd = false;
+std::map<int, int> replayRaftKeys;
+std::set<int> replayRaftCaptures;
+int clipX1 = 0, clipY1 = 0, clipX2 = SCR_W - 1, clipY2 = SCR_H - 1;
+bool cgaMode = false;
+std::vector<uint8_t> cgaFb = std::vector<uint8_t>(640 * 200, 0);
+SDL_Texture* cgaTex = nullptr;
+std::vector<uint32_t> cgaRgba = std::vector<uint32_t>(640 * 200, 0);
+std::vector<uint8_t> popupSaved;
+int popupX1 = 0, popupY1 = 0, popupX2 = -1, popupY2 = -1;
+bool popupOpenState = false; // original DS:0x1578 popup-open flag
+
+bool init(const Palette* p, const BitmapFont* f) {
         pal = p;
         font = f;
         if (headless) return true;
@@ -22,7 +49,7 @@ bool Renderer::init(const Palette* p, const BitmapFont* f) {
         return tex != nullptr && cgaTex != nullptr;
     }
 
-void Renderer::shutdown() {
+void shutdown() {
         if (headless) return;
         if (cgaTex) SDL_DestroyTexture(cgaTex);
         if (tex) SDL_DestroyTexture(tex);
@@ -32,7 +59,7 @@ void Renderer::shutdown() {
     }
 
 // 0x10490:0x1e64 popup window: save region, clear it, draw border.
-void Renderer::popupOpen(int x1, int y1, int x2, int y2, int borderColor) {
+void popupOpen(int x1, int y1, int x2, int y2, int borderColor) {
         popupOpenState = true;
         popupX1 = std::max(0, x1); popupY1 = std::max(0, y1);
         popupX2 = std::min(SCR_W - 1, x2); popupY2 = std::min(SCR_H - 1, y2);
@@ -59,12 +86,12 @@ void Renderer::popupOpen(int x1, int y1, int x2, int y2, int borderColor) {
         fillRect(C - 4, B + 1, 1, D - B - 1, borderColor);
     }
 
-void Renderer::rRect(int x, int y, int w, int h, int c) {
+void rRect(int x, int y, int w, int h, int c) {
         fillRect(x, y, w, 1, c); fillRect(x, y + h - 1, w, 1, c);
         fillRect(x, y, 1, h, c); fillRect(x + w - 1, y, 1, h, c);
     }
 
-void Renderer::popupClose() {
+void popupClose() {
         popupOpenState = false;
         if (popupSaved.empty() || popupX2 < popupX1) return;
         resetClip();
@@ -75,23 +102,23 @@ void Renderer::popupClose() {
         popupSaved.clear();
     }
 
-void Renderer::clear(int idx) { std::memset(fb, idx, sizeof(fb)); }
+void clear(int idx) { std::memset(fb, idx, sizeof(fb)); }
 
-void Renderer::setClip(int x1, int y1, int x2, int y2) {
+void setClip(int x1, int y1, int x2, int y2) {
         clipX1 = std::max(0, std::min(SCR_W - 1, x1));
         clipY1 = std::max(0, std::min(SCR_H - 1, y1));
         clipX2 = std::max(clipX1, std::min(SCR_W - 1, x2));
         clipY2 = std::max(clipY1, std::min(SCR_H - 1, y2));
     }
 
-void Renderer::resetClip() { clipX1 = 0; clipY1 = 0; clipX2 = SCR_W - 1; clipY2 = SCR_H - 1; }
+void resetClip() { clipX1 = 0; clipY1 = 0; clipX2 = SCR_W - 1; clipY2 = SCR_H - 1; }
 
-void Renderer::pixel(int x, int y, int c) {
+void pixel(int x, int y, int c) {
         if (x >= clipX1 && x <= clipX2 && y >= clipY1 && y <= clipY2)
             fb[y * SCR_W + x] = (uint8_t)c;
     }
 
-void Renderer::fillRect(int x, int y, int w, int h, int c) {
+void fillRect(int x, int y, int w, int h, int c) {
         int x0 = std::max({0, clipX1, x}), y0 = std::max({0, clipY1, y});
         int x1 = std::min({SCR_W, clipX2 + 1, x + w}), y1 = std::min({SCR_H, clipY2 + 1, y + h});
         for (int yy = y0; yy < y1; ++yy)
@@ -99,7 +126,7 @@ void Renderer::fillRect(int x, int y, int w, int h, int c) {
                 fb[yy * SCR_W + xx] = (uint8_t)c;
     }
 
-void Renderer::line(int x1, int y1, int x2, int y2, int c) {
+void line(int x1, int y1, int x2, int y2, int c) {
         int dx = std::abs(x2 - x1), sx = x1 < x2 ? 1 : -1;
         int dy = -std::abs(y2 - y1), sy = y1 < y2 ? 1 : -1;
         int err = dx + dy;
@@ -112,17 +139,17 @@ void Renderer::line(int x1, int y1, int x2, int y2, int c) {
         }
     }
 
-void Renderer::rect(int x, int y, int w, int h, int c) {
+void rect(int x, int y, int w, int h, int c) {
         fillRect(x, y, w, 1, c); fillRect(x, y + h - 1, w, 1, c);
         fillRect(x, y, 1, h, c); fillRect(x + w - 1, y, 1, h, c);
     }
 
-void Renderer::panel(int x, int y, int w, int h, int bg, int border) {
+void panel(int x, int y, int w, int h, int bg, int border) {
         fillRect(x, y, w, h, bg);
         rect(x, y, w, h, border);
     }
 
-void Renderer::drawImageRect(const IndexedImage* img, int dx, int dy, int clipX, int clipY, int clipW, int clipH) {
+void drawImageRect(const IndexedImage* img, int dx, int dy, int clipX, int clipY, int clipW, int clipH) {
         if (!img) return;
         for (int y = 0; y < img->height; ++y) {
             int sy = dy + y;
@@ -137,11 +164,11 @@ void Renderer::drawImageRect(const IndexedImage* img, int dx, int dy, int clipX,
         }
     }
 
-void Renderer::drawImage(const IndexedImage* img, int dx, int dy) {
+void drawImage(const IndexedImage* img, int dx, int dy) {
         drawImageRect(img, dx, dy, 0, 0, SCR_W, SCR_H);
     }
 
-void Renderer::drawRaw(const std::vector<uint8_t>& px, int w, int h, int dx, int dy, int clipY, int clipH) {
+void drawRaw(const std::vector<uint8_t>& px, int w, int h, int dx, int dy, int clipY, int clipH) {
         for (int y = 0; y < h; ++y) {
             int sy = dy + y;
             if (sy < clipY || sy >= clipY + clipH || sy < 0 || sy >= SCR_H) continue;
@@ -154,7 +181,7 @@ void Renderer::drawRaw(const std::vector<uint8_t>& px, int w, int h, int dx, int
         }
     }
 
-void Renderer::drawImageOpaque(const IndexedImage* img, int dx, int dy) {
+void drawImageOpaque(const IndexedImage* img, int dx, int dy) {
         if (!img) return;
         for (int y = 0; y < img->height; ++y) {
             int sy = dy + y;
@@ -167,11 +194,11 @@ void Renderer::drawImageOpaque(const IndexedImage* img, int dx, int dy) {
         }
     }
 
-void Renderer::drawSprite(const IndexedImage* img, int sx0, int sy0, int sw, int sh, int dx, int dy, bool transparent) {
+void drawSprite(const IndexedImage* img, int sx0, int sy0, int sw, int sh, int dx, int dy, bool transparent) {
         drawSpriteKey(img, sx0, sy0, sw, sh, dx, dy, transparent ? 0 : -1);
     }
 
-void Renderer::drawSpriteKey(const IndexedImage* img, int sx0, int sy0, int sw, int sh, int dx, int dy, int keyColor) {
+void drawSpriteKey(const IndexedImage* img, int sx0, int sy0, int sw, int sh, int dx, int dy, int keyColor) {
         if (!img) return;
         for (int y = 0; y < sh; ++y) {
             int sy = sy0 + y, ty = dy + y;
@@ -186,7 +213,7 @@ void Renderer::drawSpriteKey(const IndexedImage* img, int sx0, int sy0, int sw, 
         }
     }
 
-void Renderer::drawRawOpaque(const std::vector<uint8_t>& px, int w, int h, int dx, int dy) {
+void drawRawOpaque(const std::vector<uint8_t>& px, int w, int h, int dx, int dy) {
         for (int y = 0; y < h; ++y) {
             int sy = dy + y;
             if (sy < clipY1 || sy > clipY2) continue;
@@ -198,7 +225,7 @@ void Renderer::drawRawOpaque(const std::vector<uint8_t>& px, int w, int h, int d
         }
     }
 
-void Renderer::glyph(int x, int y, unsigned char ch, int color, int bg) {
+void glyph(int x, int y, unsigned char ch, int color, int bg) {
         if (!font || !font->valid) return;
         int gw = std::max(1, std::min(8, (int)font->charWidth(ch)));
         for (int row = 0; row < font->height && row < 8; ++row) {
@@ -210,7 +237,7 @@ void Renderer::glyph(int x, int y, unsigned char ch, int color, int bg) {
         }
     }
 
-void Renderer::text(int x, int y, const std::string& s, int color, int bg) {
+void text(int x, int y, const std::string& s, int color, int bg) {
         int cx = x;
         for (char ch : s) {
             if (ch == '\n') { cx = x; y += 8; continue; }
@@ -219,7 +246,7 @@ void Renderer::text(int x, int y, const std::string& s, int color, int bg) {
         }
     }
 
-int Renderer::pascalTextEx(int x, int y, const std::string& s, int color, int* endX, int* endY, int bg) {
+int pascalTextEx(int x, int y, const std::string& s, int color, int* endX, int* endY, int bg) {
         int finalY = y, ex = x, ey = y;
         auto lines = otPascalLines(s, x, y, &finalY, &ex, &ey);
         for (auto& ln : lines) text(ln.x, ln.y, ln.text, color, bg);
@@ -228,21 +255,21 @@ int Renderer::pascalTextEx(int x, int y, const std::string& s, int color, int* e
         return finalY;
     }
 
-int Renderer::pascalText(int x, int y, const std::string& s, int color, int bg) {
+int pascalText(int x, int y, const std::string& s, int color, int bg) {
         return pascalTextEx(x, y, s, color, nullptr, nullptr, bg);
     }
 
-std::vector<std::string> Renderer::wrap(const std::string& text, int maxChars) {
+std::vector<std::string> wrap(const std::string& text, int maxChars) {
         return wrapDisplayLines(text, maxChars);
     }
 
-int Renderer::textWrapped(int x, int y, const std::string& s, int color, int maxChars, int lineHeight) {
+int textWrapped(int x, int y, const std::string& s, int color, int maxChars, int lineHeight) {
         auto lines = wrap(s, maxChars);
         for (auto& ln : lines) { text(x, y, ln, color); y += lineHeight; }
         return y;
     }
 
-std::vector<uint8_t> Renderer::composeCgaDisplay() const {
+std::vector<uint8_t> composeCgaDisplay() {
         // The original CGAHI map mode is 640x200, which fills the same 4:3
         // display area as the 320x200 MCGA screens (non-square pixels).  In
         // the SDL window (960x600) it must therefore be stretched to the full
@@ -260,7 +287,7 @@ std::vector<uint8_t> Renderer::composeCgaDisplay() const {
         return out;
     }
 
-void Renderer::trailDelay(int ms) {
+void trailDelay(int ms) {
         if (ms <= 0) return;
         if (headless) {
             trailDelayTrace.push_back(ms);
@@ -269,7 +296,7 @@ void Renderer::trailDelay(int ms) {
         SDL_Delay((Uint32)ms);
     }
 
-void Renderer::present() {
+void present() {
         if (cgaMode) {
             const int OW = SCR_W * 3, OH = SCR_H * 3;
             std::vector<uint8_t> disp = composeCgaDisplay();
@@ -299,14 +326,14 @@ void Renderer::present() {
         SDL_RenderPresent(ren);
     }
 
-void Renderer::cgaSet(int x, int y, int on) {
+void cgaSet(int x, int y, int on) {
         if (x >= 0 && x < 640 && y >= 0 && y < 200)
             cgaFb[(size_t)y * 640 + x] = on ? 1 : 0;
     }
 
-void Renderer::cgaClear(int on) { std::fill(cgaFb.begin(), cgaFb.end(), (uint8_t)(on ? 1 : 0)); }
+void cgaClear(int on) { std::fill(cgaFb.begin(), cgaFb.end(), (uint8_t)(on ? 1 : 0)); }
 
-void Renderer::cgaText(int x, int y, const std::string& s, int color) {
+void cgaText(int x, int y, const std::string& s, int color) {
         if (!font || !font->valid) return;
         int cx = x;
         for (char ch : s) {
@@ -320,9 +347,9 @@ void Renderer::cgaText(int x, int y, const std::string& s, int color) {
         }
     }
 
-bool Renderer::isEnterKey(SDL_Keycode k) { return k == SDLK_RETURN || k == SDLK_KP_ENTER; }
+static bool isEnterKey(SDL_Keycode k) { return k == SDLK_RETURN || k == SDLK_KP_ENTER; }
 
-void Renderer::handleWindowEvent(const SDL_Event& e) {
+void handleWindowEvent(const SDL_Event& e) {
         if (headless) return;
         if (e.type == SDL_WINDOWEVENT) {
             if (e.window.event == SDL_WINDOWEVENT_EXPOSED ||
@@ -334,7 +361,7 @@ void Renderer::handleWindowEvent(const SDL_Event& e) {
         }
     }
 
-void Renderer::flushInputEvents() {
+void flushInputEvents() {
         if (headless) return;
         SDL_PumpEvents();
         SDL_FlushEvent(SDL_TEXTINPUT);
@@ -344,7 +371,7 @@ void Renderer::flushInputEvents() {
         SDL_FlushEvent(SDL_TEXTINPUT);
     }
 
-int Renderer::waitKey(bool* gotText, std::string* textOut) {
+int waitKey(bool* gotText, std::string* textOut) {
         const bool textMode = gotText && textOut;
         if (headless) {
             if (cgaMode) {
@@ -425,7 +452,7 @@ int Renderer::waitKey(bool* gotText, std::string* textOut) {
         }
     }
 
-int Renderer::pollKeyNonBlocking() {
+int pollKeyNonBlocking() {
         if (headless) {
             if (replayKeys.empty()) {
                 if (cgaMode) {
@@ -454,3 +481,5 @@ int Renderer::pollKeyNonBlocking() {
         }
         return 0;
     }
+
+} // namespace renderer

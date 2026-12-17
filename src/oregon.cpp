@@ -17,36 +17,36 @@
         clearInner(30, 165);
         std::string msg = std::string("The sound is now turned ") +
                           (game.soundOn ? "on." : "off.");
-        int y = r.pascalText(36, 80, msg, 15);
-        r.pascalText(36, y + 9,
+        int y = renderer::pascalText(36, 80, msg, 15);
+        renderer::pascalText(36, y + 9,
             "You may turn the sound on or\\off during the program by\\pressing Control-S.", 15);
-        r.present();
+        renderer::present();
         waitSpacePrompt();
-        if (r.quit) return;
+        if (renderer::quit) return;
         clearInner(30, 165);
     }
 
     void drawMainMenuScreen() {
-        r.clear(0);
+        renderer::clear(0);
         if (auto* banner = assets.image("BANNER")) {
-            r.drawSprite(banner, 0, 0, 306, 29, 8, 0, true);
+            renderer::drawSprite(banner, 0, 0, 306, 29, 8, 0, true);
             ornamentFrame(30, 165);
         }
-        r.pascalText(36, 63,
+        renderer::pascalText(36, 63,
             "You may:\\\\  1. Travel the trail\\  2. Learn about the trail\\  3. See the Oregon Top Ten\\  4. Turn sound ",
             15);
-        r.pascalText(164, 108, game.soundOn ? "off" : "on", 15);
-        r.pascalText(36, 117,
+        renderer::pascalText(164, 108, game.soundOn ? "off" : "on", 15);
+        renderer::pascalText(36, 117,
             "  5. Choose Management Options\\  6. End\\\\What is your choice? ",
             15);
-        r.present();
+        renderer::present();
     }
 
     void mainMenuLoop() {
-        while (!r.quit) {
+        while (!renderer::quit) {
             drawMainMenuScreen();
             std::string in = readMenuInput(204, 144, "123456");
-            if (r.quit || in.empty()) return;
+            if (renderer::quit || in.empty()) return;
             int choice = in[0] - '0';
             switch (choice) {
                 case 1: startNewTravel(); break;       // 0xd080:0x2217
@@ -63,23 +63,23 @@
     int runReplay(const std::vector<int>& keys, uint32_t seedValue, std::vector<std::vector<uint8_t>>* framesOut,
                   const ReplayRaftScript* raftScript,
                   ReplayExtras* extrasOut) {
-        r.headless = true;
-        r.replayKeys.assign(keys.begin(), keys.end());
-        r.replayFrames.clear();
-        r.replayPresentedCga.clear();
-        r.trailDelayTrace.clear();
-        r.replayExhausted = false;
-        r.replayRaft = raftScript != nullptr;
-        r.replayRaftStopAtEnd = false;
-        r.replayRaftKeys.clear();
-        r.replayRaftCaptures.clear();
+        renderer::headless = true;
+        renderer::replayKeys.assign(keys.begin(), keys.end());
+        renderer::replayFrames.clear();
+        renderer::replayPresentedCga.clear();
+        renderer::trailDelayTrace.clear();
+        renderer::replayExhausted = false;
+        renderer::replayRaft = raftScript != nullptr;
+        renderer::replayRaftStopAtEnd = false;
+        renderer::replayRaftKeys.clear();
+        renderer::replayRaftCaptures.clear();
         if (raftScript) {
-            r.replayRaftKeys = raftScript->keys;
-            r.replayRaftCaptures = raftScript->captures;
-            r.replayRaftStopAtEnd = raftScript->stopAtRaftEnd;
+            renderer::replayRaftKeys = raftScript->keys;
+            renderer::replayRaftCaptures = raftScript->captures;
+            renderer::replayRaftStopAtEnd = raftScript->stopAtRaftEnd;
         }
         if (!assets.load()) return 1;
-        if (!r.init(&assets.palette(), &assets.font())) return 1;
+        if (!renderer::init(&assets.palette(), &assets.font())) return 1;
         game.setSeed(seedValue);
         game.newGame();
         game.highScores = savefmt::readHighScores(assets.defaultHighScores(), "HISCORES.REC");
@@ -98,19 +98,19 @@
         joystickOn = savefmt::readJoycal("JOYCAL.REC")[8] != 0;
         sound.setEnabled(false);
         mainMenuLoop();
-        if (framesOut) *framesOut = r.replayFrames;
+        if (framesOut) *framesOut = renderer::replayFrames;
         if (extrasOut) {
-            extrasOut->delays = r.trailDelayTrace;
-            extrasOut->presentedCga = r.replayPresentedCga;
+            extrasOut->delays = renderer::trailDelayTrace;
+            extrasOut->presentedCga = renderer::replayPresentedCga;
         }
         return 0;
     }
 
     int run() {
         if (!assets.load()) { fprintf(stderr, "Failed to load assets\n"); return 1; }
-        if (!r.init(&assets.palette(), &assets.font())) { fprintf(stderr, "SDL init failed: %s\n", SDL_GetError()); return 1; }
+        if (!renderer::init(&assets.palette(), &assets.font())) { fprintf(stderr, "SDL init failed: %s\n", SDL_GetError()); return 1; }
         showMeccScreen();
-        if (r.quit) { r.shutdown(); return 0; }
+        if (renderer::quit) { renderer::shutdown(); return 0; }
         sound.init();
         sound.setEnabled(true);
         game.newGame();
@@ -131,7 +131,7 @@
         joystickOn = savefmt::readJoycal("JOYCAL.REC")[8] != 0;
         mainMenuLoop();
         sound.shutdown();
-        r.shutdown();
+        renderer::shutdown();
         return 0;
     }
 

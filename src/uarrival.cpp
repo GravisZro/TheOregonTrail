@@ -1266,32 +1266,32 @@ void Game::insertHighScore(const std::string& name, int score) {
 
         // 0x7ce0:0x1d55..0x1e87: header, centered location/date, menu and
         // price list; the bottom prompt is cleared/reprinted after purchases.
-        r.clear(0);
-        r.fillRect(86, 0, 234 - 86 + 1, 23 - 0 + 1, kWhite);
+        renderer::clear(0);
+        renderer::fillRect(86, 0, 234 - 86 + 1, 23 - 0 + 1, kWhite);
 
         std::string title = kLandmarks[std::max(0, std::min(17, landmark))].name;
         if (title.size() >= 4 && title.compare(0, 4, "the ") == 0) title.erase(0, 4);
         if (title.size() > 27) title.resize(27);
-        r.pascalText(160 - (int)title.size() * 4, 3, title, kBlack, kWhite);
+        renderer::pascalText(160 - (int)title.size() * 4, 3, title, kBlack, kWhite);
         std::string date = dateString();
-        r.pascalText(160 - (int)date.size() * 4, 12, date, kBlack, kWhite);
+        renderer::pascalText(160 - (int)date.size() * 4, 12, date, kBlack, kWhite);
 
-        int y = r.pascalText(0, 38, "You may buy:\\", kWhite, kBlack);
-        int itemY = r.pascalText(20, y, "1. Oxen           ", kWhite, kBlack);
-        r.pascalText(20, itemY,
+        int y = renderer::pascalText(0, 38, "You may buy:\\", kWhite, kBlack);
+        int itemY = renderer::pascalText(20, y, "1. Oxen           ", kWhite, kBlack);
+        renderer::pascalText(20, itemY,
             "2. Clothing\\3. Ammunition\\4. Wagon wheels\\5. Wagon axles\\"
             "6. Wagon tongues\\7. Food\\8. Leave store", kWhite, kBlack);
         for (int i = 0; i < 7; ++i) {
-            r.pascalText(164, y + i * 9, fortstore::priceText(i, landmark), kWhite, kBlack);
+            renderer::pascalText(164, y + i * 9, fortstore::priceText(i, landmark), kWhite, kBlack);
         }
 
         auto showError = [&](const std::string& msg, bool wrap) {
-            r.fillRect(0, 160, SCR_W, SCR_H - 160, kBlack);
+            renderer::fillRect(0, 160, SCR_W, SCR_H - 160, kBlack);
             if (wrap)
-                r.pascalText(0, 160, otWrapText(msg, 270), kWhite, kBlack);
+                renderer::pascalText(0, 160, otWrapText(msg, 270), kWhite, kBlack);
             else
-                r.pascalText(0, 160, msg, kWhite, kBlack);
-            r.present();
+                renderer::pascalText(0, 160, msg, kWhite, kBlack);
+            renderer::present();
             waitSpacePrompt();
         };
         auto validateAndReport = [&](int item, int qty, bool quantityEntered) -> bool {
@@ -1304,16 +1304,16 @@ void Game::insertHighScore(const std::string& name, int score) {
             return false;
         };
 
-        while (!r.quit) {
+        while (!renderer::quit) {
             // 0x7ce0:0x1f8f clears only the lower prompt area (y133..199).
-            r.fillRect(0, 133, SCR_W, SCR_H - 133, kBlack);
+            renderer::fillRect(0, 133, SCR_W, SCR_H - 133, kBlack);
             std::string prompt = "You have " + money(cash) +
                                  " to spend.\\Which number? ";
             int ex = 0, ey = 0;
-            r.pascalTextEx(0, 135, prompt, kWhite, &ex, &ey);
-            r.present();
+            renderer::pascalTextEx(0, 135, prompt, kWhite, &ex, &ey);
+            renderer::present();
             std::string in = readMenuInput(ex, ey, "12345678", false, 1, 1);
-            if (r.quit) return;
+            if (renderer::quit) return;
             if (in.empty()) continue;
             if (in[0] == '8') {
                 game.oxen = inv.oxen;
@@ -1329,19 +1329,19 @@ void Game::insertHighScore(const std::string& name, int score) {
             int item = in[0] - '1';
             // 0x7ce0:0x2056 pre-validates quantity 1 with no error suffix.
             if (!validateAndReport(item, 1, false)) {
-                if (r.quit) return;
+                if (renderer::quit) return;
                 continue;
             }
             std::string qprompt = fortstore::quantityPrompt(item);
             int qex = 0, qey = 0;
-            r.pascalTextEx(0, 160, qprompt, kWhite, &qex, &qey);
-            r.present();
+            renderer::pascalTextEx(0, 160, qprompt, kWhite, &qex, &qey);
+            renderer::present();
             int maxLen = (item == fortstore::Food) ? 4 : 3;
             std::string qin = readMenuInput(qex, qey, "0123456789", false, maxLen, 1);
-            if (r.quit) return;
+            if (renderer::quit) return;
             int qty = qin.empty() ? 0 : std::atoi(qin.c_str());
             if (!validateAndReport(item, qty, true)) {
-                if (r.quit) return;
+                if (renderer::quit) return;
                 continue;
             }
             fortstore::applyPurchase(item, qty, inv, cash, landmark);
@@ -1393,22 +1393,22 @@ void Game::insertHighScore(const std::string& name, int score) {
         for (int i = 0; i < 7; ++i) x[i] = R::fromInt(inv[i]);
 
         auto drawTradeScreen = [&]() {
-            r.clear(0);
+            renderer::clear(0);
             if (auto* sup = assets.image("SUPPLIES")) {
-                r.drawSprite(sup, 0, 0, 54, 33, 10, 38, true);
-                r.drawSprite(sup, 59, 0, 46, 45, 24, 86, true);
-                r.drawSprite(sup, 109, 0, 72, 50, 100, 96, true);
-                r.drawSprite(sup, 67, 51, 80, 42, 200, 94, true);
+                renderer::drawSprite(sup, 0, 0, 54, 33, 10, 38, true);
+                renderer::drawSprite(sup, 59, 0, 46, 45, 24, 86, true);
+                renderer::drawSprite(sup, 109, 0, 72, 50, 100, 96, true);
+                renderer::drawSprite(sup, 67, 51, 80, 42, 200, 94, true);
                 // 0x14c60:0x3ea's inclusive crop at this call leaves the
                 // topmost rifle pixel (source 135,52) transparent.
-                r.pixel(268, 95, 0);
+                renderer::pixel(268, 95, 0);
             }
             drawSuppliesTextBlock(false);
         };
         auto noTrade = [&]() {
             centeredText(160, "No one wants to", 15);
             centeredText(169, "trade with you today.", 15);
-            r.present();
+            renderer::present();
             waitSpacePrompt();
         };
 
@@ -1416,7 +1416,7 @@ void Game::insertHighScore(const std::string& name, int score) {
         // 0x7ce0:0x1272 calls 0x10490:0x3be4(0): advances date/health for the
         // spent day (and consumes one PRNG step).
         game.dailyUpdate(0);
-        r.present();
+        renderer::present();
 
         int needItem = game.rngInt(7);
         int offerItem = game.rngInt(7);
@@ -1473,17 +1473,17 @@ void Game::insertHighScore(const std::string& name, int score) {
             tradeItemPhrase(needItem, wanted) + ".  ";
         if (haveNeed < wanted) {
             part1 += "You don't have this.";
-            r.pascalText(14, 155, otWrapText(part1, 276), 15);
-            r.present();
+            renderer::pascalText(14, 155, otWrapText(part1, 276), 15);
+            renderer::present();
             waitSpacePrompt();
             return false;
         }
         std::string msg = part1 + std::string(he ? "He" : "She") +
             " will trade you " + tradeItemPhrase(offerItem, offered) + ".";
         // 0x7ce0:0x1664 wraps the complete offer sentence at 274 px.
-        r.pascalText(14, 155, otWrapText(msg, 274), 15);
-        r.pascalText(14, 192, "Are you willing to trade? ", 15);
-        r.present();
+        renderer::pascalText(14, 155, otWrapText(msg, 274), 15);
+        renderer::pascalText(14, 192, "Are you willing to trade? ", 15);
+        renderer::present();
         if (readYesNo(14 + 26 * 8, 192) != 'Y') return false;
         // Apply trade to supplies (inventory snapshot arithmetic).  The
         // broken-wagon missing-part special case consumes one of the received
@@ -1511,8 +1511,8 @@ void Game::insertHighScore(const std::string& name, int score) {
             }
         }
         drawSuppliesTextBlock(false);
-        r.present();
-        if (!r.headless) SDL_Delay(1000);
+        renderer::present();
+        if (!renderer::headless) SDL_Delay(1000);
         return true;
     }
 
@@ -1527,16 +1527,16 @@ void Game::insertHighScore(const std::string& name, int score) {
         // Exact 0x7ce0:0x17eb dialogue screen: 1df2(0,170) ornament frame,
         // wrapped " speaker tells you: " at (36,45), then wrapped text at the
         // saved cursor, SPACE wait.
-        r.clear(0);
+        renderer::clear(0);
         ornamentFrame(0, 170);
         std::string header = d.speaker + " tells you:";
         std::string wrappedHeader = otWrapText(header, 248);
         int ex = 0, ey = 0;
-        r.pascalTextEx(36, 45, wrappedHeader, 15, &ex, &ey);
+        renderer::pascalTextEx(36, 45, wrappedHeader, 15, &ex, &ey);
         // Original body starts on the line after the header cursor (y=63)
         // and is wrapped with surrounding double quotes at width 248.
         std::string wrappedBody = otWrapText("\"" + d.text + "\"", 248);
-        r.pascalText(36, 63, wrappedBody, 15);
+        renderer::pascalText(36, 63, wrappedBody, 15);
         waitSpacePrompt();
     }
 
@@ -1547,24 +1547,24 @@ void Game::insertHighScore(const std::string& name, int score) {
             "  1. a steady pace\\  2. a strenuous pace\\  3. a grueling pace\\  4. ";
         const std::string dynStr = "find out what these\\different paces mean\\";
         while (true) {
-            r.clear(0);
+            renderer::clear(0);
             ornamentFrame(0, 170);
             centeredText(27, "Change pace");
             centeredText(36, "(currently \"" + Game::paceName(game.pace) + "\")");
             int ex = 0, ey = 0;
-            int storedY = r.pascalTextEx(36, 55, paceStr, 15, &ex, &ey);
-            storedY = r.pascalTextEx(ex, ey, dynStr, 15, &ex, &ey);
+            int storedY = renderer::pascalTextEx(36, 55, paceStr, 15, &ex, &ey);
+            storedY = renderer::pascalTextEx(ex, ey, dynStr, 15, &ex, &ey);
             promptAt(36, storedY);
-            r.present();
+            renderer::present();
             std::string in = readMenuInput(204, storedY, "1234");
-            if (r.quit || in.empty()) return;
+            if (renderer::quit || in.empty()) return;
             {
                 int c = in[0] - '0';
                 if (c <= 3) { game.pace = c - 1; return; }
                 // 0x7ce0:0x25d7..2693 exact pace-help layout.
-                r.clear(0);
+                renderer::clear(0);
                 // setcolor(1); line(10,18)-(56,18) in cyan.
-                r.fillRect(10, 18, 56 - 10 + 1, 1, 1);
+                renderer::fillRect(10, 18, 56 - 10 + 1, 1, 1);
                 const char* paras[3] = {
                     "steady - You travel about 8 hours a day, taking frequent rests.  You take care not to get too tired.",
                     "strenuous - You travel about 12 hours a day, starting just after sunrise and stopping shortly before sunset.  You stop to rest only when necessary.  You finish each day feeling very tired.",
@@ -1572,16 +1572,16 @@ void Game::insertHighScore(const std::string& name, int score) {
                 };
                 int ex2 = 0, ey2 = 0;
                 // First two source strings carry a trailing '\' newline.
-                int y = r.pascalTextEx(10, 10, otWrapText(paras[0], 300) + "\\",
+                int y = renderer::pascalTextEx(10, 10, otWrapText(paras[0], 300) + "\\",
                                        15, &ex2, &ey2);
-                r.fillRect(10, y + 8, 80 - 10 + 1, 1, 1);
-                y = r.pascalTextEx(10, y, otWrapText(paras[1], 300) + "\\",
+                renderer::fillRect(10, y + 8, 80 - 10 + 1, 1, 1);
+                y = renderer::pascalTextEx(10, y, otWrapText(paras[1], 300) + "\\",
                                    15, &ex2, &ey2);
-                r.fillRect(10, y + 8, 68 - 10 + 1, 1, 1);
-                r.pascalText(10, y, otWrapText(paras[2], 300), 15);
-                r.present();
+                renderer::fillRect(10, y + 8, 68 - 10 + 1, 1, 1);
+                renderer::pascalText(10, y, otWrapText(paras[2], 300), 15);
+                renderer::present();
                 waitSpacePrompt();
-                if (r.quit) return;
+                if (renderer::quit) return;
                 // 0x7ce0:0x26a1 loops back to the pace menu after option 4.
                 continue;
             }
@@ -1597,22 +1597,22 @@ void Game::insertHighScore(const std::string& name, int score) {
         const std::string s2 = "meager - meals are small, but\\adequate.\\";
         const std::string s3 = "bare bones - meals are very\\small; everyone stays hungry.\\";
         while (true) {
-            r.clear(0);
+            renderer::clear(0);
             ornamentFrame(0, 182);
             centeredText(24, "Change food rations");
             centeredText(33, "(currently \"" + Game::rationName(game.rations) + "\")");
             int ex = 0, ey = 0;
-            int storedY = r.pascalTextEx(36, 51, head, 15, &ex, &ey);
+            int storedY = renderer::pascalTextEx(36, 51, head, 15, &ex, &ey);
             int descX = ex;
-            storedY = r.pascalTextEx(descX, ey, s1, 15, &ex, &ey);
-            storedY = r.pascalTextEx(36, storedY, "  2. ", 15, &ex, &ey);
-            storedY = r.pascalTextEx(descX, ey, s2, 15, &ex, &ey);
-            storedY = r.pascalTextEx(36, storedY, "  3. ", 15, &ex, &ey);
-            storedY = r.pascalTextEx(descX, ey, s3, 15, &ex, &ey);
+            storedY = renderer::pascalTextEx(descX, ey, s1, 15, &ex, &ey);
+            storedY = renderer::pascalTextEx(36, storedY, "  2. ", 15, &ex, &ey);
+            storedY = renderer::pascalTextEx(descX, ey, s2, 15, &ex, &ey);
+            storedY = renderer::pascalTextEx(36, storedY, "  3. ", 15, &ex, &ey);
+            storedY = renderer::pascalTextEx(descX, ey, s3, 15, &ex, &ey);
             promptAt(36, storedY);
-            r.present();
+            renderer::present();
             std::string in = readMenuInput(204, storedY, "123");
-            if (r.quit || in.empty()) return;
+            if (renderer::quit || in.empty()) return;
             game.rations = in[0] - '1';
             return;
         }
@@ -1623,13 +1623,13 @@ void Game::insertHighScore(const std::string& name, int score) {
         // screen (without a full redraw, preserving the typed choice),
         // prompt at the saved text cursor, 1-digit 0-9 input, calendar update
         // redrawing the date strip, then 1ee3 restores the popup background.
-        r.popupOpen(55, 64, 264, 93, 3);
+        renderer::popupOpen(55, 64, 264, 93, 3);
         // 1e64 leaves the text cursor at (x1+13, y1+7) = (68,71).
         int ex = 0, ey = 0;
-        r.pascalTextEx(68, 71, "How many days would you\\like to rest? ", 15, &ex, &ey);
-        r.present();
+        renderer::pascalTextEx(68, 71, "How many days would you\\like to rest? ", 15, &ex, &ey);
+        renderer::present();
         std::string in = readMenuInput(68 + 14 * 8, 71 + 9, "0123456789");
-        if (r.quit) { r.popupClose(); return; }
+        if (renderer::quit) { renderer::popupClose(); return; }
         if (!in.empty()) {
             int days = in[0] - '0';
             for (int i = 0; i < days; ++i) {
@@ -1637,14 +1637,14 @@ void Game::insertHighScore(const std::string& name, int score) {
                 // clear date strip (0,9)-(319,19), redraw centered date.
                 SDL_Delay(700);
                 game.dailyUpdate(0);
-                r.resetClip();
-                r.fillRect(0, 9, SCR_W, 11, 0);
+                renderer::resetClip();
+                renderer::fillRect(0, 9, SCR_W, 11, 0);
                 centeredText(9, dateString());
-                r.present();
+                renderer::present();
             }
         }
-        r.popupClose();
-        r.present();
+        renderer::popupClose();
+        renderer::present();
     }
 
     int dallesMenu() {
@@ -1652,21 +1652,21 @@ void Game::insertHighScore(const std::string& name, int score) {
         const std::string sDalles =
             "The trail divides here.\\You may:\\\\\\  1. float down the Columbia River\\\\"
             "  2. take the Barlow Toll Road\\\\\\What is your choice? ";
-        r.clear(0);
+        renderer::clear(0);
         ornamentFrame(20, 170);
         clearInner(20, 170);
         int ex = 0, ey = 0;
-        r.pascalTextEx(26, 55, sDalles, 15, &ex, &ey);
-        r.present();
+        renderer::pascalTextEx(26, 55, sDalles, 15, &ex, &ey);
+        renderer::present();
         std::string in = readMenuInput(26 + 21 * 8, ey, "12");
-        if (r.quit || in.empty()) return -1;
+        if (renderer::quit || in.empty()) return -1;
         return in[0] - '1';
     }
 
     bool barlowPrompt() {
         // 0x320:0x30e2: ornament frame, inner clear, exact Barlow question at
         // X=26,Y=78, inline Y/N input at the saved cursor.
-        r.clear(0);
+        renderer::clear(0);
         ornamentFrame(20, 170);
         clearInner(20, 170);
         // 0x320:0x309f: cost = trunc(oxen * 0.5) * 0.5 + 5.0 dollars.
@@ -1674,14 +1674,14 @@ void Game::insertHighScore(const std::string& name, int score) {
         std::string msg = "You must pay " + money(costCents) +
             " to travel the\\Barlow road.  Are you willing to do\\this?\\";
         int ex = 0, ey = 0;
-        int finalY = r.pascalTextEx(26, 78, msg, 15, &ex, &ey);
-        r.present();
+        int finalY = renderer::pascalTextEx(26, 78, msg, 15, &ex, &ey);
+        renderer::present();
         char ans = readYesNo(ex, ey);
-        if (r.quit) return false;
+        if (renderer::quit) return false;
         if (ans != 'Y') return false;
         if (game.cashCents < costCents) {
-            r.pascalText(26, finalY, "You do not have enough cash.", 15);
-            r.present();
+            renderer::pascalText(26, finalY, "You do not have enough cash.", 15);
+            renderer::present();
             waitSpacePrompt();
             return false;
         }
@@ -1697,24 +1697,24 @@ void Game::insertHighScore(const std::string& name, int score) {
         for (char c : combined) if (c == '\\') ++lineCount;
         if (lineCount == 0) lineCount = 1;
         int y2 = 0x3d + 9 * lineCount;
-        r.popupOpen(30, 50, 290, y2, 3);
+        renderer::popupOpen(30, 50, 290, y2, 3);
         int ex = 0, ey = 57;
-        r.pascalTextEx(43, 57, wrapped, 15, &ex, &ey);
-        if (!d.lossList.empty()) r.pascalText(67, ey, d.lossList, 15);
-        r.present();
+        renderer::pascalTextEx(43, 57, wrapped, 15, &ex, &ey);
+        if (!d.lossList.empty()) renderer::pascalText(67, ey, d.lossList, 15);
+        renderer::present();
         waitSpacePrompt();
-        if (r.quit) { r.popupClose(); return; }
-        r.popupClose();
-        r.present();
+        if (renderer::quit) { renderer::popupClose(); return; }
+        renderer::popupClose();
+        renderer::present();
         SDL_Delay(500);
         if (d.allDead) {
-            r.popupOpen(62, 80, 258, 109, 3);
-            r.pascalText(75, 87, "Everyone in the party\\has died.", 15);
-            r.present();
+            renderer::popupOpen(62, 80, 258, 109, 3);
+            renderer::pascalText(75, 87, "Everyone in the party\\has died.", 15);
+            renderer::present();
             waitSpacePrompt();
-            if (r.quit) { r.popupClose(); return; }
-            r.popupClose();
-            r.present();
+            if (renderer::quit) { renderer::popupClose(); return; }
+            renderer::popupClose();
+            renderer::present();
             SDL_Delay(500);
         }
     }
@@ -1723,14 +1723,14 @@ void Game::insertHighScore(const std::string& name, int score) {
         for (const auto& op : ops) {
             switch (op.type) {
                 case raft::Op::FillRect:
-                    r.fillRect(op.x1, op.y1, op.x2 - op.x1 + 1, op.y2 - op.y1 + 1, op.color);
+                    renderer::fillRect(op.x1, op.y1, op.x2 - op.x1 + 1, op.y2 - op.y1 + 1, op.color);
                     break;
                 case raft::Op::Line:
-                    r.line(op.x1, op.y1, op.x2, op.y2, op.color);
+                    renderer::line(op.x1, op.y1, op.x2, op.y2, op.color);
                     break;
                 case raft::Op::Sprite:
                     if (auto* img = assets.image("FLOAT"))
-                        r.drawSpriteKey(img, op.sx, op.sy, op.sw, op.sh,
+                        renderer::drawSpriteKey(img, op.sx, op.sy, op.sw, op.sh,
                                         op.dx, op.dy, op.keyColor);
                     break;
                 case raft::Op::Delay:
@@ -1750,27 +1750,27 @@ void Game::insertHighScore(const std::string& name, int score) {
         auto restoreP16 = [&](int x1, int y1, int x2, int y2) {
             if (auto* img = assets.image("P16")) {
                 int w = x2 - x1 + 1, h = y2 - y1 + 1;
-                r.drawSprite(img, x1, y1, w, h, x1, y1, false);
+                renderer::drawSprite(img, x1, y1, w, h, x1, y1, false);
             }
         };
         // 0x412e: save/clear (38,49)-(282,82), draw 3-line instructions, wait.
-        r.fillRect(38, 49, 282 - 38 + 1, 82 - 49 + 1, 0);
-        r.pascalText(44, 53,
+        renderer::fillRect(38, 49, 282 - 38 + 1, 82 - 49 + 1, 0);
+        renderer::pascalText(44, 53,
             "Use the arrow keys to guide\\your raft through the rushing\\waters of the Columbia River.", 15);
         waitSpacePrompt();
-        if (r.quit) return;
+        if (renderer::quit) return;
         restoreP16(38, 49, 282, 82);
-        r.present();
+        renderer::present();
         SDL_Delay(300);
         // Second overlay: clear (34,49)-(284,92), wrap 240 px at (40,53), wait.
-        r.fillRect(34, 49, 284 - 34 + 1, 92 - 49 + 1, 0);
+        renderer::fillRect(34, 49, 284 - 34 + 1, 92 - 49 + 1, 0);
         std::string s2 = otWrapText(
             "After passing the third direction sign, land your raft at the trail to the Willamette Valley.", 240);
-        r.pascalText(40, 53, s2, 15);
+        renderer::pascalText(40, 53, s2, 15);
         waitSpacePrompt();
-        if (r.quit) return;
+        if (renderer::quit) return;
         restoreP16(34, 49, 284, 92);
-        r.present();
+        renderer::present();
         SDL_Delay(600);
     }
 
@@ -1778,16 +1778,16 @@ void Game::insertHighScore(const std::string& name, int score) {
         int c;
         while (true) {
             c = dallesMenu();
-            if (r.quit || c < 0) return;
+            if (renderer::quit || c < 0) return;
             if (c == 1) {
                 int costCents = game.oxen * 50 + 500;
                 if (barlowPrompt()) {
-                    if (r.quit) return;
+                    if (renderer::quit) return;
                     game.cashCents -= costCents;
                     game.chooseBranch(2);
                     return;
                 }
-                if (r.quit) return;
+                if (renderer::quit) return;
                 // Decline / unaffordable Barlow re-prompts the Dalles menu.
                 continue;
             }
@@ -1795,39 +1795,39 @@ void Game::insertHighScore(const std::string& name, int score) {
         }
         {
             // 0x320:0x36c6..0x36fa: show P16.PCC, then play the raft game.
-            r.clear(0);
-            if (auto* p16 = assets.image("P16")) r.drawImage(p16, 0, 0);
-            r.present();
+            renderer::clear(0);
+            if (auto* p16 = assets.image("P16")) renderer::drawImage(p16, 0, 0);
+            renderer::present();
             showRaftInstructions();
-            if (r.quit) return;
+            if (renderer::quit) return;
 
             // Flush key presses left over from instructions.
             SDL_Event ev;
             while (SDL_PollEvent(&ev)) {
-                if (ev.type == SDL_QUIT) { r.quit = true; return; }
-                if (ev.type == SDL_WINDOWEVENT) r.handleWindowEvent(ev);
+                if (ev.type == SDL_QUIT) { renderer::quit = true; return; }
+                if (ev.type == SDL_WINDOWEVENT) renderer::handleWindowEvent(ev);
             }
 
             raft::Simulation sim;
             sim.start(game, [](int n) { return game.rngInt(n); }, []() { return game.rngReal(); });
             applyRaftOps(sim.takeOps());
-            r.present();
-            if (r.replayRaft) {
+            renderer::present();
+            if (renderer::replayRaft) {
                 auto captureRaftFrame = [&]() {
-                    if (r.replayRaftCaptures.count(sim.frameNumber()))
-                        r.replayFrames.emplace_back(r.fb, r.fb + SCR_W * SCR_H);
+                    if (renderer::replayRaftCaptures.count(sim.frameNumber()))
+                        renderer::replayFrames.emplace_back(renderer::fb, renderer::fb + SCR_W * SCR_H);
                 };
                 captureRaftFrame();
-                while (!sim.finished() && !r.quit) {
-                    auto kit = r.replayRaftKeys.find(sim.frameNumber());
-                    if (kit != r.replayRaftKeys.end()) sim.queueKey(kit->second);
+                while (!sim.finished() && !renderer::quit) {
+                    auto kit = renderer::replayRaftKeys.find(sim.frameNumber());
+                    if (kit != renderer::replayRaftKeys.end()) sim.queueKey(kit->second);
                     sim.frameStep();
                     auto ops = sim.takeOps();
                     if (!ops.empty()) {
                         applyRaftOps(ops);
-                        r.present();
+                        renderer::present();
                     }
-                    if (r.quit) break;
+                    if (renderer::quit) break;
                     // An all-dead/destroyed outcome aborts the original raft
                     // loop before the next 0x3e82 frame-header capture.
                     if (!sim.allDead() && !game.gameOver) captureRaftFrame();
@@ -1836,8 +1836,8 @@ void Game::insertHighScore(const std::string& name, int score) {
             auto pump = [&]() {
                 SDL_Event e;
                 while (SDL_PollEvent(&e)) {
-                    if (e.type == SDL_QUIT) { r.quit = true; break; }
-                    if (e.type == SDL_WINDOWEVENT) { r.handleWindowEvent(e); continue; }
+                    if (e.type == SDL_QUIT) { renderer::quit = true; break; }
+                    if (e.type == SDL_WINDOWEVENT) { renderer::handleWindowEvent(e); continue; }
                     if (e.type == SDL_KEYDOWN) {
                         int code = mapHuntingKey(e.key.keysym.sym);
                         if (code) sim.queueKey(code);
@@ -1845,17 +1845,17 @@ void Game::insertHighScore(const std::string& name, int score) {
                 }
             };
             uint64_t nextTick = SDL_GetTicks() + 55;
-            while (!sim.finished() && !r.quit) {
+            while (!sim.finished() && !renderer::quit) {
                 pump();
-                if (r.quit) break;
+                if (renderer::quit) break;
                 sim.frameStep();
                 auto ops = sim.takeOps();
                 if (!ops.empty()) {
                     applyRaftOps(ops);
-                    r.present();
+                    renderer::present();
                 }
-                if (sim.finished() || r.quit) break;
-                while (!r.quit && SDL_GetTicks() < nextTick) {
+                if (sim.finished() || renderer::quit) break;
+                while (!renderer::quit && SDL_GetTicks() < nextTick) {
                     pump();
                     SDL_Delay(1);
                 }
@@ -1864,14 +1864,14 @@ void Game::insertHighScore(const std::string& name, int score) {
                     nextTick = SDL_GetTicks() + 55;
             }
             }
-            if (r.quit) return;
-            if (r.replayRaft && r.replayRaftStopAtEnd) { r.quit = true; return; }
+            if (renderer::quit) return;
+            if (renderer::replayRaft && renderer::replayRaftStopAtEnd) { renderer::quit = true; return; }
             if (sim.allDead() || game.gameOver) return;
             // 0x412e end: 1000 ms pause, clear, distance remaining=0 and
             // arrival flag set for landmark 17 (Willamette Valley).
             SDL_Delay(1000);
-            r.clear(0);
-            r.present();
+            renderer::clear(0);
+            renderer::present();
             game.nextLandmark = 17;
             game.currentLandmark = 17;
             game.distanceRemaining = 0;
@@ -1885,12 +1885,12 @@ void Game::insertHighScore(const std::string& name, int score) {
     void handleVictory() {
         // 0x7ce0:0x39a opening popup: 1e64(36,65,284,115), congrats message,
         // SPACE wait, then 1ee3 restore.
-        r.popupOpen(36, 65, 284, 115, 3);
-        r.pascalText(49, 72,
+        renderer::popupOpen(36, 65, 284, 115, 3);
+        renderer::pascalText(49, 72,
             "Congratulations!  You have\\made it to Oregon!  Let's\\see how many points you have\\received.", 15);
         waitSpacePrompt();
-        r.popupClose();
-        if (r.quit) return;
+        renderer::popupClose();
+        if (renderer::quit) return;
 
         // Points breakdown screen (0x7ce0:0x3e4..0xb99).
         // Values are drawn unmultiplied first; non-banker occupations get
@@ -1916,10 +1916,10 @@ void Game::insertHighScore(const std::string& name, int score) {
         };
         const std::string title = "Points for arriving in Oregon";
         int half = (int)title.size() * 8 / 2;
-        r.clear(0);
+        renderer::clear(0);
         int bx1 = 156 - half, bx2 = 164 + half;
-        r.fillRect(bx1, 2, bx2 - bx1 + 1, 12, 15);
-        r.text(160 - half, 4, title, 0, 15);
+        renderer::fillRect(bx1, 2, bx2 - bx1 + 1, 12, 15);
+        renderer::text(160 - half, 4, title, 0, 15);
         int alive = game.aliveCount();
         std::vector<std::string> body;
         body.push_back(fmt5(alive) + (alive > 1 ? " people" : " person") +
@@ -1934,11 +1934,11 @@ void Game::insertHighScore(const std::string& name, int score) {
         body.push_back(fmt5(game.food) + " pound" + (game.food == 1 ? "" : "s") + " of food");
         body.push_back(std::string(6, ' ') + money(game.cashCents) + " cash");
         for (int i = 0; i < 8; ++i) {
-            r.text(0, 36 + i * 9, body[i], 15, 0);
-            r.text(260, 36 + i * 9, fmt5(vals[i]), 15, 0);
+            renderer::text(0, 36 + i * 9, body[i], 15, 0);
+            renderer::text(260, 36 + i * 9, fmt5(vals[i]), 15, 0);
         }
-        r.text(206, 117, "Total:", 15, 0);
-        r.text(260, 117, fmt5(score), 15, 0);
+        renderer::text(206, 117, "Total:", 15, 0);
+        renderer::text(260, 117, fmt5(score), 15, 0);
         if (game.occupation != Occupation::Banker) {
             int mult = game.occupationMultiplier();
             const char* who = game.occupation == Occupation::Carpenter
@@ -1946,25 +1946,25 @@ void Game::insertHighScore(const std::string& name, int score) {
             const char* how = mult == 2 ? "doubled" : "tripled";
             std::string phrase = std::string("For going as a ") + who +
                 ", your points are " + how + ".";
-            r.pascalText(30, 144, otWrapText(phrase, 260), 15, 0);
+            renderer::pascalText(30, 144, otWrapText(phrase, 260), 15, 0);
             waitSpacePrompt();
-            if (r.quit) return;
+            if (renderer::quit) return;
             score = 0;
             for (int i = 0; i < 8; ++i) {
                 vals[i] *= mult;
                 score += vals[i];
             }
             // 0x7ce0:0xadc function 9 redraws right-hand values + total.
-            r.fillRect(260, 30, SCR_W - 260, 116 - 30 + 1, 0);
+            renderer::fillRect(260, 30, SCR_W - 260, 116 - 30 + 1, 0);
             for (int i = 0; i < 8; ++i)
-                r.text(260, 36 + i * 9, fmt5(vals[i]), 15, 0);
-            r.text(260, 117, fmt5(score), 15, 0);
-            r.present();
+                renderer::text(260, 36 + i * 9, fmt5(vals[i]), 15, 0);
+            renderer::text(260, 117, fmt5(score), 15, 0);
+            renderer::present();
             waitSpacePrompt();
-            if (r.quit) return;
+            if (renderer::quit) return;
         } else {
             waitSpacePrompt();
-            if (r.quit) return;
+            if (renderer::quit) return;
         }
         // 0x7ce0:0xaef..0xb9e: find insertion rank (1-based) in the
         // current top-ten table.  Equal scores stay above the new entry.
@@ -1983,15 +1983,15 @@ void Game::insertHighScore(const std::string& name, int score) {
             game.highScores[rank - 1] = {"", 0x7fff};
 
             auto drawTopTen = [&]() {
-                r.text(160 - 9 * 8, 10, "The Oregon Top Ten", 15, 0);
-                r.pascalText(0, 31, "  Name            Points    Rating", 15, 0);
+                renderer::text(160 - 9 * 8, 10, "The Oregon Top Ten", 15, 0);
+                renderer::pascalText(0, 31, "  Name            Points    Rating", 15, 0);
                 int firstY = 58 - rank - 1;
                 for (int i = 0; i < 10; ++i) {
                     int y = firstY + i * 9;
                     if (i < (int)game.highScores.size()) {
                         const auto& h = game.highScores[i];
                         if (!h.name.empty())
-                            r.text(8, y, h.name, 15, 0);
+                            renderer::text(8, y, h.name, 15, 0);
                         int sc = (int)h.score;
                         if (sc >= 0 && sc < 0x7fff) {
                             char sb[32];
@@ -1999,15 +1999,15 @@ void Game::insertHighScore(const std::string& name, int score) {
                             std::string line = sb;
                             std::string rating = game.ratingForScore(sc);
                             if (!rating.empty()) line += "   " + rating;
-                            r.text(144, y, line, 15, 0);
+                            renderer::text(144, y, line, 15, 0);
                         }
                     }
                 }
             };
 
-            r.clear(0);
+            renderer::clear(0);
             drawTopTen();
-            r.pascalText(24, 160,
+            renderer::pascalText(24, 160,
                 "Congratulations!  Type your\\name as you would like to see\\it on the Oregon Top Ten list.",
                 15, 0);
             int fieldY = rank * 8 + 48;
@@ -2018,20 +2018,20 @@ void Game::insertHighScore(const std::string& name, int score) {
             game.highScores[rank - 1].score = (uint16_t)score;
             persistHighScores();
             // Refresh list below the title and ask whether to change the name.
-            r.fillRect(0, 20, SCR_W, 180, 0);
+            renderer::fillRect(0, 20, SCR_W, 180, 0);
             drawTopTen();
-            r.pascalText(32, 168, "Would you like to make any\\   changes? ", 15, 0);
-            r.present();
+            renderer::pascalText(32, 168, "Would you like to make any\\   changes? ", 15, 0);
+            renderer::present();
             while (true) {
                 std::string ans = readMenuInput(128, 177, "YESNOyesno", false, 3, 1);
-                if (r.quit || ans.empty()) return;
+                if (renderer::quit || ans.empty()) return;
                 char c = ans[0];
                 if (c == 'Y' || c == 'y') {
                     game.highScores[rank - 1] = {"", 0x7fff};
                     persistHighScores();
-                    r.clear(0);
+                    renderer::clear(0);
                     drawTopTen();
-                    r.pascalText(24, 160,
+                    renderer::pascalText(24, 160,
                         "Congratulations!  Type your\\name as you would like to see\\it on the Oregon Top Ten list.",
                         15, 0);
                     if (!readTextFieldAt(8, fieldY, 15, validNameChar, name)) return;
@@ -2039,10 +2039,10 @@ void Game::insertHighScore(const std::string& name, int score) {
                     game.highScores[rank - 1].name = name.substr(0, 15);
                     game.highScores[rank - 1].score = (uint16_t)score;
                     persistHighScores();
-                    r.fillRect(0, 20, SCR_W, 180, 0);
+                    renderer::fillRect(0, 20, SCR_W, 180, 0);
                     drawTopTen();
-                    r.pascalText(32, 168, "Would you like to make any\\   changes? ", 15, 0);
-                    r.present();
+                    renderer::pascalText(32, 168, "Would you like to make any\\   changes? ", 15, 0);
+                    renderer::present();
                 } else if (c == 'N' || c == 'n') {
                     return;
                 }
@@ -2050,14 +2050,14 @@ void Game::insertHighScore(const std::string& name, int score) {
         } else {
             // 0x7ce0:0xb9e: show empty-rank table then the qualification
             // message at (24,160) wrapped to 270 px, followed by WaitSpace.
-            r.clear(0);
-            r.text(160 - 9 * 8, 10, "The Oregon Top Ten", 15, 0);
-            r.pascalText(0, 31, "  Name            Points    Rating", 15, 0);
+            renderer::clear(0);
+            renderer::text(160 - 9 * 8, 10, "The Oregon Top Ten", 15, 0);
+            renderer::pascalText(0, 31, "  Name            Points    Rating", 15, 0);
             int firstY = 58 - 1;
             for (int i = 0; i < 10 && i < (int)game.highScores.size(); ++i) {
                 int y = firstY + i * 9;
                 if (!game.highScores[i].name.empty())
-                    r.text(8, y, game.highScores[i].name, 15, 0);
+                    renderer::text(8, y, game.highScores[i].name, 15, 0);
                 int sc = (int)game.highScores[i].score;
                 if (sc >= 0 && sc < 0x7fff) {
                     char sb[32];
@@ -2065,13 +2065,13 @@ void Game::insertHighScore(const std::string& name, int score) {
                     std::string line = sb;
                     std::string rating = game.ratingForScore(sc);
                     if (!rating.empty()) line += "   " + rating;
-                    r.text(144, y, line, 15, 0);
+                    renderer::text(144, y, line, 15, 0);
                 }
             }
             std::string msg = "You have accumulated " + std::to_string(score) +
                 " points.  This is not enough to qualify for the Oregon Top Ten.";
-            r.pascalText(24, 160, otWrapText(msg, 270), 15, 0);
-            r.present();
+            renderer::pascalText(24, 160, otWrapText(msg, 270), 15, 0);
+            renderer::present();
             waitSpacePrompt();
         }
     }
@@ -2090,15 +2090,15 @@ void Game::insertHighScore(const std::string& name, int score) {
         // 0x7ce0:0x0c63: display updated Top Ten, then loop on
         // "Would you like to make any changes? " with 1-10 rank editing.
         while (true) {
-            r.clear(0);
-            r.fillRect(0, 0, SCR_W, 1, 1);
-            r.fillRect(0, 20, SCR_W, 1, 1);
+            renderer::clear(0);
+            renderer::fillRect(0, 0, SCR_W, 1, 1);
+            renderer::fillRect(0, 20, SCR_W, 1, 1);
             centeredText(7, "The Oregon Top Ten", 15);
-            r.pascalText(0, 31, "  Name            Points    Rating\\\\", 15);
+            renderer::pascalText(0, 31, "  Name            Points    Rating\\\\", 15);
             const int startY = 48;
             for (int i = 0; i < 10 && i < (int)game.highScores.size(); ++i) {
                 int y = startY + i * 9;
-                r.text(8, y, game.highScores[i].name, 15);
+                renderer::text(8, y, game.highScores[i].name, 15);
                 int sc = (int)game.highScores[i].score;
                 std::string line;
                 if (sc < 0x7fff) {
@@ -2109,26 +2109,26 @@ void Game::insertHighScore(const std::string& name, int score) {
                 if (sc >= 0 && sc <= 0xbb7) line += "   Greenhorn";
                 else if (sc >= 0xbb8 && sc <= 0x176f) line += "   Adventurer";
                 else if (sc >= 0x1770 && sc <= 0x7530) line += "   Trail guide";
-                r.text(144, y, line, 15);
+                renderer::text(144, y, line, 15);
             }
             int cex = 0, cey = 0;
-            r.pascalTextEx(32, 157, "Would you like to make any\\   changes? ", 15, &cex, &cey);
-            r.present();
+            renderer::pascalTextEx(32, 157, "Would you like to make any\\   changes? ", 15, &cex, &cey);
+            renderer::present();
             std::string ans;
             while (true) {
                 ans = readMenuInput(cex, cey, "YESNOyesno", false, 3, 1);
-                if (r.quit || ans.empty()) return;
+                if (renderer::quit || ans.empty()) return;
                 char c = ans[0];
                 if (c == 'Y' || c == 'y') break;
                 if (c == 'N' || c == 'n') return;
-                r.fillRect(cex, cey, 33, 8, 0); r.present();
+                renderer::fillRect(cex, cey, 33, 8, 0); renderer::present();
             }
-            r.fillRect(0, 150, SCR_W, 50, 0);
+            renderer::fillRect(0, 150, SCR_W, 50, 0);
             int qx = 0, qy = 0;
-            r.pascalTextEx(32, 157, "Change which name? ", 15, &qx, &qy);
-            r.present();
+            renderer::pascalTextEx(32, 157, "Change which name? ", 15, &qx, &qy);
+            renderer::present();
             std::string which = readMenuInput(qx, qy, "1234567890");
-            if (r.quit || which.empty()) return;
+            if (renderer::quit || which.empty()) return;
             int rank = std::atoi(which.c_str());
             if (rank < 1 || rank > 10) continue;
             if (rank > (int)game.highScores.size()) continue;
@@ -2147,34 +2147,34 @@ void Game::insertHighScore(const std::string& name, int score) {
         int slot = game.currentLandmark < 8 ? 0 : 1;
         // Initial tombstone display with no epitaph, then 0xdb9 SPACE wait.
         renderTombstone(rec);
-        r.present();
+        renderer::present();
         waitSpacePromptDeath();
-        if (r.quit) return;
+        if (renderer::quit) return;
         // Clear bottom strip (0,170)-(319,199) and ask about epitaph.
-        r.fillRect(0, 170, SCR_W, 30, 0);
+        renderer::fillRect(0, 170, SCR_W, 30, 0);
         int ex = 0, ey = 0;
-        r.pascalTextEx(0, 175, "Would you like to write\\an epitaph? ", 15, &ex, &ey);
-        r.present();
+        renderer::pascalTextEx(0, 175, "Would you like to write\\an epitaph? ", 15, &ex, &ey);
+        renderer::present();
         char ans = readYesNo(ex, ey);
         if (!ans) return;
         if (ans == 'N') {
             tombRecords_[slot] = rec;
             savefmt::writeTombstoneRecords(tombRecords_, "TOMB.REC");
             syncTombstonesFromRecords();
-            r.fillRect(0, 172, SCR_W, SCR_H - 172, 0);
+            renderer::fillRect(0, 172, SCR_W, SCR_H - 172, 0);
             centeredText(172, "All of the people", 15);
             centeredText(181, "in your party have died.", 15);
-            r.present();
+            renderer::present();
             waitSpacePromptDeath();
             return;
         }
         std::string epi;
         while (true) {
             // 0x7ce0:0xfe3: clear bottom strip and ask for the epitaph text.
-            r.fillRect(0, 170, SCR_W, 30, 0);
+            renderer::fillRect(0, 170, SCR_W, 30, 0);
             int pex = 0, pey = 0;
-            r.pascalTextEx(0, 173, "What would you like on the\\tombstone?\\", 15, &pex, &pey);
-            r.present();
+            renderer::pascalTextEx(0, 173, "What would you like on the\\tombstone?\\", 15, &pex, &pey);
+            renderer::present();
             std::string e;
             if (!readTextFieldAt(pex, pey, 39, validEpitaphChar, e)) return;
             epi = e;
@@ -2186,10 +2186,10 @@ void Game::insertHighScore(const std::string& name, int score) {
             if (el) std::memcpy(rec.data() + 15, epi.data(), el);
             if (epi.empty()) break;
             renderTombstone(rec);
-            r.fillRect(0, 170, SCR_W, 30, 0);
+            renderer::fillRect(0, 170, SCR_W, 30, 0);
             int cex = 0, cey = 0;
-            r.pascalTextEx(0, 175, "Would you like to make\\changes? ", 15, &cex, &cey);
-            r.present();
+            renderer::pascalTextEx(0, 175, "Would you like to make\\changes? ", 15, &cex, &cey);
+            renderer::present();
             char ch = readYesNo(cex, cey);
             if (!ch) return;
             if (ch == 'N') break;
@@ -2197,10 +2197,10 @@ void Game::insertHighScore(const std::string& name, int score) {
         tombRecords_[slot] = rec;
         savefmt::writeTombstoneRecords(tombRecords_, "TOMB.REC");
         syncTombstonesFromRecords();
-        r.fillRect(0, 172, SCR_W, SCR_H - 172, 0);
+        renderer::fillRect(0, 172, SCR_W, SCR_H - 172, 0);
         centeredText(172, "All of the people", 15);
         centeredText(181, "in your party have died.", 15);
-        r.present();
+        renderer::present();
         waitSpacePromptDeath();
     }
 

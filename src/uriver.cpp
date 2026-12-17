@@ -247,7 +247,7 @@ static std::string riverDepthString(const Game& g) {
 
     void riverIntro() {
         // 0x04420:0x0000 intro page inside the river ornament frame.
-        r.clear(0);
+        renderer::clear(0);
         ornamentFrame(22, 170);
         centeredText(0, landmarkDisplayName(game.currentLandmark));
         centeredText(9, dateString());
@@ -255,13 +255,13 @@ static std::string riverDepthString(const Game& g) {
             "You must cross the river in order to continue.  The river at this point is currently " +
             std::to_string(game.riverWidth) + " feet across, and " +
             riverDepthString(game) + " feet deep in the middle.";
-        r.pascalText(36, 80, otWrapText(desc, 228), 15);
+        renderer::pascalText(36, 80, otWrapText(desc, 228), 15);
         waitSpacePrompt();
     }
 
     int riverMenu() {
         // 0x04420:0x18bb menu screen (0x1e43 clears the inner content).
-        r.clear(0);
+        renderer::clear(0);
         ornamentFrame(22, 170);
         centeredText(0, landmarkDisplayName(game.currentLandmark));
         centeredText(9, dateString());
@@ -270,8 +270,8 @@ static std::string riverDepthString(const Game& g) {
             "Weather: " + Game::weatherName(game.weather) +
             "\\River width: " + std::to_string(game.riverWidth) + " feet\\" +
             "River depth: " + riverDepthString(game) + " feet\\";
-        r.pascalText(4, 45, status, 15);
-        r.pascalText(4, 79, "You may:", 15);
+        renderer::pascalText(4, 45, status, 15);
+        renderer::pascalText(4, 79, "You may:", 15);
         std::vector<std::string> opts;
         opts.push_back("1. attempt to ford the river");
         opts.push_back("2. caulk the wagon and float it across");
@@ -281,14 +281,14 @@ static std::string riverDepthString(const Game& g) {
         opts.push_back(std::to_string(waitNum) + ". wait to see if conditions improve");
         opts.push_back(std::to_string(waitNum + 1) + ". get more information");
         for (size_t i = 0; i < opts.size(); ++i)
-            r.pascalText(4, 95 + 9 * (int)i, opts[i], 15);
+            renderer::pascalText(4, 95 + 9 * (int)i, opts[i], 15);
         promptAt(4, 152);
-        r.present();
+        renderer::present();
         std::string allowed;
         int maxOpt = waitNum + 1;
         for (int i = 1; i <= maxOpt; ++i) allowed.push_back((char)('0' + i));
         std::string in = readMenuInput(4 + 21 * 8, 152, allowed);
-        if (r.quit || in.empty()) return -1;
+        if (renderer::quit || in.empty()) return -1;
         return in[0] - '1';
     }
 
@@ -301,14 +301,14 @@ static std::string riverDepthString(const Game& g) {
         };
         const int ys[3] = {80, 80, 75};
         for (int i = 0; i < 3; ++i) {
-            r.clear(0);
+            renderer::clear(0);
             ornamentFrame(22, 170);
             centeredText(0, landmarkDisplayName(game.currentLandmark));
             centeredText(9, dateString());
             clearInner(22, 170);
-            r.pascalText(36, ys[i], otWrapText(pages[i], 228), 15);
+            renderer::pascalText(36, ys[i], otWrapText(pages[i], 228), 15);
             waitSpacePrompt();
-            if (r.quit) return;
+            if (renderer::quit) return;
         }
     }
 
@@ -374,21 +374,21 @@ static std::string riverDepthString(const Game& g) {
         for (int i = 0; i < 3; ++i) {
             int xl = A + 3 - i, xr = C - 3 + i;
             int yt = B + 1 + i, yb = D - 1 - i;
-            r.fillRect(xl, yt, xr - xl + 1, 1, borderColor);
-            r.fillRect(xl, yb, xr - xl + 1, 1, borderColor);
-            r.fillRect(A + 3 - i, B + 1 + i, 1, (D - 1 - i) - (B + 1 + i) + 1, borderColor);
-            r.fillRect(C - 3 + i, B + 1 + i, 1, (D - 1 - i) - (B + 1 + i) + 1, borderColor);
+            renderer::fillRect(xl, yt, xr - xl + 1, 1, borderColor);
+            renderer::fillRect(xl, yb, xr - xl + 1, 1, borderColor);
+            renderer::fillRect(A + 3 - i, B + 1 + i, 1, (D - 1 - i) - (B + 1 + i) + 1, borderColor);
+            renderer::fillRect(C - 3 + i, B + 1 + i, 1, (D - 1 - i) - (B + 1 + i) + 1, borderColor);
         }
-        r.fillRect(A + 4, B + 1, 1, D - B - 1, borderColor);
-        r.fillRect(C - 4, B + 1, 1, D - B - 1, borderColor);
+        renderer::fillRect(A + 4, B + 1, 1, D - B - 1, borderColor);
+        renderer::fillRect(C - 4, B + 1, 1, D - B - 1, borderColor);
     }
 
     void showRiverCrossingAnimation(int method, const std::string& msg,
                                     const std::string& lossList,
                                     bool damage) {
-        r.clear(0);
+        renderer::clear(0);
         drawBevelBorder(80, 25, 240, 150, 3);
-        r.fillRect(85, 29, 235 - 85 + 1, 146 - 29 + 1, 133);
+        renderer::fillRect(85, 29, 235 - 85 + 1, 146 - 29 + 1, 133);
         if (!damage) {
             // 0x4420:0x143a/145c/147e method sprite from FLOAT.PCC.
             static const int kRect[3][4] = {
@@ -397,17 +397,17 @@ static std::string riverDepthString(const Game& g) {
             static const int kDest[3][2] = {{126, 68}, {126, 72}, {124, 59}};
             if (method >= 0 && method < 3) {
                 if (auto* fl = assets.image("FLOAT"))
-                    r.drawSprite(fl, kRect[method][0], kRect[method][1],
+                    renderer::drawSprite(fl, kRect[method][0], kRect[method][1],
                                  kRect[method][2], kRect[method][3] + 1,
                                  kDest[method][0], kDest[method][1], false);
             }
             // 0x4420:0x1530 peach bank triangle (color 199), over sprite.
-            r.pixel(85, 29, 199);
+            renderer::pixel(85, 29, 199);
             int x6 = 85, y8 = 29;
             for (int i = 0; i <= 57; ++i) {
                 x6 += 2; y8 += 1;
-                r.pixel(x6 - 1, 29, 199);
-                r.line(85, y8, x6, 29, 199);
+                renderer::pixel(x6 - 1, 29, 199);
+                renderer::line(85, y8, x6, 29, 199);
             }
         }
         // 0x4420:0x166b: wrap message at 200 px, compute popup line count.
@@ -422,23 +422,23 @@ static std::string riverDepthString(const Game& g) {
         int lines = countLines(wrapped);
         if (!lossList.empty()) lines += countLines(lossList);
         int x1 = 50, y1 = 67 - lines, x2 = 270, y2 = 78 + 8 * lines;
-        r.popupOpen(x1, y1, x2, y2, 3);
+        renderer::popupOpen(x1, y1, x2, y2, 3);
         int ex = 0, ey = 0;
-        int afterY = r.pascalTextEx(x1 + 13, y1 + 7, wrapped, 15, &ex, &ey);
-        if (!lossList.empty()) r.pascalText(x1 + 13 + 24, afterY, lossList, 15);
-        r.present();
+        int afterY = renderer::pascalTextEx(x1 + 13, y1 + 7, wrapped, 15, &ex, &ey);
+        if (!lossList.empty()) renderer::pascalText(x1 + 13 + 24, afterY, lossList, 15);
+        renderer::present();
         waitSpacePrompt();
-        if (r.quit) { r.popupClose(); return; }
-        r.popupClose();
-        r.present();
-        if (!r.headless) SDL_Delay(900);
+        if (renderer::quit) { renderer::popupClose(); return; }
+        renderer::popupClose();
+        renderer::present();
+        if (!renderer::headless) SDL_Delay(900);
     }
 
     bool ferryCrossing(std::string& outMsg) {
         // Kept for compatibility; the main flow is handled in handleRiver.
         if (Real48::compare(game.riverDepthReal, Real48::fromDouble(2.5)) < 0) {
             clearInner(22, 170);
-            r.pascalText(36, 80, otWrapText(
+            renderer::pascalText(36, 80, otWrapText(
                 "The ferry is not operating today because the river is too shallow.", 200), 15);
             waitSpacePrompt();
             return false;
@@ -450,7 +450,7 @@ static std::string riverDepthString(const Game& g) {
         // 0x04420:0x0000 RiverCrossing.
         game.startRiverIfNeeded();
         riverIntro();
-        if (r.quit) return;
+        if (renderer::quit) return;
 
         std::string crossingMsg;
         std::string crossingLoss;
@@ -572,9 +572,9 @@ static std::string riverDepthString(const Game& g) {
             return true;
         };
 
-        while (!crossingDone && !game.gameOver && !r.quit) {
+        while (!crossingDone && !game.gameOver && !renderer::quit) {
             int choice = riverMenu();
-            if (r.quit) return;
+            if (renderer::quit) return;
             if (choice < 0) continue;
             // 0x04420:0x18bb loop calls UUI.HideCursor after ReadChoice.
             clearInner(22, 170);
@@ -586,9 +586,9 @@ static std::string riverDepthString(const Game& g) {
                     clearInner(22, 170);
                     centeredText(90, "The river is too shallow", 15);
                     centeredText(99, "to float across.", 15);
-                    r.present();
+                    renderer::present();
                     waitSpacePrompt();
-                    if (r.quit) return;
+                    if (renderer::quit) return;
                 } else {
                     flt(1, crossingMsg, crossingLoss);
                 }
@@ -596,10 +596,10 @@ static std::string riverDepthString(const Game& g) {
                 // 0x04420:0x09ef FerryRiver.
                 if (Real48::compare(game.riverDepthReal, Real48::fromDouble(2.5)) < 0) {
                     clearInner(22, 170);
-                    r.pascalText(36, 80, otWrapText(
+                    renderer::pascalText(36, 80, otWrapText(
                         "The ferry is not operating today because the river is too shallow.", 200), 15);
                     waitSpacePrompt();
-                    if (r.quit) return;
+                    if (renderer::quit) return;
                     continue;
                 }
                 int days = game.rngInt(5) + 2;
@@ -608,38 +608,38 @@ static std::string riverDepthString(const Game& g) {
                     std::to_string(days) + " days.  Are you willing to do this? ";
                 clearInner(22, 170);
                 int ex = 0, ey = 0;
-                r.pascalTextEx(44, 76, otWrapText(msg, 235), 15, &ex, &ey);
-                r.present();
+                renderer::pascalTextEx(44, 76, otWrapText(msg, 235), 15, &ex, &ey);
+                renderer::present();
                 char ans = 0;
                 while (true) {
                     std::string in = readMenuInput(ex, ey, "YESNOyesno", false, 3, 1);
-                    if (r.quit || in.empty()) break;
+                    if (renderer::quit || in.empty()) break;
                     char c = in[0];
                     if (c == 'Y' || c == 'y') { ans = 'Y'; break; }
                     if (c == 'N' || c == 'n') { ans = 'N'; break; }
-                    r.fillRect(ex, ey, 3 * 8 + 9, 8, 0);
-                    r.present();
+                    renderer::fillRect(ex, ey, 3 * 8 + 9, 8, 0);
+                    renderer::present();
                 }
-                if (r.quit) return;
+                if (renderer::quit) return;
                 if (ans == 'N') continue;
                 if (ans != 'Y') continue;
                 if (game.cashCents < 500) {
                     clearInner(22, 170);
-                    r.pascalText(36, 70, otWrapText(
+                    renderer::pascalText(36, 70, otWrapText(
                         "You do not have enough money to pay for the ferry.", 220), 15);
                     waitSpacePrompt();
-                    if (r.quit) return;
+                    if (renderer::quit) return;
                     continue;
                 }
                 crossingDone = true;
                 crossingMethod = 2;
                 game.cashCents -= 500;
                 for (int i = 0; i < days; ++i) {
-                    if (!r.headless) SDL_Delay(500);
+                    if (!renderer::headless) SDL_Delay(500);
                     game.dailyUpdate(0);
-                    r.fillRect(0, 9, SCR_W, 11, 0);
+                    renderer::fillRect(0, 9, SCR_W, 11, 0);
                     centeredText(9, dateString());
-                    r.present();
+                    renderer::present();
                 }
                 updateRiver();
                 Real48 risk = Real48::zero();
@@ -670,30 +670,30 @@ static std::string riverDepthString(const Game& g) {
                     "A Shoshoni guide says that he will take your wagon across the river in exchange for " +
                     std::to_string(cost) + " sets of clothing.\\";
                 int ex = 0, ey = 0;
-                int afterY = r.pascalTextEx(40, 74, otWrapText(msg, 235), 15, &ex, &ey);
+                int afterY = renderer::pascalTextEx(40, 74, otWrapText(msg, 235), 15, &ex, &ey);
                 if (game.clothing < cost) {
                     std::string noMsg = "You don't have " + std::to_string(cost) +
                                         " sets of clothing.";
-                    r.pascalText(40, afterY, otWrapText(noMsg, 235), 15);
-                    r.present();
+                    renderer::pascalText(40, afterY, otWrapText(noMsg, 235), 15);
+                    renderer::present();
                     waitSpacePrompt();
-                    if (r.quit) return;
+                    if (renderer::quit) return;
                     continue;
                 }
                 int ax = 0, ay = 0;
-                r.pascalTextEx(40, afterY, "Will you accept this\\offer? ", 15, &ax, &ay);
-                r.present();
+                renderer::pascalTextEx(40, afterY, "Will you accept this\\offer? ", 15, &ax, &ay);
+                renderer::present();
                 bool accepted = false;
                 while (true) {
                     std::string in = readMenuInput(ax, ay, "YESNOyesno", false, 3, 1);
-                    if (r.quit || in.empty()) break;
+                    if (renderer::quit || in.empty()) break;
                     char c = in[0];
                     if (c == 'Y' || c == 'y') { accepted = true; break; }
                     if (c == 'N' || c == 'n') break;
-                    r.fillRect(ax, ay, 3 * 8 + 9, 8, 0);
-                    r.present();
+                    renderer::fillRect(ax, ay, 3 * 8 + 9, 8, 0);
+                    renderer::present();
                 }
-                if (r.quit) return;
+                if (renderer::quit) return;
                 if (!accepted) continue;
                 game.clothing -= cost;
                 bool shallow = Real48::compare(game.riverDepthReal,
@@ -701,29 +701,29 @@ static std::string riverDepthString(const Game& g) {
                 std::string help = std::string("The Shoshoni guide will help you ") +
                     (shallow ? "ford the river." : "float your wagon across.");
                 clearInner(22, 170);
-                r.pascalText(36, 70, otWrapText(help, 235), 15);
-                r.present();
+                renderer::pascalText(36, 70, otWrapText(help, 235), 15);
+                renderer::present();
                 waitSpacePrompt();
-                if (r.quit) return;
+                if (renderer::quit) return;
                 if (shallow) ford(5, crossingMsg, crossingLoss);
                 else flt(5, crossingMsg, crossingLoss);
                 break;
             } else if (menu == riverMenuOptionsWaitIndex() + 1) {
                 // 0x04420:0x1090 WaitAtRiver.
                 centeredText(100, "You camp near the river for a day.", 15);
-                r.present();
+                renderer::present();
                 waitSpacePrompt();
-                if (r.quit) return;
+                if (renderer::quit) return;
                 game.dailyUpdate(0);
-                r.fillRect(0, 9, SCR_W, 9, 0);
+                renderer::fillRect(0, 9, SCR_W, 9, 0);
                 centeredText(9, dateString());
                 updateRiver();
-                r.present();
+                renderer::present();
             } else {
                 showRiverInfo();
             }
         }
-        if (game.riverCrossed && !r.quit && crossingMethod >= 0) {
+        if (game.riverCrossed && !renderer::quit && crossingMethod >= 0) {
             showRiverCrossingAnimation(crossingMethod, crossingMsg,
                                        crossingLoss, crossingDamage);
         }
