@@ -110,7 +110,7 @@ void OplSound::setFrequency(int freqHz)
   writeReg(0xB0, (uint8_t)(0x20 | (block << 2) | ((fnum >> 8) & 3)));
 }
 
-void OplSound::playTone(int freqHz, int ms)
+void OplSound::noteOn(int freqHz)
 {
   if (!m_enabled || !m_chip)
     return;
@@ -119,12 +119,26 @@ void OplSound::playTone(int freqHz, int ms)
   setFrequency(freqHz);
   if (m_device)
     SDL_UnlockAudioDevice(m_device);
-  SDL_Delay((Uint32)ms);
+}
+
+void OplSound::noteOff()
+{
+  if (!m_chip)
+    return;
   if (m_device)
     SDL_LockAudioDevice(m_device);
   writeReg(0xB0, 0x00);
   if (m_device)
     SDL_UnlockAudioDevice(m_device);
+}
+
+void OplSound::playTone(int freqHz, int ms)
+{
+  if (!m_enabled || !m_chip)
+    return;
+  noteOn(freqHz);
+  SDL_Delay((Uint32)ms);
+  noteOff();
 }
 
 void OplSound::playJingle()

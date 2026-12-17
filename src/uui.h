@@ -28,3 +28,7 @@ std::string storeMoney(int cents, bool padded = false);
 void renderTombstone(const savefmt::TombstoneRecord& tr);
 bool readTextFieldAt(int x, int y, int maxLen, bool (*valid)(char), std::string& out);
 int savedGamesSelect(const std::vector<savefmt::GameRecord>& recs, const std::string& headingPrefix);
+
+// Plays one ABC-style song line while polling for SPACE/ENTER.
+// Returns the terminating SDL keycode, 0 when the tune ends, or -1 to quit.
+int playMusicAndWait(const std::string& tune);

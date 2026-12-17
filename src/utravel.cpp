@@ -1144,6 +1144,21 @@ void showTrailStart()
   whiteCentered(178, dateString());
   render::text(55, 192, "Press SPACE BAR to continue", 15);
   render::present();
+  if (!render::headless && game.soundOn && !assets.songs().empty())
+  {
+    while (!render::quit && render::pollKeyNonBlocking() != 0)
+    {
+    }
+    int songIndex = std::max(0, std::min((int)assets.songs().size() - 1, game.currentLandmark));
+    const std::string tune = assets.songs()[songIndex];
+    while (!render::quit)
+    {
+      int r = playMusicAndWait(tune);
+      if (r < 0 || r == SDLK_SPACE || r == SDLK_RETURN || r == SDLK_KP_ENTER)
+        break;
+    }
+    return;
+  }
   while (true)
   {
     int k = render::waitKey();

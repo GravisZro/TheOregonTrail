@@ -18,6 +18,8 @@ public:
   }
   void playTone(int freqHz, int ms);
   void playJingle();
+  void noteOn(int freqHz);
+  void noteOff();
 
 private:
   void* m_chip = nullptr;

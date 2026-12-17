@@ -2,6 +2,7 @@
 #include "render.h"
 #include "helpers.h"
 #include "ugdata.h"
+#include <cmath>
 #include "game_data.h"
 // UUI module: core logic (built into ot_core with OT_CORE_ONLY)
 // and UI methods (built into ot_app with OT_APP_ONLY).
@@ -546,6 +547,256 @@ void Game::dailyUpdate(int flag)
 
 #ifndef OT_CORE_ONLY
 #  include "app.h"
+
+namespace {
+
+// Wait for durMs while polling SDL events; returns a stop key, -1 on quit, or 0.
+int musicWait(int durMs, bool& toggleSound)
+{
+  Uint32 start = SDL_GetTicks();
+  while ((int)(SDL_GetTicks() - start) < durMs)
+  {
+    if (render::quit)
+      return -1;
+    int k = render::pollKeyNonBlocking();
+    if (k == 0)
+    {
+      SDL_Delay(5);
+      continue;
+    }
+    if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_KP_ENTER)
+      return k;
+    if (k == SDLK_s && (SDL_GetModState() & KMOD_CTRL))
+      toggleSound = true;
+    SDL_Delay(1);
+  }
+  return 0;
+}
+
+} // namespace
+
+int playMusicAndWait(const std::string& tune)
+{
+  static const int kNoteFreq[12] = { 2093, 2218, 2349, 2489, 2637, 2794,
+                                     2960, 3136, 3322, 3520, 3729, 3951 };
+
+  int octave = 4;
+  int tempo = 120;
+  int staccato = 0;
+  int noteMode = 0;
+  int noteLen = 4;
+  int defLen = 4;
+  int dots = 0;
+  size_t pos = 0;
+  int delayUnit = (int)std::lround(60000.0 / tempo * 4.0);
+
+  auto at = [&](size_t p) -> char { return p < tune.size() ? tune[p] : '\0'; };
+  auto isDigit = [](char c) -> bool { return c >= '0' && c <= '9'; };
+
+  auto parseLength = [&]()
+  {
+    noteLen = defLen;
+    dots = 0;
+    char c = at(pos);
+    if (!isDigit(c))
+      return;
+    int val = 0;
+    while (isDigit(at(pos)))
+    {
+      val = val * 10 + (at(pos) - '0');
+      ++pos;
+    }
+    noteLen = val > 0x40 ? 0x40 : val;
+    if (noteLen < 1)
+      noteLen = 1;
+    while (at(pos) == '.')
+    {
+      ++dots;
+      ++pos;
+    }
+  };
+
+  auto runNote = [&]() -> int
+  {
+    int dur = (int)std::lround((double)delayUnit / noteLen);
+    for (int i = 0; i < dots; ++i)
+      dur = (int)std::lround(dur * 1.5);
+    if (staccato)
+      dur = (int)std::lround(dur / 2.0);
+    if (noteMode <= 11)
+    {
+      double freq = (double)kNoteFreq[noteMode];
+      int shift = 7 - octave;
+      if (shift > 0)
+        freq /= std::pow(2.0, shift);
+      else if (shift < 0)
+        freq *= std::pow(2.0, -shift);
+      sound.noteOn((int)std::lround(freq));
+    }
+    else
+      sound.noteOff();
+    bool toggle = false;
+    int r = musicWait(dur, toggle);
+    sound.noteOff();
+    if (toggle)
+    {
+      game.soundOn = !game.soundOn;
+      sound.setEnabled(game.soundOn);
+    }
+    if (r != 0)
+      return r;
+    if (staccato)
+    {
+      bool toggle2 = false;
+      r = musicWait(dur, toggle2);
+      if (toggle2)
+      {
+        game.soundOn = !game.soundOn;
+        sound.setEnabled(game.soundOn);
+      }
+      if (r != 0)
+        return r;
+    }
+    return 0;
+  };
+
+  auto doNote = [&]() -> int
+  {
+    ++pos;
+    char c = at(pos);
+    if (c == '-')
+    {
+      ++pos;
+      if (noteMode > 0 && noteMode != 5)
+        --noteMode;
+    }
+    c = at(pos);
+    if (c == '#' || c == '+')
+    {
+      ++pos;
+      if (noteMode < 11 && noteMode != 4)
+        ++noteMode;
+    }
+    parseLength();
+    return runNote();
+  };
+
+  while (pos < tune.size() && !render::quit)
+  {
+    if (render::quit)
+      return -1;
+    char c = at(pos);
+    int res = 0;
+    switch (c)
+    {
+      case 'c':
+      case 'C':
+        noteMode = 0;
+        res = doNote();
+        break;
+      case 'd':
+      case 'D':
+        noteMode = 2;
+        res = doNote();
+        break;
+      case 'e':
+      case 'E':
+        noteMode = 4;
+        res = doNote();
+        break;
+      case 'f':
+      case 'F':
+        noteMode = 5;
+        res = doNote();
+        break;
+      case 'g':
+      case 'G':
+        noteMode = 7;
+        res = doNote();
+        break;
+      case 'a':
+      case 'A':
+        noteMode = 9;
+        res = doNote();
+        break;
+      case 'b':
+      case 'B':
+        noteMode = 11;
+        res = doNote();
+        break;
+      case 'o':
+      case 'O':
+      {
+        ++pos;
+        int last = 0;
+        while (isDigit(at(pos)))
+        {
+          last = at(pos) - '0';
+          ++pos;
+        }
+        octave = last > 7 ? 7 : last;
+        break;
+      }
+      case '>':
+        if (octave < 11)
+          ++octave;
+        ++pos;
+        break;
+      case '<':
+        if (octave > 0)
+          --octave;
+        ++pos;
+        break;
+      case 'l':
+      case 'L':
+        ++pos;
+        parseLength();
+        defLen = noteLen;
+        break;
+      case 'p':
+      case 'P':
+        noteMode = 12;
+        ++pos;
+        parseLength();
+        res = runNote();
+        break;
+      case 't':
+      case 'T':
+      {
+        ++pos;
+        char t = at(pos);
+        if (isDigit(t))
+        {
+          int val = 0;
+          while (isDigit(at(pos)))
+          {
+            val = val * 10 + (at(pos) - '0');
+            ++pos;
+          }
+          if (val > 0xff)
+            val = 0xff;
+          else if (val < 0x20)
+            val = 0x20;
+          tempo = val;
+        }
+        delayUnit = (int)std::lround(60000.0 / tempo * 4.0);
+        break;
+      }
+      case 's':
+      case 'S':
+        ++pos;
+        staccato = staccato ? 0 : 1;
+        break;
+      default:
+        ++pos;
+        break;
+    }
+    if (res != 0)
+      return res;
+  }
+  sound.noteOff();
+  return render::quit ? -1 : 0;
+}
 
 void persistHighScores()
 {
