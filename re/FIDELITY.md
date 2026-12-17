@@ -184,6 +184,13 @@ port**.  This file records the honest status of each subsystem.
   fire/thief edge branches,
   remaining rare event seeds/branches, and full ox-team animation dust
   capture/restore flourishes (`0x31df`).
+- **SDL joystick** — `SDL_INIT_JOYSTICK`/`SDL_JoystickOpen` axes and buttons
+  are mapped through the original `GetKey` grid (`7`..`3`), Space/Enter and
+  calibration thresholds; `JOYCAL.REC` stores the full calibration record and
+  the calibration prompt flow uses the original left/right/up/down screens
+  when a joystick is detected.  Covered by the `calibration_no_joystick`
+  scenario and calibration round-trip check; physical-device input is not
+  available in the headless harness.
 - **On-trail timing** — day-loop 300 ms pacing, ox-team animation 60 ms
   steps + 50 ms dust delay, 50 ms status-band refresh, 500 ms post-day
   pacing, and event day-loss 1000 ms / 50 ms / 650 ms delays are implemented;

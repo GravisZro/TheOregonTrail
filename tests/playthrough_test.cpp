@@ -35,6 +35,7 @@
 #include "app_runner.h"
 #include "game.h"
 #include "game_data.h"
+#include "render.h"
 
 namespace fs = std::filesystem;
 
@@ -1034,6 +1035,23 @@ int main(int argc, char** argv) {
         return 2;
     }
 
+    // JOYCAL.REC calibration byte-format round trip (SDL joystick axes are
+    // stored as four little-endian words plus the enabled flag).
+    {
+        std::array<uint8_t, 9> cal = { 12, 0, 111, 0, 7, 0, 99, 0, 1 };
+        render::joystickLoadCalibration(cal);
+        int xMin = 0, xMax = 0, yMin = 0, yMax = 0;
+        render::joystickGetCalibration(xMin, xMax, yMin, yMax);
+        std::array<uint8_t, 9> out {};
+        render::joystickStoreCalibration(out, false);
+        if (xMin != 12 || xMax != 111 || yMin != 7 || yMax != 99 ||
+            out[0] != 12 || out[2] != 111 || out[4] != 7 || out[6] != 99 ||
+            out[8] != 0) {
+            std::fprintf(stderr, "joystick calibration round-trip failed\n");
+            return 2;
+        }
+    }
+
     std::vector<Scenario> scenarios;
     // Main menu + "Learn about the trail" page sequence and sound toggle.
     {
@@ -1078,6 +1096,21 @@ int main(int argc, char** argv) {
         add(charKeys("8")); enter();
         add(charKeys("6")); enter();
         scenarios.push_back({"management_options", 0x12345678u, keys});
+    }
+
+    // Management options: joystick calibration prompts (no SDL joystick in
+    // headless replay -> original emulator also has no joystick hardware).
+    {
+        std::vector<int> keys;
+        auto add = [&](const std::vector<int>& k) { keys.insert(keys.end(), k.begin(), k.end()); };
+        auto enter = [&]() { keys.push_back(kKeyEnter); };
+        add(charKeys("5")); enter();
+        add(charKeys("7")); enter();
+        add(charKeys("Y")); enter();
+        keys.push_back(kKeySpace);
+        add(charKeys("8")); enter();
+        add(charKeys("6")); enter();
+        scenarios.push_back({"calibration_no_joystick", 0x12345678u, keys});
     }
 
     // New game setup: banker, names, confirmation, month, Matt's store.

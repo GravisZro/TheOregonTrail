@@ -2025,6 +2025,9 @@ void handleDalles()
               sim.queueKey(code);
           }
         }
+        int joy = render::joystickPollKey(joystickOn);
+        if (joy)
+          sim.queueKey(joy);
       };
       uint64_t nextTick = SDL_GetTicks() + 55;
       while (!sim.finished() && !render::quit)

@@ -65,6 +65,15 @@ namespace render
   void trailDelay(int ms);
   void delay(int ms);
   void present();
+  // SDL joystick support (original UUI.GetJoystickPosition / DetectJoystick /
+  // GetKey joystick mapping and JOYCAL.REC calibration state).
+  bool joystickPresent();
+  void joystickLoadCalibration(const std::array<uint8_t, 9>& data);
+  void joystickStoreCalibration(std::array<uint8_t, 9>& data, bool enabled);
+  void joystickSetCalibration(int xMin, int xMax, int yMin, int yMax);
+  void joystickGetCalibration(int& xMin, int& xMax, int& yMin, int& yMax);
+  void joystickGetPosition(int channel, int& x, int& y, int& b1, int& b2);
+  int joystickPollKey(bool enabled);
   void cgaSet(int x, int y, int on);
   void cgaClear(int on = 0);
   void cgaText(int x, int y, const std::string& s, int color = 15);

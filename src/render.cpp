@@ -10,6 +10,11 @@ namespace render
   static SDL_Window* win = nullptr;
   static SDL_Renderer* ren = nullptr;
   static SDL_Texture* tex = nullptr;
+  static SDL_Joystick* joystick = nullptr;
+  static bool joystickDetected = false;
+  static int joyXMin = 6, joyXMax = 15, joyYMin = 6, joyYMax = 15;
+  static int lastJoyX = 0, lastJoyY = 0;
+  static int lastJoyButton1 = 0, lastJoyButton2 = 0;
   uint8_t fb[SCR_W * SCR_H] {};
   static uint32_t rgba[SCR_W * SCR_H] {};
   static const Palette* pal = nullptr;
@@ -52,6 +57,13 @@ bool init(const Palette* p, const BitmapFont* f)
     SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) != 0)
       return false;
+    if (SDL_InitSubSystem(SDL_INIT_JOYSTICK) == 0 && SDL_NumJoysticks() > 0)
+    {
+      joystick = SDL_JoystickOpen(0);
+      joystickDetected = joystick != nullptr;
+      if (joystickDetected)
+        SDL_JoystickEventState(SDL_ENABLE);
+    }
     if (SDL_CreateWindowAndRenderer(SCR_W * 3, SCR_H * 3, SDL_WINDOW_SHOWN, &win, &ren) != 0)
       return false;
     SDL_RenderSetLogicalSize(ren, SCR_W, SCR_H);
@@ -65,6 +77,12 @@ bool init(const Palette* p, const BitmapFont* f)
   {
     if (headless)
       return;
+    if (joystick)
+    {
+      SDL_JoystickClose(joystick);
+      joystick = nullptr;
+      joystickDetected = false;
+    }
     if (cgaTex)
       SDL_DestroyTexture(cgaTex);
     if (tex)
@@ -442,6 +460,101 @@ bool init(const Palette* p, const BitmapFont* f)
       }
       cx += 8;
     }
+  }
+
+  bool joystickPresent()
+  {
+    return joystickDetected && joystick != nullptr;
+  }
+
+  void joystickLoadCalibration(const std::array<uint8_t, 9>& data)
+  {
+    joyXMin = data[0] | (data[1] << 8);
+    joyXMax = data[2] | (data[3] << 8);
+    joyYMin = data[4] | (data[5] << 8);
+    joyYMax = data[6] | (data[7] << 8);
+  }
+
+  void joystickStoreCalibration(std::array<uint8_t, 9>& data, bool enabled)
+  {
+    data[0] = (uint8_t)(joyXMin & 0xff);
+    data[1] = (uint8_t)((joyXMin >> 8) & 0xff);
+    data[2] = (uint8_t)(joyXMax & 0xff);
+    data[3] = (uint8_t)((joyXMax >> 8) & 0xff);
+    data[4] = (uint8_t)(joyYMin & 0xff);
+    data[5] = (uint8_t)((joyYMin >> 8) & 0xff);
+    data[6] = (uint8_t)(joyYMax & 0xff);
+    data[7] = (uint8_t)((joyYMax >> 8) & 0xff);
+    data[8] = enabled ? 1 : 0;
+  }
+
+  void joystickSetCalibration(int xMin, int xMax, int yMin, int yMax)
+  {
+    joyXMin = std::max(0, std::min(65535, xMin));
+    joyXMax = std::max(0, std::min(65535, xMax));
+    joyYMin = std::max(0, std::min(65535, yMin));
+    joyYMax = std::max(0, std::min(65535, yMax));
+    lastJoyX = lastJoyY = 0;
+    lastJoyButton1 = lastJoyButton2 = 0;
+  }
+
+  void joystickGetCalibration(int& xMin, int& xMax, int& yMin, int& yMax)
+  {
+    xMin = joyXMin;
+    xMax = joyXMax;
+    yMin = joyYMin;
+    yMax = joyYMax;
+  }
+
+  void joystickGetPosition(int channel, int& x, int& y, int& b1, int& b2)
+  {
+    x = 0;
+    y = 0;
+    b1 = 0;
+    b2 = 0;
+    if (channel != 1 || !joystick)
+      return;
+    SDL_JoystickUpdate();
+    int ax = SDL_JoystickGetAxis(joystick, 0);
+    int ay = SDL_JoystickGetAxis(joystick, 1);
+    // Map SDL's signed 16-bit axes to the original 0..200 pulse-count range:
+    // left/up = 0, right/down = 200.
+    x = (int)(((int64_t)ax + 32768) * 200 / 65535);
+    y = (int)(((int64_t)ay + 32768) * 200 / 65535);
+    b1 = SDL_JoystickGetButton(joystick, 0) ? 1 : 0;
+    b2 = SDL_JoystickGetButton(joystick, 1) ? 1 : 0;
+  }
+
+  int joystickPollKey(bool enabled)
+  {
+    if (!enabled || !joystickPresent())
+      return 0;
+    int x = 0, y = 0, b1 = 0, b2 = 0;
+    joystickGetPosition(1, x, y, b1, b2);
+    int nx, ny;
+    if (joyXMin <= joyXMax)
+      nx = (x <= joyXMin) ? 0 : (x < joyXMax ? 1 : 2);
+    else
+      nx = (x >= joyXMin) ? 0 : (x > joyXMax ? 1 : 2);
+    if (joyYMin <= joyYMax)
+      ny = (y <= joyYMin) ? 0 : (y < joyYMax ? 1 : 2);
+    else
+      ny = (y >= joyYMin) ? 0 : (y > joyYMax ? 1 : 2);
+    int key = 0;
+    if (nx < 200 && ny < 200)
+    {
+      if (nx != lastJoyX || ny != lastJoyY)
+        key = 0x37 - ny * 3 + nx;
+      lastJoyX = nx;
+      lastJoyY = ny;
+      if (b2 != 0 && lastJoyButton2 == 0)
+        key = 0x0d;
+      lastJoyButton2 = b2;
+      if (b1 != 0 && lastJoyButton1 == 0)
+        key = 0x20;
+      lastJoyButton1 = b1;
+    }
+    return key;
   }
 
   static bool isEnterKey(SDL_Keycode k)

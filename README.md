@@ -134,4 +134,7 @@ python3 tools/generate_game_data.py
 - In-game travel menu: numeric keys 1–9 (same numbering as the original).
 - Hunting: arrow keys aim, Space fires, Enter stops.
 - Columbia River rafting: Left/Right steer, Enter stops.
+- Joystick (SDL): when enabled/calibrated in Management Options, axes map to
+  the original 1-9 aiming/steering grid and buttons map to Space/Enter during
+  hunting and rafting; calibration is saved in `JOYCAL.REC`.
 - F12 or window close quits.

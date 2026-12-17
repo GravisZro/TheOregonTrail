@@ -65,7 +65,7 @@ int drawManagementOptions()
 
 void calibrateJoystickScreen()
 {
-  // 0xf340:0x980: CalibrateJoystick (no joystick hardware in SDL port).
+  // 0xf340:0x0980 -- CalibrateJoystick using SDL joystick axes/buttons.
   render::clear(0);
   centeredText(0, "Calibrate joystick", 15);
   render::fillRect(0, 22, SCR_W, 1, 1);
@@ -81,8 +81,52 @@ void calibrateJoystickScreen()
     return;
   if (c != 'Y')
     return;
+  if (!render::joystickPresent())
+  {
+    centeredText(90, "Can't detect joystick \"A\".", 15);
+    render::present();
+    waitSpacePrompt();
+    return;
+  }
+  const char* explain1 =
+      "You will be asked to position the joystick, and the computer will take readings when you press the Space Bar.";
+  const char* explain2 =
+      "If you want more sensitivity (that is, less joystick movement for the same effect), use positions close to the "
+      "center. If you want less sensitivity, use positions farther away from the center.";
   render::fillRect(0, 23, SCR_W, SCR_H - 23, 0);
-  centeredText(90, "Can't detect joystick \"A\".", 15);
+  int y1 = render::pascalTextEx(34, 48, otWrapText(explain1, 248), 15, &ex, &ey);
+  render::pascalTextEx(34, y1 + 9, otWrapText(explain2, 248), 15, &ex, &ey);
+  render::present();
+  waitSpacePrompt();
+  if (render::quit)
+    return;
+  render::fillRect(0, 23, SCR_W, SCR_H - 23, 0);
+  int joyLeft = 0, joyRight = 0, joyUp = 0, joyDown = 0;
+  auto calibrateAxis = [&](const char* pos, int promptY, int& out) -> bool
+  {
+    std::string line = std::string("Position your joystick: ") + pos;
+    render::pascalText(34, promptY, line, 15);
+    int saveX = 34 + (int)line.size() * 8;
+    render::present();
+    waitSpacePrompt();
+    if (render::quit)
+      return false;
+    int x = 0, y = 0, b1 = 0, b2 = 0;
+    render::joystickGetPosition(1, x, y, b1, b2);
+    out = (pos[0] == 'l' || pos[0] == 'r') ? x : y;
+    render::pascalText(saveX, promptY, "OK.", 15);
+    render::present();
+    return true;
+  };
+  if (!calibrateAxis("left  ", 48, joyLeft) || !calibrateAxis("right ", 60, joyRight) ||
+      !calibrateAxis("up    ", 72, joyUp) || !calibrateAxis("down  ", 84, joyDown))
+    return;
+  render::joystickSetCalibration(joyLeft, joyRight, joyUp, joyDown);
+  auto cal = savefmt::readJoycal("JOYCAL.REC");
+  render::joystickStoreCalibration(cal, joystickOn);
+  savefmt::writeJoycal(cal, "JOYCAL.REC");
+  render::fillRect(0, 23, SCR_W, SCR_H - 23, 0);
+  centeredText(90, "Your joystick is ready for use.", 15);
   render::present();
   waitSpacePrompt();
 }
@@ -202,7 +246,7 @@ void joystickToggleScreen()
   // 0xf340:0x0D54 -- toggle joystick use, persist JOYCAL.REC, show message.
   joystickOn = !joystickOn;
   auto cal = savefmt::readJoycal("JOYCAL.REC");
-  cal[8] = joystickOn ? 1 : 0;
+  render::joystickStoreCalibration(cal, joystickOn);
   savefmt::writeJoycal(cal, "JOYCAL.REC");
   render::fillRect(0, 23, SCR_W, SCR_H - 23, 0);
   std::string msg = std::string("The joystick is now turned ") + (joystickOn ? "off." : "on.") +

@@ -126,7 +126,11 @@ int runReplay(const std::vector<int>& keys, uint32_t seedValue, std::vector<std:
     }
     syncTombstonesFromRecords();
   }
-  joystickOn = savefmt::readJoycal("JOYCAL.REC")[8] != 0;
+  {
+    auto joycal = savefmt::readJoycal("JOYCAL.REC");
+    joystickOn = joycal[8] != 0;
+    render::joystickLoadCalibration(joycal);
+  }
   sound.setEnabled(false);
   mainMenuLoop();
   if (framesOut)
@@ -183,7 +187,11 @@ int run()
     }
     syncTombstonesFromRecords();
   }
-  joystickOn = savefmt::readJoycal("JOYCAL.REC")[8] != 0;
+  {
+    auto joycal = savefmt::readJoycal("JOYCAL.REC");
+    joystickOn = joycal[8] != 0;
+    render::joystickLoadCalibration(joycal);
+  }
   mainMenuLoop();
   sound.shutdown();
   render::shutdown();

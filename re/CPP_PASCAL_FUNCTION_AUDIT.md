@@ -108,10 +108,15 @@ or hardware/error paths; they are documented rather than claimed exact:
 - **UMEM / disk errors:** interrupt-vector and search-path helpers are replaced
   by embedded assets, fixed relative save filenames and SDL timing.  Pascal's
   `HandleDiskError`/`FatalDiskError` retry dialogs are not modelled.
-- **Joystick hardware path:** `joystickToggleScreen` persists state and matches
-  the message; `calibrateJoystickScreen` matches the no-joystick path but does
-  not implement SDL joystick axis calibration/input; hunting/raft/menu input is
-  keyboard-only.
+- **Joystick:** implemented with SDL (`SDL_INIT_JOYSTICK`, `SDL_JoystickOpen`,
+  axis/button polling).  Calibration writes/loads the full 9-byte
+  `JOYCAL.REC` record (four axis threshold words + enabled flag), the
+  calibration screen runs the original left/right/up/down position prompts
+  when a device is present, and hunting/raft loops translate axis edges and
+  buttons through `render::joystickPollKey` using the Pascal
+  `Chr($37 - Y*3 + X)` grid/Enter/Space mapping.  `calibration_no_joystick`
+  covers the no-device path; hardware/SDL device behavior is implemented but
+  not exercised in the headless Unicorn comparison.
 - **USOUND:** Pascal `USOUND.PAS` is an empty interface stub; the C++ OPL
   layer is an independent audio implementation, not a transcription of a
   Pascal body.

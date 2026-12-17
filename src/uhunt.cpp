@@ -180,6 +180,9 @@ int runHuntingGame()
           sim.queueKey(code);
       }
     }
+    int joy = render::joystickPollKey(joystickOn);
+    if (joy)
+      sim.queueKey(joy);
   };
   while (!sim.timeUp() && !render::quit)
   {
