@@ -8,12 +8,60 @@ original resource data only, and are kept separate from the C++/SDL port in
 
 The matching Turbo Pascal 5.0 compiler toolchain (`TPC.EXE`, `TURBO.TPL`,
 `GRAPH.TPU`) is in `other/compiler/` in the working tree. See
-`other/RECONSTRUCTION.md` for the compiler identification, original executable
+`pascal/RECONSTRUCTION.md` for the compiler identification, original executable
 layout and the latest compilation/instruction-parity verification notes.
 
 Compiler flags/directives and exact parity-build records are in
 `pascal/COMPILER_SETTINGS.md`. All parity builds use TPC defaults with only the
-source-level directives documented there.
+source-level directives documented below; **no TPC command-line compiler
+switches are used** for any unit.
+
+## Compiler flags and source directives
+
+The toolchain is the bundled Turbo Pascal 5.0 (`TPC.EXE`, `TURBO.TPL`,
+`GRAPH.TPU`). Compile units with plain `TPC UNIT.PAS`; `OREGON.PAS` is compiled
+as `TPC OREGON.PAS /GP` (the `/GP` option only emits the `.MAP`). The exact
+per-unit flag/directive record is:
+
+| Unit | Command line | File-scope directives | Local directives (exact placement) |
+|---|---|---|---|
+| `OREGON.PAS` | `TPC OREGON.PAS /GP` | none | none |
+| `UGDATA.PAS` | `TPC UGDATA.PAS` | none | none |
+| `UTRAVEL.PAS` | `TPC UTRAVEL.PAS` | none | `{$I-} Reset(SongFile); {$I+}` at line 325 in `ShowArrivalPicture` |
+| `URIVER.PAS` | `TPC URIVER.PAS` | none | none |
+| `UHUNT.PAS` | `TPC UHUNT.PAS` | none | local `{$B+}` at line 274 and `{$B-}` at line 289 around `CheckCollision` (complete boolean evaluation required for original branch shape) |
+| `UARRIVAL.PAS` | `TPC UARRIVAL.PAS` | none | local `{$I-}` at line 628 immediately after `Assign(DlgFile, S_DialogsRec);` and `{$I+}` at line 633 immediately after the `until (IOResultCode = 1) or (IOResultCode = 3);` loop in `TalkToPeople` |
+| `UMGMT.PAS` | `TPC UMGMT.PAS` | none | none |
+| `ULEARN.PAS` | `TPC ULEARN.PAS` | none | none |
+| `USAVE.PAS` | `TPC USAVE.PAS` | none | none |
+| `USETUP.PAS` | `TPC USETUP.PAS` | none | none |
+| `UOPTIONS.PAS` | `TPC UOPTIONS.PAS` | none | local `{$I-}`/`{$I+}` pairs around `Rewrite`: lines 156/158 in `EraseTombstoneMessages` (`TOMB.REC`) and lines 237/239 in `SaveJoystickCalibration` (`JOYCAL.REC`) |
+| `UUI.PAS` | `TPC UUI.PAS` | none | local `{$I-}`/`{$I+}` pairs around all file I/O: lines 1155/1157 (`ReadGameRecords`), 1178/1180 (`WriteGameRecords`), 1264/1266 (`ReadHighScores`), 1287/1289 (`WriteHighScores`), 1315/1317 and 1344/1346 (`ReadWriteTombstone`), 1951/1953 (`ReadJoyCalFile`) |
+| `UIMAGE.PAS` | `TPC UIMAGE.PAS` | none | local `{$F+}` at line 44 and `{$F-}` at line 55 around `DetectGraphicsDriver` inner far-function declaration (original TP 5.0 far call convention) |
+| `UFONT.PAS` | `TPC UFONT.PAS` | `{$S-}` at line 11 and `{$F+}` at line 12, before `interface` | none |
+| `UPCX.PAS` | `TPC UPCX.PAS` | `{$S-}` at line 8 and `{$F+}` at line 9, before `interface` | none |
+| `UMEM.PAS` | `TPC UMEM.PAS` | `{$S-}` at line 1 | none |
+| `USOUND.PAS` | `TPC USOUND.PAS` | none | none |
+
+Why these are required:
+
+- `UFONT.PAS` and `UPCX.PAS` need `{$S-}` (no stack-check calls) and `{$F+}`
+  (far calls/unit-init far return) to match the original low-level library
+  conventions.
+- `UARRIVAL.PAS`, `UUI.PAS`, `UOPTIONS.PAS` and `UTRAVEL.PAS` need the local
+  `{$I-}`/`{$I+}` pairs around `Reset`/`Rewrite`; removing or relocating them
+  changes code length and branch targets. `UHUNT.PAS` needs its local `{$B+}`/
+  `{$B-}` pair around `CheckCollision`; `UIMAGE.PAS` needs its local `{$F+}`/
+  `{$F-}` pair around the nested driver-detection function.
+- No `{$R+}`, `{$B+}` (outside UHUNT's local pair), `{$F+}` (outside UFONT/
+  UPCX/UIMAGE), `{$N+}` or file-scope `{$I-}` flag improves parity; `{$Q+}`/
+  `{$Q-}` are rejected by TP 5.0. Experiment details and per-unit parity results
+  are in `pascal/COMPILER_SETTINGS.md`.
+- `pascal/RECONSTRUCTION.md` records the resulting instruction/offset parity
+  status. `UMEM.PAS` is compiled with its original by-value `ResolveFilePath`
+  interface because UUI's original call sites pass string literals; changing it
+  to `var` parameters improves UMEM's code size but breaks UUI parity and the
+  full source link.
 
 ## Building
 
@@ -111,7 +159,7 @@ needs a two-pass bootstrap for those two units (or an existing matching
 - `USOUND.PAS` is a minimal interface-compatible stub for the original
   external sound unit; the reconstructed game units otherwise compile against
   each other's real interfaces. Reconstruction and verification details are
-  recorded in `other/RECONSTRUCTION.md`.
+  recorded in `pascal/RECONSTRUCTION.md`.
 - `UFONT.C` is the only non-Pascal source file in this directory; it is a
   companion reconstruction of `UFONT.PAS`’s module and is not part of the
   Turbo Pascal compilation.
