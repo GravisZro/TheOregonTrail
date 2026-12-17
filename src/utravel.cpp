@@ -2409,7 +2409,7 @@ bool runContinueSegment()
     std::string msg = "You are unable to continue your journey.  You have no oxen to pull your wagon.";
     render::popupOpen(36, 63, 282, 101, 3);
     int ex = 0, ey = 0;
-    render::pascalTextEx(42, 70, otWrapText(msg, 224), 15, &ex, &ey);
+    render::pascalTextEx(49, 70, otWrapText(msg, 224), 15, &ex, &ey);
     render::present();
     waitSpacePrompt();
     if (render::quit)

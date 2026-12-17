@@ -1294,6 +1294,54 @@ int main(int argc, char** argv) {
         scenarios.push_back({"arrival_lm01_no", 0x12345678u, kn, gr});
     }
 
+    // Party member death from poor health: maxed health penalty plus an
+    // active illness on every member makes the next daily update kill a
+    // member; the death notice must be shown even though survivors remain.
+    {
+        auto gr = makeSave(3, 4, 250);
+        real48ToBytes(Real48::fromInt(139), &gr[0x50]);
+        for (int i = 0; i < 5; ++i) {
+            gr[0x56 + i] = 1; // ill
+            gr[0x5b + i] = 10;
+        }
+        gr[0x42] = gr[0x43] = 0; // food 0
+        gr[0x44] = 0;            // clothing 0
+        std::vector<int> keys = {'1', kKeyEnter, 'Y', kKeyEnter, kKeySpace,
+                                 '6', kKeyEnter, '1', kKeyEnter, kKeySpace};
+        scenarios.push_back({"party_member_death", 0x12345678u, keys, gr});
+    }
+
+    // Party member death from the daily illness event (event index 3):
+    // the initial health penalty makes event 3 trigger on the first day, and
+    // every member is already ill so the selected member dies.
+    {
+        auto gr = makeSave(3, 4, 250);
+        real48ToBytes(Real48::fromInt(105), &gr[0x50]);
+        for (int i = 0; i < 5; ++i) {
+            gr[0x56 + i] = 1;
+            gr[0x5b + i] = 10;
+        }
+        gr[0x42] = gr[0x43] = 0;
+        gr[0x44] = 0;
+        std::vector<int> keys = {'1', kKeyEnter, 'Y', kKeyEnter, kKeySpace,
+                                 '1', kKeyEnter, kKeySpace, kKeySpace,
+                                 kKeyEnter, kKeySpace};
+        scenarios.push_back({"party_member_death_illness_event",
+                             0x12345679u, keys, gr});
+    }
+    // Party member drowning during a river ford: high raw weather makes the
+    // Kansas River 21 feet deep, so non-leader members drown on the ford.
+    {
+        auto gr = makeSave(1, 2, 83);
+        real48ToBytes(Real48::fromInt(10), &gr[0x64]);
+        real48ToBytes(Real48::fromInt(10), &gr[0x6a]);
+        std::vector<int> keys = {'1', kKeyEnter, 'Y', kKeyEnter, kKeySpace,
+                                 '1', kKeyEnter, kKeySpace,
+                                 '1', kKeyEnter, kKeySpace};
+        scenarios.push_back({"party_member_death_river_drown",
+                             0x12345678u, keys, gr});
+    }
+
     // Targeted event-handler validation scenario (Bad Water / water/grass).
     {
         auto gr = makeSave(16, 17, kLandmarks[16].distance);
