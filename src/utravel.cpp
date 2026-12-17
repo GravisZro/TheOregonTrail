@@ -1637,8 +1637,11 @@ void handleBrokenWagonEvent()
     }
     render::popupClose();
     render::present();
-    // 0x320:0x1af6 calls 0xccd(P, 1): 1000 ms wait, one day update
-    // via 3be4/88e (50 ms), then 650 ms pacing.
+    // 0x320:0x1af6 calls 0xccd(P, 1) -> WaitDays(1):
+    // UpdateEnterPrompt(GameTick663) white strip, Delay(1000), AddDay(0),
+    // DrawStatusLine (50 ms), Delay(650).
+    render::fillRect(0, 115, SCR_W, 128 - 115, 3);
+    render::present();
     render::trailDelay(1000);
     game.dailyUpdate(0);
     redrawTravelStatusLower();
@@ -1718,8 +1721,19 @@ void handleBrokenWagonEvent()
   }
   render::popupClose();
   render::present();
+  // WaitDays(1) on the unsuccessful/no-spare paths.
+  render::fillRect(0, 115, SCR_W, 128 - 115, 3);
+  render::present();
+  render::trailDelay(1000);
   game.dailyUpdate(0);
-  drawTravelStatus();
+  redrawTravelStatusLower();
+  render::trailDelay(650);
+  if (!needTrade)
+  {
+    render::fillRect(212, 35, 319 - 212 + 1, 40 - 35 + 1, 0);
+    if (auto* tx = assets.image("TRAVELOX"))
+      render::drawSprite(tx, 88, 0, 81, 32, 212, 39, false);
+  }
   render::present();
   showPendingMessages();
 }
