@@ -25,7 +25,7 @@ type
 
   TScore = record
     Name: string[15];
-    Score: Word;
+    Score: Integer;
   end;
 
   TObstacle = record
@@ -150,7 +150,7 @@ const
   S_RaftInstr2 = 'After passing the third direction sign, land your raft at the trail to the Willamette Valley.';
   S_FloatPcc = 'float.pcc';
 
-  AnimRects: array[0..18] of TClipRect = (
+  AnimRects: array[0..13] of TClipRect = (
     (A: 148; B: 85; C: 20; D: 1),
     (A: 140; B: 83; C: 32; D: 1),
     (A: 140; B: 81; C: 36; D: 1),
@@ -164,7 +164,9 @@ const
     (A: 188; B: 59; C: 20; D: 9),
     (A: 188; B: 70; C: 20; D: 9),
     (A: 80; B: 68; C: 24; D: 23),
-    (A: 108; B: 67; C: 28; D: 31),
+    (A: 108; B: 67; C: 28; D: 31)
+  );
+  AnimRectsTail: array[0..4] of TClipRect = (
     (A: 188; B: 83; C: 12; D: 5),
     (A: 188; B: 83; C: 16; D: 9),
     (A: 188; B: 83; C: 20; D: 13),
@@ -208,70 +210,61 @@ var
   IntVec0, IntVec1, IntVec2, IntVec3: Word; { DS:0x1536..153C }
   TickCount: LongInt;            { DS:0x153E }
   MenuChoice: Word;              { DS:0x1570 }
-  CursorX, CursorY: Word;        { DS:0x157A,0x157C }
-  PrevCursorX, PrevCursorY: Word;{ DS:0x157E,0x1580 }
+  CursorX, CursorY: Integer;     { DS:0x157A,0x157C }
+  PrevCursorX, PrevCursorY: Integer;{ DS:0x157E,0x1580 }
   AbortFlag: Byte;               { DS:0x1586 }
   Occupation: Byte;              { DS:0x1588 }
   LeaderName: string[10];        { DS:0x1589 }
   Oxen: Real;                    { DS:0x15C4 }
-  Food: Word;                    { DS:0x15CA }
+  Food: Integer;                 { DS:0x15CA }
   ClothingCount: Byte;           { DS:0x15CC }
-  Bullets: Word;                 { DS:0x15CD }
+  Bullets: Integer;              { DS:0x15CD }
   SpareWheel, SpareAxle, SpareTongue: Byte; { DS:0x15CF..15D1 }
   Money: Real;                   { DS:0x15D2 }
   Health: Real;                  { DS:0x15D8 }
   Pace: Byte;                    { DS:0x15E8 }
   Rations: Byte;                 { DS:0x15E9 }
-  CurrentLandmark: Word;         { DS:0x15EA }
+  CurrentLandmark: Integer;      { DS:0x15EA }
   DeathDateByte: Byte;           { DS:0x160F }
   DeathPlaceByte: Byte;          { DS:0x1610 }
   TravelFlag1: Byte;             { DS:0x1728 }
-  DrownedCount: Word;            { DS:0x177A }
+  DrownedCount: Integer;         { DS:0x177A }
   EventFlag: Byte;               { DS:0x177C }
   EventItem: string[10];         { DS:0x177E }
   HighScores: array[1..10] of TScore; { DS:0x1674 }
   KeyWaitText: string;            { DS:0x03D8 }
   KeyResult: Char;                { DS:0x1789 }
-  TalkCounter: Word;              { DS:0x1740 }
+  TalkCounter: Integer;           { DS:0x1740 }
 
 procedure ArrivalInOregon;
 var
   ScoreLines: string[255];
   TmpStr: string[255];
-  LineBuf: string[255];
-  LineBuf2: string[255];
   PeopleStr: string[6];
   OxenStr: string[6];
   PartsStr: string[6];
   ClothesStr: string[6];
   BulletsStr: string[6];
   FoodStr: string[6];
-  Rank: Word;
-  InsertIndex: Word;
-  I, J: Word;
-  TotalScore: Word;
-  ScoreValues: array[0..7] of Word;
-  SaveY: Word;
-  BookTitle: string[255];
+  Rank: Integer;
+  InsertIndex: Integer;
+  I, J: Integer;
+  TotalScore: Integer;
+  ScoreValues: array[0..7] of Integer;
+  SaveY: Integer;
 
   procedure ComputeScore;
   var
-    ItemStr: string[255];
     K: Word;
   begin
     ScoreLines := '';
     TotalScore := 0;
-    K := 0;
-    repeat
-      Str(ScoreValues[K]:5, ItemStr);
-      TmpStr := ItemStr;
-      LineBuf := ScoreLines;
-      LineBuf := LineBuf + TmpStr;
-      LineBuf := LineBuf + S_Backslash;
-      ScoreLines := LineBuf;
+    for K := 0 to 7 do
+    begin
+      Str(ScoreValues[K]:5, TmpStr);
+      ScoreLines := ScoreLines + TmpStr + S_Backslash;
       TotalScore := TotalScore + ScoreValues[K];
-      Inc(K);
-    until K = 8;
+    end;
     UUI.ClearRegion($104, $1E, $13F, SaveY + 8);
     UUI.PascalText($104, $24, ScoreLines);
     Str(TotalScore:5, TmpStr);
@@ -287,17 +280,16 @@ begin
   if QuitRequested <> 0 then
     Exit;
   ClearDevice;
-  BookTitle := S_PointsTitle;
-  SaveY := Trunc(UUI.StringWidth(BookTitle) / 2.0);
+  ScoreLines := S_PointsTitle;
+  SaveY := Trunc(UUI.StringWidth(ScoreLines) / 2.0);
   SetFillStyle(1, 15);
   Bar($9C - SaveY, 2, SaveY + $A4, $D);
   UUI.SetTextAttr(0, 3);
-  UUI.PascalText($A0 - SaveY, 4, BookTitle);
+  UUI.PascalText($A0 - SaveY, 4, ScoreLines);
   UUI.SetTextAttr(3, 0);
 
   Str(UUI.GetPartySize:5, PeopleStr);
-  ScoreValues[0] := Trunc(Trunc(Health / 35.0) * 100);
-  ScoreValues[0] := (500 - ScoreValues[0]) * UUI.GetPartySize;
+  ScoreValues[0] := UUI.GetPartySize * (500 - Trunc(Health / 35.0) * 100);
   ScoreValues[1] := 50;
   Str(Trunc(Oxen + 0.5):5, OxenStr);
   ScoreValues[2] := Trunc(Oxen + 0.5) * 4;
@@ -311,70 +303,40 @@ begin
   ScoreValues[6] := Trunc(Food / 25.0);
   ScoreValues[7] := Trunc(Money / 5.0);
 
-  if UUI.GetPartySize <= 1 then
-    TmpStr := S_Person
+  if UUI.GetPartySize > 1 then
+    TmpStr := S_People
   else
-    TmpStr := S_People;
-  LineBuf := PeopleStr;
-  LineBuf := LineBuf + TmpStr;
-  LineBuf := LineBuf + S_In;
-  LineBuf := LineBuf + UUI.HealthName;
-  LineBuf := LineBuf + S_HealthWagon;
-  ScoreLines := LineBuf;
+    TmpStr := S_Person;
+  ScoreLines := PeopleStr + TmpStr + S_In + UUI.HealthName + S_HealthWagon;
 
   if Oxen > 1.0 then
     TmpStr := S_Oxen
   else
     TmpStr := S_Ox;
-  LineBuf := ScoreLines;
-  LineBuf := LineBuf + OxenStr;
-  LineBuf := LineBuf + TmpStr;
-  LineBuf := LineBuf + S_Backslash;
-  ScoreLines := LineBuf;
+  ScoreLines := ScoreLines + OxenStr + TmpStr + S_Backslash;
 
   TmpStr := S_SparePart;
   if ScoreValues[3] <> 2 then
     TmpStr := TmpStr + S_S;
-  LineBuf := ScoreLines;
-  LineBuf := LineBuf + PartsStr;
-  LineBuf := LineBuf + TmpStr;
-  LineBuf := LineBuf + S_Backslash;
-  ScoreLines := LineBuf;
+  ScoreLines := ScoreLines + PartsStr + TmpStr + S_Backslash;
 
-  if ScoreValues[4] = 2 then
-    TmpStr := S_Set
+  if ScoreValues[4] <> 2 then
+    TmpStr := S_Sets
   else
-    TmpStr := S_Sets;
-  LineBuf := ScoreLines;
-  LineBuf := LineBuf + ClothesStr;
-  LineBuf := LineBuf + TmpStr;
-  LineBuf := LineBuf + S_OfClothing;
-  ScoreLines := LineBuf;
+    TmpStr := S_Set;
+  ScoreLines := ScoreLines + ClothesStr + TmpStr + S_OfClothing;
 
   TmpStr := S_Bullet;
   if BulletsStr <> S_FiveSpaces then
     TmpStr := TmpStr + S_S;
-  LineBuf := ScoreLines;
-  LineBuf := LineBuf + BulletsStr;
-  LineBuf := LineBuf + TmpStr;
-  LineBuf := LineBuf + S_Backslash;
-  ScoreLines := LineBuf;
+  ScoreLines := ScoreLines + BulletsStr + TmpStr + S_Backslash;
 
   TmpStr := S_Pound;
   if FoodStr <> S_FiveSpaces then
     TmpStr := TmpStr + S_S;
-  LineBuf := ScoreLines;
-  LineBuf := LineBuf + FoodStr;
-  LineBuf := LineBuf + TmpStr;
-  LineBuf := LineBuf + S_OfFood;
-  ScoreLines := LineBuf;
+  ScoreLines := ScoreLines + FoodStr + TmpStr + S_OfFood;
 
-  LineBuf := ScoreLines;
-  LineBuf := LineBuf + S_SixSpaces;
-  LineBuf2 := UUI.FormatMoney(Money, 0);
-  LineBuf := LineBuf + LineBuf2;
-  LineBuf := LineBuf + S_Cash;
-  ScoreLines := LineBuf;
+  ScoreLines := ScoreLines + S_SixSpaces + UUI.FormatMoney(Money, 0) + S_Cash;
 
   UUI.PascalText(0, $24, ScoreLines);
   SaveY := CursorY;
@@ -382,18 +344,20 @@ begin
 
   if Occupation > 1 then
   begin
-    if Occupation = 2 then
-    begin
-      ScoreLines := S_Carpenter;
-      TmpStr := S_Doubled;
-    end
-    else if Occupation = 3 then
-    begin
-      ScoreLines := S_Farmer;
-      TmpStr := S_Tripled;
+    case Occupation of
+      2:
+        begin
+          ScoreLines := S_Carpenter;
+          TmpStr := S_Doubled;
+        end;
+      3:
+        begin
+          ScoreLines := S_Farmer;
+          TmpStr := S_Tripled;
+        end;
     end;
-    LineBuf := S_ForGoingAs + ScoreLines + S_Your + S_PointsAre + TmpStr + S_Period;
-    UUI.PascalText($1E, SaveY + $1B, UUI.WrapText($104, LineBuf));
+    UUI.PascalText($1E, SaveY + $1B,
+      UUI.WrapText($104, S_ForGoingAs + ScoreLines + S_Your + S_PointsAre + TmpStr + S_Period));
     UUI.WaitSpace;
     if QuitRequested <> 0 then
       Exit;
@@ -407,58 +371,55 @@ begin
     Exit;
 
   Rank := 0;
-  I := 1;
-  while (Rank = 0) and (I <= 10) do
-  begin
-    if HighScores[I].Score < TotalScore then
-    begin
-      for J := 10 downto I + 1 do
-        HighScores[J] := HighScores[J - 1];
-      Move(EmptyScore, HighScores[I], SizeOf(TScore));
-      Rank := I;
-    end;
-    Inc(I);
-  end;
+  for I := 1 to 10 do
+    if Rank = 0 then
+      if HighScores[I].Score < TotalScore then
+      begin
+        for J := 10 downto I + 1 do
+          HighScores[J] := HighScores[J - 1];
+        Move(EmptyScore, HighScores[I], SizeOf(TScore));
+        Rank := I;
+      end;
 
   ClearDevice;
   UUI.CenteredText(S_TopTen, $A0, $A);
   UUI.DrawTopTenTable('', HighScores, Rank);
-  if Rank <= 0 then
+  if Rank > 0 then
+  begin
+    UUI.PascalText($18, $A0, S_TypeName);
+    repeat
+      PrevCursorX := 8;
+      PrevCursorY := Rank * 8 + $30;
+      UUI.ReadChoice(1, 15, S_NameChars, Answer);
+      if QuitRequested <> 0 then
+        Exit;
+      HighScores[Rank].Name := Answer;
+      HighScores[Rank].Score := TotalScore;
+      UUI.ClearRegion(0, $14, $13F, $C7);
+      UUI.DrawTopTenTable('', HighScores, Rank);
+      GotoXY(4, $15);
+      UUI.PascalText($20, $A8, S_MakeChanges);
+      UUI.ReadLine(Answer);
+      if QuitRequested <> 0 then
+        Exit;
+      if Answer = S_Y then
+      begin
+        HighScores[Rank].Name := '';
+        HighScores[Rank].Score := $7FFF;
+        UUI.ClearRegion(0, $14, $13F, $C7);
+        UUI.DrawTopTenTable('', HighScores, Rank);
+      end;
+    until Answer = S_N;
+    UUI.WriteHighScores;
+  end
+  else
   begin
     UUI.SetTextMode(1);
     Str(TotalScore, TmpStr);
-    LineBuf := S_Accumulated + TmpStr + S_PointsTwo + S_NotEnough;
-    UUI.PascalText($18, $A0, UUI.WrapText($10E, LineBuf));
+    UUI.PascalText($18, $A0,
+      UUI.WrapText($10E, S_Accumulated + TmpStr + S_PointsTwo + S_NotEnough));
     UUI.WaitSpace;
-    UUI.SetTextMode(1);
-    Exit;
   end;
-
-  UUI.PascalText($18, $A0, S_TypeName);
-  repeat
-    PrevCursorX := 8;
-    PrevCursorY := Rank * 8 + $30;
-    UUI.ReadChoice(1, 15, S_NameChars, Answer);
-    if QuitRequested <> 0 then
-      Exit;
-    HighScores[Rank].Name := Answer;
-    HighScores[Rank].Score := TotalScore;
-    UUI.ClearRegion($C7, $14, $13F, 0);
-    UUI.DrawTopTenTable('', HighScores, Rank);
-    GotoXY(4, $15);
-    UUI.PascalText($20, $A8, S_MakeChanges);
-    UUI.ReadLine(Answer);
-    if QuitRequested <> 0 then
-      Exit;
-    if Answer = S_Y then
-    begin
-      HighScores[Rank].Name := '';
-      HighScores[Rank].Score := $7FFF;
-      UUI.ClearRegion($C7, $14, $13F, 0);
-      UUI.DrawTopTenTable('', HighScores, Rank);
-    end;
-  until Answer = S_N;
-  UUI.WriteHighScores;
   UUI.SetTextMode(1);
 end;
 
@@ -499,46 +460,38 @@ begin
   PressSpaceBar;
   if QuitRequested <> 0 then
     Exit;
-  UUI.ClearRegion($C7, $AA, $13F, 0);
+  UUI.ClearRegion(0, $AA, $13F, $C7);
   UUI.PascalText(0, $AF, S_EpitaphQ);
   GotoXY($D, $18);
   UUI.ReadLine(Answer);
   if QuitRequested <> 0 then
     Exit;
-  if Answer <> S_Y then
+  if Answer = S_Y then
   begin
-    UUI.SaveTombstone(Tomb, 1);
-    UUI.ClearRegion($C7, $AC, $13F, 0);
-    UUI.CenteredText(S_AllPeople, $A0, $AC);
-    UUI.CenteredText(S_PartyDied, $A0, $B5);
-    PressSpaceBar;
-    Exit;
-  end;
-  repeat
-    UUI.ClearRegion($C7, $AA, $13F, 0);
-    UUI.PascalText(0, $AD, S_TombstoneQ);
-    GotoXY(1, $19);
-    UUI.ReadChoice(0, 39, S_TombChars, Answer);
-    if QuitRequested <> 0 then
-      Exit;
-    Tomb.Epitaph := Answer;
-    if Answer = '' then
-    begin
-      Answer := S_N;
-    end
-    else
-    begin
-      UUI.DrawTombstone(Tomb);
-      UUI.ClearRegion($C7, $AA, $13F, 0);
-      UUI.PascalText(0, $AF, S_Changes);
-      GotoXY($A, $18);
-      UUI.ReadLine(Answer);
+    repeat
+      UUI.ClearRegion(0, $AA, $13F, $C7);
+      UUI.PascalText(0, $AD, S_TombstoneQ);
+      GotoXY(1, $19);
+      UUI.ReadChoice(0, 39, S_TombChars, Answer);
       if QuitRequested <> 0 then
         Exit;
-    end;
-  until Answer = S_N;
+      Tomb.Epitaph := Answer;
+      if Answer = '' then
+        Answer := S_N
+      else
+      begin
+        UUI.DrawTombstone(Tomb);
+        UUI.ClearRegion(0, $AA, $13F, $C7);
+        UUI.PascalText(0, $AF, S_Changes);
+        GotoXY($A, $18);
+        UUI.ReadLine(Answer);
+        if QuitRequested <> 0 then
+          Exit;
+      end;
+    until Answer = S_N;
+  end;
   UUI.SaveTombstone(Tomb, 1);
-  UUI.ClearRegion($C7, $AC, $13F, 0);
+  UUI.ClearRegion(0, $AC, $13F, $C7);
   UUI.CenteredText(S_AllPeople, $A0, $AC);
   UUI.CenteredText(S_PartyDied, $A0, $B5);
   PressSpaceBar;
@@ -546,23 +499,24 @@ end;
 
 procedure TradeWithEmigrant;
 var
-  ImageData: Pointer;
-  StrA: string[255];
-  StrB: string[255];
-  StrC: string[255];
   Supplies: array[0..6] of Real;
+  Pad10: string[9];
   SexStr: string[5];
-  RType, GType: Word;
-  Factor: Word;
-  HaveCount: Word;
-  Want, Give: Word;
+  RType, GType: Integer;
+  Factor: Integer;
+  HaveCount: Integer;
+  Want, Give: Integer;
+  Pad2: Integer;
   PriceR, PriceG: Real;
   Ratio: Real;
-  AcceptFlag: Byte;
-  SpecialFlag: Byte;
+  AcceptFlag: Boolean;
+  Pad1: Byte;
+  MessageText: string[255];
+  SpecialFlag: Boolean;
+  Pad1b: Byte;
+  ImageData: Pointer;
 begin
-  if QuitRequested <> 0 then
-    Exit;
+  UUI.LoadSupplies(Supplies);
   ClearDevice;
   UImage.LoadImage(S_SuppliesPcc, ImageData);
   UImage.DrawImage(ImageData, TradeRect1, $0A, $26);
@@ -596,15 +550,15 @@ begin
   Ratio := PriceR / (PriceG * Ratio);
 
   HaveCount := Trunc(Supplies[RType] + 0.5);
-  if Ratio >= 1.0 then
-  begin
-    Want := 1;
-    Give := Trunc(Ratio);
-  end
-  else
+  if Ratio < 1.0 then
   begin
     Want := Trunc(1.0 / Ratio);
     Give := 1;
+  end
+  else
+  begin
+    Want := 1;
+    Give := Trunc(Ratio);
   end;
   if ((RType = 6) and (GType = 2)) or ((RType = 2) and (GType = 6)) then
   begin
@@ -612,19 +566,11 @@ begin
     Give := Give * $32;
   end;
 
-  AcceptFlag := 0;
-  if (GType > 2) and (GType < 6) then
-    if Give + Supplies[GType] > 3.0 then
-      AcceptFlag := 1;
-  if GType = 6 then
-    if Give + Supplies[6] > 2000.0 then
-      AcceptFlag := 1;
-  if GType = 0 then
-    if Give + Supplies[0] > 20.0 then
-      AcceptFlag := 1;
-  if (AcceptFlag = 0) and (Random > 0.95) then
-    AcceptFlag := 1;
-  if AcceptFlag <> 0 then
+  AcceptFlag :=
+    ((GType > 2) and (GType < 6) and (Give + Supplies[GType] > 3.0)) or
+    ((GType = 6) and (Give + Supplies[6] > 2000.0)) or
+    ((GType = 0) and (Give + Supplies[0] > 20.0));
+  if AcceptFlag or (Random > 0.95) then
   begin
     UUI.CenteredText(S_NoWant, $A0, $A0);
     UUI.CenteredText(S_TradeToday, $A0, $A9);
@@ -632,13 +578,11 @@ begin
     Exit;
   end;
 
-  StrB := S_Meet + UUI.ItemText(RType, Want) + S_DotTwo;
-  StrA := StrB;
+  MessageText := S_Meet + UUI.ItemText(RType, Want) + S_DotTwo;
   if HaveCount < Want then
   begin
-    StrB := StrA + S_DontHave;
-    StrA := StrB;
-    UUI.PascalText($0E, $9B, UUI.WrapText($114, StrA));
+    MessageText := MessageText + S_DontHave;
+    UUI.PascalText($0E, $9B, UUI.WrapText($114, MessageText));
     UUI.WaitSpace;
     Exit;
   end;
@@ -647,9 +591,8 @@ begin
     SexStr := S_She
   else
     SexStr := S_He;
-  StrB := StrA + SexStr + S_WillTrade + UUI.ItemText(GType, Give) + S_Dot;
-  StrA := StrB;
-  UUI.PascalText($0E, $9B, UUI.WrapText($112, StrA));
+  MessageText := MessageText + SexStr + S_WillTrade + UUI.ItemText(GType, Give) + S_Dot;
+  UUI.PascalText($0E, $9B, UUI.WrapText($112, MessageText));
   UUI.PascalText($0E, $C0, S_Willing);
   GotoXY($1C, $19);
   UUI.ReadLine(Answer);
@@ -658,25 +601,20 @@ begin
   if Answer <> S_Y then
     Exit;
 
-  SpecialFlag := 0;
-  if (Pos(S_Wh, EventItem) > 0) and (GType = 3) then
-    SpecialFlag := 1
-  else if (Pos(S_Ax, EventItem) > 0) and (GType = 4) then
-    SpecialFlag := 1
-  else if (Pos(S_To, EventItem) > 0) and (GType = 5) then
-    SpecialFlag := 1;
+  SpecialFlag :=
+    ((Pos(S_Wh, EventItem) > 0) and (GType = 3)) or
+    ((Pos(S_Ax, EventItem) > 0) and (GType = 4)) or
+    ((Pos(S_To, EventItem) > 0) and (GType = 5));
 
-  Supplies[GType] := Give + Supplies[GType] - SpecialFlag;
+  Supplies[GType] := Give + Supplies[GType] - Ord(SpecialFlag);
   Supplies[RType] := HaveCount - Want;
   UUI.SaveSupplies(Supplies);
   if EventFlag <> 0 then
-  begin
-    if ((Pos(S_OxItem, EventItem) > 0) and (GType = 0)) or (SpecialFlag <> 0) then
+    if ((Pos(S_OxItem, EventItem) > 0) and (GType = 0)) or SpecialFlag then
     begin
       EventFlag := 0;
       EventItem := '';
     end;
-  end;
   UUI.ShowSupplies(ShowSuppliesFlag);
   Delay(1000);
 end;
@@ -688,30 +626,29 @@ type
     Message: string[255];
   end;
 var
-  DlgFile: file;
   DialogBuf: TDialogRec;
+  DlgFile: file of TDialogRec;
+  DialogIndex: Integer;
+  WrapWidth: Integer;
   IOResultCode: Word;
-  DialogIndex: Word;
-  WrapWidth: Word;
 begin
   if QuitRequested <> 0 then
     Exit;
   Assign(DlgFile, S_DialogsRec);
+  {$I-}
   repeat
-    Reset(DlgFile, SizeOf(TDialogRec));
+    Reset(DlgFile);
     IOResultCode := UUI.CheckDiskError;
   until (IOResultCode = 1) or (IOResultCode = 3);
+  {$I+}
   if IOResultCode = 3 then
     Exit;
 
   DialogIndex := CurrentLandmark * 3 + TalkCounter;
   TalkCounter := (TalkCounter + 1) mod 3;
   Seek(DlgFile, DialogIndex);
-  IOResultCode := IOResult;
-  BlockRead(DlgFile, DialogBuf, 1);
-  IOResultCode := IOResult;
+  Read(DlgFile, DialogBuf);
   Close(DlgFile);
-  IOResultCode := IOResult;
 
   ClearDevice;
   InitScreen(ScreenZero, HeaderTop);
@@ -725,83 +662,67 @@ end;
 
 procedure FortStore;
 var
-  BigBuf: string[255];
-  ItemBuf: string[255];
-  SuffixStr: string[6];
-  SavedX, SavedY: Word;
-  ItemIndex: Word;
-  Amount: Word;
-  PriceMult: Real;
-  Prices: array[0..6] of Real;
   Supplies: array[0..6] of Real;
-  LoopI: Word;
+  Prices: array[0..6] of Real;
+  LoopI: Integer;
+  SavedX, SavedY: Integer;
+  SuffixStr: string[6];
+  PriceMult: Real;
+  ItemIndex: Integer;
+  Amount: Integer;
+  Pad2: Integer;
 
   function ValidatePurchase: Boolean;
-  var
-    ItemTextStr: string[255];
-    Msg: string[255];
-    ResultCode: Boolean;
   begin
-    ResultCode := False;
-    if Prices[ItemIndex] * Amount > Money then
+    ValidatePurchase := False;
+    if Amount * Prices[ItemIndex] > Money then
     begin
       UUI.ClearRegion(0, SavedY, $13F, $C7);
-      Msg := S_CannotAfford + SuffixStr + S_Period;
-      UUI.PascalText(0, SavedY, Msg);
+      UUI.PascalText(0, SavedY, S_CannotAfford + SuffixStr + S_Period);
       UUI.WaitSpace;
-      ValidatePurchase := False;
       Exit;
     end;
     if ItemIndex = 0 then
-      if Amount + Supplies[0] > 20.0 then
+      if Supplies[0] + Amount > 20.0 then
       begin
         UUI.ClearRegion(0, SavedY, $13F, $C7);
         UUI.PascalText(0, SavedY, S_MaxOxen);
         UUI.WaitSpace;
-        ValidatePurchase := False;
         Exit;
       end;
     if ItemIndex = 6 then
-      if Amount + Supplies[6] > 2000.0 then
+      if Supplies[6] + Amount > 2000.0 then
       begin
         UUI.ClearRegion(0, SavedY, $13F, $C7);
-        UUI.PascalText(0, SavedY, S_MaxFood);
+        UUI.PascalText(0, SavedY, UUI.WrapText($10E, S_MaxFood));
         UUI.WaitSpace;
-        ValidatePurchase := False;
         Exit;
       end;
     if (ItemIndex > 2) and (ItemIndex < 6) then
-      if Amount + Supplies[ItemIndex] > 3.0 then
+      if Supplies[ItemIndex] + Amount > 3.0 then
       begin
         UUI.ClearRegion(0, SavedY, $13F, $C7);
         Answer := UUI.ItemText(ItemIndex, 3);
         Delete(Answer, 1, 2);
-        Msg := S_MaxParts + Answer + S_Period;
-        UUI.PascalText(0, SavedY, UUI.WrapText($10E, Msg));
+        UUI.PascalText(0, SavedY,
+          UUI.WrapText($10E, S_MaxParts + Answer + S_Period));
         UUI.WaitSpace;
-        ValidatePurchase := False;
         Exit;
       end;
-    ResultCode := True;
-    ValidatePurchase := ResultCode;
+    ValidatePurchase := True;
   end;
 
 begin
   UUI.LoadSupplies(Supplies);
-  if (CurrentLandmark >= 0) and (CurrentLandmark <= 2) then
-    PriceMult := 1.0
-  else if (CurrentLandmark >= 3) and (CurrentLandmark <= 4) then
-    PriceMult := 1.25
-  else if (CurrentLandmark >= 5) and (CurrentLandmark <= 7) then
-    PriceMult := 1.5
-  else if (CurrentLandmark >= 8) and (CurrentLandmark <= 10) then
-    PriceMult := 1.75
-  else if (CurrentLandmark >= 11) and (CurrentLandmark <= 12) then
-    PriceMult := 2.0
-  else if CurrentLandmark = 13 then
-    PriceMult := 2.25
-  else
-    PriceMult := 2.5;
+  case CurrentLandmark of
+    0..2: PriceMult := 1.0;
+    3..4: PriceMult := 1.25;
+    5..7: PriceMult := 1.5;
+    8..10: PriceMult := 1.75;
+    11..12: PriceMult := 2.0;
+    13: PriceMult := 2.25;
+    14..17: PriceMult := 2.5;
+  end;
 
   ClearDevice;
   SetFillStyle(1, 3);
@@ -824,15 +745,13 @@ begin
   begin
     Prices[LoopI] := BasePrices[LoopI] * PriceMult;
     Str(Prices[LoopI]:5:2, SuffixStr);
-    ItemBuf := SuffixStr + S_Per + ItemNames[LoopI];
-    UUI.PascalText(CursorX, CursorY, ItemBuf);
+    UUI.PascalText(CursorX, CursorY, SuffixStr + S_Per + ItemNames[LoopI]);
   end;
 
   while True do
   begin
-    UUI.ClearRegion($C7, $85, $13F, 0);
-    BigBuf := S_YouHave + UUI.FormatMoney(Money, 0) + S_ToSpend;
-    UUI.PascalText(0, $87, BigBuf);
+    UUI.ClearRegion(0, $85, $13F, $C7);
+    UUI.PascalText(0, $87, S_YouHave + UUI.FormatMoney(Money, 0) + S_ToSpend);
     GotoXY($0F, $13);
     UUI.ReadChoice(1, 1, S_Choices18, Answer);
     if QuitRequested <> 0 then
@@ -849,13 +768,13 @@ begin
     SavedY := CursorY + 7;
     if ValidatePurchase then
     begin
-      BigBuf := S_HowMany + ItemNames[ItemIndex] + ItemSuffix[ItemIndex] + S_QSpace;
-      UUI.PascalText(0, SavedY, BigBuf);
+      UUI.PascalText(0, SavedY,
+        S_HowMany + ItemNames[ItemIndex] + ItemSuffix[ItemIndex] + S_QSpace);
+      GotoXY((PrevCursorX + 4) div 8 + 1, $15);
       if ItemIndex = 6 then
         Amount := 4
       else
         Amount := 3;
-      GotoXY((PrevCursorX + 4) div 8 + 1, $15);
       UUI.ReadChoice(1, Amount, S_Digits, Answer);
       if QuitRequested <> 0 then
         Exit;
@@ -865,7 +784,7 @@ begin
       if ValidatePurchase then
       begin
         if ItemIndex = 2 then
-          Supplies[ItemIndex] := Supplies[ItemIndex] + Amount * 20.0
+          Supplies[2] := Supplies[2] + Amount * 20
         else
           Supplies[ItemIndex] := Supplies[ItemIndex] + Amount;
         Money := Money - Amount * Prices[ItemIndex];
@@ -879,14 +798,12 @@ end;
 procedure ChangePace;
 var
   Choice: Integer;
-  TempStr: string[255];
 begin
   repeat
     ClearDevice;
     UUI.InitScreen(ScreenZero, HeaderTop);
     UUI.CenteredText(S_ChangePace, $A0, $1B);
-    TempStr := S_Currently + UUI.PaceName + S_QuoteClose;
-    UUI.CenteredText(TempStr, $A0, $24);
+    UUI.CenteredText(S_Currently + UUI.PaceName + S_QuoteClose, $A0, $24);
     UUI.PascalText(ScreenMargin, $37, S_PaceMenu);
     UUI.PascalText(PrevCursorX, PrevCursorY, S_PaceFind);
     UUI.PascalText(ScreenMargin, CursorY, LocationPrompt);
@@ -922,14 +839,12 @@ end;
 
 procedure ChangeFoodRations;
 var
-  TempStr: string[255];
   SavedX: Word;
 begin
   ClearDevice;
   UUI.InitScreen(ScreenZero, $B6);
   UUI.CenteredText(S_ChangeRations, $A0, $18);
-  TempStr := S_Currently + UUI.RationName + S_QuoteClose;
-  UUI.CenteredText(TempStr, $A0, $21);
+  UUI.CenteredText(S_Currently + UUI.RationName + S_QuoteClose, $A0, $21);
   UUI.PascalText(ScreenMargin, $33, S_RationMenu);
   SavedX := PrevCursorX;
   UUI.PascalText(SavedX, PrevCursorY, S_Filling);
@@ -941,9 +856,7 @@ begin
   GotoXY($1A, $16);
   UUI.ReadChoice(0, 1, S_Choices13, Answer);
   ClearDevice;
-  if QuitRequested <> 0 then
-    Exit;
-  if Answer = '' then
+  if (QuitRequested <> 0) or (Answer = '') then
     Exit;
   MenuChoice := UUI.ParseChoice(Answer);
   case MenuChoice of
@@ -970,7 +883,7 @@ begin
     UUI.AddDay(0);
     UUI.ClearRegion(0, 9, $13F, $13);
     UUI.CenteredText(UUI.GetDateString, $A0, 9);
-    Inc(I);
+    I := I + 1;
   end;
   UUI.RestorePalette;
 end;
@@ -981,95 +894,81 @@ const
 type
   TImagePtr = Pointer;
 var
-  TempBuf: string[255];
-  LineColor: Word;
-  FillColor: Word;
-  Frame4: Pointer;
-  Frame3: Pointer;
-  Frame2: Pointer;
-  Frame1: Pointer;
-  SavedImage: Pointer;
-  Size1: LongInt;
-  Size2: LongInt;
-  Size3: LongInt;
-  SizeSaved: LongInt;
-  FloatImage: Pointer;
-  FlagFB, FlagFC, FlagFD, FlagFE: Byte;
-  OutF8, OutFA: Word;
-  Timer, FrameCounter: Integer;
-  Speed, Direction: Integer;
-  LeftBase, MidA, MidB, RightBase: Integer;
-  Obstacles: array[0..8] of TObstacle;
   Ch: Char;
+  Obstacles: array[0..8] of TObstacle;
+  RightBase, MidB, MidA, LeftBase: Integer;
+  Speed, Direction: Integer;
+  Pad130: array[0..129] of Byte;
+  FrameCounter, Timer: Integer;
+  OutF8, OutFA: Integer;
+  FlagFB, FlagFC, FlagFD, FlagFE: Byte;
+  FloatImage: Pointer;
+  SizeSaved: LongInt;
+  Size1, Size2, Size3: LongInt;
+  SavedImage: Pointer;
+  Frame1, Frame2, Frame3, Frame4: Pointer;
+  FillColor, LineColor: Word;
 
   function RectIntersect(var R1, R2: TObstacle): Boolean;
   var
     Hit: Boolean;
   begin
-    if (R2.A > R1.C) or (R2.D > R1.B) or (R1.A > R2.C) or (R1.D > R2.B) then
-      Hit := False
-    else
-      Hit := True;
-    RectIntersect := Hit;
+    Hit := (R1.A > R2.C) or (R1.D > R2.B) or
+           (R2.A > R1.C) or (R2.D > R1.B);
+    RectIntersect := not Hit;
   end;
 
   procedure DrawScene;
   var
+    Count, I, X, Y: Integer;
     P: ^TObstacle;
-    I: Integer;
-    X, Y: Integer;
-    Count: Integer;
   begin
-    P := @Obstacles[0];
-    for I := 0 to 9 do
+    with Obstacles[0] do
     begin
-      X := P^.A + WaveX[I] - 2;
-      Y := P^.B - $1A + WaveY[I] - AnimRects[I].D;
-      UImage.DrawImage(FloatImage, AnimRects[I], X, Y);
-    end;
-    if Y < $32 then
-    begin
-      SetColor(LineColor);
-      if $35 - Y >= 0 then
-        for I := $35 - Y downto 0 do
-          Line(P^.A - 4, LeftBase - Trunc((P^.A - 4) / 2.0) - I - 1,
-               P^.C, LeftBase - Trunc(P^.C / 2.0) - I - 1);
-    end;
-    if Y < $26 then
-    begin
-      Count := Round(($26 - Y) / 2.0);
-      if GraphicsColourFlag <> 0 then
-        Y := Y + 1;
-      if Count >= 1 then
-        for I := Count downto 1 do
-          UImage.DrawImage(FloatImage, AnimRects[14 + Count], X, Y);
-    end;
-    if P^.B + 9 > $84 then
-    begin
-      SetColor(LineColor);
-      Count := P^.B + 9 - $84;
-      if Count >= 0 then
+      for I := 0 to 9 do
       begin
-        for I := Count downto 0 do
-          Line(P^.A - $C, I + $C7 - Trunc((P^.A - $C - RightBase) / 2.0),
-               P^.C + 8, I + $C7 - Trunc((P^.C + 8 - RightBase) / 2.0));
-        Line(P^.A - $A, I + $C7 - Trunc((P^.A - $C - RightBase) / 2.0),
-             P^.C + 6, I + $C7 - Trunc((P^.C + 8 - RightBase) / 2.0));
+        X := Obstacles[0].A + WaveX[I] - 2;
+        Y := Obstacles[0].B - $1A + WaveY[I] - AnimRects[I].D;
+        UImage.DrawImage(FloatImage, AnimRects[I], X, Y);
+      end;
+      if Y < $32 then
+      begin
+        SetColor(LineColor);
+        for I := $35 - Y downto 0 do
+          Line(A - 4, LeftBase - Trunc((A - 4) / 2.0) - I,
+               C, LeftBase - Trunc(C / 2.0) - I - 1);
+      end;
+      if Y < $26 then
+      begin
+        Count := Round(($26 - Y) / 2.0);
+        if GraphicsColourFlag <> 0 then
+          Y := Y + 1;
+        for I := Count downto 1 do
+          UImage.DrawImage(FloatImage, AnimRectsTail[Count], X, Y);
+      end;
+      if B + 9 > $84 then
+      begin
+        SetColor(LineColor);
+        for I := B + 9 - $84 downto 0 do
+          Line(A - $C, I + $C7 - Trunc((A - $C - RightBase) / 2.0),
+               C + 8, I + $C7 - Trunc((C + 8 - RightBase) / 2.0));
+        Line(A - $A, I + $C7 - Trunc((A - $C - RightBase) / 2.0),
+             C + 6, I + $C7 - Trunc((C + 8 - RightBase) / 2.0));
       end;
     end;
   end;
 
   procedure MoveRaft(Delta: Integer);
-  var
-    P: ^TObstacle;
   begin
     if Abs(Delta) > 1 then
       Delta := Trunc(Delta / 2.0);
-    P := @Obstacles[0];
-    P^.B := P^.B + Delta;
-    P^.D := P^.D + Delta;
-    P^.A := P^.A + Delta * 2;
-    P^.C := P^.C + Delta * 2;
+    with Obstacles[0] do
+    begin
+      B := B + Delta;
+      D := D + Delta;
+      A := A + Delta * 2;
+      C := C + Delta * 2;
+    end;
     if Delta <> 0 then
       DrawScene
     else
@@ -1078,12 +977,10 @@ var
 
   procedure BuildDamage(SlotIndex: Integer);
   var
+    Pad2: Integer;
+    LineCount: Integer;
     MessageText: string[255];
     LossText: string[255];
-    TempStr: string[255];
-    TempStr2: string[255];
-    TempStr3: string[255];
-    LineCount: Integer;
   begin
     if SlotIndex <> 8 then
       UUI.PlayCrashSound;
@@ -1114,14 +1011,12 @@ var
       MessageText := MessageText + S_YouLost;
 
     MessageText := UUI.WrapText($F0, MessageText);
-    TempStr := MessageText + LossText;
-    LineCount := UUI.CountLines(TempStr);
+    LineCount := UUI.CountLines(MessageText + LossText);
     if LineCount = 0 then
       LineCount := 1;
     UUI.DrawResultPanel($1E, $32, $122, LineCount * 9 + $3D);
     UUI.PascalText(CursorX, CursorY, MessageText);
-    if Length(LossText) > 0 then
-      UUI.PascalText(CursorX + $18, PrevCursorY, LossText);
+    UUI.PascalText(CursorX + $18, PrevCursorY, LossText);
     UUI.WaitSpace;
     UUI.RestorePalette;
     if QuitRequested <> 0 then
@@ -1139,48 +1034,50 @@ var
     end;
   end;
 
-  procedure UpdateSpecial(Index: Integer);
-  var
-    P: ^TObstacle;
-    Image: Pointer;
-  begin
-    if Index = 8 then
-      Image := Frame4
-    else
-      Image := Frame3;
-    P := @Obstacles[Index];
-    if P^.C > $13D then
-    begin
-      P^.Active := 0;
-      SetFillStyle(1, FillColor);
-      Bar(P^.A, P^.D, $13F, P^.B);
-    end
-    else
-    begin
-      PutImage(P^.A, P^.B - AnimRects[P^.Kind].D, Image^, 0);
-      P^.A := P^.A + 2;
-      P^.C := P^.C + 2;
-      P^.D := P^.D - 1;
-      P^.B := P^.B - 1;
-    end;
-  end;
-
   procedure UpdateSpecials;
-  var
-    P: ^TObstacle;
-  begin
-    P := @Obstacles[7];
-    if P^.Active = 0 then
-      Delay(6)
-    else
+
+    procedure UpdateSpecial(Index: Integer);
+    var
+      Image: Pointer;
     begin
-      UpdateSpecial(7);
-      if P^.Active = 0 then
+      if Index = 8 then
+        Image := Frame4
+      else
+        Image := Frame3;
+      with Obstacles[Index] do
       begin
-        P^.A := RightBase + $2E;
-        P^.B := $C7;
-        P^.C := P^.A + $17;
-        P^.D := P^.B - $16;
+        if C > $13D then
+        begin
+          Active := 0;
+          SetFillStyle(1, FillColor);
+          Bar(A, D, $13F, B);
+        end
+        else
+        begin
+          PutImage(A, B - AnimRects[Kind].D, Image^, 0);
+          A := A + 2;
+          C := C + 2;
+          D := D - 1;
+          B := B - 1;
+        end;
+      end;
+    end;
+
+  begin
+    with Obstacles[7] do
+    begin
+      if Active = 0 then
+        Delay(6)
+      else
+      begin
+        UpdateSpecial(7);
+        if Active = 0 then
+        begin
+          A := RightBase + $2E;
+          B := $C7;
+          C := A + $17;
+          D := B - $16;
+        end;
       end;
     end;
     if Obstacles[8].Active <> 0 then
@@ -1189,7 +1086,12 @@ var
       Delay(6);
   end;
 
-  procedure CollisionGeometry(Index: Integer; var HitType, HitFlag: Word);
+  procedure UpdateObstacles;
+  var
+    I, J, EmptySlot: Integer;
+    Ok: Boolean;
+    Image: Pointer;
+  procedure CollisionGeometry(Index: Integer; var HitType, HitFlag: Integer);
   var
     RelX, RelY: Integer;
     Cond1, Cond2, Cond3, Cond4: Boolean;
@@ -1205,37 +1107,30 @@ var
     Cond2 := RelY * 2 + RelX > $B;
     Cond3 := RelY - $B < Trunc(RelX / 2.0);
     Cond4 := RelY - $A < $10 - Trunc((RelX - $1B) / 2.0);
-    if Cond1 and Cond2 and Cond3 and Cond4 then
-    begin
-      HitType := 2;
-      if RelY <= RelX / 2.0 then
-        HitFlag := 1;
-    end;
+    if not (Cond1 and Cond2 and Cond3 and Cond4) then
+      Exit;
+    HitType := 2;
+    if RelY <= RelX / 2.0 then
+      HitFlag := 1;
   end;
 
   procedure RemoveObstacle(Index: Integer);
-  var
-    P: ^TObstacle;
   begin
-    P := @Obstacles[Index];
-    SetFillStyle(1, FillColor);
-    if P^.C > $13F then
-      P^.C := $13F;
-    if P^.D < 0 then
-      P^.D := 0;
-    Bar(P^.A, P^.D, P^.C, P^.B);
-    P^.C := 0;
-    P^.A := 0;
-    P^.D := 0;
-    P^.B := 0;
+    with Obstacles[Index] do
+    begin
+      SetFillStyle(1, FillColor);
+      if C > $13F then
+        C := $13F;
+      if D < 0 then
+        D := 0;
+      Bar(A, D, C, B);
+      C := 0;
+      A := 0;
+      D := 0;
+      B := 0;
+    end;
   end;
 
-  procedure UpdateObstacles;
-  var
-    I, J, EmptySlot, R: Integer;
-    P: ^TObstacle;
-    Image: Pointer;
-    Ok: Boolean;
   begin
     EmptySlot := 0;
     for I := 2 to 5 do
@@ -1243,59 +1138,64 @@ var
         EmptySlot := I;
     if (Random < 0.04) and (EmptySlot > 0) then
     begin
-      P := @Obstacles[EmptySlot];
-      repeat
-        P^.Kind := UUI.RandomInt(2) + 10;
-        R := UUI.RandomInt(2);
-        if R = 0 then
-        begin
-          P^.A := 0;
-          P^.C := $14;
-          P^.B := UUI.RandomInt($B4 - LeftBase) + LeftBase + $14;
-          P^.D := P^.B - $13;
-        end
-        else if R = 1 then
-        begin
-          P^.A := UUI.RandomInt(RightBase - $14);
-          P^.C := P^.A + $14;
-          P^.B := $C7;
-          P^.D := P^.B - $13;
-        end;
-        Ok := True;
-        for J := 2 to 5 do
-          if J <> EmptySlot then
-            if RectIntersect(Obstacles[EmptySlot], Obstacles[J]) then
-              Ok := False;
-      until Ok;
+      with Obstacles[EmptySlot] do
+      begin
+        repeat
+          Ok := True;
+          Kind := UUI.RandomInt(2) + 10;
+          I := UUI.RandomInt(2);
+          case I of
+            0:
+              begin
+                A := 0;
+                C := $14;
+                B := UUI.RandomInt($B4 - LeftBase) + LeftBase + $14;
+                D := B - $13;
+              end;
+            1:
+              begin
+                A := UUI.RandomInt(RightBase - $14);
+                C := A + $14;
+                B := $C7;
+                D := B - $13;
+              end;
+          end;
+          for J := 2 to 5 do
+            if J <> EmptySlot then
+              if RectIntersect(Obstacles[EmptySlot], Obstacles[J]) then
+                Ok := False;
+        until Ok;
+      end;
     end;
     DrownedCount := 0;
     for I := 2 to 5 do
     begin
       if Obstacles[I].C > 0 then
       begin
-        P := @Obstacles[I];
-        P^.A := P^.A + 2;
-        P^.C := P^.C + 2;
-        P^.D := P^.D - 1;
-        P^.B := P^.B - 1;
-        if (P^.C > $13F) or (P^.D < 0) then
-          RemoveObstacle(I)
-        else
+        with Obstacles[I] do
         begin
-          CollisionGeometry(I, OutF8, OutFA);
-          if P^.Kind = 10 then
-            Image := Frame1
+          A := A + 2;
+          C := C + 2;
+          D := D - 1;
+          B := B - 1;
+          if (C > $13F) or (D < 0) then
+            RemoveObstacle(I)
           else
-            Image := Frame2;
-          PutImage(P^.A, P^.B - AnimRects[P^.Kind].D, Image^, 0);
-          if OutF8 > 0 then
-            if OutFA = 0 then
-              DrawScene;
-          if OutF8 = 2 then
           begin
-            BuildDamage(I);
-            if (AbortFlag = 0) and (QuitRequested = 0) then
+            CollisionGeometry(I, OutF8, OutFA);
+            if Kind = 10 then
+              Image := Frame1
+            else
+              Image := Frame2;
+            PutImage(A, B - AnimRects[Kind].D, Image^, 0);
+            if OutF8 > 0 then
+              if OutFA = 0 then
+                DrawScene;
+            if OutF8 = 2 then
             begin
+              BuildDamage(I);
+              if (AbortFlag <> 0) or (QuitRequested <> 0) then
+                Exit;
               RemoveObstacle(I);
               DrawScene;
             end;
@@ -1307,7 +1207,7 @@ var
 
   procedure CaptureFrames(Save: Boolean);
   begin
-    if Save then
+    if Save = True then
     begin
       Size1 := ImageSize(AnimRects[11].A, AnimRects[11].B,
                          AnimRects[11].A + AnimRects[11].C,
@@ -1344,7 +1244,7 @@ var
   procedure InitSimulation;
   var
     I: Integer;
-    P: ^TObstacle;
+    Ch: Char;
   begin
     SetFillStyle(1, FillColor);
     Bar(0, 0, $13F, $C7);
@@ -1363,32 +1263,38 @@ var
     RightBase := $64;
     SetFillStyle(1, LineColor);
     SetColor(LineColor);
-    SetFillPattern(PatternA, 3);
-    SetFillPattern(PatternB, 3);
+    inline($B8/$03/$00/$50/$BF/$EE/$05/$1E/$57/$9A/$D2/$16/$FB/$2C);
+    inline($B8/$03/$00/$50/$BF/$E2/$05/$1E/$57/$9A/$D2/$16/$FB/$2C);
     while KeyPressed do
       Ch := ReadKey;
     Speed := 0;
     Direction := -1;
-    P := @Obstacles[0];
-    P^.Kind := 0;
-    P^.A := $BE;
-    P^.B := $73;
-    P^.C := P^.A + $23;
-    P^.D := P^.B - $1A;
-    P := @Obstacles[8];
-    P^.Kind := $D;
-    P^.A := RightBase + $3E;
-    P^.B := $C7;
-    P^.C := P^.A + $21;
-    P^.D := P^.B - $1F;
-    P^.Active := 0;
-    P := @Obstacles[7];
-    P^.Kind := $C;
-    P^.A := RightBase + $2E;
-    P^.B := $C7;
-    P^.C := P^.A + $19;
-    P^.D := P^.B - $16;
-    P^.Active := 0;
+    with Obstacles[0] do
+    begin
+      Kind := 0;
+      A := $BE;
+      B := $73;
+      C := A + $23;
+      D := B - $1A;
+    end;
+    with Obstacles[8] do
+    begin
+      Kind := $D;
+      A := RightBase + $3E;
+      B := $C7;
+      C := A + $21;
+      D := B - $1F;
+      Active := 0;
+    end;
+    with Obstacles[7] do
+    begin
+      Kind := $C;
+      A := RightBase + $2E;
+      B := $C7;
+      C := A + $19;
+      D := B - $16;
+      Active := 0;
+    end;
     DrawScene;
     Timer := -12;
     FrameCounter := 1;
@@ -1406,23 +1312,23 @@ var
     UUI.GetKey(Key);
     if QuitRequested <> 0 then
       Exit;
-    if (Key = #$C8) or (Key = #$38) or (Key = #$C7) or (Key = #$37) or
-       (Key = #$CB) or (Key = #$34) or (Key = #$3C) or (Key = #$2C) then
-    begin
-      Dec(Direction);
-      if Direction < -1 then
-        Direction := -1;
-      if Direction <> Speed then
-        Timer := 0;
-    end
-    else if (Key = #$D0) or (Key = #$32) or (Key = #$D1) or (Key = #$33) or
-            (Key = #$CD) or (Key = #$36) or (Key = #$3E) or (Key = #$2E) then
-    begin
-      Inc(Direction);
-      if Direction > 1 then
-        Direction := 1;
-      if Direction <> Speed then
-        Timer := 0;
+    case Key of
+      #$C8, #$38, #$C7, #$37, #$CB, #$34, #$3C, #$2C:
+        begin
+          Direction := Direction - 1;
+          if Direction < -1 then
+            Direction := -1;
+          if Direction <> Speed then
+            Timer := 0;
+        end;
+      #$D0, #$32, #$D1, #$33, #$CD, #$36, #$3E, #$2E:
+        begin
+          Direction := Direction + 1;
+          if Direction > 1 then
+            Direction := 1;
+          if Direction <> Speed then
+            Timer := 0;
+        end;
     end;
   end;
 
@@ -1473,11 +1379,11 @@ var
         BuildDamage(8);
         FlagFD := 1;
       end;
-      while TickCount < 1 do
-        ;
+      repeat
+      until TickCount >= 1;
       TickCount := 0;
-      Inc(Timer);
-      Inc(FrameCounter);
+      Timer := Timer + 1;
+      FrameCounter := FrameCounter + 1;
     end;
   end;
 
@@ -1515,9 +1421,9 @@ begin
   UImage.LoadImage(S_FloatPcc, FloatImage);
   CaptureFrames(True);
   InitSimulation;
-  UMem.SetInterruptVector($1C, Ptr(IntVec3, IntVec2));
+  UMem.SetInterruptVector($1C, IntVec3, IntVec2);
   FrameStep;
-  UMem.SetInterruptVector($1C, Ptr(IntVec1, IntVec0));
+  UMem.SetInterruptVector($1C, IntVec1, IntVec0);
   CaptureFrames(False);
   UImage.FreeImage(FloatImage);
   if (AbortFlag <> 0) or (QuitRequested <> 0) then
