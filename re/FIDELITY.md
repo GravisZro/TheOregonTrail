@@ -181,8 +181,10 @@ port**.  This file records the honest status of each subsystem.
   the libunicorn `event_snowbound` test compares the full 212-delay timing
   trace against the original (36850 ms total) alongside pixel parity, and also
   compares all 212 framebuffers captured immediately before each trail delay
-  (animation, dust, status refresh, popups and LoseDays frames).  See
-  `re/RENDER_ORDER_AUDIT.md` for the draw/present/delay ordering audit.
+  (animation, dust, status refresh, popups and LoseDays frames); the
+  `event_badwater` (36 frames) and `event_wheel_nospare` (40 frames) scenarios
+  also compare all pre-delay frames.  See `re/RENDER_ORDER_AUDIT.md` for the
+  draw/present/delay ordering audit.
 - **Map display scaling** — the 640×200 CGA map fills the 960×600 SDL window
   instead of being aspect-letterboxed; libunicorn map scenarios verify both
   the native 640×200 framebuffer and the 960×600 presented scaling.

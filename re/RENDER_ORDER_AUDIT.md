@@ -98,6 +98,22 @@ frames below specifically look for that class of bug.
   `eventLoseDays()`.
 - Regression: delay frames with `delay=1000` in `event_snowbound` now match.
 
+### 5. Unsuccessful broken-wagon repair missed WaitDays pacing/order — fixed
+
+- Original `UTRAVEL.BrokenWagonEvent` calls `RestorePalette` and then
+  `WaitDays(1)` on both the repaired and unsuccessful/no-spare paths.
+  `WaitDays` paints the white prompt strip, delays 1000 ms, updates one day,
+  redraws the status values (with the 50 ms delay before text), delays 650 ms,
+  and then restores the static ox frame when `NoOxenFlag = 0`.
+- The unsuccessful/no-spare reconstruction path previously called
+  `dailyUpdate(0)` and a full `drawTravelStatus()` without those waits, so its
+  trace was two delays short and the intermediate frames were wrong.
+- Fixed by sharing the `WaitDays(1)` order with the repaired path and adding
+  the conditional static-ox restore.
+- Regression: enabling intermediate delay-frame checks on
+  `event_wheel_nospare` exposed the mismatch and now passes all 40 frames;
+  `event_badwater` also passes all 36 delay frames.
+
 ## Verified matching order (at captured checkpoints)
 
 | Area | Evidence |
@@ -108,6 +124,7 @@ frames below specifically look for that class of bug.
 | Month menu + option-6 advice | new `month_advice` scenario passes 70 frames pixel-perfect |
 | New game setup, family/name screens, Matt's General Store dialogs | existing `new_game_banker_setup`, supply/store scenarios |
 | Travel status screen, status refresh, ox animation, dust loop, day/event popups, snowbound LoseDays | original and reconstruction match all 212 pre-delay frames and all 25 wait frames in `event_snowbound` |
+| Bad Water/water/grass popup path and broken-wagon no-spare popup/WaitDays path | original and reconstruction match all 36 pre-delay frames in `event_badwater` and all 40 pre-delay frames in `event_wheel_nospare` |
 | River intro/menu/info/wait/ford/caulk/ferry/guide screens and crossing animation frames | existing river scenarios including `checkRiverAnimation` per-delay frame comparison |
 | Columbia River raft instructions, frame-by-frame gameplay and damage popups | existing `raft_success`, `raft_failure`, death scenarios compare all captured raft frames and wait frames |
 | Map screen (640x200 CGA + overlay + presented scaling) | existing `map_history_route` / `map_blank_route` checks |

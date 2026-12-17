@@ -5,6 +5,11 @@
 // at every blocking key wait.  Runs the reconstructing SDL app headlessly with
 // the identical key script and seed, capturing the same framebuffer states, and
 // compares every screen pixel-by-pixel through PAL.256.
+//
+// Environment controls:
+//   OT_SCENARIO=name[,prefix*...]  run only matching scenarios
+//   OT_LIST_SCENARIOS=1           list scenario names and exit
+//   OT_JOBS=N                     parallel worker processes (default <=8)
 #include <unicorn/unicorn.h>
 #include <algorithm>
 #include <array>
@@ -17,9 +22,16 @@
 #include <fstream>
 #include <map>
 #include <set>
+#include <sstream>
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <chrono>
+#include <thread>
+#ifndef _WIN32
+#include <sys/wait.h>
+#include <unistd.h>
+#endif
 #include "app_runner.h"
 #include "game.h"
 #include "game_data.h"
@@ -722,6 +734,7 @@ struct Scenario {
     std::set<int> raftCaptures;
     bool raftStopAtEnd = false;
     bool checkTrailTiming = false;
+    bool requireFullTrailTiming = false;
     bool checkMapDisplay = false;
     bool checkRiverAnimation = false;
 };
@@ -827,6 +840,189 @@ static bool compareFrames(const std::string& name, uint32_t seed, const HostPale
                     name.c_str(), orig.size(), rec.size(), totalDiffPixels);
     }
     return ok;
+}
+
+static bool runScenario(const Scenario& sc, const std::string& sourceDir,
+                        const std::string& unpacked, const HostPalette& pal)
+{
+    bool ok = true;
+    std::fprintf(stderr, "SCENARIO %s\n", sc.name.c_str());
+    std::string workDir = "/tmp/ot_play_" + sc.name;
+    std::error_code ec;
+    fs::remove_all(workDir, ec);
+    fs::create_directories(workDir, ec);
+    if (!sc.gamesRec.empty()) {
+        std::ofstream gf(workDir + "/GAMES.REC", std::ios::binary);
+        gf.write((const char*)sc.gamesRec.data(), sc.gamesRec.size());
+    }
+    if (!sc.tombRec.empty()) {
+        std::ofstream tf(workDir + "/TOMB.REC", std::ios::binary);
+        tf.write((const char*)sc.tombRec.data(), sc.tombRec.size());
+    }
+    OriginalEmulator emu(sourceDir, unpacked, sc.seed, sc.keys);
+    if (!sc.gamesRec.empty()) emu.addVirtualFile("GAMES.REC", sc.gamesRec);
+    if (!sc.tombRec.empty()) emu.addVirtualFile("TOMB.REC", sc.tombRec);
+    bool hasRaftScript = !sc.raftKeys.empty() || !sc.raftCaptures.empty();
+    if (hasRaftScript) emu.setRaftScript(sc.raftKeys, sc.raftCaptures, sc.raftStopAtEnd);
+    if (sc.checkRiverAnimation) emu.setCaptureRiverDelays(true);
+    if (sc.checkTrailTiming) emu.setCaptureTrailDelays(true);
+    auto origFrames = emu.run();
+    ReplayRaftScript raftScript;
+    if (hasRaftScript) {
+        raftScript.keys = sc.raftKeys;
+        raftScript.captures = sc.raftCaptures;
+        raftScript.stopAtRaftEnd = sc.raftStopAtEnd;
+    }
+    ReplayExtras extras;
+    auto recFrames = runReconstructionReplay(
+        sc.keys, sc.seed, workDir, hasRaftScript ? &raftScript : nullptr, &extras);
+    char label[256];
+    std::snprintf(label, sizeof(label), "%s", sc.name.c_str());
+    if (!compareFrames(label, sc.seed, pal, origFrames, recFrames)) ok = false;
+    if (sc.checkRiverAnimation) {
+        std::string animLabel = sc.name + "_river_anim";
+        const auto& origAnim = emu.riverFrames();
+        if (origAnim.empty() ||
+            !compareFrames(animLabel.c_str(), sc.seed, pal, origAnim,
+                           extras.animationFrames)) {
+            std::fprintf(stderr, "[%s] FAIL: river crossing animation frames\n",
+                         sc.name.c_str());
+            ok = false;
+        } else {
+            std::printf("[%s] PASS: river crossing animation (%zu frames pixel-perfect)\n",
+                        sc.name.c_str(), origAnim.size());
+        }
+    }
+    if (sc.checkTrailTiming) {
+        const auto& od = emu.delayTrace();
+        const auto& rd = extras.delays;
+        bool timingOk = !od.empty() && od.size() == rd.size();
+        // Exact ordered match of every on-trail pacing delay.
+        for (size_t i = 0; timingOk && i < od.size(); ++i)
+            if (od[i] != rd[i]) timingOk = false;
+        long long total = 0;
+        bool hasDayLoop = false, hasAnimStep = false, hasStatus = false;
+        bool hasPace500 = false, hasLoseDay = false;
+        for (int d : od) {
+            total += d;
+            if (d == 300) hasDayLoop = true;
+            if (d == 60) hasAnimStep = true;
+            if (d == 50) hasStatus = true;
+            if (d == 500) hasPace500 = true;
+            if (d == 1000 || d == 650) hasLoseDay = true;
+        }
+        if (sc.requireFullTrailTiming &&
+            (total <= 0 || !hasDayLoop || !hasAnimStep || !hasStatus ||
+             !hasPace500 || !hasLoseDay))
+            timingOk = false;
+        if (timingOk) {
+            std::printf("[%s] PASS: on-trail timing trace matches original (%zu delays, total %lld ms)\n",
+                        sc.name.c_str(), od.size(), total);
+        } else {
+            std::fprintf(stderr, "[%s] FAIL: on-trail delay trace mismatch (orig=%zu rec=%zu origTotal=%lld)\n",
+                         sc.name.c_str(), od.size(), rd.size(), total);
+            size_t lim = std::min(od.size(), rd.size());
+            for (size_t i = 0; i < lim; ++i) {
+                if (od[i] != rd[i]) {
+                    std::fprintf(stderr, "  first diff at %zu: orig=%d rec=%d\n", i, od[i], rd[i]);
+                    break;
+                }
+            }
+            timingOk = false;
+        }
+        if (!timingOk) ok = false;
+        const auto& of = emu.trailFrames();
+        const auto& rf = extras.delayFrames;
+        size_t frameDiffs = 0;
+        if (of.size() != rf.size()) {
+            std::fprintf(stderr, "[%s] trail delay frame count mismatch: orig=%zu rec=%zu\n",
+                         sc.name.c_str(), of.size(), rf.size());
+            timingOk = false;
+        } else {
+            for (size_t fi = 0; fi < of.size(); ++fi) {
+                if (of[fi].size() != rf[fi].size()) {
+                    frameDiffs += 1;
+                    continue;
+                }
+                bool frameDiff = false;
+                for (size_t pi = 0; pi < of[fi].size(); ++pi) {
+                    if (std::memcmp(pal.rgb[of[fi][pi]], pal.rgb[rf[fi][pi]], 3) != 0) {
+                        frameDiff = true;
+                        if (frameDiffs < 3) {
+                            int fw = of[fi].size() == (size_t)640 * 200 ? 640 : kScrW;
+                            std::fprintf(stderr,
+                                "[%s] trail delay frame %zu (delay=%d) first diff at (%zu,%zu) orig=%u rec=%u\n",
+                                sc.name.c_str(), fi, rd[fi], pi % fw, pi / fw, of[fi][pi], rf[fi][pi]);
+                        }
+                        break;
+                    }
+                }
+                if (frameDiff) ++frameDiffs;
+            }
+            if (frameDiffs > 0) {
+                std::fprintf(stderr, "[%s] trail delay frames differing: %zu/%zu\n",
+                             sc.name.c_str(), frameDiffs, of.size());
+                timingOk = false;
+            } else if (of.size() > 0) {
+                std::printf("[%s] PASS: trail delay frames pixel-perfect (%zu frames)\n",
+                            sc.name.c_str(), of.size());
+            }
+        }
+        if (!timingOk) ok = false;
+    }
+    if (sc.checkMapDisplay) {
+        // Libunicorn test for the map's displayed scaling: original CGA
+        // 640x200 frames must map pixel-perfectly onto the 960x600 SDL
+        // output (same 4:3 logical screen area as 320x200 screens), not
+        // be letterboxed/shrunk.  Compare reconstruction's presented CGA
+        // buffer against deterministic full-window nearest-neighbor
+        // scaling of the original emulator's captured map frame.
+        const int OW = 960, OH = 600;
+        bool mapOk = false, sawMap = false;
+        for (size_t fi = 0; fi < origFrames.size(); ++fi) {
+            if (origFrames[fi].size() != (size_t)640 * 200) continue;
+            sawMap = true;
+            if (fi >= extras.presentedCga.size() ||
+                extras.presentedCga[fi].size() != (size_t)OW * OH) {
+                mapOk = false;
+                break;
+            }
+            std::vector<uint8_t> expected((size_t)OW * OH, 0);
+            for (int y = 0; y < OH; ++y) {
+                int sy = y * 200 / OH;
+                for (int x = 0; x < OW; ++x) {
+                    int sx = x * 640 / OW;
+                    expected[(size_t)y * OW + x] =
+                        origFrames[fi][(size_t)sy * 640 + sx] ? 15 : 0;
+                }
+            }
+            if (expected != extras.presentedCga[fi]) { mapOk = false; break; }
+            mapOk = true;
+        }
+        if (sawMap && mapOk) {
+            std::printf("[%s] PASS: map display scaling pixel-perfect (960x600)\n",
+                        sc.name.c_str());
+        } else {
+            std::fprintf(stderr, "[%s] FAIL: map display scaling check (sawMap=%d)\n",
+                         sc.name.c_str(), (int)sawMap);
+            ok = false;
+        }
+    }
+    if (ok)
+        std::printf("[%s] PASS: scenario complete\n", sc.name.c_str());
+    else
+        std::fprintf(stderr, "[%s] FAIL: scenario had differences\n", sc.name.c_str());
+    return ok;
+}
+
+static bool scenarioMatches(const std::string& name, const std::string& token)
+{
+    if (token.empty()) return false;
+    if (token.back() == '*') {
+        std::string prefix = token.substr(0, token.size() - 1);
+        return name.compare(0, prefix.size(), prefix) == 0;
+    }
+    return name == token;
 }
 
 int main(int argc, char** argv) {
@@ -1443,6 +1639,7 @@ int main(int argc, char** argv) {
                                  '2', kKeyEnter, 'Y', kKeyEnter, kKeySpace};
         for (int i = 0; i < 12; ++i) keys.push_back(kKeySpace);
         scenarios.push_back({"event_badwater", 0x12345678u, keys, gr});
+        scenarios.back().checkTrailTiming = true;
         // Additional PRNG seeds exercise the remaining event branches:
         // health-accumulator scaling, the 110% arrival-distance clamp,
         // fractional-ox speed, abandoned-wagon/thief prompt-bar restore,
@@ -1470,6 +1667,7 @@ int main(int argc, char** argv) {
             real48ToBytes(Real48::fromInt(31), &gr[0x6a]);
             scenarios.push_back({"event_snowbound", 0x12345678u, routeKeys, gr});
             scenarios.back().checkTrailTiming = true;
+            scenarios.back().requireFullTrailTiming = true;
         }
         {
             auto gr = base;
@@ -1479,6 +1677,7 @@ int main(int argc, char** argv) {
             k2.push_back('N'); k2.push_back(kKeyEnter);
             for (int i = 0; i < 16; ++i) k2.push_back(kKeySpace);
             scenarios.push_back({"event_wheel_nospare", 0x12345678u, k2, gr});
+            scenarios.back().checkTrailTiming = true;
         }
         {
             auto gr = makeSave(17, 17, 0);
@@ -1779,174 +1978,113 @@ int main(int argc, char** argv) {
         scenarios.back().checkMapDisplay = true;
     }
 
-    bool ok = true;
-    for (const auto& sc : scenarios) {
-        if (const char* want = std::getenv("OT_SCENARIO")) if (sc.name != want) continue;
-        std::fprintf(stderr, "SCENARIO %s\n", sc.name.c_str());
-        std::string workDir = "/tmp/ot_play_" + sc.name;
-        std::error_code ec;
-        fs::remove_all(workDir, ec);
-        fs::create_directories(workDir, ec);
-        if (!sc.gamesRec.empty()) {
-            std::ofstream gf(workDir + "/GAMES.REC", std::ios::binary);
-            gf.write((const char*)sc.gamesRec.data(), sc.gamesRec.size());
-        }
-        if (!sc.tombRec.empty()) {
-            std::ofstream tf(workDir + "/TOMB.REC", std::ios::binary);
-            tf.write((const char*)sc.tombRec.data(), sc.tombRec.size());
-        }
-        OriginalEmulator emu(sourceDir, unpacked, sc.seed, sc.keys);
-        if (!sc.gamesRec.empty()) emu.addVirtualFile("GAMES.REC", sc.gamesRec);
-        if (!sc.tombRec.empty()) emu.addVirtualFile("TOMB.REC", sc.tombRec);
-        bool hasRaftScript = !sc.raftKeys.empty() || !sc.raftCaptures.empty();
-        if (hasRaftScript) emu.setRaftScript(sc.raftKeys, sc.raftCaptures, sc.raftStopAtEnd);
-        if (sc.checkRiverAnimation) emu.setCaptureRiverDelays(true);
-        if (sc.checkTrailTiming) emu.setCaptureTrailDelays(true);
-        auto origFrames = emu.run();
-        ReplayRaftScript raftScript;
-        if (hasRaftScript) {
-            raftScript.keys = sc.raftKeys;
-            raftScript.captures = sc.raftCaptures;
-            raftScript.stopAtRaftEnd = sc.raftStopAtEnd;
-        }
-        ReplayExtras extras;
-        auto recFrames = runReconstructionReplay(
-            sc.keys, sc.seed, workDir, hasRaftScript ? &raftScript : nullptr, &extras);
-        char label[256];
-        std::snprintf(label, sizeof(label), "%s", sc.name.c_str());
-        if (!compareFrames(label, sc.seed, pal, origFrames, recFrames)) ok = false;
-        if (sc.checkRiverAnimation) {
-            std::string animLabel = sc.name + "_river_anim";
-            const auto& origAnim = emu.riverFrames();
-            if (origAnim.empty() ||
-                !compareFrames(animLabel.c_str(), sc.seed, pal, origAnim,
-                               extras.animationFrames)) {
-                std::fprintf(stderr, "[%s] FAIL: river crossing animation frames\n",
-                             sc.name.c_str());
-                ok = false;
-            } else {
-                std::printf("[%s] PASS: river crossing animation (%zu frames pixel-perfect)\n",
-                            sc.name.c_str(), origAnim.size());
-            }
-        }
-        if (sc.checkTrailTiming) {
-            const auto& od = emu.delayTrace();
-            const auto& rd = extras.delays;
-            bool timingOk = !od.empty() && od.size() == rd.size();
-            // Exact ordered match of every on-trail pacing delay.
-            for (size_t i = 0; timingOk && i < od.size(); ++i)
-                if (od[i] != rd[i]) timingOk = false;
-            long long total = 0;
-            bool hasDayLoop = false, hasAnimStep = false, hasStatus = false;
-            bool hasPace500 = false, hasLoseDay = false;
-            for (int d : od) {
-                total += d;
-                if (d == 300) hasDayLoop = true;
-                if (d == 60) hasAnimStep = true;
-                if (d == 50) hasStatus = true;
-                if (d == 500) hasPace500 = true;
-                if (d == 1000 || d == 650) hasLoseDay = true;
-            }
-            if (total <= 0 || !hasDayLoop || !hasAnimStep || !hasStatus ||
-                !hasPace500 || !hasLoseDay) timingOk = false;
-            if (timingOk) {
-                std::printf("[%s] PASS: on-trail timing trace matches original (%zu delays, total %lld ms)\n",
-                            sc.name.c_str(), od.size(), total);
-            } else {
-                std::fprintf(stderr, "[%s] FAIL: on-trail delay trace mismatch (orig=%zu rec=%zu origTotal=%lld)\n",
-                             sc.name.c_str(), od.size(), rd.size(), total);
-                size_t lim = std::min(od.size(), rd.size());
-                for (size_t i = 0; i < lim; ++i) {
-                    if (od[i] != rd[i]) {
-                        std::fprintf(stderr, "  first diff at %zu: orig=%d rec=%d\n", i, od[i], rd[i]);
-                        break;
-                    }
-                }
-                timingOk = false;
-            }
-            if (!timingOk) ok = false;
-            const auto& of = emu.trailFrames();
-            const auto& rf = extras.delayFrames;
-            size_t frameDiffs = 0;
-            if (of.size() != rf.size()) {
-                std::fprintf(stderr, "[%s] trail delay frame count mismatch: orig=%zu rec=%zu\n",
-                             sc.name.c_str(), of.size(), rf.size());
-                timingOk = false;
-            } else {
-                for (size_t fi = 0; fi < of.size(); ++fi) {
-                    if (of[fi].size() != rf[fi].size()) {
-                        frameDiffs += 1;
-                        continue;
-                    }
-                    bool frameDiff = false;
-                    for (size_t pi = 0; pi < of[fi].size(); ++pi) {
-                        if (std::memcmp(pal.rgb[of[fi][pi]], pal.rgb[rf[fi][pi]], 3) != 0) {
-                            frameDiff = true;
-                            if (frameDiffs < 3) {
-                                int fw = of[fi].size() == (size_t)640 * 200 ? 640 : kScrW;
-                                std::fprintf(stderr,
-                                    "[%s] trail delay frame %zu (delay=%d) first diff at (%zu,%zu) orig=%u rec=%u\n",
-                                    sc.name.c_str(), fi, rd[fi], pi % fw, pi / fw, of[fi][pi], rf[fi][pi]);
-                            }
-                            break;
-                        }
-                    }
-                    if (frameDiff) ++frameDiffs;
-                }
-                if (frameDiffs > 0) {
-                    std::fprintf(stderr, "[%s] trail delay frames differing: %zu/%zu\n",
-                                 sc.name.c_str(), frameDiffs, of.size());
-                    timingOk = false;
-                } else if (of.size() > 0) {
-                    std::printf("[%s] PASS: trail delay frames pixel-perfect (%zu frames)\n",
-                                sc.name.c_str(), of.size());
-                }
-            }
-            if (!timingOk) ok = false;
-        }
-        if (sc.checkMapDisplay) {
-            // Libunicorn test for the map's displayed scaling: original CGA
-            // 640x200 frames must map pixel-perfectly onto the 960x600 SDL
-            // output (same 4:3 logical screen area as 320x200 screens), not
-            // be letterboxed/shrunk.  Compare reconstruction's presented CGA
-            // buffer against deterministic full-window nearest-neighbor
-            // scaling of the original emulator's captured map frame.
-            const int OW = 960, OH = 600;
-            bool mapOk = false, sawMap = false;
-            for (size_t fi = 0; fi < origFrames.size(); ++fi) {
-                if (origFrames[fi].size() != (size_t)640 * 200) continue;
-                sawMap = true;
-                if (fi >= extras.presentedCga.size() ||
-                    extras.presentedCga[fi].size() != (size_t)OW * OH) {
-                    mapOk = false;
+    if (const char* listEnv = std::getenv("OT_LIST_SCENARIOS")) {
+        (void)listEnv;
+        for (const auto& sc : scenarios)
+            std::printf("%s\n", sc.name.c_str());
+        return 0;
+    }
+    std::vector<const Scenario*> selected;
+    const char* filter = std::getenv("OT_SCENARIO");
+    if (filter && *filter) {
+        std::vector<std::string> tokens;
+        std::stringstream ss(filter);
+        std::string tok;
+        while (std::getline(ss, tok, ','))
+            if (!tok.empty()) tokens.push_back(tok);
+        for (const auto& sc : scenarios) {
+            for (const auto& t : tokens) {
+                if (scenarioMatches(sc.name, t)) {
+                    selected.push_back(&sc);
                     break;
                 }
-                std::vector<uint8_t> expected((size_t)OW * OH, 0);
-                for (int y = 0; y < OH; ++y) {
-                    int sy = y * 200 / OH;
-                    for (int x = 0; x < OW; ++x) {
-                        int sx = x * 640 / OW;
-                        expected[(size_t)y * OW + x] =
-                            origFrames[fi][(size_t)sy * 640 + sx] ? 15 : 0;
-                    }
-                }
-                if (expected != extras.presentedCga[fi]) { mapOk = false; break; }
-                mapOk = true;
-            }
-            if (sawMap && mapOk) {
-                std::printf("[%s] PASS: map display scaling pixel-perfect (960x600)\n",
-                            sc.name.c_str());
-            } else {
-                std::fprintf(stderr, "[%s] FAIL: map display scaling check (sawMap=%d)\n",
-                             sc.name.c_str(), (int)sawMap);
-                ok = false;
             }
         }
+        if (selected.empty()) {
+            std::fprintf(stderr, "OT_SCENARIO=%s matched no scenarios\n", filter);
+            return 2;
+        }
+    } else {
+        for (const auto& sc : scenarios)
+            selected.push_back(&sc);
     }
-    if (!ok) {
-        std::fprintf(stderr, "playthrough validation found pixel differences\n");
+
+    int jobs = 1;
+#ifndef _WIN32
+    jobs = (int)std::thread::hardware_concurrency();
+    if (jobs < 1) jobs = 1;
+    if (jobs > 8) jobs = 8;
+    if (const char* j = std::getenv("OT_JOBS")) {
+        jobs = std::atoi(j);
+        if (jobs < 1) jobs = 1;
+    }
+    if (selected.size() == 1) jobs = 1;
+#else
+    (void)sourceDir;
+    (void)unpacked;
+#endif
+    auto tStart = std::chrono::steady_clock::now();
+    std::vector<std::string> failed;
+#ifndef _WIN32
+    if (jobs > 1 && selected.size() > 1) {
+        std::fprintf(stderr, "Running %zu scenarios with %d parallel workers\n",
+                     selected.size(), jobs);
+        std::map<pid_t, size_t> active;
+        size_t next = 0;
+        while (next < selected.size() || !active.empty()) {
+            while (next < selected.size() && active.size() < (size_t)jobs) {
+                pid_t pid = fork();
+                if (pid == 0) {
+                    setvbuf(stdout, nullptr, _IOLBF, 0);
+                    setvbuf(stderr, nullptr, _IOLBF, 0);
+                    bool ok = runScenario(*selected[next], sourceDir, unpacked, pal);
+                    std::fflush(stdout);
+                    std::fflush(stderr);
+                    _exit(ok ? 0 : 1);
+                } else if (pid < 0) {
+                    std::fprintf(stderr, "fork failed; running %s in-process\n",
+                                 selected[next]->name.c_str());
+                    if (!runScenario(*selected[next], sourceDir, unpacked, pal))
+                        failed.push_back(selected[next]->name);
+                    ++next;
+                } else {
+                    active[pid] = next;
+                    ++next;
+                }
+            }
+            if (!active.empty()) {
+                int status = 0;
+                pid_t done = waitpid(-1, &status, 0);
+                if (done <= 0)
+                    break;
+                auto it = active.find(done);
+                if (it != active.end()) {
+                    bool passed = WIFEXITED(status) && WEXITSTATUS(status) == 0;
+                    if (!passed)
+                        failed.push_back(selected[it->second]->name);
+                    active.erase(it);
+                }
+            }
+        }
+    } else
+#endif
+    {
+        for (const Scenario* sc : selected) {
+            if (!runScenario(*sc, sourceDir, unpacked, pal))
+                failed.push_back(sc->name);
+        }
+    }
+    double elapsedSec = std::chrono::duration<double>(
+        std::chrono::steady_clock::now() - tStart).count();
+    if (!failed.empty()) {
+        std::fprintf(stderr, "playthrough validation failed: %zu/%zu scenarios failed (%.1fs):",
+                     failed.size(), selected.size(), elapsedSec);
+        for (const auto& n : failed)
+            std::fprintf(stderr, " %s", n.c_str());
+        std::fprintf(stderr, "\n");
         return 1;
     }
-    std::printf("all playthroughs pixel-perfect\n");
+    std::printf("all playthroughs pixel-perfect (%zu scenarios, %.1fs)\n",
+                selected.size(), elapsedSec);
     return 0;
 }

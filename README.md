@@ -111,6 +111,12 @@ The CTest suite runs:
 3. `assembly_audit` — verifies every one of the 513 disassembled functions
    (and all 39,343 decoded instructions) maps to an existing C++ source symbol
    listed in `re/function_map.tsv` (`re/AUDIT.md`).
+4. `unicorn_playthrough_validation` — runs the full-frame and intermediate
+   animation/delay parity suite. It supports focused runs such as
+   `OT_SCENARIO='event_snowbound,event_wheel_nospare' ./build/playthrough_test
+   original re/oregon_unpacked.bin` (`*` prefix match supported) and parallel
+   workers via `OT_JOBS` (default: available cores, capped at 8).
+   `OT_LIST_SCENARIOS=1` lists scenario names.
 
 ## Regenerating derived files
 

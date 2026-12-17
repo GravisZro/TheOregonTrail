@@ -66,6 +66,7 @@ namespace render
   int textWrapped(int x, int y, const std::string& s, int color, int maxChars, int lineHeight = 9);
   std::vector<uint8_t> composeCgaDisplay();
   void trailDelay(int ms);
+  void delay(int ms);
   void present();
   void cgaSet(int x, int y, int on);
   void cgaClear(int on = 0);

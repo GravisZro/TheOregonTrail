@@ -257,7 +257,7 @@ void handleHunt()
   render::pascalText(36, 50, otWrapText(msg, 240), 15);
   render::text(55, 192, "Press SPACE BAR to continue", 15);
   render::present();
-  SDL_Delay(500);
+  render::delay(500);
   while (true)
   {
     int k = render::waitKey();

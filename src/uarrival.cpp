@@ -2120,7 +2120,7 @@ void restPrompt()
         break;
       // 0x7ce0:0x29d3 / UARRIVAL.RestPrompt: Delay(700), AddDay(0),
       // clear date strip (0,9)-(319,19), redraw centered date.
-      SDL_Delay(700);
+      render::delay(700);
       game.dailyUpdate(0);
       render::resetClip();
       render::fillRect(0, 9, SCR_W, 11, 0);
@@ -2205,7 +2205,7 @@ void showRaftDamage(const raft::Damage& d)
   }
   render::popupClose();
   render::present();
-  SDL_Delay(500);
+  render::delay(500);
   if (d.allDead)
   {
     render::popupOpen(62, 80, 258, 109, 3);
@@ -2219,7 +2219,7 @@ void showRaftDamage(const raft::Damage& d)
     }
     render::popupClose();
     render::present();
-    SDL_Delay(500);
+    render::delay(500);
   }
 }
 
@@ -2240,7 +2240,7 @@ void applyRaftOps(const std::vector<raft::Op>& ops)
           render::drawSpriteKey(img, op.sx, op.sy, op.sw, op.sh, op.dx, op.dy, op.keyColor);
         break;
       case raft::Op::Delay:
-        SDL_Delay((Uint32)op.ms);
+        render::delay(op.ms);
         break;
       case raft::Op::Beep:
         if (game.soundOn)
@@ -2272,7 +2272,7 @@ void showRaftInstructions()
     return;
   restoreP16(38, 49, 282, 82);
   render::present();
-  SDL_Delay(300);
+  render::delay(300);
   // Second overlay: clear (34,49)-(284,92), wrap 240 px at (40,53), wait.
   render::fillRect(34, 49, 284 - 34 + 1, 92 - 49 + 1, 0);
   std::string s2 =
@@ -2283,7 +2283,7 @@ void showRaftInstructions()
     return;
   restoreP16(34, 49, 284, 92);
   render::present();
-  SDL_Delay(600);
+  render::delay(600);
 }
 
 void handleDalles()
@@ -2437,7 +2437,7 @@ void handleDalles()
       return;
     // 0x412e end: 1000 ms pause, clear, distance remaining=0 and
     // arrival flag set for landmark 17 (Willamette Valley).
-    SDL_Delay(1000);
+    render::delay(1000);
     render::clear(0);
     render::present();
     game.nextLandmark = 17;

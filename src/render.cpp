@@ -411,6 +411,13 @@ bool init(const Palette* p, const BitmapFont* f)
     SDL_Delay((Uint32)ms);
   }
 
+  void delay(int ms)
+  {
+    if (ms <= 0 || headless)
+      return;
+    SDL_Delay((Uint32)ms);
+  }
+
   void present()
   {
     if (cgaMode)
