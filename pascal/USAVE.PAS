@@ -36,8 +36,9 @@ var
 { 0x0CDB0:0x00DF }
 procedure SaveGame;
 var
-  Slot: Integer;            { bp-4 }
   Index: Integer;            { bp-2 }
+  Slot: Integer;            { bp-4 }
+  Unused: array[0..167] of Byte; { reserved original locals }
   Records: TSaveArray;      { array data at bp-0x1704 }
 begin
   QuitRequested := 0;

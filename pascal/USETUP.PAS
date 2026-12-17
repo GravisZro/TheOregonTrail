@@ -205,8 +205,8 @@ var
   Code: Word;                   { bp-2 }
   Dummy: Word;
 begin
+  UUI.OrnamentFrame(FrameLeft, HeaderTop);
   repeat
-    UUI.OrnamentFrame(FrameLeft, HeaderTop);
     UUI.PascalText(ScreenMargin, BaseY + $12, OccupationMenuText);
     UUI.PascalText(EndCursorX, EndCursorY, FindOutDifferencesText);
     UUI.PascalText(ScreenMargin, CursorY, LocationPrompt);
@@ -529,8 +529,8 @@ var
     SavedY: Word;               { bp-6 }
     FillColour: Word;           { bp-8 }
   begin
-    SpaceFlag := False;
     repeat
+      SpaceFlag := False;
       UUI.ClearRegion(StoreX, 0, $13F, $C7);
       if GraphicsColourFlag <> 0 then
         FillColour := $28

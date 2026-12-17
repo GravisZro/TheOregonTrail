@@ -26,7 +26,9 @@ emulator.
 - `re/` — unpacked image, full NASM disassembly, annotated disassembly, function
   map, complete audit (`re/AUDIT.md`, `re/function_map.tsv`) and reverse-
   engineering notes (`re/NOTES.md`).
-- `src/` — reconstruction, organised one C++ module per Pascal unit:
+- `pascal/` — reconstructed Turbo Pascal 5.0 source units and main program,
+  with a file-by-file guide in `pascal/README.md`.
+- `src/` — C++/SDL reconstruction, organised one C++ module per Pascal unit:
   - `ugdata.{h,cpp}` — reconstructed `UGDATA.PAS`: shared tables, Real48
     constants, calendar/climate data and pure helpers.
   - `uui.{h,cpp}` — reconstructed `UUI.PAS`: PRNG, date/health/ration logic,

@@ -37,8 +37,8 @@ Evidence for TP 5.0:
 
 ## Source tree
 
-The Pascal source is being reconstructed under `other/src/` by original
-module:
+The Pascal source lives in `pascal/` by original module (see
+`pascal/README.md` for a file-by-file guide):
 
 | Module | Original base | Source |
 |---|---:|---|
@@ -72,7 +72,7 @@ shared data-segment addresses outside this unit. Further units are being transla
 
 ## Verification build (Turbo Pascal 5.0, fresh rebuild)
 
-Each current `other/src/*.PAS` was compiled freshly with the bundled TP 5.0
+Each current `pascal/*.PAS` was compiled freshly with the bundled TP 5.0
 toolchain and linked with interface-only stubs where needed (the historical
 cross-unit identifiers are not always named consistently across independently
 reconstructed units).  The resulting unit code segments were compared against

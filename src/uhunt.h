@@ -6,7 +6,7 @@
 #include <vector>
 
 // Exact C++ reconstruction of the original UHUNT module at image base 0x6060.
-// The implementation follows other/src/UHUNT.PAS.
+// The implementation follows pascal/UHUNT.PAS.
 namespace uhunt
 {
 

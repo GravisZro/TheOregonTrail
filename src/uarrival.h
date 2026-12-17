@@ -8,8 +8,8 @@
 #include "real48.h"
 
 // Pure C++ reconstruction of the trading-post store and the related
-// pricing/validation logic in other/src/UARRIVAL.PAS (0x07ce0) and
-// other/src/USETUP.PAS (0x0d080).
+// pricing/validation logic in pascal/UARRIVAL.PAS (0x07ce0) and
+// pascal/USETUP.PAS (0x0d080).
 namespace uarrival
 {
 

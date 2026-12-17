@@ -1,0 +1,46 @@
+# Reconstructed Turbo Pascal source
+
+This directory contains the reconstructed Turbo Pascal 5.0 source for the
+original modules of *The Oregon Trail* (1990 DOS v2.0). The sources were
+reconstructed from `re/oregon_annotated.asm`, `re/oregon_unpacked.bin` and the
+original resource data only, and are kept separate from the C++/SDL port in
+`src/`.
+
+The matching Turbo Pascal 5.0 compiler toolchain (`TPC.EXE`, `TURBO.TPL`,
+`GRAPH.TPU`) is in `other/compiler/` in the working tree. See
+`other/RECONSTRUCTION.md` for the compiler identification, original executable
+layout and the latest compilation/instruction-parity verification notes.
+
+## Files
+
+| File | Original module | Contents |
+|---|---|---|
+| `OREGON.PAS` | `0x00000` | Main program (`program OregonTrail`) and entry point at `0x10a`: program startup, main menu loop, sound toggle, options/travel/save dispatch and shutdown. |
+| `UTRAVEL.PAS` | `0x00320` | Travel module: travel menu, calendar/weather/health updates, movement and landmarks, daily events and event dialogs, map display, trail branches and river/fort arrival dispatch. |
+| `URIVER.PAS` | `0x04420` | River crossings: river menu, fording, caulking/floating, ferry, Shoshoni guide, waiting/camping, information pages and the crossing animation. |
+| `UHUNT.PAS` | `0x06060` | Hunting mini-game: simulation state, animal/hunter placement, movement, aiming, bullets, collisions, timing and the meat/result flow. |
+| `UARRIVAL.PAS` | `0x07ce0` | Arrival in Oregon, scoring, death/tombstone/epitaph flow, Top Ten entry, emigrant trading, dialogue reading, fort store, pace/rations/rest prompts and The Dalles raft mini-game. |
+| `UMGMT.PAS` | `0x0c000` | Management/Top Ten module: Oregon Top Ten display and the “how points are earned” explanation screens. |
+| `ULEARN.PAS` | `0x0c6b0` | “Learn about the trail” text pages shown from the options/main menu. |
+| `USAVE.PAS` | `0x0cdb0` | Save-game flow: confirmation, free-slot search, erase/compaction, `GAMES.REC` record write and save confirmation screen. |
+| `USETUP.PAS` | `0x0d080` | New-game setup: occupation, family/party names, starting month/advice, Matt’s General Store and its item purchase dialogs, and continue/new-game dispatch. |
+| `UOPTIONS.PAS` | `0x0f340` | Management options screens: current/original Top Ten, tombstone removal, saved-game erasing, joystick calibration and related option toggles. |
+| `UUI.PAS` | `0x10490` | Shared UI/runtime unit: input prompts (`ReadChoice`/`ReadInput`/`ReadLine`), text and wrapping helpers, centered text/panels, screens, PRNG, date/weather/health helpers, party/resource loss helpers, save/high-score/tombstone file wrappers and program initialization/shutdown. |
+| `UIMAGE.PAS` | `0x14c60` | Graphics initialisation and image helpers: graphics driver detection, `InitGraph`, archive setup and PCX image load/show/clip/free wrappers around `UPCX` and `UFONT`. |
+| `UFONT.PAS` | `0x150c0` | Genus GFT font library reconstruct: font slot management, EMS/DOS memory handling, GFT loader, font attribute/style setters, glyph rasterisers for the supported video modes and `DrawString`. |
+| `UFONT.C` | `0x150c0` | Companion C source reconstruction of the same font library module, kept as an additional reference/alternate representation alongside `UFONT.PAS`. It is not compiled by the Pascal build. |
+| `UPCX.PAS` | `0x182e0` | Genus PCX/PCL image library reconstruct: archive open/read, image info/load/decode/blit, palette handling, video-mode setup, printer/raw helper routines and display initialization. |
+| `UMEM.PAS` | `0x1ce10` | Low-level memory/interrupt helpers: `GetInterruptVector`, `SetInterruptVector` and `ResolveFilePath`, implemented with original machine-code `inline` fragments. |
+| `UGDATA.PAS` | shared `DS` data | Reconstructed game data tables from the shared data segment: landmark records and distances/map coordinates, months/calendar, climate/temperature tables, pace/ration/illness names, hunting tables and related constants. This is a data-only unit with no code segment. |
+
+## Notes
+
+- `OREGON.PAS` is the Turbo Pascal main program; the other `.PAS` files are
+  units whose names correspond to the original game modules.
+- Several units require interface stubs when compiled in isolation because
+  independently reconstructed modules use historical unit/member names that
+  are not fully consistent across files. The reconstruction and verification
+  details are recorded in `other/RECONSTRUCTION.md`.
+- `UFONT.C` is the only non-Pascal source file in this directory; it is a
+  companion reconstruction of `UFONT.PAS`’s module and is not part of the
+  Turbo Pascal compilation.
