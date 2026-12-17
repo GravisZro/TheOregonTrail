@@ -30,8 +30,11 @@ SDL_VIDEODRIVER=dummy dosbox -conf /dev/null \
 Put `TPC.EXE`, `TURBO.TPL`, `GRAPH.TPU`, and the `pascal/*.PAS` files in the
 mounted directory (`/tmp/tp-build` above) before building.
 
-`UFONT.C` is an alternate C reference translation and is **not** part of the
-Turbo Pascal build.
+The original `0x150C0` UFONT module was a C/assembly hybrid, not a Turbo Pascal
+unit. `UFONT.C` is its language-faithful reconstruction and is **not** part of
+the Turbo Pascal build. `UFONT.PAS` is a Turbo Pascal 5.0 compatibility
+translation used only to compile/link the full Pascal project; it is not
+claimed to be the original-language source or byte-identical.
 
 ## Quick build recipe
 
@@ -52,7 +55,7 @@ For a clean build, run commands in this order:
 ```bat
 TPC UGDATA.PAS
 TPC UMEM.PAS
-TPC UFONT.PAS
+TPC UFONT.PAS   rem TP-compatibility translation; original UFONT was C/asm
 TPC UPCX.PAS
 TPC USOUND.PAS
 
@@ -156,11 +159,13 @@ Code sizes and instructions match the original binary for most units modulo
 allowed DS/link-address operands; the following modules are not byte-identical
 and retain documented compiler-emission residuals:
 
-- `UFONT.PAS` — compiled code `0x3316` bytes vs original `0x321e`; all entries
-  and 5151/5151 instructions structurally match, but TP5 prologue/epilogue
-  encoding (`89e5` vs `8bec`, etc.), 45 DS-segment reload sites (`mov ax,ds`
-  vs `mov ax,0x3241`), DS relocation offsets, and a `+232`-byte init/smart-link
-  tail differ.
+- `UFONT.PAS` — **not a Pascal original**: the original `0x150C0` module is a
+  C/assembly hybrid reconstructed in `UFONT.C`. The Turbo Pascal compatibility
+  translation `UFONT.PAS` compiles to `0x3316` bytes vs original `0x321e`; all
+  entries and 5151/5151 instructions structurally match, but TP5
+  prologue/epilogue encoding (`89e5` vs `8bec`, etc.), 45 DS-segment reload
+  sites (`mov ax,ds` vs `mov ax,0x3241`), DS relocation offsets, and a
+  `+232`-byte init/smart-link tail differ.
 - `UPCX.PAS` — compiled code `0x4db2` bytes vs original code span `0x4b2a`;
   all 49/49 MAP offsets and 79/79 entries match, with the original span plus a
   `+0x288`-byte TP init/link tail; 506/19,242 prefix bytes (2.63%) differ from
@@ -193,8 +198,8 @@ small documented exceptions).
 | `UOPTIONS.PAS` | `0x0f340` | Management options, erase dialogs, joystick toggle/calibration. |
 | `UUI.PAS` | `0x10490` | Shared UI, text/input, PRNG, daily update, resource loss, save/high-score/tombstone helpers. |
 | `UIMAGE.PAS` | `0x14c60` | Graphics bootstrap and image loading/display wrappers. |
-| `UFONT.PAS` | `0x150c0` | GFT font loader, font state, rasterisers and `DrawString`. |
-| `UFONT.C` | `0x150c0` | Alternate C reference reconstruction; not compiled by TP. |
+| `UFONT.C` | `0x150c0` | C/assembly-hybrid reconstruction of the original font/GFT module (not compiled by TP). |
+| `UFONT.PAS` | `0x150c0` | Turbo Pascal compatibility translation for the full TP build; not an original-language unit. |
 | `UPCX.PAS` | `0x182e0` | PCX/PCL archive, image decode/blit, palette and video helpers. |
 | `USOUND.PAS` | external | Minimal interface stub for `SoundCommand`. |
 | `UMEM.PAS` | `0x1ce10` | Interrupt-vector, file-path and low-level memory helpers. |

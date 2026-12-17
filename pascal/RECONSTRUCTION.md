@@ -53,7 +53,7 @@ The Pascal source lives in `pascal/` by original module (see
 | Joystick / options | `0x0f340` | `UOPTIONS.PAS` (reconstructed) |
 | UI/text wrappers | `0x10490` | `UUI.PAS` |
 | Image loader | `0x14c60` | `UIMAGE.PAS` (in progress) |
-| Font library | `0x150c0` | `UFONT.PAS` |
+| Font library | `0x150c0` | `UFONT.C` (original was C/asm; `UFONT.PAS` is a TP compatibility translation) |
 | PCX library | `0x182e0` | `UPCX.PAS` |
 | Memory/interrupt helpers | `0x1ce10` | `UMEM.PAS` |
 | Game data tables | shared DS | `UGDATA.PAS` |
@@ -95,7 +95,7 @@ segment addresses and external far-call link targets were allowed to differ.
 | UOPTIONS | `0x0f340` | `0x114d / 0x114d` | `7/7` | Match modulo DS addresses |
 | UUI | `0x10490` | `0x47c5 / 0x47c5` | `82/82` starts + interrupt wrapper | **Match** modulo allowed DS/link addresses; 83/83 functions, 6575/6575 instructions, zero data/string-gap differences; PlayNote uses the original Real48 division target (`Round(Freq / 2.0)` at `0x10490:0445`) |
 | UIMAGE | `0x14c60` | `0x45e / 0x45e` | `6/6` | Match modulo DS/code-segment addresses after fixing `TPCXHeader` to 128 bytes, parameter order and reserved local frame layout |
-| UFONT | `0x150c0` | `0x321e / 0x3316` | 40-entry original order; raw blobs/callbacks preserved | **Residual only**: TP5 prologue/epilogue ordering/encoding, 45 DS-segment reload sites, DS relocation offsets, and +232-byte init/smart-link tail; 5151/5151 instructions structurally match |
+| UFONT (`UFONT.C`; TP `UFONT.PAS` compatibility) | `0x150c0` | original C/asm `0x321e`; TP translation `0x3316` | 40-entry original order; raw blobs/callbacks preserved | **Not an original Pascal module**: the original is C/asm reconstructed in `UFONT.C`; the TP compatibility translation retains TP5 prologue/epilogue ordering/encoding, 45 DS-segment reload sites, DS relocation offsets, and +232-byte init/smart-link tail while 5151/5151 instructions structurally match |
 | UPCX | `0x182e0` | `0x4b2a / 0x4db2` | 49/49 MAP offsets; 79/79 original entries | **Residual only**: original code span `0x4b2a` + `0x288` TP init/link tail; 506/19242 prefix bytes differ (2.63%) from prologue/epilogue/result-order/value-string residuals |
 | UMEM | `0x1ce10` | `0x94 / 0xc6` | first offset `0` matches | **Residual compiler-ABI limitation**: original compact prologue/epilogue (`8bec`/no `mov sp,bp`) and copy-free value-string access cannot be emitted by TP5 source constructs while retaining the UUI literal-call interface; `var` experiment reached `0x9a` but broke UUI/full build |
 | UGDATA | shared DS | data-only | n/a | No code segment generated; constants are reconstructed DS tables |
