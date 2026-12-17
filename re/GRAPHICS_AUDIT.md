@@ -243,3 +243,8 @@ generic text wrapping/panels and invented placement rather than transcribed
   status refresh, and prompt-bar restore. Map presentation fills the 960x600
   window with nearest-neighbor 640x200 scaling, and on-trail delays include
   event/repair day-loss pacing.
+- Added libunicorn parity scenarios for landmark arrival (look-around
+  Y/N), gravesite Y/N with active TOMB.REC state and exact tombstone artwork,
+  and death/epitaph/tombstone flows (N, Y, and changes branches) including
+  `0x7ce0:0xdb9` bottom prompt geometry. Severe thunderstorm flash/delay
+  sequence and the full-width `0x31df` ox harness line were updated.

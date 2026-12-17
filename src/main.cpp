@@ -501,6 +501,7 @@ struct App {
     bool joystickOn = false; // DS:0x1411
     int talkCycle = 0;       // DS:0x1740
     std::array<savefmt::TombstoneRecord, 2> tombRecords_{};
+    int activeTombSlot_ = 0;
     void persistHighScores() { savefmt::writeHighScores(game.highScores, "HISCORES.REC"); }
     void syncTombstonesFromRecords() {
         game.tombstones.clear();
@@ -598,6 +599,33 @@ struct App {
             int k = r.waitKey();
             if (r.quit) return;
             // Original 15a0 d95 allow-list is " \r": SPACE or ENTER.
+            if (k == SDLK_SPACE || k == SDLK_RETURN) break;
+        }
+        for (int y = 0; y < h; ++y)
+            for (int x = 0; x < w; ++x)
+                r.fb[(size_t)(y1 + y) * SCR_W + (x1 + x)] = saved[(size_t)y * w + x];
+        r.present();
+    }
+
+    // 0x7ce0:0xdb9 death-screen SPACE prompt: same saved strip as 15a0 but
+    // printed one pixel lower at (55,192), clipped by the strip bottom.
+    void waitSpacePromptDeath() {
+        const char* kPrompt = "Press SPACE BAR to continue";
+        const int x1 = 1, y1 = 190, x2 = 318, y2 = 198;
+        const int w = x2 - x1 + 1, h = y2 - y1 + 1;
+        std::vector<uint8_t> saved((size_t)w * h, 0);
+        for (int y = 0; y < h; ++y)
+            for (int x = 0; x < w; ++x)
+                saved[(size_t)y * w + x] = r.fb[(size_t)(y1 + y) * SCR_W + (x1 + x)];
+        r.fillRect(x1, y1, w, h, 0);
+        int oldX1 = r.clipX1, oldY1 = r.clipY1, oldX2 = r.clipX2, oldY2 = r.clipY2;
+        r.setClip(0, 190, SCR_W - 1, 198);
+        r.text(55, 192, kPrompt, 15, 0);
+        r.clipX1 = oldX1; r.clipY1 = oldY1; r.clipX2 = oldX2; r.clipY2 = oldY2;
+        r.present();
+        while (true) {
+            int k = r.waitKey();
+            if (r.quit) return;
             if (k == SDLK_SPACE || k == SDLK_RETURN) break;
         }
         for (int y = 0; y < h; ++y)
@@ -1196,6 +1224,11 @@ struct App {
                 dustDelayPending = false;
             }
             int panelX = 212 - 8 - srect[2] - 2 * game.distanceRemaining + 2 * i;
+            // 0x320:3288..3480: odd/even pair alignment plus a +1 offset
+            // for next-landmark code 0x0a (Kansas River leg).
+            int evenFix = (panelX & 1) ? 1 : 0;
+            if (kFirst[next] == 10) ++evenFix;
+            panelX += evenFix;
             if (panelX >= 0) {
                 if (auto* sc = assets.image("SCENERY"))
                     r.drawSprite(sc, srect[0], srect[1], srect[2] + 1, srect[3] + 1,
@@ -1206,7 +1239,7 @@ struct App {
             if (auto* tx = assets.image("TRAVELOX"))
                 r.drawSprite(tx, orect[0], orect[1], orect[2] + 1, orect[3] + 1,
                              212, 39, false);
-            r.line(244, 39, 260, 39, 0);
+            r.line(244, 39, 292, 39, 0);
             int threshold = 1 + ((i < moved) ? (phase * 38 + bonus) : 0);
             int roll = game.rngInt(50);
             if (roll < threshold && i < moved) {
@@ -2981,13 +3014,12 @@ struct App {
     // "You are now at <name>.  Would you like to look around? " wrapped to
     // 228 px, then 1bb3 yes/no input.
     bool arrivalPrompt(const LandmarkDef& lm) {
-        drawTravelScreen();
         r.popupOpen(36, 71, 282, 109, 3);
         std::string msg = std::string("You are now at ") + lm.name +
                           ".  Would you like to look around? ";
         std::string wrapped = otWrapText(msg, 228);
         int ex = 0, ey = 0;
-        r.pascalTextEx(42, 77, wrapped, 15, &ex, &ey);
+        r.pascalTextEx(49, 78, wrapped, 15, &ex, &ey, 0);
         r.present();
         while (true) {
             std::string ans = readMenuInput(ex, ey, "YESNOyesno", false, 3, 1);
@@ -3227,14 +3259,45 @@ struct App {
         }
     }
     void eventKillPartyMember(int idx) {
-        if (idx >= 0 && idx < 5) {
-            game.rawIllness[idx] = 0xff;
-            game.rawIllnessDays[idx] = 0;
+        // 0x10490:0x2fcb: index 0 (leader) is fatal game-over; otherwise
+        // compact the last living member into the dead slot and mark the
+        // last slot dead, preserving name/illness state.
+        if (idx == 0) {
+            if (!game.party.empty()) {
+                game.party[0].alive = false;
+                game.party[0].health = 0;
+                game.party[0].illnessDays = 0;
+            }
+            game.rawIllness[0] = 0xff;
+            game.rawIllnessDays[0] = 0;
+            game.gameOver = true;
+            return;
         }
-        if (idx >= 0 && idx < (int)game.party.size()) {
-            game.party[idx].alive = false;
-            game.party[idx].health = 0;
-            game.party[idx].illnessDays = 0;
+        int n = game.aliveCount();
+        if (n <= 0) { game.gameOver = true; return; }
+        int last = n - 1;
+        if (last == idx) {
+            if (idx < 5) { game.rawIllness[idx] = 0xff; game.rawIllnessDays[idx] = 0; }
+            if (idx < (int)game.party.size()) {
+                game.party[idx].alive = false;
+                game.party[idx].health = 0;
+                game.party[idx].illnessDays = 0;
+            }
+            return;
+        }
+        if (last >= 0 && last < 5 && idx >= 0 && idx < 5) {
+            game.rawIllness[idx] = game.rawIllness[last];
+            game.rawIllnessDays[idx] = game.rawIllnessDays[last];
+            game.rawIllness[last] = 0xff;
+            game.rawIllnessDays[last] = 0;
+        }
+        if (last < (int)game.party.size() && idx < (int)game.party.size()) {
+            Person moved = game.party[last];
+            game.party[idx] = moved;
+            game.party[last].alive = false;
+            game.party[last].health = 0;
+            game.party[last].illnessDays = 0;
+            game.party[last].name.clear();
         }
     }
 
@@ -3356,6 +3419,60 @@ struct App {
         r.present();
     }
 
+    // 0x10490:0x274e tombstone display (DS:0x179a color mode 1):
+    // black background, green ground bar(0,98,319,189), gray quarter-disk
+    // shadow + polygon, white half-disk + bar(100,100,280,165), and black
+    // centered "Here lies"/name/wrapped epitaph text at X center 188.
+    void renderTombstone(const savefmt::TombstoneRecord& tr) {
+        static const int16_t kWhiteL[141] = {
+            180,172,167,163,160,157,154,151,149,147,145,143,141,139,138,136,134,133,132,130,129,128,127,125,124,123,122,121,120,119,118,117,117,116,115,114,113,113,112,111,111,110,109,109,108,108,107,107,106,106,105,105,105,104,104,103,103,103,103,102,102,102,102,101,101,101,101,101,101,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100
+        };
+        static const int16_t kWhiteR[141] = {
+            200,208,213,217,220,223,226,229,231,233,235,237,239,241,242,244,246,247,248,250,251,252,253,255,256,257,258,259,260,261,262,263,263,264,265,266,267,267,268,269,269,270,271,271,272,272,273,273,274,274,275,275,275,276,276,277,277,277,277,278,278,278,278,279,279,279,279,279,279,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280,280
+        };
+        static const int16_t kGrayL[141] = {
+            174,166,161,157,154,151,148,145,143,141,139,137,135,133,132,130,128,127,126,124,123,122,121,119,118,117,116,115,114,113,112,111,111,110,109,108,107,107,106,105,105,104,103,103,102,102,101,101,100,100,99,99,99,98,98,97,97,97,97,96,96,96,96,95,95,95,95,95,95,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,95,96,97,97,98,99
+        };
+        static const int16_t kGrayR[141] = {
+            179,171,166,162,159,156,153,150,148,146,144,142,140,138,137,135,133,132,131,129,128,127,126,124,123,122,121,120,119,118,117,116,116,115,114,113,112,112,111,110,110,109,108,108,107,107,106,106,105,105,104,104,104,103,103,102,102,102,102,101,101,101,101,100,100,100,100,100,100,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99,99
+        };
+        r.clear(0);
+        r.fillRect(0, 98, SCR_W, 189 - 98 + 1, 106);
+        for (int i = 0; i < 141; ++i) {
+            int y = 24 + i;
+            if (kGrayL[i] >= 0)
+                r.fillRect(kGrayL[i], y, kGrayR[i] - kGrayL[i] + 1, 1, 21);
+            r.fillRect(kWhiteL[i], y, kWhiteR[i] - kWhiteL[i] + 1, 1, 15);
+        }
+        r.fillRect(100, 165, 280 - 100 + 1, 1, 15);
+        auto centeredAt188 = [&](int y, const std::string& t, int color) {
+            int x = 188 - (int)t.size() * 4;
+            r.text(x, y, t, color, -1);
+        };
+        centeredAt188(70, "Here lies", 0);
+        std::string name;
+        int nl = std::min<int>(10, tr[3]);
+        name.assign((const char*)tr.data() + 4, nl);
+        centeredAt188(81, name, 0);
+        int el = std::min<int>(40, tr[14]);
+        std::string epi((const char*)tr.data() + 15, el);
+        if (!epi.empty()) {
+            std::string wrapped = otWrapText(epi, 140);
+            std::vector<std::string> lines;
+            if (wrapped.find('\\') == std::string::npos) {
+                // 0x10490:289b: a single unwrapped line is copied into the
+                // second slot, leaving the first epitaph line blank.
+                lines.push_back("");
+                lines.push_back(wrapped);
+            } else {
+                auto split = otPascalLines(wrapped, 0, 0, nullptr, nullptr, nullptr);
+                for (auto& ln : split) lines.push_back(ln.text);
+            }
+            for (size_t i = 0; i < lines.size() && i < 3; ++i)
+                centeredAt188(105 + (int)i * 9, lines[i], 0);
+        }
+    }
+
     void processDailyEvents() {
         auto r6 = [](uint8_t a, uint8_t b, uint8_t c, uint8_t d, uint8_t e, uint8_t f) {
             Real48 v; v.b[0]=a;v.b[1]=b;v.b[2]=c;v.b[3]=d;v.b[4]=e;v.b[5]=f; return v;
@@ -3374,7 +3491,20 @@ struct App {
             Real48 div = Real48::div(hp, r6(0x8b,0x00,0x00,0x00,0x80,0x3b)); // /1500
             th[3] = Real48::add(div, r6(0x7a,0x71,0x3d,0x0a,0xd7,0x23)); // +0.01
         }
-        th[4] = zero; // previous-landmark-same-state event (requires DS:1745)
+        {
+            // 0x320:28b3..2934 gravesite threshold from active DS:1742
+            // tombstone record (loaded from TOMB.REC for this trail half).
+            const auto& tr = tombRecords_[activeTombSlot_];
+            bool passedThreshold =
+                tr[0] == (uint8_t)game.currentLandmark &&
+                tr[1] == (uint8_t)game.nextLandmark &&
+                tr[2] > (uint8_t)std::max(0, std::min(255, game.distanceRemaining));
+            bool atLandmark =
+                tr[0] == tr[1] &&
+                tr[0] == (uint8_t)game.currentLandmark &&
+                landmarkTalk;
+            th[4] = ((passedThreshold || atLandmark) && tr[3] > 0) ? one : zero;
+        }
         th[5] = (game.food == 0) ? r6(0x7c,0xcd,0xcc,0xcc,0xcc,0x4c) : zero; // 0.05
         if (game.weather172e > 7) th[6] = one;
         else if (game.weather1730 < 2) th[6] = r6(0x7e,0x9a,0x99,0x99,0x99,0x19);
@@ -3436,6 +3566,7 @@ struct App {
                     }
                 } else if (idx == 4) {
                     // 0x320:0xfca Gravesite prompt.
+                    tombRecords_[activeTombSlot_][2] = 0;
                     r.popupOpen(20, 72, 299, 101, 3);
                     int ex = 33, ey = 79;
                     r.pascalTextEx(33, 79,
@@ -3446,26 +3577,16 @@ struct App {
                     r.popupClose();
                     r.present();
                     if (r.quit || ans.empty()) return;
-                    if (ans[0] == 'Y' || ans[0] == 'y') {
-                        // 0x2059:0x274e tombstone display.  Show the stored
-                        // tombstone for this half of the trail when present.
-                        int slot = game.currentLandmark < 8 ? 0 : 1;
-                        std::string tname = "Here lies", ttext = "";
-                        if (slot < (int)game.tombstones.size()) {
-                            tname = "Here lies";
-                            ttext = game.tombstones[slot].name;
-                            if (!game.tombstones[slot].epitaph.empty())
-                                ttext += "\n" + game.tombstones[slot].epitaph;
-                        }
-                        showMessage(tname, ttext);
-                        if (r.quit) return;
+                    if (ans[0] != 'N' && ans[0] != 'n') {
+                        auto tr = tombRecords_[activeTombSlot_];
+                        renderTombstone(tr);
+                        r.present();
                         waitSpacePrompt();
                         if (r.quit) return;
                         drawTravelStatus();
-                        r.fillRect(0, 115, SCR_W, 128 - 115, 0);
-                        centeredText(117, "Press ENTER to size up the situation", 15);
+                        drawEnterPromptBar();
                         r.present();
-                        SDL_Delay(500);
+                        r.trailDelay(1000);
                     }
                 } else if (idx == 5) {
                     // 0x320:0x1096 Indians help find food.
@@ -3493,9 +3614,26 @@ struct App {
                             Real48 wa = real48FromBytes(game.rawWeatherA);
                             wa = Real48::add(wa, Real48::fromInt(1));
                             real48ToBytes(wa, game.rawWeatherA);
-                            drawEventsCrop(4, 148, 0);
-                            for (int i = 0; i < 4; ++i)
+                            // 0x320:0x1f1d..1ff0: four lightning flashes:
+                            // draw EVENTS crop, sound roll, clear crop,
+                            // 20 ms delay, redraw crop, sound roll, 20 ms
+                            // delay; then 80 iterations of sound roll + 5 ms.
+                            for (int i = 1; i <= 4; ++i) {
+                                drawEventsCrop(4, 148, 0);
+                                r.present();
                                 if (game.soundOn) (void)game.rngInt(140);
+                                r.fillRect(148, 0, 190 - 148 + 1, 16 - 0 + 1, 0);
+                                r.present();
+                                r.trailDelay(20);
+                                drawEventsCrop(4, 148, 0);
+                                r.present();
+                                if (game.soundOn) (void)game.rngInt(140);
+                                r.trailDelay(20);
+                            }
+                            for (int i = 1; i <= 0x50; ++i) {
+                                if (game.soundOn) (void)game.rngInt(130);
+                                r.trailDelay(5);
+                            }
                             eventLoseDays("Severe thunderstorm", 1);
                             if (r.quit) return;
                             r.fillRect(148, 0, 190 - 148 + 1, 16 - 0 + 1, 0);
@@ -3770,182 +3908,289 @@ struct App {
         }
     }
 
-    void travelLoop() {
-        while (!game.gameOver && !game.reachedOregon && !r.quit) {
-            drawTravelScreen();
-            r.present();
-            std::string travelIn = readMenuInput(170, 192, game.atFort ? "123456789" : "12345678");
-            if (r.quit) return;
-            int k = travelIn.empty() ? SDLK_ESCAPE : (int)travelIn[0];
-            if (k == SDLK_ESCAPE) { /* ESC quits to main: original 0xcdb0 save screen */
-                saveGame();
-                return;
-            } else if (k == '1') {
-                // 0x320:0x361a: trail start/arrival checks happen BEFORE the
-                // status redraw and leg-distance popup (branch at 0x2dbe,
-                // river at 0x1452:0x18bb, The Dalles at 0x2ff5).
-                {
-                    const auto& lm0 = kLandmarks[std::max(0, std::min(17, game.currentLandmark))];
-                    if (lm0.alt_next != 0 && game.branchChoice == -1) {
-                        int bc = branchMenu(lm0);
-                        if (r.quit) return;
-                        if (bc >= 0) {
-                            if (bc == 0) {
-                                game.nextLandmark = lm0.next;
-                                game.distanceRemaining = lm0.distance;
-                                game.branchChoice = 1;
-                            } else {
-                                game.nextLandmark = lm0.alt_next;
-                                game.distanceRemaining = lm0.alt_distance;
-                                game.branchChoice = 2;
-                            }
-                        }
+    // 0x320:0x4d4 landmark setup: weather zone/index from the month/zone
+    // climate table, talk-cycle roll, river reset, and talk/arrival flags.
+    void setupLandmarkState() {
+        static const uint8_t kClimate[5][24] = {
+            {0, 59, 43, 63, 44, 73, 56, 86, 63, 95, 78, 105, 78, 110, 69, 108, 70, 100, 72, 89, 60, 75, 49, 64},
+            {45, 53, 35, 58, 35, 66, 40, 79, 51, 89, 60, 99, 63, 105, 57, 103, 52, 93, 46, 81, 40, 67, 35, 57},
+            {35, 53, 35, 57, 35, 62, 39, 72, 46, 82, 51, 92, 43, 101, 40, 99, 36, 88, 39, 77, 39, 63, 37, 56},
+            {35, 49, 35, 54, 37, 62, 42, 73, 53, 82, 55, 91, 43, 99, 38, 97, 35, 87, 41, 76, 44, 61, 38, 51},
+            {36, 60, 45, 66, 43, 72, 43, 80, 42, 88, 42, 95, 39, 104, 33, 102, 33, 93, 36, 82, 40, 70, 43, 62},
+        };
+        int lm = std::max(0, std::min(17, game.currentLandmark));
+        int zone = (lm <= 2) ? 0 : (lm <= 5) ? 1 : (lm <= 10) ? 2 :
+                   (lm <= 13) ? 3 : 4;
+        game.weatherZone = zone;
+        int month1 = std::max(1, std::min(12, game.month + 1));
+        int temp = kClimate[zone][2 * month1 - 1];
+        int idx = (temp - 40) / 20; // (table - 50 + 10) / 20
+        if (idx < 0) idx = 0;
+        if (idx > 9) idx = 9;
+        game.weather172e = idx;
+        game.weather1730 = idx;
+        game.weather = idx;
+        game.weather172a = 0;
+        game.weather1732 = 0;
+        game.weather172b = 0;
+        game.weatherAdjustA = Real48::zero();
+        game.weatherAdjustB = Real48::zero();
+        landmarkTalk = true;
+        talkCycle = game.rngInt(3);
+        // 0x4d4 clears the local river-crossed flag for this landmark.
+        if (lm == 1 || lm == 2 || lm == 9 || lm == 12) {
+            game.resetRiver();
+            game.riverCrossed = false;
+        } else {
+            game.riverCrossed = true;
+        }
+        game.atFort = (lm == 0 || lm == 3 || lm == 5 || lm == 8 || lm == 11 ||
+                       lm == 13 || lm == 15);
+    }
+
+    // 0x320:0x3a6 end: append current landmark to DS:0x15f8 history.
+    void recordMapVisit() {
+        if (game.mapFlag160a < 18)
+            game.mapVisited[game.mapFlag160a] = (uint8_t)std::max(0, std::min(255, game.currentLandmark));
+        game.mapFlag160a = (uint8_t)(game.mapFlag160a + 1);
+    }
+
+    // 0x320:0x361a Continue-on-trail segment: optional trail-divide prompt,
+    // river crossing, Dalles choice, status redraw, leg-distance popup, and
+    // the 0x3812 travel-day loop.  Returns true when a landmark is reached.
+    bool runContinueSegment() {
+        bool arrived = false;
+        bool stopDayLoop = false;
+        // 0x320:0x3633 trail-divide / landmark next-leg setup.
+        if (landmarkTalk) {
+            const auto& lm0 = kLandmarks[std::max(0, std::min(17, game.currentLandmark))];
+            if (lm0.alt_next != 0) {
+                int bc = branchMenu(lm0);
+                if (r.quit) return false;
+                if (bc >= 0) {
+                    if (bc == 0) {
+                        game.nextLandmark = lm0.next;
+                        game.distanceRemaining = lm0.distance;
+                        game.branchChoice = 1;
+                    } else {
+                        game.nextLandmark = lm0.alt_next;
+                        game.distanceRemaining = lm0.alt_distance;
+                        game.branchChoice = 2;
                     }
-                    if (!game.riverCrossed) {
-                        handleRiver();
-                        if (r.quit) return;
-                        if (game.gameOver) break;
-                    }
-                    if (game.currentLandmark == 16 && game.branchChoice == -1) {
-                        handleDalles();
-                        if (r.quit) return;
-                        if (game.gameOver || game.reachedOregon) break;
-                    }
+                    game.milesTraveled = 0;
                 }
-                // On every Continue, redraw the status screen, then show the
-                // leg-distance popup (0x1e64(36,71,282,109), wrapped at 224px)
-                // and wait for SPACE.
-                drawTravelStatus();
-                {
-                    const auto& fromLm = kLandmarks[std::max(0, std::min(17, game.currentLandmark))];
-                    const auto& toLm = kLandmarks[std::max(0, std::min(17, game.nextLandmark))];
-                    std::string msg = std::string("From ") + fromLm.name +
-                        " it is " + std::to_string(game.distanceRemaining) +
-                        " miles to " + toLm.name + ".";
-                    r.popupOpen(36, 71, 282, 109, 3);
-                    int tex = 0, tey = 0;
-                    r.pascalTextEx(49, 78, otWrapText(msg, 224), 15, &tex, &tey);
-                    r.present();
-                    waitSpacePrompt();
-                    if (r.quit) return;
-                    r.popupClose();
-                    r.present();
-                }
-                // 0x320:0x3803..0x3812 initial motion screen: the leg popup
-                // close restored the status screen; now clear the black bar
-                // (0,115)-(319,127) and center the ENTER prompt at y=117.
-                r.fillRect(0, 115, SCR_W, 127 - 115 + 1, 0);
-                centeredText(117, "Press ENTER to size up the situation", 15);
-                r.present();
-                if (r.headless && r.replayKeys.empty()) {
-                    // Nonblocking poll loop has no further scripted input:
-                    // capture this motion frame as the final wait.
-                    r.waitKey();
-                    return;
-                }
-                // 0x320:0x3812 day loop: nonblocking key poll -> events ->
-                // daily update -> movement -> animation -> 88e status.
-                eventStopRequested = false;
-                eventTradeStop = false;
-                bool stopDayLoop = false;
-                while (!game.gameOver && !game.reachedOregon && !r.quit) {
-                    // 0x320:0x3812: 300 ms before checking input/events.
-                    r.trailDelay(300);
-                    int k = r.pollKeyNonBlocking();
-                    if (r.quit) return;
-                    if (k == SDLK_RETURN || k == SDLK_ESCAPE) break;
-                    // 0x320:0x385a: close any popup left open by e.g. the
-                    // water/grass event before processing the new day.
-                    if (r.popupOpenState) {
-                        r.popupClose();
-                        r.present();
-                    }
-                    eventStopRequested = false;
-                    processDailyEvents();
-                    if (r.quit) return;
-                    // 0x320:0x3882 clears DS:0x1729 after event processing.
-                    landmarkTalk = false;
-                    if (eventStopRequested || eventTradeStop) {
-                        stopDayLoop = true;
-                        break;
-                    }
-                    game.dailyUpdate(1);
-                    int moved = game.computeTravelDayMiles();
-                    if (moved < 0) moved = 0;
-                    // 0x320:0x397f..0x39c9: if the remaining distance is
-                    // within 110% of today's move, the party covers the
-                    // whole remainder and arrives today.  The 1.1 factor is
-                    // the Real48 at 0x320:0x3997 (bytes 81 cd cc cc cc 0c).
-                    {
-                        Real48 c11;
-                        c11.b[0] = 0x81; c11.b[1] = 0xcd; c11.b[2] = 0xcc;
-                        c11.b[3] = 0xcc; c11.b[4] = 0xcc; c11.b[5] = 0x0c;
-                        Real48 reach = Real48::mul(Real48::fromInt(moved), c11);
-                        if (Real48::compare(Real48::fromInt(game.distanceRemaining), reach) <= 0)
-                            moved = game.distanceRemaining;
-                    }
-                    if (moved > game.distanceRemaining) moved = game.distanceRemaining;
-                    // 31df ox-team/landscape animation: rolls rngInt(50) and
-                    // polls the keyboard on every step.
-                    // 0x320:0x39cc: if an event cleared the prompt bar via
-                    // 80d([0x663]), restore the normal ENTER prompt before
-                    // the day's animation.
-                    drawEnterPromptBar();
-                    drawTravelAnimation(moved);
-                    if (r.quit) return;
-                    game.distanceRemaining -= moved;
-                    game.totalMiles += moved;
-                    game.milesTraveled += moved;
-                    redrawTravelStatusLower(); // includes 0x88e's 50 ms
-                    r.present();
-                    // 0x320:0x3a2c: 500 ms status pacing unless stopped by Enter.
-                    if (!eventStopRequested) r.trailDelay(500);
-                    if (game.distanceRemaining <= 0) break;
-                }
-                if (!stopDayLoop && game.distanceRemaining <= 0) {
-                    if (!game.arrivedAtLandmark && game.currentLandmark < 17) {
-                        int prev = game.currentLandmark;
-                        game.currentLandmark = game.nextLandmark;
-                        if (game.currentLandmark >= 17) {
-                            game.currentLandmark = 17;
-                            game.reachedOregon = true;
-                            game.won = game.aliveCount() > 0;
-                        } else {
-                            const auto& lm = kLandmarks[game.currentLandmark];
-                            game.nextLandmark = lm.next;
-                            game.distanceRemaining = lm.distance;
-                            game.milesTraveled = 0;
-                            game.arrivedAtLandmark = true;
-                            if (game.currentLandmark == 1 || game.currentLandmark == 2 ||
-                                game.currentLandmark == 9 || game.currentLandmark == 12) {
-                                game.resetRiver();
-                                game.riverCrossed = false;
-                            }
-                            game.atFort = (game.currentLandmark == 3 || game.currentLandmark == 5 ||
-                                           game.currentLandmark == 8 || game.currentLandmark == 11 ||
-                                           game.currentLandmark == 13 || game.currentLandmark == 15);
-                            landmarkTalk = true;
-                        }
-                        (void)prev;
-                    }
-                }
-            } else if (k == '2') showSupplies();
-            else if (k == '3') showMap();
-            else if (k == '4') changePace();
-            else if (k == '5') changeRations();
-            else if (k == '6') restPrompt();
-            else if (k == '7') doTrade();
-            else if (k == '8') {
-                if (game.atFort) talkToPeople();
-                else handleHunt();
-            } else if (k == '9') {
-                if (game.atFort) openFortStore();
-                else handleHunt();
+            } else {
+                game.nextLandmark = lm0.next;
+                game.distanceRemaining = lm0.distance;
+                game.milesTraveled = 0;
             }
         }
+        if (!game.riverCrossed) {
+            handleRiver();
+            if (r.quit) return false;
+            if (game.gameOver) return false;
+            if (game.riverCrossed) {
+                if (game.distanceRemaining > 0) --game.distanceRemaining;
+                ++game.totalMiles;
+                game.milesTraveled = 1;
+                game.nextLandmark = std::min(17, game.currentLandmark + 1);
+            }
+        }
+        if (game.currentLandmark == 16 && game.branchChoice == -1) {
+            handleDalles();
+            if (r.quit) return false;
+            if (game.gameOver || game.reachedOregon) return false;
+        }
+        // 0x320:0x356a no-oxen notice: sets the forced-trade stop flag.
+        if (game.oxen <= 0) {
+            eventTradeStop = true;
+            std::string msg = "You are unable to continue your journey.  You have no oxen to pull your wagon.";
+            r.popupOpen(36, 63, 282, 101, 3);
+            int ex = 0, ey = 0;
+            r.pascalTextEx(42, 70, otWrapText(msg, 224), 15, &ex, &ey);
+            r.present();
+            waitSpacePrompt();
+            if (r.quit) { r.popupClose(); return false; }
+            r.popupClose();
+            r.present();
+            return false;
+        }
+        drawTravelStatus();
+        {
+            const auto& fromLm = kLandmarks[std::max(0, std::min(17, game.currentLandmark))];
+            const auto& toLm = kLandmarks[std::max(0, std::min(17, game.nextLandmark))];
+            std::string msg = std::string("From ") + fromLm.name +
+                " it is " + std::to_string(game.distanceRemaining) +
+                " miles to " + toLm.name + ".";
+            r.popupOpen(36, 71, 282, 109, 3);
+            int tex = 0, tey = 0;
+            r.pascalTextEx(49, 78, otWrapText(msg, 224), 15, &tex, &tey);
+            r.present();
+            waitSpacePrompt();
+            if (r.quit) return false;
+            r.popupClose();
+            r.present();
+        }
+        r.fillRect(0, 115, SCR_W, 127 - 115 + 1, 0);
+        centeredText(117, "Press ENTER to size up the situation", 15);
+        r.present();
+        if (r.headless && r.replayKeys.empty()) {
+            r.waitKey();
+            return false;
+        }
+        eventStopRequested = false;
+        eventTradeStop = false;
+        stopDayLoop = false;
+        while (!game.gameOver && !game.reachedOregon && !r.quit) {
+            r.trailDelay(300);
+            int k = r.pollKeyNonBlocking();
+            if (r.quit) return false;
+            if (k == SDLK_RETURN || k == SDLK_ESCAPE) break;
+            if (r.popupOpenState) {
+                r.popupClose();
+                r.present();
+            }
+            eventStopRequested = false;
+            processDailyEvents();
+            if (r.quit) return false;
+            landmarkTalk = false;
+            if (eventStopRequested || eventTradeStop) {
+                stopDayLoop = true;
+                break;
+            }
+            game.dailyUpdate(1);
+            int moved = game.computeTravelDayMiles();
+            if (moved < 0) moved = 0;
+            {
+                Real48 c11;
+                c11.b[0] = 0x81; c11.b[1] = 0xcd; c11.b[2] = 0xcc;
+                c11.b[3] = 0xcc; c11.b[4] = 0xcc; c11.b[5] = 0x0c;
+                Real48 reach = Real48::mul(Real48::fromInt(moved), c11);
+                if (Real48::compare(Real48::fromInt(game.distanceRemaining), reach) <= 0)
+                    moved = game.distanceRemaining;
+            }
+            if (moved > game.distanceRemaining) moved = game.distanceRemaining;
+            drawEnterPromptBar();
+            drawTravelAnimation(moved);
+            if (r.quit) return false;
+            game.distanceRemaining -= moved;
+            game.totalMiles += moved;
+            game.milesTraveled += moved;
+            redrawTravelStatusLower();
+            r.present();
+            if (!eventStopRequested) r.trailDelay(500);
+            if (game.distanceRemaining <= 0) break;
+        }
+        // 0x320:0x3a52..3a6c: when the day loop exits (arrival, stop or
+        // Enter), 80d([0x663=0]) paints the blank white prompt bar.
+        r.fillRect(0, 115, SCR_W, 128 - 115, 3);
+        r.present();
+        if (!stopDayLoop && game.distanceRemaining <= 0) arrived = true;
+        return arrived;
+    }
+
+    void travelLoop(bool initialFromStart = true) {
+        bool firstOuter = true;
+        bool reachedOregonHandled = false;
+        while (!game.gameOver && !game.reachedOregon && !r.quit) {
+            // 0x320:0x3f93 outer landmark iteration.
+            // 0x3fe9..4004: load DS:1742 tombstone record from TOMB.REC at
+            // initial entry and again when entering the second trail half
+            // (Fort Bridger, landmark 8).
+            if ((firstOuter && initialFromStart) || game.currentLandmark == 8) {
+                activeTombSlot_ = (game.currentLandmark < 8) ? 0 : 1;
+                std::ifstream tf("TOMB.REC", std::ios::binary);
+                if (tf.good()) tombRecords_ = savefmt::readTombstoneRecords("TOMB.REC");
+            }
+            setupLandmarkState();
+            bool lookAround = true;
+            if (!(firstOuter && initialFromStart)) {
+                lookAround = arrivalPrompt(kLandmarks[std::max(0, std::min(17, game.currentLandmark))]);
+                if (r.quit) return;
+            }
+            firstOuter = false;
+            if (lookAround) {
+                showTrailStart();
+                if (r.quit) return;
+            }
+            recordMapVisit();
+            bool runImmediate = !lookAround;
+            bool arrived = false;
+            while (!game.gameOver && !game.reachedOregon && !r.quit) {
+                if (runImmediate) {
+                    runImmediate = false;
+                    arrived = runContinueSegment();
+                    if (r.quit) return;
+                    if (arrived) break;
+                    continue;
+                }
+                drawTravelScreen();
+                r.present();
+                std::string travelIn = readMenuInput(170, 192, game.atFort ? "123456789" : "12345678");
+                if (r.quit) return;
+                int k = travelIn.empty() ? SDLK_ESCAPE : (int)travelIn[0];
+                if (k == SDLK_ESCAPE) {
+                    saveGame();
+                    return;
+                } else if (k == '1') {
+                    arrived = runContinueSegment();
+                    if (r.quit) return;
+                    if (arrived) break;
+                    continue;
+                } else if (k == '2') showSupplies();
+                else if (k == '3') showMap();
+                else if (k == '4') changePace();
+                else if (k == '5') changeRations();
+                else if (k == '6') restPrompt();
+                else if (k == '7') doTrade();
+                else if (k == '8') {
+                    if (game.atFort) talkToPeople();
+                    else handleHunt();
+                } else if (k == '9') {
+                    if (game.atFort) openFortStore();
+                    else handleHunt();
+                }
+                if (r.quit) return;
+            }
+            if (game.gameOver) break;
+            if (game.reachedOregon) {
+                showTrailStart();
+                if (!r.quit) handleVictory();
+                reachedOregonHandled = true;
+                break;
+            }
+            if (!arrived) break;
+            // 0x320:0x409d: currentLandmark = DS:0x1610 destination.
+            int prev = game.currentLandmark;
+            game.currentLandmark = game.nextLandmark;
+            (void)prev;
+            if (game.currentLandmark >= 17) {
+                game.currentLandmark = 17;
+                game.reachedOregon = true;
+                game.won = game.aliveCount() > 0;
+                showTrailStart();
+                if (!r.quit) handleVictory();
+                reachedOregonHandled = true;
+                break;
+            }
+            const auto& lm = kLandmarks[game.currentLandmark];
+            game.nextLandmark = lm.next;
+            game.distanceRemaining = lm.distance;
+            game.milesTraveled = 0;
+            game.arrivedAtLandmark = true;
+            game.branchChoice = -1;
+            if (game.currentLandmark == 1 || game.currentLandmark == 2 ||
+                game.currentLandmark == 9 || game.currentLandmark == 12) {
+                game.resetRiver();
+                game.riverCrossed = false;
+            }
+            game.atFort = (game.currentLandmark == 0 || game.currentLandmark == 3 || game.currentLandmark == 5 ||
+                           game.currentLandmark == 8 || game.currentLandmark == 11 ||
+                           game.currentLandmark == 13 || game.currentLandmark == 15);
+            landmarkTalk = true;
+        }
         if (game.gameOver) handleDeath();
-        else if (game.reachedOregon) {
-            // 0x320:0x11d landmark arrival scene before the victory popup.
+        else if (game.reachedOregon && !reachedOregonHandled) {
             showTrailStart();
             if (!r.quit) handleVictory();
         }
@@ -4214,30 +4459,44 @@ struct App {
     }
 
     void handleDeath() {
-        // 0x7ce0:0xf37: bottom-strip prompts at Y=173/175, epitaph allow-list
-        // 0-9A-Za-z ,!?$@#%^&*()"'.- max 39 chars, empty allowed, Y/N loop.
+        // 0x7ce0:0xf37 death / epitaph / tombstone flow.
         std::string name = game.party.empty() ? "Traveler" : game.party[0].name;
-        std::string epi;
-        r.clear(0);
+        savefmt::TombstoneRecord rec =
+            savefmt::makeTombstoneRecord(game, name, "");
+        int slot = game.currentLandmark < 8 ? 0 : 1;
+        // Initial tombstone display with no epitaph, then 0xdb9 SPACE wait.
+        renderTombstone(rec);
+        r.present();
+        waitSpacePromptDeath();
+        if (r.quit) return;
+        // Clear bottom strip (0,170)-(319,199) and ask about epitaph.
         r.fillRect(0, 170, SCR_W, 30, 0);
         int ex = 0, ey = 0;
         r.pascalTextEx(0, 175, "Would you like to write\\an epitaph? ", 15, &ex, &ey);
         r.present();
+        std::string ans;
         while (true) {
-            std::string ans = readMenuInput(ex, ey, "YESNOyesno", false, 3, 1);
+            ans = readMenuInput(ex, ey, "YESNOyesno", false, 3, 1);
             if (r.quit || ans.empty()) return;
             char c = ans[0];
-            if (c == 'Y' || c == 'y') break;
-            if (c == 'N' || c == 'n') {
-                int slot = game.currentLandmark < 8 ? 0 : 1;
-                storeTombstone(slot, name, "");
-                showMessage("Here lies", name);
-                return;
-            }
+            if (c == 'Y' || c == 'y' || c == 'N' || c == 'n') break;
             r.fillRect(ex, ey, 33, 8, 0);
             r.present();
         }
+        if (ans[0] == 'N' || ans[0] == 'n') {
+            tombRecords_[slot] = rec;
+            savefmt::writeTombstoneRecords(tombRecords_, "TOMB.REC");
+            syncTombstonesFromRecords();
+            r.fillRect(0, 172, SCR_W, SCR_H - 172, 0);
+            centeredText(172, "All of the people", 15);
+            centeredText(181, "in your party have died.", 15);
+            r.present();
+            waitSpacePromptDeath();
+            return;
+        }
+        std::string epi;
         while (true) {
+            // 0x7ce0:0xfe3: clear bottom strip and ask for the epitaph text.
             r.fillRect(0, 170, SCR_W, 30, 0);
             int pex = 0, pey = 0;
             r.pascalTextEx(0, 173, "What would you like on the\\tombstone?\\", 15, &pex, &pey);
@@ -4245,24 +4504,38 @@ struct App {
             std::string e;
             if (!readTextFieldAt(pex, pey, 39, validEpitaphChar, e)) return;
             epi = e;
+            int nl = std::min<int>(10, (int)name.size());
+            rec[3] = (uint8_t)nl;
+            if (nl) std::memcpy(rec.data() + 4, name.data(), nl);
+            int el = std::min<int>(40, (int)epi.size());
+            rec[14] = (uint8_t)el;
+            if (el) std::memcpy(rec.data() + 15, epi.data(), el);
+            if (epi.empty()) break;
+            renderTombstone(rec);
             r.fillRect(0, 170, SCR_W, 30, 0);
             int cex = 0, cey = 0;
             r.pascalTextEx(0, 175, "Would you like to make\\changes? ", 15, &cex, &cey);
             r.present();
-            bool changes = true;
+            char ch = 0;
             while (true) {
-                std::string ch = readMenuInput(cex, cey, "YESNOyesno", false, 3, 1);
-                if (r.quit || ch.empty()) return;
-                char c = ch[0];
-                if (c == 'Y' || c == 'y') { changes = true; break; }
-                if (c == 'N' || c == 'n') { changes = false; break; }
-                r.fillRect(cex, cey, 33, 8, 0); r.present();
+                std::string s = readMenuInput(cex, cey, "YESNOyesno", false, 3, 1);
+                if (r.quit || s.empty()) return;
+                char c = s[0];
+                if (c == 'Y' || c == 'y') { ch = 'Y'; break; }
+                if (c == 'N' || c == 'n') { ch = 'N'; break; }
+                r.fillRect(cex, cey, 33, 8, 0);
+                r.present();
             }
-            if (!changes) break;
+            if (ch == 'N') break;
         }
-        int slot = game.currentLandmark < 8 ? 0 : 1;
-        storeTombstone(slot, name, epi);
-        showMessage("Here lies", name + (epi.empty() ? "" : "\n" + epi));
+        tombRecords_[slot] = rec;
+        savefmt::writeTombstoneRecords(tombRecords_, "TOMB.REC");
+        syncTombstonesFromRecords();
+        r.fillRect(0, 172, SCR_W, SCR_H - 172, 0);
+        centeredText(172, "All of the people", 15);
+        centeredText(181, "in your party have died.", 15);
+        r.present();
+        waitSpacePromptDeath();
     }
 
     void showTopTen(bool original, bool fromMain = false) {
@@ -4823,15 +5096,7 @@ struct App {
             }
             if (yes) {
                 if (loadGame()) {
-                    // 0x320:0x4d4 travel setup rolls rngInt(3) into talk cycle.
-                    talkCycle = game.rngInt(3);
-                    showTrailStart();
-                    if (r.quit) return;
-                    // Continued game at the saved landmark re-enters the arrival
-                    // state (0x320:0x4d4 sets DS:0x1729 = 1).
-                    game.atFort = true;
-                    landmarkTalk = true;
-                    travelLoop();
+                    travelLoop(true);
                     return;
                 }
                 if (r.quit) return;
@@ -4881,8 +5146,6 @@ struct App {
         if (r.quit) return;
         storeFinishMessage();
         if (r.quit) return;
-        showTrailStart();
-        if (r.quit) return;
         game.currentLandmark = 0;
         game.nextLandmark = kLandmarks[0].next;
         game.distanceRemaining = kLandmarks[0].distance;
@@ -4925,9 +5188,7 @@ struct App {
         real48ToBytes(wB, game.rawWeatherB);
         game.atFort = true;
         landmarkTalk = true;
-        // 0x320:0x4d4 rolls rngInt(3) into DS:0x1740 (Talk to people cycle).
-        talkCycle = game.rngInt(3);
-        travelLoop();
+        travelLoop(true);
     }
 
     void showMeccScreen() {

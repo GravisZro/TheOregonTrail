@@ -153,10 +153,17 @@ port**.  This file records the honest status of each subsystem.
   abandoned-wagon/thief prompt-bar white/ENTER restore, popup-open status
   refresh behavior (`DS:0x1578`), 110% arrival-distance clamp
   (`0x320:0x397f..0x39c9`), and the daily health-accumulator add/halve branch.
-  Remaining gaps: gravesite tombstone screen details, non-empty fire/thief
-  edge branches, thunderstorm visual flash/delay, and the remaining rare
-  event seeds/branches still need targeted differential coverage. Full
-  ox-team animation flourishes (`0x31df`) also remain approximate.
+  Landmark arrival flow (`0x320:0x11d`/`0x3f93`/`0x3a6`/`0x4d4`) including
+  look-around scene, map-history appends, and no-look-around immediate travel
+  segment is now pixel-perfect on libunicorn arrival scenarios.  The
+  gravesite event (`0x320:0xfca` using the active `TOMB.REC` record and
+  DS:0x1742..1745 threshold state), the `0x10490:0x274e` tombstone screen, and
+  death/epitaph/tombstone/Top-Ten-name flow (`0x7ce0:0xf37`, `0x2fcb`
+  compaction, N/Y/changes branches) are also pixel-perfect. Severe thunderstorm
+  now includes the four flash/20 ms redraw cycles and 80×5 ms sound-loop timing
+  plus its RNG stream. Remaining gaps: non-empty fire/thief edge branches,
+  remaining rare event seeds/branches, and full ox-team animation dust
+  capture/restore flourishes (`0x31df`).
 - **On-trail timing** — day-loop 300 ms pacing, ox-team animation 60 ms
   steps + 50 ms dust delay, 50 ms status-band refresh, 500 ms post-day
   pacing, and event day-loss 1000 ms / 50 ms / 650 ms delays are implemented;

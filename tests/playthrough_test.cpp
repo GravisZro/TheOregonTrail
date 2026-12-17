@@ -7,6 +7,7 @@
 // compares every screen pixel-by-pixel through PAL.256.
 #include <unicorn/unicorn.h>
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cstdint>
 #include <cstdio>
@@ -693,6 +694,7 @@ struct Scenario {
     uint32_t seed;
     std::vector<int> keys;
     std::vector<uint8_t> gamesRec;
+    std::vector<uint8_t> tombRec;
     std::map<int, int> raftKeys;
     std::set<int> raftCaptures;
     bool raftStopAtEnd = false;
@@ -1148,6 +1150,55 @@ int main(int argc, char** argv) {
         }
     }
 
+    // Gravesite event on the Chimney Rock -> Fort Laramie leg.  A custom
+    // TOMB.REC slot 0 record placed at the same landmark (current==next)
+    // triggers the DS:0x1742/1743/1745 condition on the first travel day.
+    {
+        auto gr = makeSave(4, 5, 25);
+        gr[0x60] = 2;
+        std::array<uint8_t, 55> rec{};
+        rec[0] = 4; rec[1] = 4; rec[2] = 0;
+        rec[3] = 6; std::memcpy(rec.data() + 4, "Voland", 6);
+        const char* ep = "Hey Hey Hey! Come out and play";
+        rec[14] = (uint8_t)std::strlen(ep);
+        std::memcpy(rec.data() + 15, ep, rec[14]);
+        std::vector<uint8_t> tomb(110, 0);
+        std::vector<uint8_t> rec2(55, 0);
+        std::memcpy(tomb.data(), rec.data(), 55);
+        std::memcpy(tomb.data() + 55, rec2.data(), 55);
+        std::vector<int> base = {'1', kKeyEnter, 'Y', kKeyEnter, kKeySpace,
+                                 '1', kKeyEnter, kKeySpace};
+        auto ky = base; ky.push_back('Y'); ky.push_back(kKeyEnter);
+        ky.push_back(kKeySpace);
+        for (int i = 0; i < 12; ++i) ky.push_back(kKeySpace);
+        Scenario sy{"event_gravesite_yes", 0x12345678u, ky, gr};
+        sy.tombRec = tomb;
+        scenarios.push_back(std::move(sy));
+        auto kn = base; kn.push_back('N'); kn.push_back(kKeyEnter);
+        for (int i = 0; i < 12; ++i) kn.push_back(kKeySpace);
+        Scenario sn{"event_gravesite_no", 0x12345678u, kn, gr};
+        sn.tombRec = tomb;
+        scenarios.push_back(std::move(sn));
+    }
+
+    // Landmark arrival flow: low remaining distance forces arrival on the
+    // first travel day, exercising the outer 0x320:0x11d / 0x3f93 / 0x3a6 /
+    // 0x4d4 landmark scene, prompt, look-around scene, map-history append and
+    // post-arrival state transition.
+    {
+        auto gr = makeSave(0, 1, 1);
+        std::vector<int> keys = {'1', kKeyEnter, 'Y', kKeyEnter, kKeySpace,
+                                 '1', kKeyEnter, kKeySpace};
+        keys.push_back('Y'); keys.push_back(kKeyEnter);
+        keys.push_back(kKeySpace);
+        scenarios.push_back({"arrival_lm01_yes", 0x12345678u, keys, gr});
+        std::vector<int> kn = {'1', kKeyEnter, 'Y', kKeyEnter, kKeySpace,
+                               '1', kKeyEnter, kKeySpace,
+                               'N', kKeyEnter};
+        kn.push_back(kKeySpace);
+        scenarios.push_back({"arrival_lm01_no", 0x12345678u, kn, gr});
+    }
+
     // Targeted event-handler validation scenario (Bad Water / water/grass).
     {
         auto gr = makeSave(16, 17, kLandmarks[16].distance);
@@ -1333,6 +1384,52 @@ int main(int argc, char** argv) {
         failure.raftStopAtEnd = true;
         for (int f = 1; f <= 200; ++f) failure.raftCaptures.insert(f);
         scenarios.push_back(std::move(failure));
+
+        // Same all-dead raft failure without stopping at raft end, then the
+        // 0x7ce0:0xf37 death/tombstone/epitaph flow (N branch).
+        Scenario deathNo;
+        deathNo.name = "death_raft_no_epitaph";
+        deathNo.seed = 0x12345678u;
+        deathNo.keys = base;
+        for (int i = 0; i < 9; ++i) deathNo.keys.push_back(kKeySpace);
+        deathNo.keys.push_back(kKeySpace); // initial tombstone SPACE
+        deathNo.keys.push_back('N'); deathNo.keys.push_back(kKeyEnter);
+        deathNo.keys.push_back(kKeySpace); // all-died SPACE
+        deathNo.gamesRec = gr;
+        for (int f = 1; f <= 200; ++f) deathNo.raftCaptures.insert(f);
+        scenarios.push_back(std::move(deathNo));
+
+        Scenario deathYes;
+        deathYes.name = "death_raft_epitaph";
+        deathYes.seed = 0x12345678u;
+        deathYes.keys = base;
+        for (int i = 0; i < 9; ++i) deathYes.keys.push_back(kKeySpace);
+        deathYes.keys.push_back(kKeySpace);
+        deathYes.keys.push_back('Y'); deathYes.keys.push_back(kKeyEnter);
+        for (unsigned char c : std::string("RIP")) deathYes.keys.push_back((int)c);
+        deathYes.keys.push_back(kKeyEnter);
+        deathYes.keys.push_back('N'); deathYes.keys.push_back(kKeyEnter);
+        deathYes.keys.push_back(kKeySpace);
+        deathYes.gamesRec = gr;
+        for (int f = 1; f <= 200; ++f) deathYes.raftCaptures.insert(f);
+        scenarios.push_back(std::move(deathYes));
+        Scenario deathChange;
+        deathChange.name = "death_raft_epitaph_change";
+        deathChange.seed = 0x12345678u;
+        deathChange.keys = base;
+        for (int i = 0; i < 9; ++i) deathChange.keys.push_back(kKeySpace);
+        deathChange.keys.push_back(kKeySpace);
+        deathChange.keys.push_back('Y'); deathChange.keys.push_back(kKeyEnter);
+        for (unsigned char c : std::string("RIP")) deathChange.keys.push_back((int)c);
+        deathChange.keys.push_back(kKeyEnter);
+        deathChange.keys.push_back('Y'); deathChange.keys.push_back(kKeyEnter);
+        for (unsigned char c : std::string("OK")) deathChange.keys.push_back((int)c);
+        deathChange.keys.push_back(kKeyEnter);
+        deathChange.keys.push_back('N'); deathChange.keys.push_back(kKeyEnter);
+        deathChange.keys.push_back(kKeySpace);
+        deathChange.gamesRec = gr;
+        for (int f = 1; f <= 200; ++f) deathChange.raftCaptures.insert(f);
+        scenarios.push_back(std::move(deathChange));
     }
     {
         auto gr = makeSave(17, 17, 0);
@@ -1398,8 +1495,13 @@ int main(int argc, char** argv) {
             std::ofstream gf(workDir + "/GAMES.REC", std::ios::binary);
             gf.write((const char*)sc.gamesRec.data(), sc.gamesRec.size());
         }
+        if (!sc.tombRec.empty()) {
+            std::ofstream tf(workDir + "/TOMB.REC", std::ios::binary);
+            tf.write((const char*)sc.tombRec.data(), sc.tombRec.size());
+        }
         OriginalEmulator emu(sourceDir, unpacked, sc.seed, sc.keys);
         if (!sc.gamesRec.empty()) emu.addVirtualFile("GAMES.REC", sc.gamesRec);
+        if (!sc.tombRec.empty()) emu.addVirtualFile("TOMB.REC", sc.tombRec);
         bool hasRaftScript = !sc.raftKeys.empty() || !sc.raftCaptures.empty();
         if (hasRaftScript) emu.setRaftScript(sc.raftKeys, sc.raftCaptures, sc.raftStopAtEnd);
         auto origFrames = emu.run();
