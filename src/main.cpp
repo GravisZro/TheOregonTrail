@@ -13,9 +13,9 @@
 //   readMenuInput textWrapped pascalTextEx centeredText readYesNo ornamentFrame
 //   clearInner savedGamesSelect drawImageRect dateString init drawRaw
 
-int main(int argc, char** argv) {
-    (void)argc;
-    (void)argv;
-    return run();
+int main(int argc, char** argv)
+{
+  (void)argc;
+  (void)argv;
+  return run();
 }
-

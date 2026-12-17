@@ -12,21 +12,23 @@
 // mini-game.  Keys are keyed by the original raft frame counter (f4) at the
 // start of a frame, with raw x86 key codes (0xcb left, 0xcd right, etc.).
 // Captures lists frame counters whose pre-frame framebuffer is captured.
-struct ReplayRaftScript {
-    std::map<int, int> keys;
-    std::set<int> captures;
-    bool stopAtRaftEnd = false;
+struct ReplayRaftScript
+{
+  std::map<int, int> keys;
+  std::set<int> captures;
+  bool stopAtRaftEnd = false;
 };
 
-struct ReplayExtras {
-    // Trail pacing delays requested by the reconstruction (ms).
-    std::vector<int> delays;
-    // Presentation-scaled 960x600 CGA map frames, aligned with captured
-    // frames (empty vector for non-CGA frames).
-    std::vector<std::vector<uint8_t>> presentedCga;
+struct ReplayExtras
+{
+  // Trail pacing delays requested by the reconstruction (ms).
+  std::vector<int> delays;
+  // Presentation-scaled 960x600 CGA map frames, aligned with captured
+  // frames (empty vector for non-CGA frames).
+  std::vector<std::vector<uint8_t>> presentedCga;
 };
 
-std::vector<std::vector<uint8_t>> runReconstructionReplay(
-    const std::vector<int>& keys, uint32_t seed, const std::string& workDir,
-    const ReplayRaftScript* raftScript = nullptr,
-    ReplayExtras* extrasOut = nullptr);
+std::vector<std::vector<uint8_t>> runReconstructionReplay(const std::vector<int>& keys, uint32_t seed,
+                                                          const std::string& workDir,
+                                                          const ReplayRaftScript* raftScript = nullptr,
+                                                          ReplayExtras* extrasOut = nullptr);

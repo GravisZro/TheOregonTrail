@@ -16,9 +16,11 @@ std::string dateString();
 void promptAt(int x, int y);
 void waitSpacePrompt();
 void waitSpacePromptDeath();
-std::string readMenuInput(int cursorX, int cursorY, const std::string& allowed, bool spaceLeaves = false, int maxLen = 1, int minLen = 1);
+std::string readMenuInput(int cursorX, int cursorY, const std::string& allowed, bool spaceLeaves = false,
+                          int maxLen = 1, int minLen = 1);
 char readYesNo(int x, int y);
-void showMessage(const std::string& title, const std::string& text, const std::string& imgName = "", int clipY = 0, int clipH = 200);
+void showMessage(const std::string& title, const std::string& text, const std::string& imgName = "", int clipY = 0,
+                 int clipH = 200);
 bool validNameChar(char c);
 bool blankName(const std::string& s);
 std::string money(int cents);
