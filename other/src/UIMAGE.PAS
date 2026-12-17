@@ -8,7 +8,7 @@ interface
 procedure InitialiseGraphics;
 procedure LoadAndShowImage(FileName: string; X, Y: Integer);
 procedure LoadImage(FileName: string; var ImageData: Pointer);
-procedure DrawImage(ImageData: Pointer; var ClipRect; Y, X: Integer);
+procedure DrawImage(ImageData: Pointer; var ClipRect; X, Y: Integer);
 procedure FreeImage(ImageData: Pointer);
 
 implementation
@@ -19,7 +19,7 @@ type
   TPCXHeader = record
     Reserved: array[0..3] of Byte;
     XMin, YMin, XMax, YMax: Word;
-    Rest: array[0..171] of Byte;
+    Rest: array[0..115] of Byte;
   end;
 
 var
@@ -31,17 +31,20 @@ var
 { 0x14C60:0x007D }
 procedure InitialiseGraphics;
 var
-  Driver, Mode: Integer;     { bp-4, bp-2 }
+  Mode, Driver: Integer;     { bp-2, bp-4 }
+  UnusedA, UnusedB: Word;    { bp-6, bp-8, reserved original locals }
   GraphError: Integer;       { bp-0xA }
   Code: Integer;             { bp-0xC }
-  LogoName: string;          { bp-0x40C }
+  UnusedBuf1: string;        { bp-0x10C, reserved original local }
+  UnusedBuf2: string;        { bp-0x20C, reserved original local }
   PaletteName: string;       { bp-0x30C }
+  LogoName: string;          { bp-0x40C }
 
   { 0x14C60:0x0000 }
   {$F+}
   function DetectGraphicsDriver: Integer;
   var
-    Driver, Mode: Integer;
+    Mode, Driver: Integer;
   begin
     DetectGraph(Driver, Mode);
     if (Driver = 9) or (Driver = 2) then
@@ -158,7 +161,7 @@ begin
 end;
 
 { 0x14C60:0x03EA }
-procedure DrawImage(ImageData: Pointer; var ClipRect; Y, X: Integer);
+procedure DrawImage(ImageData: Pointer; var ClipRect; X, Y: Integer);
 var
   Rect: array[0..3] of Integer; { bp-8 }
   ResultCode: Integer;          { bp-0xA }
