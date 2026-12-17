@@ -107,6 +107,7 @@ public:
   int guideClothingCost = 0;
   bool atFort = false;
   bool gameOver = false;
+  bool partyAbort = false;
   bool reachedOregon = false;
   bool won = false;
   std::string deathMessage;
@@ -188,25 +189,13 @@ public:
   void dailyUpdate(int arg);
   Real48 baseMilesForDay();
   int computeTravelDayMiles();
-  void consumeFood();
-  void updateHealthDaily();
-  void rollWeather();
-  int paceMiles() const;
   // Advances one day of travel; returns true if a landmark was reached.
-  bool travelOneDay();
-  void restDays(int n);
-  void arriveAtLandmark();
-  bool continueJourney();        // handles branch choice / next segment
   void chooseBranch(int option); // 1 = default/next, 2 = alt
   void startRiverIfNeeded();
-  std::string crossRiver(int method); // 0 ford,1 caulk,2 ferry,3 guide,4 wait
-  void waitAtRiver();
   void resetRiver();
 
   // ----- random events / hunting / food -----
-  std::string maybeEvent();
   std::string addFoodFromHunt(int pounds);
-  std::string takeDamageOrLose(const std::string& what, int amount);
 
   // ----- original save record helpers -----
   void encodeSaveRecord(uint8_t out[143]) const;
@@ -229,7 +218,6 @@ public:
   std::string loseSupplies(const Real48& p);
   std::string loseOxen(const Real48& p);
   std::string drownPeople(const Real48& p);
-  std::string loseDaysEvent(const std::string& msg, int count);
 
 
   // ----- top ten / tombstones -----

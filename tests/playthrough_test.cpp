@@ -1316,6 +1316,16 @@ int main(int argc, char** argv) {
         g.encodeSaveRecord(gr.data());
         return gr;
     };
+    // Continue a saved game between landmarks: initial travel screen shows the
+    // "Your party is now <n> miles past ..." screen and drops landmark mode.
+    {
+        auto gr = makeSave(0, kLandmarks[0].next, kLandmarks[0].distance);
+        gr[0x85] = 10; // MilesSinceLandmark = 10
+        gr[0x86] = 0;
+        std::vector<int> keys = {'1', kKeyEnter, 'Y', kKeyEnter, kKeySpace,
+                                 kKeySpace};
+        scenarios.push_back({"continue_mid_leg", 0x12345678u, keys, gr});
+    }
     for (int lm = 1; lm <= 16; ++lm) {
         auto gr = makeSave(lm, kLandmarks[lm].next, kLandmarks[lm].distance);
         std::vector<int> keys = {'1', kKeyEnter, 'Y', kKeyEnter, kKeySpace};

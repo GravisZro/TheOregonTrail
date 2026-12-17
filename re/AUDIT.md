@@ -22,9 +22,11 @@ module_base  function_ip  image_offset  file  symbol  status  notes
 ```
 
 `status=reconstructed` means a game-level function with a direct C++ behavioral
-implementation (131 functions); `status=equivalent` means a runtime/font/PCX/BGI
-library function mapped to its C++ standard/SDL/reconstructed equivalent (382
-functions).
+implementation (129 functions); `status=equivalent` means an actively used
+runtime/font/PCX/UI helper mapped to its C++ equivalent (193 functions);
+`status=library-replacement` marks retained low-level reference helpers whose
+full library surface is not ported (191 functions; see
+`re/CPP_PASCAL_FUNCTION_AUDIT.md`).
 
 The mapping is generated and validated by `tools/audit_functions.py`, and the
 CTest target `assembly_audit` (`tests/audit_test.cpp`) verifies on every test

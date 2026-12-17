@@ -41,7 +41,6 @@ namespace render
   bool init(const Palette* p, const BitmapFont* f);
   void shutdown();
   void popupOpen(int x1, int y1, int x2, int y2, int borderColor = 3);
-  void rRect(int x, int y, int w, int h, int c);
   void popupClose();
   void clear(int idx = 0);
   void setClip(int x1, int y1, int x2, int y2);
@@ -53,7 +52,6 @@ namespace render
   void panel(int x, int y, int w, int h, int bg = 0, int border = 15);
   void drawImageRect(const IndexedImage* img, int dx, int dy, int clipX, int clipY, int clipW, int clipH);
   void drawImage(const IndexedImage* img, int dx, int dy);
-  void drawRaw(const std::vector<uint8_t>& px, int w, int h, int dx, int dy, int clipY, int clipH);
   void drawImageOpaque(const IndexedImage* img, int dx, int dy);
   void drawSprite(const IndexedImage* img, int sx0, int sy0, int sw, int sh, int dx, int dy, bool transparent = true);
   void drawSpriteKey(const IndexedImage* img, int sx0, int sy0, int sw, int sh, int dx, int dy, int keyColor);
@@ -63,7 +61,6 @@ namespace render
   int pascalTextEx(int x, int y, const std::string& s, int color, int* endX, int* endY, int bg = 0);
   int pascalText(int x, int y, const std::string& s, int color = 15, int bg = 0);
   std::vector<std::string> wrap(const std::string& text, int maxChars);
-  int textWrapped(int x, int y, const std::string& s, int color, int maxChars, int lineHeight = 9);
   std::vector<uint8_t> composeCgaDisplay();
   void trailDelay(int ms);
   void delay(int ms);

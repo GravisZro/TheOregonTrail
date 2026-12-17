@@ -4,15 +4,6 @@
 #include "uui.h"
 #include "globals.h"
 
-void showSaveQuestion(const char* title, const char* question, int x, int y)
-{
-  render::clear(0);
-  if (title && *title)
-    centeredText(0, title, 15);
-  ornamentFrame(20, 170);
-  render::pascalText(x, y, question, 15);
-}
-
 void saveGame()
 {
   // 0x0cdb0:0x00DF -- save-game flow with GAMES.REC 40x143 record slots.

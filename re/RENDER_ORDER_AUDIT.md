@@ -114,6 +114,16 @@ frames below specifically look for that class of bug.
   `event_wheel_nospare` exposed the mismatch and now passes all 40 frames;
   `event_badwater` also passes all 36 delay frames.
 
+### 6. Nested popup restore and synchronous illness popups — fixed
+
+- `render::popupOpen`/`popupClose` now use a stack of saved regions instead of
+  one global save buffer, allowing a `RandomIllness` popup to open and restore
+  inside an active rest/event/day-loss popup.
+- `RestPrompt`, `eventLoseDays`, broken-wagon WaitDays, ferry/wait-at-river and
+  travel-day loops now drain `pendingMessages` immediately after `dailyUpdate`,
+  matching `UUI.AddDay -> RandomIllness -> DrawMessagePanel/WaitEnter/
+  RestorePalette` ordering before the next status/date redraw.
+
 ## Verified matching order (at captured checkpoints)
 
 | Area | Evidence |
@@ -142,12 +152,10 @@ closed by the current parity suite:
    list/prompt redraws.  Their final blocking frames tested so far are
    pixel-identical, but the primitive call sequence is not identical and any
    future partial/animated state could expose it.
-2. **Deferred pending messages.** `Game::dailyUpdate` queues messages that the
-   C++ UI shows through `showPendingMessages()` at selected call sites, whereas
-   original `UUI.AddDay` can invoke `RandomIllness` synchronously (drawing and
-   waiting on its popup while a rest/ferry/event panel is still active).  The
-   common flows tested here match, but rare illness-during-rest/ferry ordering
-   is not differentially checked frame-by-frame.
+2. **Pending illness messages** are now drained synchronously after each
+   `dailyUpdate`/`AddDay` call site and popups use a nested save/restore stack,
+   matching Pascal's rest/event popup nesting.  Rare illness-in-rest/ferry
+   branches are still not separately captured for all scenarios.
 3. **Rest day timing frames.** `UARRIVAL.RestPrompt` redraws the date after each
    `Delay(700)` + `AddDay(0)`.  Final rest status frames are pixel-tested, but
    the intermediate pre-delay frames of the rest day loop are not captured the
@@ -157,13 +165,11 @@ closed by the current parity suite:
    wait frames; per-frame hunting draws (moving/erased sprites, bullet, spawn
    order) are not currently captured and compared pixel-by-pixel against the
    original timer loop.
-5. **Dead/legacy reconstruction paths.** `handleArrival()`, `distancePopup()`
-   and `showTopTenVictory()` are not reached by the main `travelLoop()` path and
-   still contain divergent ordering/layout code.  They should be removed or
-   re-ported before being treated as conformant.
-6. **Missing-dialogue fallback.** `talkToPeople()` uses the generic
-   `showMessage()` fallback only when the dialogue table is empty; the original
-   has no such screen.  Normal `DIALOGS.REC` dialogue flow is tested.
+5. **Dead/legacy reconstruction paths** (`handleArrival`, `distancePopup`,
+   `showTopTenVictory`, duplicate core river/travel helpers) were removed in the
+   function-level deduplication pass.
+6. **Missing-dialogue fallback** was removed; `talkToPeople` now exits silently
+   if the dialogue table is empty, matching the Pascal flow.
 7. **Presentation granularity.** The original writes VGA memory immediately;
    SDL presents at explicit `present()` points (`animationDelay`, wait prompts,
    etc.).  Headless captures model the logical framebuffer at waits/delays, not

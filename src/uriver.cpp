@@ -98,172 +98,6 @@ void Game::startRiverIfNeeded()
   }
 }
 
-// URIVER.WaitAtRiver (0x04420:0x1090): camp one day and reroll conditions.
-void Game::waitAtRiver()
-{
-  ++daysOnTrail;
-  dailyUpdate(0);
-  updateRiverConditions();
-}
-
-// URIVER.FordRiver / FloatRiver / FerryRiver / HireGuide.
-// method: 0 = ford, 1 = caulk/float, 2 = ferry, 3 = guide, 4 = wait.
-std::string Game::crossRiver(int method)
-{
-  drownedCount = 0;
-  auto ford = [&](int factor) -> std::string
-  {
-    const Real48 zero = Real48::zero();
-    const Real48 depth = riverDepthReal;
-    const Real48 c25 = Real48::fromDouble(2.5);
-    const Real48 c30 = Real48::fromInt(3);
-    const Real48 c1 = ug_c_1();
-    riverCrossed = true;
-    if (Real48::compare(depth, c25) >= 0)
-    {
-      if (Real48::compare(depth, c30) < 0)
-      {
-        dailyUpdate(0);
-        return "Your supplies got wet.  Lose 1 day.";
-      }
-      Real48 denom = Real48::mul(Real48::fromInt(factor), Real48::fromInt(10));
-      std::string l1 = loseSupplies(Real48::div(depth, denom));
-      std::string l2 = loseOxen(Real48::div(Real48::sub(depth, c1), denom));
-      std::string l3 = drownPeople(Real48::div(Real48::sub(depth, c25), denom));
-      lastLossText = l1 + l2 + l3;
-      if (!lastLossText.empty())
-        return "The river is too deep to ford.  You lose:";
-      return "You made the crossing successfully.";
-    }
-    int wi = riverWeatherIndex();
-    int hazard = wi >= 0 ? kUgRiverInfo[wi].fordHazard : 0;
-    if (hazard == 0)
-      return "You made the crossing successfully.";
-    if (hazard == 1)
-    {
-      Real48 p = Real48::div(Real48::fromDouble(0.4), Real48::fromInt(factor));
-      if (Real48::compare(rngReal(), p) < 0)
-      {
-        dailyUpdate(0);
-        return "You become stuck in the mud.  Lose 1 day.";
-      }
-      return "It was a muddy crossing, but you did not get stuck.";
-    }
-    // hazard == 2
-    std::string msg = "It was a rough crossing, but you did not overturn.";
-    Real48 p = Real48::div(Real48::fromDouble(0.16), Real48::fromInt(factor));
-    Real48 rr = rngReal();
-    if (Real48::compare(rr, p) < 0)
-    {
-      msg = "The wagon tipped over";
-      Real48 frac = Real48::add(Real48::mul(rngReal(), Real48::fromDouble(0.3)), Real48::fromDouble(0.1));
-      lastLossText = loseSupplies(frac);
-      if (lastLossText.empty())
-        msg += " but you did not lose anything.";
-      else
-        msg += ".  You lose:";
-    }
-    else
-    {
-      lastLossText.clear();
-    }
-    (void)zero;
-    return msg;
-  };
-
-  auto flt = [&](int factor) -> std::string
-  {
-    const Real48 zero = Real48::zero();
-    if (Real48::compare(riverDepthReal, Real48::fromDouble(1.5)) < 0)
-      return "The river is too shallow to float across.";
-    dailyUpdate(0);
-    riverCrossed = true;
-    Real48 tip = zero;
-    if (Real48::compare(riverDepthReal, Real48::fromDouble(2.5)) > 0)
-    {
-      Real48 denom = Real48::mul(Real48::fromInt(factor), Real48::fromInt(20));
-      tip = Real48::div(riverSpeedReal, denom);
-    }
-    lastLossText.clear();
-    Real48 rr = rngReal();
-    if (Real48::compare(rr, tip) < 0)
-    {
-      Real48 denom1 = Real48::mul(Real48::fromInt(factor), Real48::fromInt(20));
-      Real48 denom2 = Real48::mul(Real48::fromInt(factor), Real48::fromInt(15));
-      std::string l1 = loseSupplies(Real48::div(Real48::add(Real48::fromDouble(0.4), riverSpeedReal), denom1));
-      std::string l2 = drownPeople(Real48::div(Real48::sub(riverDepthReal, Real48::fromInt(3)), denom2));
-      lastLossText = l1 + l2;
-    }
-    if (!lastLossText.empty())
-      return "The wagon tipped over while floating.  You lose:";
-    return "You had no trouble floating the wagon across.";
-  };
-
-  if (method == 0)
-  {
-    lastLossText.clear();
-    return ford(1);
-  }
-  if (method == 1)
-  {
-    lastLossText.clear();
-    return flt(1);
-  }
-  if (method == 2)
-  {
-    if (Real48::compare(riverDepthReal, Real48::fromDouble(2.5)) < 0)
-      return "The ferry is not operating today because the river is too shallow.";
-    int waitDays = rngInt(5) + 2;
-    if (cashCents < 500)
-      return "You do not have enough money to pay for the ferry.";
-    cashCents -= 500;
-    riverCrossed = true;
-    for (int i = 0; i < waitDays; ++i)
-    {
-      ++daysOnTrail;
-      dailyUpdate(0);
-    }
-    updateRiverConditions();
-    Real48 risk = Real48::zero();
-    if (Real48::compare(riverSpeedReal, Real48::fromInt(5)) > 0)
-      risk = Real48::fromDouble(0.05);
-    if (Real48::compare(riverSpeedReal, Real48::fromInt(10)) > 0)
-      risk = Real48::fromDouble(0.1);
-    Real48 rr = rngReal();
-    if (Real48::compare(rr, risk) >= 0)
-    {
-      lastLossText.clear();
-      return "The ferry got your party and wagon safely across.";
-    }
-    std::string l1 = loseSupplies(Real48::fromDouble(0.8));
-    std::string l2 = loseOxen(Real48::fromDouble(0.5));
-    std::string l3 = drownPeople(Real48::fromDouble(0.2));
-    lastLossText = l1 + l2 + l3;
-    if (!lastLossText.empty())
-      return "The ferry broke loose from moorings.  You lose:";
-    return "Some trouble in crossing but nothing was lost.";
-  }
-  if (method == 3)
-  {
-    int needed = rngInt(2) + 2;
-    if (clothing < needed)
-      return "You don't have " + std::to_string(needed) + " sets of clothing.";
-    clothing -= needed;
-    std::string help = "The Shoshoni guide will help you ";
-    bool f = Real48::compare(riverDepthReal, Real48::fromDouble(2.5)) < 0;
-    help += f ? "ford the river." : "float your wagon across.";
-    lastLossText.clear();
-    std::string outcome = f ? ford(5) : flt(5);
-    return help + "\n" + outcome;
-  }
-  if (method == 4)
-  {
-    waitAtRiver();
-    return "You camp near the river for a day.";
-  }
-  return "";
-}
-
 #endif // OT_APP_ONLY
 
 #ifndef OT_CORE_ONLY
@@ -509,20 +343,6 @@ void showRiverCrossingAnimation(int method, const std::string& msg, const std::s
   render::popupClose();
   render::present();
   render::animationDelay(0x384);
-}
-
-bool ferryCrossing(std::string& outMsg)
-{
-  // Kept for compatibility; the main flow is handled in handleRiver.
-  if (Real48::compare(game.riverDepthReal, Real48::fromDouble(2.5)) < 0)
-  {
-    clearInner(22, 170);
-    render::pascalText(36, 80, otWrapText("The ferry is not operating today because the river is too shallow.", 200),
-                       15);
-    waitSpacePrompt();
-    return false;
-  }
-  return false;
 }
 
 void handleRiver()
@@ -871,11 +691,6 @@ int riverMenuOptionsWaitIndex()
   if (game.riverHasGuide)
     ++idx;
   return idx;
-}
-
-bool rngOrFalse()
-{
-  return false;
 }
 
 #endif // OT_CORE_ONLY

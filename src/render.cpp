@@ -31,8 +31,12 @@ namespace render
   std::vector<uint8_t> cgaFb = std::vector<uint8_t>(640 * 200, 0);
   static SDL_Texture* cgaTex = nullptr;
   static std::vector<uint32_t> cgaRgba = std::vector<uint32_t>(640 * 200, 0);
-  static std::vector<uint8_t> popupSaved;
-  static int popupX1 = 0, popupY1 = 0, popupX2 = -1, popupY2 = -1;
+  struct PopupState
+  {
+    int x1 = 0, y1 = 0, x2 = -1, y2 = -1;
+    std::vector<uint8_t> saved;
+  };
+  static std::vector<PopupState> popupStack;
   bool popupOpenState = false; // original DS:0x1578 popup-open flag
 
   static std::vector<std::vector<uint8_t>> animationFramesStorage;
@@ -76,21 +80,22 @@ bool init(const Palette* p, const BitmapFont* f)
   void popupOpen(int x1, int y1, int x2, int y2, int borderColor)
   {
     popupOpenState = true;
-    popupX1 = std::max(0, x1);
-    popupY1 = std::max(0, y1);
-    popupX2 = std::min(SCR_W - 1, x2);
-    popupY2 = std::min(SCR_H - 1, y2);
-    int w = popupX2 - popupX1 + 1, h = popupY2 - popupY1 + 1;
-    popupSaved.resize((size_t)w * h);
+    PopupState state;
+    state.x1 = std::max(0, x1);
+    state.y1 = std::max(0, y1);
+    state.x2 = std::min(SCR_W - 1, x2);
+    state.y2 = std::min(SCR_H - 1, y2);
+    int w = state.x2 - state.x1 + 1, h = state.y2 - state.y1 + 1;
+    state.saved.resize((size_t)w * h);
     for (int y = 0; y < h; ++y)
       for (int x = 0; x < w; ++x)
-        popupSaved[(size_t)y * w + x] = fb[(popupY1 + y) * SCR_W + (popupX1 + x)];
+        state.saved[(size_t)y * w + x] = fb[(state.y1 + y) * SCR_W + (state.x1 + x)];
     resetClip();
-    fillRect(popupX1, popupY1, w, h, 0);
+    fillRect(state.x1, state.y1, w, h, 0);
     // Exact 0x10490:0x1c5f three-pass beveled border inside the rect:
     // stepped horizontal corners plus 3-px angled sides and two inner
     // vertical edge bars at x1+4 / x2-4.
-    int A = popupX1, B = popupY1, C = popupX2, D = popupY2;
+    int A = state.x1, B = state.y1, C = state.x2, D = state.y2;
     for (int i = 0; i < 3; ++i)
     {
       int xl = A + 3 - i, xr = C - 3 + i;
@@ -102,27 +107,26 @@ bool init(const Palette* p, const BitmapFont* f)
     }
     fillRect(A + 4, B + 1, 1, D - B - 1, borderColor);
     fillRect(C - 4, B + 1, 1, D - B - 1, borderColor);
-  }
-
-  void rRect(int x, int y, int w, int h, int c)
-  {
-    fillRect(x, y, w, 1, c);
-    fillRect(x, y + h - 1, w, 1, c);
-    fillRect(x, y, 1, h, c);
-    fillRect(x + w - 1, y, 1, h, c);
+    popupStack.push_back(std::move(state));
   }
 
   void popupClose()
   {
-    popupOpenState = false;
-    if (popupSaved.empty() || popupX2 < popupX1)
+    if (popupStack.empty())
+    {
+      popupOpenState = false;
+      return;
+    }
+    PopupState state = std::move(popupStack.back());
+    popupStack.pop_back();
+    popupOpenState = !popupStack.empty();
+    if (state.x2 < state.x1 || state.y2 < state.y1)
       return;
     resetClip();
-    int w = popupX2 - popupX1 + 1, h = popupY2 - popupY1 + 1;
+    int w = state.x2 - state.x1 + 1, h = state.y2 - state.y1 + 1;
     for (int y = 0; y < h; ++y)
       for (int x = 0; x < w; ++x)
-        fb[(popupY1 + y) * SCR_W + (popupX1 + x)] = popupSaved[(size_t)y * w + x];
-    popupSaved.clear();
+        fb[(state.y1 + y) * SCR_W + (state.x1 + x)] = state.saved[(size_t)y * w + x];
   }
 
   void clear(int idx)
@@ -227,44 +231,6 @@ bool init(const Palette* p, const BitmapFont* f)
     drawImageRect(img, dx, dy, 0, 0, SCR_W, SCR_H);
   }
 
-  void drawRaw(const std::vector<uint8_t>& px, int w, int h, int dx, int dy, int clipY, int clipH)
-  {
-    for (int y = 0; y < h; ++y)
-    {
-      int sy = dy + y;
-      if (sy < clipY || sy >= clipY + clipH || sy < 0 || sy >= SCR_H)
-        continue;
-      for (int x = 0; x < w; ++x)
-      {
-        int sx = dx + x;
-        if (sx < 0 || sx >= SCR_W)
-          continue;
-        uint8_t c = px[(size_t)y * w + x];
-        if (c != 0)
-          fb[sy * SCR_W + sx] = c;
-      }
-    }
-  }
-
-  void drawImageOpaque(const IndexedImage* img, int dx, int dy)
-  {
-    if (!img)
-      return;
-    for (int y = 0; y < img->height; ++y)
-    {
-      int sy = dy + y;
-      if (sy < clipY1 || sy > clipY2)
-        continue;
-      for (int x = 0; x < img->width; ++x)
-      {
-        int sx = dx + x;
-        if (sx < clipX1 || sx > clipX2)
-          continue;
-        fb[sy * SCR_W + sx] = img->pixels[(size_t)y * img->width + x];
-      }
-    }
-  }
-
   void drawSprite(const IndexedImage* img, int sx0, int sy0, int sw, int sh, int dx, int dy, bool transparent)
   {
     drawSpriteKey(img, sx0, sy0, sw, sh, dx, dy, transparent ? 0 : -1);
@@ -364,17 +330,6 @@ bool init(const Palette* p, const BitmapFont* f)
   std::vector<std::string> wrap(const std::string& text, int maxChars)
   {
     return wrapDisplayLines(text, maxChars);
-  }
-
-  int textWrapped(int x, int y, const std::string& s, int color, int maxChars, int lineHeight)
-  {
-    auto lines = wrap(s, maxChars);
-    for (auto& ln : lines)
-    {
-      text(x, y, ln, color);
-      y += lineHeight;
-    }
-    return y;
   }
 
   std::vector<uint8_t> composeCgaDisplay()

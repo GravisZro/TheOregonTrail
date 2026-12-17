@@ -2,7 +2,7 @@
 #include "oregon.h"
 
 // Module symbol index (re/function_map.tsv compatibility):
-//   main handleArrival travelLoop showMessage startNewTravel text drawStatus
+//   main travelLoop startNewTravel text
 //   showMap branchMenu handleDalles showSupplies doTrade drawTravelScreen
 //   handleRiver showRiverInfo riverMenu showHuntingInstructions handleHunt
 //   handleVictory handleDeath showTopTen talkToPeople openFortStore changePace
@@ -10,8 +10,8 @@
 //   inputOnFamily monthMenu storeIntro openStore newGameSetup loadOrCreateGame
 //   eraseTopTenScreen eraseTombstonesScreen eraseSavedGamesScreen
 //   calibrateJoystickScreen joystickToggleScreen drawManagementOptions
-//   readMenuInput textWrapped pascalTextEx centeredText readYesNo ornamentFrame
-//   clearInner savedGamesSelect drawImageRect dateString init drawRaw
+//   readMenuInput pascalTextEx centeredText readYesNo ornamentFrame
+//   clearInner savedGamesSelect drawImageRect dateString init
 
 int main(int argc, char** argv)
 {

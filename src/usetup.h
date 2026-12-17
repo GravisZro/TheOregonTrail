@@ -8,7 +8,6 @@ std::string inputOtherNames(const std::string& leader);
 std::string readNameFieldAt(int x, int y, int maxLen);
 bool nameConfirmation(std::vector<std::string>& names);
 void storeBackdrop();
-void storeNotice(const std::string& msg, int y = 130);
 void storeIntro();
 void drawStoreItemBase(int billSoFarCents, const int* crop = nullptr, int cropX = 0, int cropY = 0);
 int storeReadQuantity(int ex, int ey, const std::string& allowed, int maxLen);

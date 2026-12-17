@@ -72,84 +72,6 @@ int Game::computeTravelDayMiles()
 }
 
 // UUI NeededFood / AddDay food consumption.
-void Game::consumeFood()
-{
-  int needed = (3 - rations) * aliveCount();
-  if (food > needed)
-    food -= needed;
-  else
-    food = 0;
-}
-
-// Pascal performs health/weather updates inside UUI.AddDay; keep these legacy
-// entry points equivalent to one Pascal daily update rather than maintaining
-// the old approximate formulas.
-void Game::updateHealthDaily()
-{
-  dailyUpdate(0);
-}
-
-void Game::rollWeather()
-{
-  // Before adding this method no Pascal unit rolls weather separately:
-  // weather is updated inside UUI.AddDay (dailyUpdate).
-}
-
-int Game::paceMiles() const
-{
-  return const_cast<Game*>(this)->computeTravelDayMiles();
-}
-
-// 0x320:0x3a6 / arrival handling.
-void Game::arriveAtLandmark()
-{
-  if (nextLandmark < 0)
-    nextLandmark = 0;
-  if (nextLandmark > 17)
-    nextLandmark = 17;
-  currentLandmark = nextLandmark;
-  arrivedAtLandmark = true;
-  int branch = branchChoice;
-  branchChoice = -1;
-
-  if (currentLandmark >= 17)
-  {
-    currentLandmark = 17;
-    reachedOregon = true;
-    won = aliveCount() > 0;
-    distanceRemaining = 0;
-    nextLandmark = 17;
-    atFort = false;
-    return;
-  }
-
-  const auto& lm = kLandmarks[currentLandmark];
-  if (lm.alt_next != 0 && branch == 2)
-  {
-    nextLandmark = lm.alt_next;
-    distanceRemaining = lm.alt_distance;
-  }
-  else
-  {
-    nextLandmark = lm.next;
-    distanceRemaining = lm.distance;
-  }
-  if (nextLandmark >= 18 || nextLandmark == 99)
-    nextLandmark = 17;
-  if (distanceRemaining <= 0)
-    distanceRemaining = lm.distance;
-
-  riverCrossed = true;
-  if (currentLandmark == 1 || currentLandmark == 2 || currentLandmark == 9 || currentLandmark == 12)
-  {
-    resetRiver();
-    riverCrossed = false;
-  }
-  // UTRAVEL.AtFort: landmark 0 or a landmark whose name contains "Fort".
-  atFort = (currentLandmark == 0 || currentLandmark == 3 || currentLandmark == 5 || currentLandmark == 8 ||
-            currentLandmark == 11 || currentLandmark == 13 || currentLandmark == 15);
-}
-
 void Game::chooseBranch(int option)
 {
   branchChoice = option;
@@ -172,534 +94,6 @@ void Game::chooseBranch(int option)
 
 // UTRAVEL.TrailDivideMenu: option 1/2 selects the table branch, option 3 is
 // the map (handled by caller).  Returns false when a branch prompt is needed.
-bool Game::continueJourney()
-{
-  if (currentLandmark < 0 || currentLandmark >= 17)
-    return false;
-  const auto& lm = kLandmarks[currentLandmark];
-  if (lm.alt_next != 0 && branchChoice < 0)
-    return false;
-  if (currentLandmark == 16)
-  {
-    // The Dalles: normal path goes to the Willamette Valley (17), while
-    // the caller may have selected the Barlow Road (branch 2).
-    if (branchChoice == 2)
-    {
-      nextLandmark = 17;
-      distanceRemaining = lm.distance > 0 ? lm.distance : 100;
-      milesTraveled = 0;
-      arrivedAtLandmark = false;
-      branchChoice = -1;
-      return true;
-    }
-    nextLandmark = 17;
-    distanceRemaining = lm.distance;
-    milesTraveled = 0;
-    arrivedAtLandmark = false;
-    branchChoice = -1;
-    return true;
-  }
-  if (branchChoice == 2 && lm.alt_next != 0)
-  {
-    nextLandmark = lm.alt_next;
-    distanceRemaining = lm.alt_distance;
-  }
-  else
-  {
-    nextLandmark = lm.next;
-    distanceRemaining = lm.distance;
-  }
-  if (nextLandmark >= 18 || nextLandmark == 99)
-    nextLandmark = 17;
-  milesTraveled = 0;
-  arrivedAtLandmark = false;
-  branchChoice = -1;
-  return true;
-}
-
-bool Game::travelOneDay()
-{
-  if (gameOver || reachedOregon)
-    return false;
-
-  // 0x320:0x3812 loop: DailyUpdate (events) happens before AddDay(1).
-  std::string ev = maybeEvent();
-  if (!ev.empty())
-    addMessage(ev);
-  if (gameOver || reachedOregon)
-    return false;
-
-  dailyUpdate(1);
-  if (gameOver)
-    return false;
-
-  int miles = computeTravelDayMiles();
-  // UTRAVEL movement clamp: if MilesToMove*1.1 > DistanceToNext then clamp;
-  // then clamp to DistanceToNext.
-  Real48 reach = Real48::mul(Real48::fromInt(miles), ug_c_1_1());
-  if (Real48::compare(Real48::fromInt(distanceRemaining), reach) <= 0)
-    miles = distanceRemaining;
-  if (distanceRemaining < miles)
-    miles = distanceRemaining;
-  if (miles < 0)
-    miles = 0;
-
-  distanceRemaining -= miles;
-  totalMiles += miles;
-  milesTraveled += miles;
-
-  if (distanceRemaining <= 0)
-  {
-    distanceRemaining = 0;
-    milesTraveled = 0;
-    arriveAtLandmark();
-    return true;
-  }
-  return false;
-}
-
-void Game::restDays(int n)
-{
-  for (int i = 0; i < n && !gameOver; ++i)
-  {
-    dailyUpdate(0);
-  }
-}
-
-// UTRAVEL.LoseDays: N := RandomInt(Count)+1; advance N days.
-std::string Game::loseDaysEvent(const std::string& msg, int count)
-{
-  int n = rngInt(count) + 1;
-  std::string out = msg + ".  Lose " + std::to_string(n) + " day" + (n > 1 ? "s" : "") + ".";
-  for (int i = 0; i < n; ++i)
-    dailyUpdate(0);
-  return out;
-}
-
-// UTRAVEL.DailyUpdate (0x320:0x27f3) — threshold construction and 15-event
-// dispatch.  The return string contains the UI messages for events triggered
-// in this day (main.cpp drives the same events through its own screens).
-std::string Game::maybeEvent()
-{
-  const Real48 zero = Real48::zero();
-  const Real48 one = ug_c_1();
-  Real48 th[15];
-  for (int i = 0; i < 15; ++i)
-    th[i] = zero;
-
-  // ConditionFactor / RiverLevel (DS:0x15f2) > 30 => Snow bound always.
-  th[0] = (Real48::compare(real48FromBytes(rawWeatherB), ug_c_30()) > 0) ? one : zero;
-  th[1] = ug_c_0_007(); // Snakebite
-  th[2] = zero;
-  {
-    Real48 hp = real48FromBytes(rawHealthPenalty);
-    Real48 div = Real48::div(hp, ug_c_1500());
-    th[3] = Real48::add(div, ug_c_0_01()); // RandomIllness
-  }
-  {
-    bool passedThreshold = trailTomb[0] == (uint8_t)currentLandmark && trailTomb[1] == (uint8_t)nextLandmark &&
-                           trailTomb[2] > (uint8_t)std::max(0, std::min(255, distanceRemaining));
-    bool atLandmark = trailTomb[0] == trailTomb[1] && trailTomb[0] == (uint8_t)currentLandmark && arrivedAtLandmark;
-    th[4] = ((passedThreshold || atLandmark) && trailTomb[3] > 0) ? one : zero;
-  }
-  th[5] = (food == 0) ? ug_c_0_05() : zero;
-  th[6] = zero;
-  if (weather172e > 7)
-    th[6] = one;
-  else if (weather1730 < 2)
-    th[6] = ug_c_0_15();
-  th[7] = ug_c_0_06();
-  th[8] = (weatherZone > 2) ? ug_c_0_07() : ug_c_0_04();
-  th[9] = ug_c_0_02();
-  th[10] = (weatherZone > 2) ? ug_c_0_05() : zero;
-  {
-    int m1 = month + 1;
-    th[11] = (m1 > 4 && m1 < 10) ? ug_c_0_04() : zero;
-  }
-  th[12] = ug_c_0_01();
-  th[13] = ug_c_0_02();
-  th[14] = (Real48::compare(real48FromBytes(rawWeatherA), ug_c_0_1()) < 0) ? ug_c_half() : zero;
-
-  std::string out;
-  auto append = [&](const std::string& s)
-  {
-    if (s.empty())
-      return;
-    if (!out.empty())
-      out += "\n";
-    out += s;
-  };
-
-  for (int idx = 0; idx < 15; ++idx)
-  {
-    Real48 rv = rngReal();
-    if (Real48::compare(rv, th[idx]) >= 0)
-      continue;
-
-    switch (idx)
-    {
-      case 0: // SnowBoundEvent
-        append(loseDaysEvent("Snow bound", 10));
-        break;
-      case 1: // SnakebiteEvent
-        if (weather1730 > 2)
-        {
-          int person = selectRandomPerson();
-          if (person >= 0 && person < 5)
-          {
-            rawIllness[person] = 2;
-            rawIllnessDays[person] = 10;
-          }
-          if (person >= 0 && person < (int)party.size())
-          {
-            party[person].illnessDays = 10;
-            append(party[person].name + " has a snakebite.");
-          }
-        }
-        break;
-      case 2:
-        break;
-      case 3: // UUI.RandomIllness
-        append(randomIllness());
-        break;
-      case 4: // GravesiteEvent
-        trailTomb[2] = 0;
-        append("You pass a gravesite.  Would you like to look closer? ");
-        break;
-      case 5: // IndiansFoodEvent
-        food += 30;
-        append("Indians help find food.");
-        break;
-      case 6:
-      { // SevereStormEvent
-        if (weather1730 == 2 || weather1730 == 3)
-          break;
-        std::string text;
-        if (weather1730 < 2)
-        {
-          text = "Severe blizzard";
-          Real48 wb = real48FromBytes(rawWeatherB);
-          wb = Real48::add(wb, ug_c_8());
-          real48ToBytes(wb, rawWeatherB);
-        }
-        else
-        {
-          text = "Severe thunderstorm";
-          Real48 wa = real48FromBytes(rawWeatherA);
-          wa = Real48::add(wa, ug_c_1());
-          real48ToBytes(wa, rawWeatherA);
-          if (soundOn)
-          {
-            for (int i = 0; i < 4; ++i)
-            {
-              (void)rngInt(0x8C);
-              (void)rngInt(0x8C);
-            }
-            for (int i = 0; i < 0x50; ++i)
-              (void)rngInt(0x82);
-          }
-        }
-        append(loseDaysEvent(text, 1));
-        break;
-      }
-      case 7:
-      { // FogHailEvent
-        if (currentLandmark > 11 && weather1730 < 5)
-        {
-          if (Real48::compare(rngReal(), ug_c_half()) > 0)
-            append(loseDaysEvent("Heavy fog", 1));
-          else
-            append("Heavy fog");
-        }
-        if (currentLandmark < 11 && weather1730 > 4)
-        {
-          append("Hail storm");
-        }
-        break;
-      }
-      case 8:
-      { // InjuryEvent
-        if (Real48::compare(rngReal(), ug_c_0_33()) < 0)
-        {
-          // BrokenWagonEvent
-          int choice = rngInt(3);
-          const char* part = choice == 0 ? "wheel" : (choice == 1 ? "axle" : "tongue");
-          bool success = Real48::compare(rngReal(), ug_c_half()) < 0;
-          bool answerYes = true; // non-interactive core assumes attempt
-          if (answerYes && success)
-          {
-            append(std::string("You were able to repair the wagon ") + part + ".");
-          }
-          else
-          {
-            std::string msg = std::string("You ") + (success ? "did not" : "were unable to") +
-                              " repair the broken wagon " + part + ".  You must replace it with a spare part.";
-            noOxenFlag = false;
-            missingPart.clear();
-            if (choice == 0)
-            {
-              if (wheels > 0)
-                --wheels;
-              else
-              {
-                missingPart = "a wheel";
-                noOxenFlag = true;
-              }
-            }
-            else if (choice == 1)
-            {
-              if (axles > 0)
-                --axles;
-              else
-              {
-                missingPart = "an axle";
-                noOxenFlag = true;
-              }
-            }
-            else
-            {
-              if (tongues > 0)
-                --tongues;
-              else
-              {
-                missingPart = "a tongue";
-                noOxenFlag = true;
-              }
-            }
-            if (noOxenFlag)
-            {
-              msg += "\nSince you don't have a spare " + std::string(part) + ", you must trade for one.";
-            }
-            append(msg);
-          }
-          dailyUpdate(0); // WaitDays(1)
-        }
-        else if (Real48::compare(rngReal(), ug_c_half()) < 0)
-        {
-          // OxDiedInjuredEvent
-          Real48 cur = oxenValue();
-          Real48 nv = Real48::sub(cur, ug_c_half());
-          int tr = nv.toIntTrunc();
-          bool integral = Real48::compare(nv, Real48::fromInt(tr)) == 0;
-          std::string msg = "One of the oxen ";
-          if (integral)
-          {
-            oxen = std::max(0, tr);
-            oxenHalfWounded = false;
-            msg += "has died.";
-          }
-          else
-          {
-            double dv = nv.toDouble();
-            if (dv <= 0.0)
-            {
-              oxen = 0;
-              oxenHalfWounded = false;
-            }
-            else
-            {
-              int whole = (int)std::floor(dv);
-              oxen = whole + 1;
-              oxenHalfWounded = true;
-            }
-            msg += "is injured.";
-          }
-          if (Real48::compare(oxenValue(), zero) <= 0)
-          {
-            noOxenFlag = true;
-            missingPart = "an ox";
-          }
-          append(msg);
-        }
-        else
-        {
-          // BrokenLimbEvent
-          int limb = rngInt(2);
-          int person = selectRandomPerson();
-          if (person >= 0 && person < 5)
-          {
-            rawIllness[person] = (uint8_t)limb;
-            rawIllnessDays[person] = 30;
-          }
-          if (person >= 0 && person < (int)party.size())
-          {
-            party[person].illnessDays = 30;
-            append(party[person].name + " has a broken " + (limb == 0 ? "arm." : "leg."));
-          }
-        }
-        break;
-      }
-      case 9: // LostTrailEvent
-        if (Real48::compare(rngReal(), ug_c_half()) < 0)
-          append(loseDaysEvent("Lose trail", 5));
-        else
-          append(loseDaysEvent("Wrong trail", 5));
-        break;
-      case 10: // RoughTrailEvent
-        if (Real48::compare(rngReal(), ug_c_half()) < 0)
-        {
-          weather172b = 10;
-          roughTrail = true;
-          append("Rough trail");
-        }
-        else
-        {
-          append(loseDaysEvent("Impassable trail", 10));
-        }
-        break;
-      case 11: // WildFruitEvent
-        if (food < 1980)
-          food += 20;
-        else
-          food = 2000;
-        append("Find wild fruit.");
-        break;
-      case 12:
-      { // LoseOxEvent
-        int choice = rngInt(3);
-        if (choice == 0)
-        {
-          // FireInWagonEvent: supplies 1..6 (clothing..food).
-          std::string msg = "A fire in the wagon results\\in the loss of:";
-          int lostCount = 2;
-          int* ptrs[6] = { &clothing, &bullets, &wheels, &axles, &tongues, &food };
-          for (int i = 1; i <= 6; ++i)
-          {
-            int* pv = ptrs[i - 1];
-            if (*pv <= 0)
-              continue;
-            if (Real48::compare(rngReal(), ug_c_half()) < 0)
-            {
-              int amount = rngInt(*pv) + 1;
-              *pv = std::max(0, *pv - amount);
-              msg += "\\   " + uuiSupplyText(i, amount);
-              ++lostCount;
-            }
-          }
-          if (lostCount > 2)
-            append(msg);
-        }
-        else if (choice == 1)
-        {
-          append(loseDaysEvent("Ox wanders off", 3));
-        }
-        else
-        {
-          int person = selectRandomPerson();
-          if (person >= 0 && person < (int)party.size())
-            append(loseDaysEvent(party[person].name + " is lost", 5));
-        }
-        break;
-      }
-      case 13:
-      { // NightEvent
-        if (Real48::compare(rngReal(), ug_c_half()) < 0)
-        {
-          // AbandonedWagonEvent
-          std::string msg2 = "You find an abandoned wagon";
-          std::string msg1;
-          int itemCount = 2;
-          for (int i = 1; i <= 5; ++i)
-          {
-            if (Real48::compare(rngReal(), ug_c_half()) >= 0)
-              continue;
-            int amount = rngInt(3) + 1;
-            if (i == 2)
-              amount *= 21;
-            int* pv = nullptr;
-            if (i == 1)
-              pv = &clothing;
-            else if (i == 2)
-              pv = &bullets;
-            else if (i == 3)
-              pv = &wheels;
-            else if (i == 4)
-              pv = &axles;
-            else if (i == 5)
-              pv = &tongues;
-            if (!pv)
-              continue;
-            if (i < 3 || (*pv + amount < 4))
-            {
-              *pv += amount;
-              msg1 += "\\   " + uuiSupplyText(i, amount);
-              ++itemCount;
-            }
-          }
-          if (itemCount == 2)
-            msg2 += ",\\but it is empty." + msg1;
-          else
-            msg2 += "\\with the following:" + msg1;
-          append(msg2);
-        }
-        else
-        {
-          // ThiefEvent
-          std::string msg2 = "A thief comes during the night\\and steals ";
-          int kind = rngInt(4);
-          if (kind == 3)
-            kind = 6;
-          Real48 cur = Real48::zero();
-          if (kind == 0)
-            cur = oxenValue();
-          else if (kind == 1)
-            cur = Real48::fromInt(clothing);
-          else if (kind == 2)
-            cur = Real48::fromInt(bullets);
-          else
-            cur = Real48::fromInt(food);
-          if (Real48::compare(cur, zero) <= 0)
-            break;
-          int maxAmt;
-          if (Real48::compare(cur, Real48::fromInt(100)) > 0)
-            maxAmt = 100;
-          else
-            maxAmt = cur.toIntRound();
-          if (maxAmt <= 0)
-            break;
-          int amount = rngInt(maxAmt) + 1;
-          Real48 nv = Real48::sub(cur, Real48::fromInt(amount));
-          if (Real48::compare(nv, zero) < 0)
-            nv = zero;
-          if (kind == 0)
-          {
-            oxen = nv.toIntRound();
-            oxenHalfWounded = false;
-          }
-          else if (kind == 1)
-            clothing = nv.toIntTrunc();
-          else if (kind == 2)
-            bullets = nv.toIntTrunc();
-          else
-            food = nv.toIntTrunc();
-          msg2 += uuiSupplyText(kind, amount) + ".";
-          append(msg2);
-        }
-        break;
-      }
-      case 14: // FoodWaterGrassEvent
-        if (Real48::compare(rngReal(), ug_c_0_2()) < 0)
-        {
-          weather172b = 20;
-          append("Bad Water");
-        }
-        else if (Real48::compare(rngReal(), ug_c_half()) < 0)
-        {
-          weather172b = 10;
-          append("Very little water");
-        }
-        else
-        {
-          append("Inadequate grass");
-        }
-        break;
-      default:
-        break;
-    }
-  }
-  return out;
-}
-
 // 0x6060:0x1a36..0x1bc0 — hunting meat result/capacity messages.
 std::string Game::addFoodFromHunt(int pounds)
 {
@@ -725,13 +119,6 @@ std::string Game::addFoodFromHunt(int pounds)
   }
   food += pounds;
   return ss.str();
-}
-
-std::string Game::takeDamageOrLose(const std::string& what, int amount)
-{
-  (void)what;
-  (void)amount;
-  return "";
 }
 
 #endif // OT_APP_ONLY
@@ -932,28 +319,6 @@ void drawTravelAnimation(int moved)
     render::drawSprite(tx, 88, 0, 81, 32, 212, 39, false);
 }
 
-void drawStatus()
-{
-  // 0x320:0xbd4 status screen: scenery/background cleared, white panel
-  // bar(0,115,319,188), centered labels at Y=132+9*i and values at X=168.
-  render::clear(0);
-  render::fillRect(0, 115, SCR_W, 188 - 115 + 1, 3);
-  const char* labels[6] = { "Date:", "Weather:", "Health:", "Food:", "Next landmark:", "Miles traveled:" };
-  std::string values[6] = { dateString(),
-                            Game::weatherName(game.weather),
-                            game.healthName(),
-                            std::to_string(game.food) + " pounds",
-                            std::to_string(game.distanceRemaining) + " miles",
-                            std::to_string(game.totalMiles) + " miles" };
-  for (int i = 0; i < 6; ++i)
-  {
-    int y = 132 + i * 9;
-    int lx = 160 - (int)strlen(labels[i]) * 8;
-    render::text(lx, y, labels[i], 0, 3);
-    render::text(168, y, values[i], 0, 3);
-  }
-}
-
 void drawTravelScreen()
 {
   // Exact port of the travel status/menu screen at 0x320:0x3cb3
@@ -1057,6 +422,25 @@ void showSupplies()
   drawSuppliesTextBlock();
   render::present();
   waitSpacePrompt();
+}
+
+void milesPastLandmarkMessage()
+{
+  // 0x320:0x0655.  Shown after the initial arrival picture when resuming a
+  // saved game between landmarks.
+  render::clear(0);
+  ornamentFrame(0, 170);
+  const auto& lm = kLandmarks[std::max(0, std::min(17, game.currentLandmark))];
+  const auto& next = kLandmarks[std::max(0, std::min(17, game.nextLandmark))];
+  std::string dist = (game.milesTraveled == 1) ? "just" : std::to_string(game.milesTraveled) + " miles";
+  std::string nextDist =
+      std::to_string(game.distanceRemaining) + (game.distanceRemaining == 1 ? " mile" : " miles");
+  std::string msg = "Your party is now " + dist + " past " + lm.name + ".  The next landmark is " + next.name +
+                    ", " + nextDist + " away.";
+  render::pascalText(30, 70, otWrapText(msg, 260), 15);
+  render::present();
+  waitSpacePrompt();
+  landmarkTalk = false;
 }
 
 void showMap()
@@ -1195,24 +579,6 @@ bool arrivalPrompt(const LandmarkDef& lm)
   return c == 'Y';
 }
 
-void distancePopup(const std::string& msg)
-{
-  drawTravelScreen();
-  render::popupOpen(36, 71, 282, 109, 3);
-  render::pascalText(42, 77, otWrapText(msg, 224), 15);
-  render::present();
-  while (true)
-  {
-    int k = render::waitKey();
-    if (render::quit)
-      break;
-    if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_ESCAPE)
-      break;
-  }
-  render::popupClose();
-  render::present();
-}
-
 int branchMenu(const LandmarkDef& lm)
 {
   // 0x320:0x2dbe: popup 1e64(15,67,304,150) over the current screen,
@@ -1251,77 +617,6 @@ int branchMenu(const LandmarkDef& lm)
     render::present();
     return c - 1;
   }
-}
-
-void handleArrival()
-{
-  if (game.currentLandmark >= 17)
-    return;
-  const auto& lm = kLandmarks[game.currentLandmark];
-  if (arrivalPrompt(lm))
-  {
-    // Y branch sets DS:0x1617=0 and re-enters the travel loop, which
-    // displays the landmark scenery image (P<n>.PCC) with the original
-    // status overlay.
-    std::string img = "P" + std::to_string(game.currentLandmark);
-    if (assets.image(img))
-    {
-      render::clear(0);
-      render::drawImage(assets.image(img), 0, 0);
-      drawStatus();
-      waitSpacePrompt();
-      if (render::quit)
-        return;
-    }
-  }
-  // Branch menu at South Pass / Blue Mountains.
-  if (lm.alt_next != 0)
-  {
-    int c = branchMenu(lm);
-    if (c < 0)
-      return;
-    if (c == 0)
-    {
-      game.chooseBranch(1);
-    }
-    else if (c == 1)
-    {
-      game.chooseBranch(2);
-    }
-    // override branch after landmark: next default is table.next (Iceland)
-    if (c == 0)
-    {
-      game.nextLandmark = lm.next;
-      game.distanceRemaining = lm.distance;
-      game.branchChoice = -1;
-    }
-    else if (c == 1)
-    {
-      game.nextLandmark = lm.alt_next;
-      game.distanceRemaining = lm.alt_distance;
-      game.branchChoice = -1;
-    }
-    game.arrivedAtLandmark = false;
-    return;
-  }
-  if (game.currentLandmark == 16)
-  {
-    handleDalles();
-    return;
-  }
-  // Show next landmark distance
-  if (game.currentLandmark < 17)
-  {
-    int dist = kLandmarks[game.currentLandmark].distance;
-    int nextIdx = kLandmarks[game.currentLandmark].next;
-    if (nextIdx < 18)
-    {
-      std::stringstream ss;
-      ss << "From " << lm.name << " it is " << dist << " miles to " << kLandmarks[nextIdx].name << ".";
-      game.pendingMessages.push_back(ss.str());
-    }
-  }
-  game.arrivedAtLandmark = false;
 }
 
 void drawEnterPromptBar()
@@ -1434,6 +729,14 @@ void eventLoseDays(const std::string& msg, int maxDays)
   for (int i = 0; i < days; ++i)
   {
     game.dailyUpdate(0);
+    // UUI.RandomIllness is synchronous inside AddDay; nested popup restore
+    // must happen before the status line/day pacing continues.
+    showPendingMessages();
+    if (render::quit)
+    {
+      render::popupClose();
+      return;
+    }
     // 0x320:0xccd/0x88e: while the event popup is open, 88e only
     // refreshes the right-hand status values (no band color change).
     updateTravelStatusValuesOnly(); // includes 0x88e's 50 ms delay
@@ -1450,7 +753,6 @@ void eventLoseDays(const std::string& msg, int maxDays)
   }
   render::popupClose();
   render::present();
-  showPendingMessages();
 }
 
 std::string eventItemName(int idx, int amt)
@@ -1644,6 +946,12 @@ void handleBrokenWagonEvent()
     render::present();
     render::trailDelay(1000);
     game.dailyUpdate(0);
+    showPendingMessages();
+    if (render::quit)
+    {
+      render::popupClose();
+      return;
+    }
     redrawTravelStatusLower();
     render::trailDelay(650);
     // 0x320:0x1b0e..0x1b52: restore white prompt bar, clear the dust
@@ -1653,7 +961,6 @@ void handleBrokenWagonEvent()
     if (auto* tx = assets.image("TRAVELOX"))
       render::drawSprite(tx, 88, 0, 81, 32, 212, 39, false);
     render::present();
-    showPendingMessages();
     return;
   }
   // Non-successful repair paths: build the replacement message.
@@ -1726,6 +1033,9 @@ void handleBrokenWagonEvent()
   render::present();
   render::trailDelay(1000);
   game.dailyUpdate(0);
+  showPendingMessages();
+  if (render::quit)
+    return;
   redrawTravelStatusLower();
   render::trailDelay(650);
   if (!needTrade)
@@ -1735,7 +1045,6 @@ void handleBrokenWagonEvent()
       render::drawSprite(tx, 88, 0, 81, 32, 212, 39, false);
   }
   render::present();
-  showPendingMessages();
 }
 
 void processDailyEvents()
@@ -2659,8 +1968,9 @@ void travelLoop(bool initialFromStart)
         tombRecords = savefmt::readTombstoneRecords("TOMB.REC");
     }
     setupLandmarkState();
+    bool initialEntry = firstOuter && initialFromStart;
     bool lookAround = true;
-    if (!(firstOuter && initialFromStart))
+    if (!initialEntry)
     {
       lookAround = arrivalPrompt(kLandmarks[std::max(0, std::min(17, game.currentLandmark))]);
       if (render::quit)
@@ -2670,6 +1980,12 @@ void travelLoop(bool initialFromStart)
     if (lookAround)
     {
       showTrailStart();
+      if (render::quit)
+        return;
+    }
+    if (initialEntry && game.milesTraveled > 0 && game.nextLandmark != game.currentLandmark)
+    {
+      milesPastLandmarkMessage();
       if (render::quit)
         return;
     }

@@ -218,14 +218,9 @@ void Game::removePartyMember(int index)
     return;
   if (index == 0)
   {
-    // Leader loss aborts the journey.  Keep the party state coherent too.
-    party[0].alive = false;
-    party[0].health = 0;
-    if (0 < 5)
-    {
-      rawIllness[0] = 0xff;
-      rawIllnessDays[0] = 0;
-    }
+    // UUI.RemovePartyMember: leader loss sets PartyAbort and returns without
+    // swapping or mutating party slots; the travel loop then handles death.
+    partyAbort = true;
     gameOver = true;
     won = false;
     return;
@@ -1096,63 +1091,6 @@ char readYesNo(int x, int y)
       return 'N';
     render::fillRect(x, y, 3 * 8 + 9, 8, 0);
     render::present();
-  }
-}
-
-void showMessage(const std::string& title, const std::string& text, const std::string& imgName, int clipY, int clipH)
-{
-  (void)clipY;
-  (void)clipH;
-  const int maxChars = 38;
-  auto titleLines = wrapDisplayLines(title, maxChars);
-  auto lines = wrapDisplayLines(text, maxChars);
-  int imgH = 0;
-  if (!imgName.empty())
-    if (auto* img = assets.image(imgName))
-      imgH = img->height;
-  int lineH = 9;
-  auto calcHeight = [&](int lh)
-  {
-    return ((int)titleLines.size() + (int)lines.size()) * lh + 4;
-  };
-  int contentH = calcHeight(lineH);
-  if (imgH + contentH + 4 > SCR_H)
-    imgH = 0;
-  if (contentH > SCR_H - 6)
-  {
-    lineH = 8;
-    contentH = calcHeight(lineH);
-  }
-  int y0 = imgH ? imgH + 2 : 4;
-  if (y0 + contentH > SCR_H - 4)
-    y0 = std::max(2, SCR_H - contentH - 4);
-  render::clear(0);
-  if (!imgName.empty() && imgH > 0)
-  {
-    if (auto* img = assets.image(imgName))
-      render::drawSprite(img, 0, 0, img->width, img->height, (SCR_W - img->width) / 2, 0, true);
-  }
-  int y = y0;
-  for (auto& ln : titleLines)
-  {
-    render::text(12, y, ln, 15);
-    y += lineH;
-  }
-  for (auto& ln : lines)
-  {
-    render::text(12, y, ln, 15);
-    y += lineH;
-  }
-  // 0x10490:0x15a0 continuation prompt at (55,191).
-  render::text(55, 191, "Press SPACE BAR to continue", 15);
-  render::present();
-  while (true)
-  {
-    int k = render::waitKey();
-    if (render::quit)
-      return;
-    if (k == SDLK_SPACE || k == SDLK_RETURN)
-      break;
   }
 }
 

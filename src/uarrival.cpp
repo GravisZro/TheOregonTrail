@@ -243,380 +243,6 @@ namespace uarrival
     cashCents -= qty * priceCents(item, landmark);
   }
 
-  // ---------------------------------------------------------------------------
-  // TradeWithEmigrant (0x07ce0:0x11c3)
-  // ---------------------------------------------------------------------------
-
-  TradeResult tradeWithEmigrant(const Inventory& inv, int eventFlag, const std::string& eventItem, bool willingToTrade,
-                                const std::function<int(int)>& randomInt, const std::function<Real48()>& randomReal)
-  {
-    TradeResult result;
-    result.inventory = inv;
-    result.eventFlag = eventFlag;
-    result.eventItem = eventItem;
-    if (!randomInt || !randomReal)
-      return result;
-
-    // RType := RandomInt(7); GType := RandomInt(7);
-    // if GType = RType then GType := (RType + 1) mod 7;
-    int rType = randomInt(7);
-    int gType = randomInt(7);
-    if (gType == rType)
-      gType = (rType + 1) % 7;
-    result.needItem = rType;
-    result.offerItem = gType;
-
-    // PriceR := BasePrices[RType] / Factor, with Factor = $14 for ammunition
-    // (item 2), else 1; the same for PriceG.
-    Real48 priceR = basePriceReal(rType);
-    Real48 priceG = basePriceReal(gType);
-    if (rType == Ammunition)
-      priceR = Real48::div(priceR, Real48::fromInt(20));
-    if (gType == Ammunition)
-      priceG = Real48::div(priceG, Real48::fromInt(20));
-
-    // Ratio := Random * 1.2 + 1.0; Ratio := PriceR / (PriceG * Ratio);
-    Real48 randomFactor = Real48::add(Real48::mul(randomReal(), Real48::fromDouble(1.2)), Real48::fromDouble(1.0));
-    Real48 ratio = Real48::div(priceR, Real48::mul(priceG, randomFactor));
-
-    // HaveCount := Trunc(Supplies[RType] + 0.5);
-    int haveCount = Real48::add(Real48::fromInt(inventoryItem(inv, rType)), Real48::fromDouble(0.5)).toIntTrunc();
-
-    // if Ratio < 1.0 then Want := Trunc(1.0 / Ratio); Give := 1;
-    // else Want := 1; Give := Trunc(Ratio);
-    int want = 1;
-    int give = 1;
-    if (Real48::compare(ratio, Real48::fromInt(1)) < 0)
-    {
-      want = Real48::div(Real48::fromInt(1), ratio).toIntTrunc();
-      give = 1;
-    }
-    else
-    {
-      want = 1;
-      give = ratio.toIntTrunc();
-    }
-    if ((rType == Food && gType == Ammunition) || (rType == Ammunition && gType == Food))
-    {
-      want *= 50;
-      give *= 50;
-    }
-    result.want = want;
-    result.give = give;
-
-    // AcceptFlag := ((GType > 2) and (GType < 6) and (Give + Supplies[GType] > 3.0)) or
-    //               ((GType = 6) and (Give + Supplies[6] > 2000.0)) or
-    //               ((GType = 0) and (Give + Supplies[0] > 20.0));
-    int haveGive = inventoryItem(inv, gType);
-    bool acceptFlag = ((gType > 2) && (gType < 6) && exceedsReal(haveGive, give, 3)) ||
-                      ((gType == 6) && exceedsReal(haveGive, give, 2000)) ||
-                      ((gType == 0) && exceedsReal(haveGive, give, 20));
-
-    // if AcceptFlag or (Random > 0.95) then ... No one wants to trade ...
-    // Turbo Pascal short-circuit boolean evaluation means the extra Random is
-    // consumed only when AcceptFlag is false.
-    if (acceptFlag || Real48::compare(randomReal(), Real48::fromDouble(0.95)) > 0)
-    {
-      result.status = TradeResult::NoWant;
-      return result;
-    }
-
-    // if HaveCount < Want then "You don't have this."
-    if (haveCount < want)
-    {
-      result.status = TradeResult::DontHave;
-      return result;
-    }
-
-    // if Random > 0.67 then SexStr := S_She else SexStr := S_He;
-    result.emigrantShe = Real48::compare(randomReal(), Real48::fromDouble(0.67)) > 0;
-
-    if (!willingToTrade)
-    {
-      result.status = TradeResult::Declined;
-      return result;
-    }
-
-    // SpecialFlag := ((Pos(S_Wh, EventItem) > 0) and (GType = 3)) or
-    //                ((Pos(S_Ax, EventItem) > 0) and (GType = 4)) or
-    //                ((Pos(S_To, EventItem) > 0) and (GType = 5));
-    bool specialFlag = ((eventItem.find("wh") != std::string::npos) && (gType == 3)) ||
-                       ((eventItem.find("ax") != std::string::npos) && (gType == 4)) ||
-                       ((eventItem.find("to") != std::string::npos) && (gType == 5));
-
-    // Supplies[GType] := Give + Supplies[GType] - Ord(SpecialFlag);
-    // Supplies[RType] := HaveCount - Want;
-    setInventoryItem(result.inventory, gType, give + inventoryItem(result.inventory, gType) - (specialFlag ? 1 : 0));
-    setInventoryItem(result.inventory, rType, haveCount - want);
-
-    if (result.eventFlag != 0)
-    {
-      if (((result.eventItem.find("ox") != std::string::npos) && (gType == 0)) || specialFlag)
-      {
-        result.eventFlag = 0;
-        result.eventItem.clear();
-      }
-    }
-    result.status = TradeResult::Traded;
-    return result;
-  }
-
-  // ---------------------------------------------------------------------------
-  // TalkToPeople (0x07ce0:0x17eb)
-  // ---------------------------------------------------------------------------
-
-  DialogueSelection selectDialogue(int currentLandmark, int talkCounter)
-  {
-    DialogueSelection s;
-    s.index = currentLandmark * 3 + talkCounter;
-    s.nextTalkCounter = (talkCounter + 1) % 3;
-    if (s.nextTalkCounter < 0)
-      s.nextTalkCounter += 3;
-    return s;
-  }
-
-  // ---------------------------------------------------------------------------
-  // ArrivalInOregon (0x07ce0:0x039a)
-  // ---------------------------------------------------------------------------
-
-  ArrivalScore arrivalScore(int partySize, const Real48& health, const Real48& oxen, int spareWheels, int spareAxles,
-                            int spareTongues, int clothing, int bullets, int food, const Real48& moneyDollars,
-                            int occupation)
-  {
-    ArrivalScore score;
-    int healthBucket = Real48::div(health, Real48::fromInt(35)).toIntTrunc();
-    score.values[0] = partySize * (500 - healthBucket * 100);
-    score.values[1] = 50;
-    int roundedOxen = Real48::add(oxen, Real48::fromDouble(0.5)).toIntTrunc();
-    score.values[2] = roundedOxen * 4;
-    score.values[3] = (spareWheels + spareAxles + spareTongues) * 2;
-    score.values[4] = clothing * 2;
-    score.values[5] = Real48::div(Real48::fromInt(bullets), Real48::fromInt(50)).toIntTrunc();
-    score.values[6] = Real48::div(Real48::fromInt(food), Real48::fromInt(25)).toIntTrunc();
-    score.values[7] = Real48::div(moneyDollars, Real48::fromInt(5)).toIntTrunc();
-
-    score.total = 0;
-    for (int v : score.values)
-      score.total += v;
-
-    // Non-banker occupations multiply every score value by Occupation
-    // (2 carpenter, 3 farmer); banker (1) leaves the values unchanged.
-    if (occupation > 1)
-    {
-      score.total = 0;
-      for (int i = 0; i < 8; ++i)
-      {
-        score.values[i] *= occupation;
-        score.total += score.values[i];
-      }
-    }
-    return score;
-  }
-
-  ArrivalScore arrivalScore(int partySize, int healthIndex, int oxen, int spareParts, int clothing, int bullets,
-                            int food, int cashCents, int occupationMultiplier)
-  {
-    // healthIndex is Trunc(Health / 35.0); pass the matching raw threshold so
-    // the primary overload performs the same Real48 truncation.
-    Real48 health = Real48::fromInt(healthIndex * 35);
-    Real48 moneyDollars = Real48::div(Real48::fromInt(cashCents), Real48::fromInt(100));
-    return arrivalScore(partySize, health, Real48::fromInt(oxen), spareParts, 0, 0, clothing, bullets, food,
-                        moneyDollars, occupationMultiplier);
-  }
-
-  int topTenRank(const std::array<int, 10>& existingScores, int totalScore)
-  {
-    for (int i = 0; i < 10; ++i)
-    {
-      if (existingScores[i] < totalScore)
-        return i + 1;
-    }
-    return 0;
-  }
-
-  std::string occupationBonusPhrase(int occupation)
-  {
-    if (occupation == 2)
-    {
-      return "For going as a carpenter, your points are doubled.";
-    }
-    if (occupation == 3)
-    {
-      return "For going as a farmer, your points are tripled.";
-    }
-    return "";
-  }
-
-  // ---------------------------------------------------------------------------
-  // HandleDeath (0x07ce0:0x0f37)
-  // ---------------------------------------------------------------------------
-
-  TombstoneInfo makeTombstoneInfo(int currentLandmark, int deathPlaceByte, int deathDateByte,
-                                  const std::string& leaderName, const std::string& epitaph)
-  {
-    TombstoneInfo tomb;
-    tomb.landmark = currentLandmark & 0xFF; // Tomb.F0 := Lo(CurrentLandmark)
-    tomb.deathPlace = deathPlaceByte & 0xFF;
-    tomb.deathDate = deathDateByte & 0xFF;
-    tomb.name = truncatePascal(leaderName, 10); // string[10]
-    tomb.epitaph = truncatePascal(epitaph, 40); // string[40]
-    return tomb;
-  }
-
-  bool isValidEpitaphChar(char c)
-  {
-    static const std::string chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-                                     "abcdefghijklmnopqrstuvwxyz ,!?$@#%^&*()\"'.-";
-    return chars.find(c) != std::string::npos;
-  }
-
-  // ---------------------------------------------------------------------------
-  // ChangePace / ChangeFoodRations / RestPrompt
-  // ---------------------------------------------------------------------------
-
-  int paceForChoice(int choice)
-  {
-    // case Choice of 1: Pace:=0; 2: Pace:=1; 3: Pace:=2; 4: help end
-    switch (choice)
-    {
-      case 1:
-        return 0;
-      case 2:
-        return 1;
-      case 3:
-        return 2;
-      default:
-        return -1;
-    }
-  }
-
-  int rationForChoice(int choice)
-  {
-    // case MenuChoice of 1: Rations:=0; 2: Rations:=1; 3: Rations:=2 end;
-    switch (choice)
-    {
-      case 1:
-        return 0;
-      case 2:
-        return 1;
-      case 3:
-        return 2;
-      default:
-        return -1;
-    }
-  }
-
-  int restDaysForDigit(char digit)
-  {
-    if (digit < '0' || digit > '9')
-      return -1;
-    return digit - '0';
-  }
-
-  // ---------------------------------------------------------------------------
-  // USETUP.PAS (0x0d080): Matt's General Store
-  // ---------------------------------------------------------------------------
-
-  namespace setup
-  {
-
-    int startingCashCents(int occupation)
-    {
-      // ChooseOccupation: 1: Money := 1600.0; 2: 800.0; 3: 400.0;
-      switch (occupation)
-      {
-        case 1:
-          return 160000;
-        case 2:
-          return 80000;
-        case 3:
-          return 40000;
-        default:
-          return 0;
-      }
-    }
-
-    int startingMonthForChoice(int choice)
-    {
-      // ChooseMonth: if MenuChoice < 6 then StartingMonth := MenuChoice + 2
-      // (1..5 -> March..July; 6 is the advice screen).
-      if (choice >= 1 && choice <= 5)
-        return choice + 2;
-      return -1;
-    }
-
-    int oxenCostCents(int yoke)
-    {
-      // Costs[1] := ParseChoice(Answer) * 40;
-      return yoke * 4000;
-    }
-
-    int foodCostCents(int pounds)
-    {
-      // Costs[2] := Pounds * 0.2;
-      return pounds * 20;
-    }
-
-    int clothingCostCents(int sets)
-    {
-      // Costs[3] := ClothingCount * 10;
-      return sets * 1000;
-    }
-
-    int ammunitionCostCents(int boxes)
-    {
-      // Costs[4] := ParseChoice(Answer) * 2;
-      return boxes * 200;
-    }
-
-    int sparePartsCostCents(int wheels, int axles, int tongues)
-    {
-      // Costs[5] := (WheelParts + AxleParts + TongueParts) * 10;
-      return (wheels + axles + tongues) * 1000;
-    }
-
-    bool foodQuantityAllowed(int pounds)
-    {
-      // BuyFood repeats while Pounds > 2000.
-      return pounds <= 2000;
-    }
-
-    bool sparePartQuantityAllowed(int quantity)
-    {
-      // BuyWagonPart repeats while SpareCount > 3.
-      return quantity <= 3;
-    }
-
-    int totalBillCents(const Order& order)
-    {
-      return oxenCostCents(order.oxenYoke) + foodCostCents(order.foodPounds) + clothingCostCents(order.clothingSets) +
-             ammunitionCostCents(order.ammunitionBoxes) + sparePartsCostCents(order.wheels, order.axles, order.tongues);
-    }
-
-    int oxenCount(const Order& order)
-    {
-      // OxenCount := ParseChoice(Answer) * 2;  (2 oxen in a yoke)
-      return order.oxenYoke * 2;
-    }
-
-    int ammunitionCount(const Order& order)
-    {
-      // Ammunition := ParseChoice(Answer) * 20;  (boxes of 20 bullets)
-      return order.ammunitionBoxes * 20;
-    }
-
-    CheckoutError validateCheckout(const Order& order, int cashCents)
-    {
-      // if Costs[1] = 0.0 then "Don't forget, you'll need oxen..."
-      if (order.oxenYoke == 0)
-        return CheckoutError::NeedOxen;
-      // if TotalBill > Money then "Okay, that comes to a total of ..."
-      if (totalBillCents(order) > cashCents)
-        return CheckoutError::TooExpensive;
-      return CheckoutError::None;
-    }
-
-  } // namespace setup
 
 } // namespace uarrival
 
@@ -1975,10 +1601,7 @@ bool doTrade()
 void talkToPeople()
 {
   if (assets.dialogues().empty())
-  {
-    showMessage("Talk", "There is no one here to talk to.");
     return;
-  }
   // Exact 0x7ce0:0x17eb selection: index = currentLandmark*3 +
   // DS:0x1740; advance DS:0x1740 = (old+1) % 3.
   int idx = game.currentLandmark * 3 + talkCycle;
@@ -2122,6 +1745,9 @@ void restPrompt()
       // clear date strip (0,9)-(319,19), redraw centered date.
       render::delay(700);
       game.dailyUpdate(0);
+      showPendingMessages();
+      if (render::quit || game.gameOver)
+        break;
       render::resetClip();
       render::fillRect(0, 9, SCR_W, 11, 0);
       centeredText(9, dateString());
@@ -2130,7 +1756,6 @@ void restPrompt()
   }
   render::popupClose();
   render::present();
-  showPendingMessages();
 }
 
 int dallesMenu()
@@ -2590,52 +2215,51 @@ void handleVictory()
       }
     };
 
+    const int fieldY = rank * 8 + 48;
+    std::string name;
+    auto readVictoryName = [&]() -> bool
+    {
+      if (!readTextFieldAt(8, fieldY, 15, validNameChar, name))
+        return false;
+      if (blankName(name))
+        name = game.leaderName.empty() ? "Traveler" : game.leaderName;
+      game.highScores[rank - 1].name = name.substr(0, 15);
+      game.highScores[rank - 1].score = (uint16_t)score;
+      return true;
+    };
     render::clear(0);
     drawTopTen();
     render::pascalText(
         24, 160, "Congratulations!  Type your\\name as you would like to see\\it on the Oregon Top Ten list.", 15, 0);
-    int fieldY = rank * 8 + 48;
-    std::string name;
-    if (!readTextFieldAt(8, fieldY, 15, validNameChar, name))
-      return;
-    if (blankName(name))
-      name = game.leaderName.empty() ? "Traveler" : game.leaderName;
-    game.highScores[rank - 1].name = name.substr(0, 15);
-    game.highScores[rank - 1].score = (uint16_t)score;
-    // Refresh list below the title and ask whether to change the name.
-    render::fillRect(0, 20, SCR_W, 180, 0);
-    drawTopTen();
-    render::pascalText(32, 168, "Would you like to make any\\   changes? ", 15, 0);
     render::present();
+    // ArrivalInOregon repeat loop: on Y it clears the list region, redraws the
+    // table, and loops straight back to name input (no regenerated prompt).
     while (true)
     {
-      std::string ans = readMenuInput(128, 177, "YESNOyesno", false, 3, 1);
-      if (render::quit || ans.empty())
+      if (!readVictoryName() || render::quit)
         return;
-      char c = ans[0];
-      if (c == 'Y' || c == 'y')
+      render::fillRect(0, 20, SCR_W, 180, 0);
+      drawTopTen();
+      render::pascalText(32, 168, "Would you like to make any\\   changes? ", 15, 0);
+      render::present();
+      while (true)
       {
-        game.highScores[rank - 1] = { "", 0x7fff };
-        render::clear(0);
-        drawTopTen();
-        render::pascalText(24, 160,
-                           "Congratulations!  Type your\\name as you would like to see\\it on the Oregon Top Ten list.",
-                           15, 0);
-        if (!readTextFieldAt(8, fieldY, 15, validNameChar, name))
+        std::string ans = readMenuInput(128, 177, "YESNOyesno", false, 3, 1);
+        if (render::quit || ans.empty())
           return;
-        if (blankName(name))
-          name = game.leaderName.empty() ? "Traveler" : game.leaderName;
-        game.highScores[rank - 1].name = name.substr(0, 15);
-        game.highScores[rank - 1].score = (uint16_t)score;
-        render::fillRect(0, 20, SCR_W, 180, 0);
-        drawTopTen();
-        render::pascalText(32, 168, "Would you like to make any\\   changes? ", 15, 0);
-        render::present();
-      }
-      else if (c == 'N' || c == 'n')
-      {
-        persistHighScores();
-        return;
+        char c = ans[0];
+        if (c == 'Y' || c == 'y')
+        {
+          game.highScores[rank - 1] = { "", 0x7fff };
+          render::fillRect(0, 20, SCR_W, 180, 0);
+          drawTopTen();
+          break;
+        }
+        if (c == 'N' || c == 'n')
+        {
+          persistHighScores();
+          return;
+        }
       }
     }
   }
@@ -2680,76 +2304,6 @@ bool validEpitaphChar(char c)
       c == ')' || c == '"' || c == '\'' || c == '.' || c == '-')
     return true;
   return false;
-}
-
-void showTopTenVictory()
-{
-  // 0x7ce0:0x0c63: display updated Top Ten, then loop on
-  // "Would you like to make any changes? " with 1-10 rank editing.
-  while (true)
-  {
-    render::clear(0);
-    render::fillRect(0, 0, SCR_W, 1, 1);
-    render::fillRect(0, 20, SCR_W, 1, 1);
-    centeredText(7, "The Oregon Top Ten", 15);
-    render::pascalText(0, 31, "  Name            Points    Rating\\\\", 15);
-    const int startY = 48;
-    for (int i = 0; i < 10 && i < (int)game.highScores.size(); ++i)
-    {
-      int y = startY + i * 9;
-      render::text(8, y, game.highScores[i].name, 15);
-      int sc = (int)game.highScores[i].score;
-      std::string line;
-      if (sc < 0x7fff)
-      {
-        char scoreBuf[32];
-        snprintf(scoreBuf, sizeof(scoreBuf), "%5d", sc);
-        line = scoreBuf;
-      }
-      if (sc >= 0 && sc <= 0xbb7)
-        line += "   Greenhorn";
-      else if (sc >= 0xbb8 && sc <= 0x176f)
-        line += "   Adventurer";
-      else if (sc >= 0x1770 && sc <= 0x7530)
-        line += "   Trail guide";
-      render::text(144, y, line, 15);
-    }
-    int cex = 0, cey = 0;
-    render::pascalTextEx(32, 157, "Would you like to make any\\   changes? ", 15, &cex, &cey);
-    render::present();
-    std::string ans;
-    while (true)
-    {
-      ans = readMenuInput(cex, cey, "YESNOyesno", false, 3, 1);
-      if (render::quit || ans.empty())
-        return;
-      char c = ans[0];
-      if (c == 'Y' || c == 'y')
-        break;
-      if (c == 'N' || c == 'n')
-        return;
-      render::fillRect(cex, cey, 33, 8, 0);
-      render::present();
-    }
-    render::fillRect(0, 150, SCR_W, 50, 0);
-    int qx = 0, qy = 0;
-    render::pascalTextEx(32, 157, "Change which name? ", 15, &qx, &qy);
-    render::present();
-    std::string which = readMenuInput(qx, qy, "1234567890");
-    if (render::quit || which.empty())
-      return;
-    int rank = std::atoi(which.c_str());
-    if (rank < 1 || rank > 10)
-      continue;
-    if (rank > (int)game.highScores.size())
-      continue;
-    int lineY = startY + (rank - 1) * 9;
-    std::string newName;
-    if (!readTextFieldAt(8, lineY, 15, validNameChar, newName))
-      return;
-    if (!newName.empty() && !blankName(newName))
-      game.highScores[rank - 1].name = newName;
-  }
 }
 
 void handleDeath()

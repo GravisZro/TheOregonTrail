@@ -74,6 +74,15 @@ port**.  This file records the honest status of each subsystem.
   store rules covered by unit tests.
 
 
+- **Function-level deduplication and ordering fixes** — dead duplicate travel/
+  river/UARRIVAL helper paths and the unused `showMessage` fallback were
+  removed; `MilesPastLandmarkMessage` was added and is covered by the
+  `continue_mid_leg` scenario; popup save/restore is stack-based so synchronous
+  illness notices nest correctly; leader removal sets `partyAbort` without
+  mutating party slots; and the Top Ten Y-change loop matches Pascal.  The
+  address map now marks retained low-level reference helpers as
+  `library-replacement` instead of claiming equivalence.  See
+  `re/CPP_PASCAL_FUNCTION_AUDIT.md`.
 - **Menu system structure** — the reconstruction's menu loops and screen
   procedures are organised after the original Pascal units and procedures
   (main menu `0x00000` loop/case dispatch, management `0x0f340`, travel menu

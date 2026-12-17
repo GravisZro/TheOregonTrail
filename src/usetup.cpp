@@ -60,6 +60,7 @@ void Game::newGame()
   guideClothingCost = 0;
   atFort = false;
   gameOver = false;
+  partyAbort = false;
   reachedOregon = false;
   won = false;
   deathMessage.clear();
@@ -472,13 +473,6 @@ void storeBackdrop()
     render::drawSprite(img, 200, 0, 48, 110, 0, 52, true);
   }
   render::fillRect(75, 0, SCR_W - 75, SCR_H, 0);
-}
-
-void storeNotice(const std::string& msg, int y)
-{
-  storeBackdrop();
-  render::pascalText(85, y, otWrapText(msg, 220), 15);
-  waitSpacePrompt();
 }
 
 void storeIntro()
