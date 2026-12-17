@@ -11,6 +11,50 @@ The matching Turbo Pascal 5.0 compiler toolchain (`TPC.EXE`, `TURBO.TPL`,
 `other/RECONSTRUCTION.md` for the compiler identification, original executable
 layout and the latest compilation/instruction-parity verification notes.
 
+## Building
+
+These sources target **Borland Turbo Pascal 5.0** for DOS. The original Borland
+5.0 compiler disk images are available on the Internet Archive:
+
+- https://archive.org/details/borland-turbo-pascal-v-5.0-1988-08-29
+
+The working tree contains the matching extracted files in `other/compiler/`:
+`TPC.EXE` (command-line compiler), `TURBO.TPL` (standard units) and
+`GRAPH.TPU` (graphics unit). You need an MS-DOS environment or DOSBox with a
+mounted directory containing those three files plus the `.PAS` sources to
+compile.
+
+Basic use with `TPC.EXE` from the DOS prompt (or via DOSBox `-c` commands):
+
+```bat
+rem Compile a unit (no external unit dependencies), producing UMEM.TPU
+TPC UMEM.PAS
+
+rem Compile the main program and produce OREGON.EXE plus a public map
+TPC OREGON.PAS /GP
+```
+
+For a headless DOSBox run, for example:
+
+```sh
+SDL_VIDEODRIVER=dummy dosbox -conf /dev/null \
+  -c "mount c /path/to/build-dir" -c "c:" \
+  -c "TPC UMEM.PAS" -c "exit"
+```
+
+Compile units before the units/program that use them. `OREGON.PAS` is the main
+program (`program OregonTrail`); all other files are units. `TPC` emits a
+`.TPU` for units and an `.EXE` (plus `.MAP` when `/GP` is given) for a program.
+`UFONT.C` is a reference C reconstruction and is not compiled by Turbo Pascal.
+
+A complete link of the raw units currently requires minimal interface-only
+stubs for a few cross-unit identifiers because the independently reconstructed
+units do not all use the exact same historical unit/member names (for example
+`UUI.PAS` calls `UFONT`/`UImage` members whose names differ in the standalone
+`UFONT.PAS`/`UIMAGE.PAS` interfaces). The standalone compilation setup,
+interface stubs and instruction-parity verification results are documented in
+`other/RECONSTRUCTION.md`.
+
 ## Files
 
 | File | Original module | Contents |
