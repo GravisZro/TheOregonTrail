@@ -1,4 +1,5 @@
 #include "oregon.h"
+#include "render.h"
 #include <algorithm>
 #include <cstring>
 #include <fstream>

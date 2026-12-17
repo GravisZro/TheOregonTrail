@@ -1,4 +1,5 @@
 #include "uhunt.h"
+#include "render.h"
 #include "helpers.h"
 // UHUNT module: UI methods (when built with SDL/app.h) and the
 #include "uui.h"

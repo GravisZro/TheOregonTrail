@@ -1,7 +1,6 @@
 #pragma once
 #include <array>
 #include <string>
-#include "render.h"
 #include "game.h"
 #include "save_format.h"
 #include "sound.h"

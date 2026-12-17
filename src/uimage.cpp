@@ -1,4 +1,5 @@
 #include "uimage.h"
+#include "render.h"
 #include "app.h"
 
     void showMeccScreen() {

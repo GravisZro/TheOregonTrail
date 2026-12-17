@@ -1,4 +1,5 @@
 #include "uoptions.h"
+#include "render.h"
 #include "helpers.h"
 #include "umgmt.h"
 #include "uui.h"

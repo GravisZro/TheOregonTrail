@@ -1,4 +1,5 @@
 #include "usave.h"
+#include "render.h"
 #include <cstring>
 #include "uui.h"
 #include "app.h"

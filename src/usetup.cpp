@@ -1,4 +1,5 @@
 #include "usetup.h"
+#include "render.h"
 #include <sstream>
 #include "helpers.h"
 #include "utravel.h"
