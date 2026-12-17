@@ -26,24 +26,34 @@ emulator.
 - `re/` — unpacked image, full NASM disassembly, annotated disassembly, function
   map, complete audit (`re/AUDIT.md`, `re/function_map.tsv`) and reverse-
   engineering notes (`re/NOTES.md`).
-- `src/` — reconstruction:
-  - `game.{h,cpp}` — calendar, party, resources, travel, weather, health,
-    events, river crossings, trade/dialogue hooks, hunting results, scoring,
-    Top Ten and tombstones.
+- `src/` — reconstruction, organised one C++ module per Pascal unit:
+  - `ugdata.{h,cpp}` — reconstructed `UGDATA.PAS`: shared tables, Real48
+    constants, calendar/climate data and pure helpers.
+  - `uui.{h,cpp}` — reconstructed `UUI.PAS`: PRNG, date/health/ration logic,
+    text layout, prompts, tombstones, saved-game chooser and shared UI helpers.
+  - `usetup.{h,cpp}` — reconstructed `USETUP.PAS`: new game setup, party,
+    occupation and Matt's General Store flow.
+  - `utravel.{h,cpp}` — reconstructed `UTRAVEL.PAS`: travel simulation,
+    calendar, weather, health, daily events, map and landmark handling.
+  - `uriver.{h,cpp}` — reconstructed `URIVER.PAS`: river conditions and
+    ford/float/ferry/guide/wait crossings.
+  - `uarrival.{h,cpp}` — reconstructed `UARRIVAL.PAS`: arrival scoring, death,
+    trade/dialogue, fort store, pace/rations/rest and the Columbia River raft
+    simulation.
+  - `uhunt.{h,cpp}` — reconstructed `UHUNT.PAS`: hunting simulation, targets,
+    collisions, bullets and render operations.
+  - `uoptions.cpp`, `umgmt.cpp`, `ulearn.cpp`, `usave.cpp`, `uimage.cpp` —
+    reconstructed `UOPTIONS.PAS`, `UMGMT.PAS`, `ULEARN.PAS`, `USAVE.PAS` and
+    `UIMAGE.PAS` UI screens.
+  - `oregon.cpp` — reconstructed `OREGON.PAS` main menu/loop.
+  - `main.cpp` — thin SDL2 320x200 front-end/replay driver around the modules.
+  - `game.h` / `app.h` — shared `Game` and `App`/`Renderer` declarations.
   - `asset_loader.{h,cpp}` — verbatim embedded original resource arrays, PCL
     archive/PCX decoder, original BIT8X8.GFT decoder, palette, high scores,
     dialogues, tombstones and songs.  Original sprite sheets are blitted as
     individual original frame cells rather than being stretched or replaced.
   - `assets_data.{h,cpp}` — all original resource files as C arrays.
   - `game_data.h` — landmark table extracted from `DS:0x896` of the original.
-  - `main.cpp` — SDL2 320x200 UI, menus, store, travel loop, map, hunting and
-    Columbia River rafting mini-games, using the original images/font/palette
-    without generated substitute assets. Menu screens and dispatchers are
-    organised as Pascal-style procedures matching the original modules
-    (`0x00000`, `0x00320`, `0x04420`, `0x07ce0`, `0x0d080`, `0x0f340`, ...),
-    with shared `0x10490` text/dialog wrappers.
-  - `hunting.{h,cpp}` — explicit equivalents of the hunting module.
-  - `raft.{h,cpp}` — explicit port of the Columbia River raft module.
   - `real48.{h,cpp}` — Borland 48-bit software real arithmetic (parity-tested).
   - `save_format.{h,cpp}` — original GAMES.REC/HISCORES.REC/TOMB.REC/JOYCAL.REC formats.
   - `re_runtime.{h,cpp}`, `re_graphics.{h,cpp}` — C++ equivalents for the

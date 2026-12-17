@@ -6,12 +6,12 @@
 #include <functional>
 #include "game.h"
 #include "game_data.h"
-#include "hunting.h"
-#include "raft.h"
+#include "uhunt.h"
+#include "uarrival.h"
 #include "real48.h"
 #include "save_format.h"
 #include "text_layout.h"
-#include "fort_store.h"
+#include "uarrival.h"
 #include <fstream>
 
 int main(int argc, char** argv) {

@@ -12,13 +12,15 @@ pkg_check_modules(SDL2 REQUIRED sdl2)
 
 enable_language(C)
 add_library(ot_core STATIC
-    src/game.cpp
-    src/text_layout.cpp
-    src/fort_store.cpp
+    src/ugdata.cpp
+    src/uui.cpp
+    src/usetup.cpp
+    src/utravel.cpp
+    src/uriver.cpp
+    src/uarrival.cpp
+    src/uhunt.cpp
     src/re_runtime.cpp
     src/re_graphics.cpp
-    src/hunting.cpp
-    src/raft.cpp
     src/real48.cpp
     src/save_format.cpp
     src/asset_loader.cpp
@@ -27,12 +29,26 @@ add_library(ot_core STATIC
     src/nuked/opl3.c
 )
 target_include_directories(ot_core PUBLIC src src/nuked)
+target_compile_definitions(ot_core PRIVATE OT_CORE_ONLY)
 
 add_library(ot_app STATIC
     src/main.cpp
+    src/oregon.cpp
+    src/uui.cpp
+    src/uoptions.cpp
+    src/umgmt.cpp
+    src/ulearn.cpp
+    src/usave.cpp
+    src/usetup.cpp
+    src/uimage.cpp
+    src/uriver.cpp
+    src/utravel.cpp
+    src/uarrival.cpp
+    src/uhunt.cpp
     src/sound.cpp
 )
 target_include_directories(ot_app PUBLIC src src/nuked ${SDL2_INCLUDE_DIRS})
+target_compile_definitions(ot_app PRIVATE OT_APP_ONLY)
 target_link_libraries(ot_app PUBLIC ot_core ${SDL2_LIBRARIES})
 target_link_directories(ot_app PUBLIC ${SDL2_LIBRARY_DIRS})
 target_compile_options(ot_app PUBLIC ${SDL2_CFLAGS_OTHER})

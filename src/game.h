@@ -108,6 +108,13 @@ public:
     uint8_t rawHealthPenalty[6]{};
     uint8_t rawHealthAccum[6]{};
 
+    // Additional reconstructed shared state (UTRAVEL / URIVER).
+    int drownedCount = 0;
+    bool noOxenFlag = false;
+    std::string missingPart;
+    std::string lastLossText;
+    uint8_t trailTomb[4]{};
+
     // ----- UI-facing logs -----
     std::string lastEventText;
     std::vector<std::string> pendingMessages;
@@ -181,6 +188,20 @@ public:
 
 private:
     void addMessage(const std::string& s) { pendingMessages.push_back(s); }
+
+    // Shared Pascal helper routines (UGDATA / UUI / URIVER).
+    Real48 oxenValue() const;
+    void setOxenValue(double v);
+    int riverWeatherIndex() const;
+    void updateRiverConditions();
+    int selectRandomPerson();
+    void removePartyMember(int index);
+    std::string randomIllness();
+    std::string loseSupplies(const Real48& p);
+    std::string loseOxen(const Real48& p);
+    std::string drownPeople(const Real48& p);
+    std::string loseDaysEvent(const std::string& msg, int count);
 };
 
 int daysInMonth(int month, int year);
+std::string uuiSupplyText(int index, int count);

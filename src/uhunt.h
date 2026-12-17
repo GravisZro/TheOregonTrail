@@ -4,8 +4,9 @@
 #include <string>
 #include <vector>
 
-// Exact C++ reconstruction of the original hunting module at image base 0x6060.
-namespace hunting {
+// Exact C++ reconstruction of the original UHUNT module at image base 0x6060.
+// The implementation follows other/src/UHUNT.PAS.
+namespace uhunt {
 
 struct HuntRect {
     int x = 0, y = 0, w = 0, h = 0;
@@ -14,7 +15,7 @@ struct HuntRect {
 // Tables from the original DS data segment.
 bool hunterFrameRect(int frame, HuntRect& out);   // DS:0xda, frames -12..11
 bool animalFrameRect(int frame, HuntRect& out);   // DS:0x1c2, frames 0..47
-bool terrainObjectRect(int type, HuntRect& out);  // DS:0x13a, types 0..14
+bool terrainObjectRect(int type, HuntRect& out);  // DS:0x13a, AnimalInitial 0..16
 void angleVelocity(int angle, int& dx, int& dy);  // DS:0x344, angle -4..3
 void muzzleOffset(int angle, int& dx, int& dy);   // DS:0x382/0x392, angle -4..3
 bool spawnInfo(int type, int& delayBase, int& delayRange,
@@ -64,7 +65,7 @@ public:
     bool timeUp() const { return elapsedTicks_ >= 565; }
 
     int rawMeat() const { return meat_; }
-    // 0x6060:0x1a13: if raw meat >= 3 it is divided by 2 (truncating).
+    // 0x6060:0x1a13: if raw meat >= 3 it is halved (truncating).
     int finalMeat() const;
 
     const Entity& entity(int index) const { return entities_[index]; }
@@ -92,7 +93,6 @@ public:
     int debugTargetStep(int lane) { return targetStep(lane); }
 
 private:
-    void clearOps() {}
     void emit(RenderOp::Type t, int a = 0, int b = 0, int c = 0, int d = 0, int e = 0) {
         ops_.push_back(RenderOp{t, a, b, c, d, e});
     }
@@ -115,6 +115,7 @@ private:
     void bounceTarget(int lane);
     void spawnTarget(int lane); // 0x11ed
     void applyFacing(int lane); // 0x201
+    void applyFacingTo(Target& target, int slot);
     void handleAnimalHit(int hitIndex);
     void walkStep(); // 0xe98
     int moveEntity(int entityIndex, Target& desc, int arg);
@@ -126,30 +127,30 @@ private:
     Entity entities_[18];
     Target hunter_;      // descriptor at P-0x24 (entity 0)
     Target targets_[3];  // lanes 1 and 2 (B[1], B[2])
-    uint8_t flags_[3] = {0, 0, 0}; // P-8 + index
+    uint8_t flags_[4] = {0, 0, 0, 0}; // P-8 + index (Facing array)
 
-    uint8_t terrainFlags_[3] = {0, 0, 0}; // P-0x38..0x3a
-    int period_[3] = {9, 6, 6};          // P-0x30 + 2*i
-    int countdown_[3] = {0, 0, 0};       // P-0x56 + 2*i
-    int active_[3] = {0, 0, 0};          // P-0x57 + i
-    int pollCounter_ = 5;                // P-0x28
-    int moveCounter_ = 0;                // P-0x26
-    int turnRemaining_ = 0;              // P-0x36
-    int turnDir_ = 0;                    // P-0x37
-    int walking_ = 0;                    // P-0x33
-    int bulletTimer_ = 0;                // P-0x32
-    int bulletPeriod_ = 4;               // P-0x2a
-    int bulletActive_ = 0;               // P-0xb
+    uint8_t terrainFlags_[3] = {0, 0, 0}; // P-0x38..0x3a (CanHunt0..2)
+    int period_[3] = {9, 6, 6};          // P-0x30 + 2*i (Periods[0..2])
+    int countdown_[3] = {0, 0, 0};       // P-0x56 + 2*i (SpawnTimers[1..2])
+    int active_[3] = {0, 0, 0};          // P-0x57 + i (TargetActive[1..2])
+    int pollCounter_ = 5;                // P-0x28 (KeyTimer)
+    int moveCounter_ = 0;                // P-0x26 (FrameTimer)
+    int turnRemaining_ = 0;              // P-0x36 (TurnAmount)
+    int turnDir_ = 0;                    // P-0x37 (AimFacing)
+    int walking_ = 0;                    // P-0x33 (Walking)
+    int bulletTimer_ = 0;                // P-0x32 (BulletTimer)
+    int bulletPeriod_ = 4;               // P-0x2a (Periods[3])
+    int bulletActive_ = 0;               // P-0xb (BulletActive)
     int bulletW_ = 2, bulletH_ = 2;      // P-0xf / P-0xd
     int bulletX_ = 0, bulletY_ = 0;      // P-0x13 / P-0x11
     int bulletVx_ = 0, bulletVy_ = 0;    // P-0x16 / P-0x18
-    int noviceFlag_ = 0;                 // P-0x2fd
-    int meat_ = 0;                       // P-0xa
-    int killCount_ = 0;                  // P-0x57
-    int frameCounter_ = 0;               // P-4 (32-bit)
+    int noviceFlag_ = 0;                 // P-0x2fd (DebugFlag)
+    int meat_ = 0;                       // P-0xa (Meat)
+    int killCount_ = 0;                  // P-0x57 (TargetActive[0])
+    int frameCounter_ = 0;               // P-4 (32-bit FrameCounter)
     int elapsedTicks_ = 0;
     bool syncDue_ = false;
-    int bulletResult_ = 0;
+    int bulletResult_ = 0;               // P-0x19 (BulletHit)
     int bulletHitIndex_ = 0;
     std::vector<int> keyQueue_;
     std::vector<RenderOp> ops_;
@@ -162,4 +163,6 @@ int finalHuntMeat(int raw); // 0x6060:0x1a13
 int huntCheckCollision(const Simulation::Entity* entities, int currentIndex,
                        const Simulation::Entity& rect, int* hitIndex); // 0x6060:0x131
 
-} // namespace hunting
+} // namespace uhunt
+
+namespace hunting = uhunt;

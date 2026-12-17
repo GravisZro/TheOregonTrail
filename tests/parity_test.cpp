@@ -18,8 +18,8 @@
 #include "game.h"
 #include "game_data.h"
 #include "text_layout.h"
-#include "hunting.h"
-#include "raft.h"
+#include "uhunt.h"
+#include "uarrival.h"
 #include "real48.h"
 #include "asset_loader.h"
 #include "assets_data.h"
@@ -232,7 +232,7 @@ static bool test_hunt_step(Original& orig) {
 
 static bool test_hunting_tables_and_helpers(Original& orig) {
     const uint8_t* ds = orig.image.data() + kDsImage;
-    // Tables copied from DS into hunting.cpp.
+    // Tables copied from DS into uhunt.cpp.
     for (int f = -12; f <= 11; ++f) {
         hunting::HuntRect r;
         if (!hunting::hunterFrameRect(f, r)) return false;
