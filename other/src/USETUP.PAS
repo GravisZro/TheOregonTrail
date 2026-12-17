@@ -609,7 +609,7 @@ var
   end;
 
 begin
-  UImage.LoadImageAt(SuppliesImageFile, SuppliesImage);
+  UImage.LoadImage(SuppliesImageFile, SuppliesImage);
   StoreIntro;
   if QuitRequested <> 0 then Exit;
   ItemPrompt := 'buy?';

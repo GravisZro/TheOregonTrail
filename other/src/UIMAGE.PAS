@@ -5,7 +5,6 @@ unit UIMAGE;
 
 interface
 
-function DetectGraphicsDriver: Integer;
 procedure InitialiseGraphics;
 procedure LoadAndShowImage(FileName: string; X, Y: Integer);
 procedure LoadImage(FileName: string; var ImageData: Pointer);
@@ -28,18 +27,6 @@ var
   ImageHandle: Word;         { DS:0x189C }
   ArchiveFileName: string;   { DS:0x179C }
 
-{ 0x14C60:0x0000 }
-function DetectGraphicsDriver: Integer;
-var
-  Driver, Mode, ResultCode: Integer;
-begin
-  DetectGraph(Driver, Mode);
-  if (Driver = 9) or (Driver = 2) then
-    ResultCode := 0
-  else
-    ResultCode := -11;
-  DetectGraphicsDriver := ResultCode;
-end;
 
 { 0x14C60:0x007D }
 procedure InitialiseGraphics;
@@ -47,33 +34,39 @@ var
   Driver, Mode: Integer;     { bp-4, bp-2 }
   GraphError: Integer;       { bp-0xA }
   Code: Integer;             { bp-0xC }
-  ParamBuf1, ParamBuf2: string; { bp-0x50C, bp-0x60C }
   LogoName: string;          { bp-0x40C }
   PaletteName: string;       { bp-0x30C }
+
+  { 0x14C60:0x0000 }
+  {$F+}
+  function DetectGraphicsDriver: Integer;
+  var
+    Driver, Mode: Integer;
+  begin
+    DetectGraph(Driver, Mode);
+    if (Driver = 9) or (Driver = 2) then
+      DetectGraphicsDriver := 0
+    else
+      DetectGraphicsDriver := -11;
+  end;
+  {$F-}
 begin
   if (ParamCount > 0) and
      ((ParamStr(1) = 'cga') or (ParamStr(1) = 'CGA')) then
     GraphicsColourFlag := 0;
 
-  if GraphicsColourFlag <> 0 then
+  if (GraphicsColourFlag = 0) or
+     (DetectGraphicsDriver = -11) then
   begin
-    if DetectGraphicsDriver = -11 then
-    begin
-      GraphicsColourFlag := 0;
-      Driver := 1;
-      Mode := 1;
-    end
-    else
-    begin
-      GraphicsColourFlag := 1;
-      Driver := InstallUserDriver('VGA256', @DetectGraphicsDriver);
-      Driver := 0;
-    end;
+    GraphicsColourFlag := 0;
+    Driver := 1;
+    Mode := 1;
   end
   else
   begin
-    Driver := 1;
-    Mode := 1;
+    GraphicsColourFlag := 1;
+    Driver := InstallUserDriver('VGA256', @DetectGraphicsDriver);
+    Driver := 0;
   end;
 
   InitGraph(Driver, Mode, '');
@@ -108,23 +101,21 @@ begin
 
   if GraphicsColourFlag <> 0 then
   begin
-    Code := UPCX.LoadPalette(ImageHandle, 'PAL.256', PaletteName);
-    Code := UPCX.ApplyPalette(PaletteName);
+    Code := UPCX.LoadPalette(ImageHandle, 'PAL.256', @PaletteName);
+    Code := UPCX.ApplyPalette(@PaletteName);
   end;
 end;
 
 { 0x14C60:0x021A }
 procedure LoadAndShowImage(FileName: string; X, Y: Integer);
 var
-  NameBuf: string;           { bp-0x100 }
   Header: TPCXHeader;        { bp-0x180 }
   ResultCode: Integer;       { bp-0x182 }
   ImageData: Pointer;        { bp-0x186 }
-  Width, Height: Integer;    { bp-0x188, bp-0x18A }
+  Width, Height: Word;       { bp-0x188, bp-0x18A }
 begin
-  NameBuf := FileName;
   repeat
-    ResultCode := UPCX.GetImageInfo(ArchiveFileName, NameBuf, Header);
+    ResultCode := UPCX.GetImageInfo(ArchiveFileName, FileName, @Header);
     if ResultCode = -1 then
       UUI.FatalDiskError($98);
   until ResultCode <> -1;
@@ -132,9 +123,9 @@ begin
   Width := Header.XMax - Header.XMin;
   Height := Header.YMax - Header.YMin;
 
-  ResultCode := UPCX.LoadImage(1, ImageData, ImageHandle,
+  ResultCode := UPCX.LoadImage(1, @ImageData, ImageHandle,
     Width, Height);
-  ResultCode := UPCX.DecodeImage(ArchiveFileName, NameBuf,
+  ResultCode := UPCX.DecodeImage(ArchiveFileName, FileName,
     ImageData);
   ResultCode := UPCX.PutImage(ImageData, 0, 0, X, Y,
     X + Width, Y + Height, 0);
@@ -144,14 +135,12 @@ end;
 { 0x14C60:0x0321 -- load image, write handle/pointer into ImageData. }
 procedure LoadImage(FileName: string; var ImageData: Pointer);
 var
-  NameBuf: string;           { bp-0x100 }
   Header: TPCXHeader;        { bp-0x180 }
   ResultCode: Integer;       { bp-0x182 }
-  Width, Height: Integer;    { bp-0x184, bp-0x186 }
+  Width, Height: Word;       { bp-0x184, bp-0x186 }
 begin
-  NameBuf := FileName;
   repeat
-    ResultCode := UPCX.GetImageInfo(ArchiveFileName, NameBuf, Header);
+    ResultCode := UPCX.GetImageInfo(ArchiveFileName, FileName, @Header);
     if ResultCode = -1 then
       UUI.FatalDiskError($98);
   until ResultCode <> -1;
@@ -159,10 +148,10 @@ begin
   Width := Header.XMax - Header.XMin;
   Height := Header.YMax - Header.YMin;
 
-  ResultCode := UPCX.LoadImage(1, ImageData, ImageHandle,
+  ResultCode := UPCX.LoadImage(1, @ImageData, ImageHandle,
     Width, Height);
   if ResultCode = 0 then
-    ResultCode := UPCX.DecodeImage(ArchiveFileName, NameBuf,
+    ResultCode := UPCX.DecodeImage(ArchiveFileName, FileName,
       ImageData);
   if ResultCode = -$1A then
     Halt($CB);

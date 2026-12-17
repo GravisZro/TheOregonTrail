@@ -36,9 +36,9 @@ var
 { 0x0CDB0:0x00DF }
 procedure SaveGame;
 var
-  Records: TSaveArray;      { bp-0x1704 }
   Slot: Integer;            { bp-4 }
-  Index: Integer;           { bp-2 }
+  Index: Integer;            { bp-2 }
+  Records: TSaveArray;      { array data at bp-0x1704 }
 begin
   QuitRequested := 0;
   ClearDevice;
@@ -78,8 +78,9 @@ begin
     if QuitRequested <> 0 then
       Exit;
     UUI.ReadGameRecords(Records);
-    for Index := Slot to 38 do
-      Move(Records[Index + 1], Records[Index], $8F);
+    if Slot < 39 then
+      for Index := Slot to 38 do
+        Move(Records[Index + 1], Records[Index], $8F);
     Slot := 39;
   end;
 

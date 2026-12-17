@@ -45,6 +45,8 @@ var
 
 { 0x0C6B0:0x051B }
 procedure LearnAboutTrail;
+var
+  Spare1, Spare2: Word;
 begin
   UUI.PascalText(ScreenMargin, BaseY + $12, IntroText);
   UUI.WaitSpace;
