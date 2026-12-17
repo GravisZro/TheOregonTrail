@@ -17,9 +17,10 @@ address-coverage audit in `re/AUDIT.md`.
 - Pascal itself is the reference here.  Updated Turbo Pascal verification
   (`pascal/RECONSTRUCTION.md`, `pascal/COMPILER_SETTINGS.md`) now has
   `UARRIVAL` and `UUI` at exact instruction-level parity modulo allowed
-  DS/link operands, `UFONT`/`UPCX` with all original function entries/offsets
-  and only documented compiler-emission residuals, and `UMEM` with a TP5
-  prologue/value-string ABI residual.
+  DS/link operands, `UFONT` as a functionally linkable Turbo C 2.01 object plus
+  TP5 invocation stub with documented instruction-level residuals, `UPCX` with
+  all original function entries/offsets and documented compiler-emission
+  residuals, and `UMEM` with a TP5 prologue/value-string ABI residual.
 
 ## Remediation completed in this pass
 
@@ -162,7 +163,7 @@ or hardware/error paths; they are documented rather than claimed exact:
 | `UIMAGE.PAS` | `AssetStore::load`, `decodePcxAt`, `render::drawImageRect`/`drawSprite`, `showMeccScreen`, `showTrailStart` | library-replacement; progressive LOGO reveal implemented; VGA `LOGO.256`/`PAL.256` and CGA `LOGO.004` startup paths implemented (`cga`/`CGA`/`-cga`) |
 | `UMEM.PAS` | SDL/asset/save replacements | native replacement; original interrupt/path helpers absent |
 | `USOUND.PAS` | `OplSound` | Pascal is empty stub; independent audio implementation |
-| `UFONT.PAS` | `BitmapFont::decodeGft`, `render::glyph`/`text`, `cgaText` | partial library-replacement (see above) |
+| `UFONT.C` / `UFONT.PAS` | `BitmapFont::decodeGft`, `render::glyph`/`text`, `cgaText` | partial library-replacement (see above); TP stub invokes reconstructed C object |
 | `UPCX.PAS` | `AssetStore`/`decodePcxAt`/`render` blits | partial library-replacement (see above) |
 | `URIVER.PAS` | `Game::updateRiverConditions`/`resetRiver` + `handleRiver`, `riverIntro`, `riverMenu`, `showRiverInfo`, `showRiverCrossingAnimation` | active path ported and river matrix/animation tested; pending messages now synchronous; duplicate core methods removed |
 | `UARRIVAL.PAS` | `handleVictory`, `handleDeath`, `renderTombstone`, `doTrade`, `talkToPeople`, `openFortStore`, `changePace`, `changeRations`, `restPrompt`, `handleDalles`, `raft::Simulation` | active UI path largely direct; duplicate pure helpers removed; `PressSpaceBar` music remains omitted; nested pops fixed |

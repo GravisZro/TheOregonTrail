@@ -51,7 +51,7 @@ Ghidra identified 580 functions: the 463 seeded entries plus 117 additional
 function objects. The additional functions break down as:
 
 - **UFONT**: 15 additional real function starts, matching offsets documented in
-  `pascal/UFONT.PAS` but absent from `re/function_map.tsv` and the
+  `pascal/UFONT.C` but absent from `re/function_map.tsv` and the
   entry-reachability-based annotated disassembly:
   `0x15132, 0x15222, 0x152a8, 0x159e2, 0x15ae6, 0x15bff, 0x15ca7, 0x162e6,
   0x16531, 0x1657b, 0x165be, 0x16601, 0x16644, 0x16687, 0x1809b`.

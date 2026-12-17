@@ -16,6 +16,17 @@ other/compiler/TURBO.TPL    standard Turbo Pascal units
 other/compiler/GRAPH.TPU    Graph unit used by the game
 ```
 
+UFONT is linked from a Turbo C object. You also need Turbo C 2.01 and Turbo
+Assembler 2.01 from the supplied disks:
+
+```text
+other/TC2.01/...            TCC.EXE (Turbo C 2.01 command-line compiler)
+other/TA2.01/Disk1.img      TASM.ZIP -> TASM.EXE (Turbo Assembler 2.01)
+```
+
+Extract `TASM.EXE` from `TASM.ZIP` and put `TCC.EXE`/`TASM.EXE` in the build
+directory (or on the DOS path).
+
 You need MS-DOS, FreeDOS, or DOSBox to run `TPC.EXE`. For a headless DOSBox
 build on Linux/macOS:
 
@@ -27,8 +38,9 @@ SDL_VIDEODRIVER=dummy dosbox -conf /dev/null \
   -c "exit"
 ```
 
-Put `TPC.EXE`, `TURBO.TPL`, `GRAPH.TPU`, and the `pascal/*.PAS` files in the
-mounted directory (`/tmp/tp-build` above) before building.
+Put `TPC.EXE`, `TURBO.TPL`, `GRAPH.TPU`, `TCC.EXE`, `TASM.EXE`, and the
+`pascal/*.PAS`/`UFONT.C` files in the mounted directory (`/tmp/tp-build`
+above) before building.
 
 The original `0x150C0` UFONT module was a C/assembly hybrid, not a Turbo Pascal
 unit. It is structured like a Turbo Pascal external unit: a TP-style unit-init
@@ -36,10 +48,10 @@ stub at `0x150C0:0x0000` calls the C `InitLibrary` entry at offset `0x0237`,
 and the remaining functions use Turbo C prologues (`8B EC` = high-level
 `mov bp,sp`) with Pascal callee-cleanup returns (`CA imm16`). The calling
 sequence is the Borland `{$L}` C/Pascal interface described in the CPASDEMO
-example (`CTOPAS` configuration): small-model C compiled with the Pascal
-calling convention, no identifier underscore prefix, and TP-compatible
-segment/group names, then linked from the Pascal unit and initialized with
-`InitLibrary`. As CPASDEMO note 3 warns, Turbo C runtime library routines
+example (`CTOPAS` configuration): C compiled with the Pascal calling
+convention, no identifier underscore prefix, far functions, and TP-compatible
+segment names (the reconstruction uses `-mm -p -u-`), then linked from the
+Pascal unit and initialized with `InitLibrary`. As CPASDEMO note 3 warns, Turbo C runtime library routines
 cannot be linked into Turbo Pascal directly because their segment names do not
 match; the original UFONT/UPCX code references only its own far code segment
 and has no unresolved C-runtime helpers.
@@ -54,10 +66,15 @@ single-line `asm` statements and requires `TASM.EXE`; TASM 2.01 is provided in
 `other/TA2.01/Disk1.img` (`TASM.ZIP`), and the inline-assembly demo was also
 built and run successfully with that assembler.
 
-`UFONT.C` is its language-faithful reconstruction and is **not** part of the
-Turbo Pascal build. `UFONT.PAS` is a Turbo Pascal 5.0 compatibility translation
-used only to compile/link the full Pascal project; it is not claimed to be the
-original-language source or byte-identical.
+`UFONT.C` is its C/assembly reconstruction and is compiled to `UFONT.OBJ` by
+Turbo C 2.01/TASM 2.01. `UFONT.PAS` is the reconstructed Turbo Pascal
+invocation unit: it declares the public interface, allocates the `U` data block
+in the shared TP data segment, links `UFONT.OBJ` with `{$L}`, and calls
+`InitLibrary` from its unit initialization section. The current reconstruction
+is functionally linkable and builds the full TP project, but it is not yet
+instruction-identical to the original 0x321e-byte module (the original assembly
+rasterizer fragments and fixed register-save/DS prologues are represented by C
+and compiler-generated code).
 
 ### Turbo C version used for UFONT
 
@@ -86,12 +103,17 @@ C-generated body, not a version fingerprint.
 
 ## Quick build recipe
 
-1. Copy the compiler files and all `pascal/*.PAS` files into one build
+1. Copy the compiler files, `pascal/*.PAS`, and `pascal/UFONT.C` into one build
    directory.
-2. Compile the units in dependency order.
-3. Handle the `UUI` / `UIMAGE` circular dependency with the two-pass bootstrap
+2. Compile `UFONT.C` to `UFONT.OBJ` with Turbo C 2.01 + TASM 2.01 (extract
+   `TASM.EXE` from `other/TA2.01/Disk1.img` / `TASM.ZIP`):
+   ```bat
+   TCC -mm -p -k- -r- -u- -zCCODE -zP -zA -zRCONST -zS -zT -zDDATA -zG -zB -DUFONT_REAL_DOS -c UFONT.C
+   ```
+3. Compile the units in dependency order.
+4. Handle the `UUI` / `UIMAGE` circular dependency with the two-pass bootstrap
    shown below.
-4. Compile `OREGON.PAS` with `/GP` to produce `OREGON.EXE` and `OREGON.MAP`.
+5. Compile `OREGON.PAS` with `/GP` to produce `OREGON.EXE` and `OREGON.MAP`.
 
 There are **no TPC command-line compiler switches** for the game units. Compile
 them as plain `TPC UNIT.PAS`; only the main program gets `/GP` to emit a map.
@@ -101,9 +123,10 @@ them as plain `TPC UNIT.PAS`; only the main program gets `/GP` to emit a map.
 For a clean build, run commands in this order:
 
 ```bat
+TCC -mm -p -k- -r- -u- -zCCODE -zP -zA -zRCONST -zS -zT -zDDATA -zG -zB -DUFONT_REAL_DOS -c UFONT.C
 TPC UGDATA.PAS
 TPC UMEM.PAS
-TPC UFONT.PAS   rem TP-compatibility translation; original UFONT was C/asm
+TPC UFONT.PAS   rem C invocation stub; links UFONT.OBJ
 TPC UPCX.PAS
 TPC USOUND.PAS
 
@@ -170,7 +193,7 @@ shown. Full rationale and flag experiments are in
 | `UTRAVEL.PAS` | Local `{$I-} Reset(SongFile); {$I+}` at line 325 in `ShowArrivalPicture`. |
 | `UUI.PAS` | Local `{$I-}`/`{$I+}` pairs around every file `Reset`/`Rewrite`: 1155/1157, 1178/1180, 1264/1266, 1287/1289, 1315/1317, 1344/1346, 1951/1953. |
 | `UIMAGE.PAS` | Local `{$F+}` at line 44 and `{$F-}` at line 55 around the nested `DetectGraphicsDriver` function. |
-| `UFONT.PAS` | File-scope `{$S-}` and `{$F+}` at lines 11–12, before `interface`. |
+| `UFONT.PAS` | File-scope `{$F+}` before `interface`; implementation has `var U` data block, `{$L UFONT.OBJ}`, and external declarations; initialization calls `InitLibrary`. |
 | `UPCX.PAS` | File-scope `{$S-}` and `{$F+}` at lines 8–9, before `interface`. |
 | `UMEM.PAS` | File-scope `{$S-}` at line 1. |
 
@@ -178,8 +201,9 @@ Units not listed have no compiler directives. In particular:
 
 - Do not add `{$R+}`, `{$B+}`, file-scope `{$I-}`, or `{$N+}`; they change
   parity. `{$Q+}`/`{$Q-}` are rejected by TP 5.0.
-- `UFONT`/`UPCX` require `{$S-}` (no stack-check calls) and `{$F+}` (far-call
-  conventions).
+- `UPCX` requires `{$S-}` (no stack-check calls) and `{$F+}` (far-call
+  conventions); the `UFONT.PAS` stub requires `{$F+}` for the far unit-init
+  call to the C `InitLibrary` symbol.
 - `UMEM.PAS` keeps its original by-value
   `ResolveFilePath(FileName: string; SearchPath: string): string` signature
   because `UUI.PAS` passes string literals at its original call sites. Changing
@@ -207,13 +231,16 @@ Code sizes and instructions match the original binary for most units modulo
 allowed DS/link-address operands; the following modules are not byte-identical
 and retain documented compiler-emission residuals:
 
-- `UFONT.PAS` — **not a Pascal original**: the original `0x150C0` module is a
-  C/assembly hybrid reconstructed in `UFONT.C`. The Turbo Pascal compatibility
-  translation `UFONT.PAS` compiles to `0x3316` bytes vs original `0x321e`; all
-  entries and 5151/5151 instructions structurally match, but TP5
-  prologue/epilogue encoding (`89e5` vs `8bec`, etc.), 45 DS-segment reload
-  sites (`mov ax,ds` vs `mov ax,0x3241`), DS relocation offsets, and a
-  `+232`-byte init/smart-link tail differ.
+- `UFONT.C` / `UFONT.PAS` — **not a Pascal original**: the original `0x150C0`
+  module is a Turbo C 2.01/assembly hybrid linked through a TP5 unit stub. The
+  reconstructed `UFONT.C` compiles with TC 2.01 + TASM 2.01 to `UFONT.OBJ` and
+  links into the full Pascal project through `UFONT.PAS` (TP unit code
+  `0x3F50` / data `0xC6E`, vs original code span `0x321e` and `0xC6E` data).
+  Entry names, public interface, data layout and behavior are reconstructed,
+  but the implementation is not yet instruction-identical: the original
+  compiler-generated fixed ES/SI/DI-save/DS-reload prologues, raw MDA/CRTC and
+  video-rasterizer assembly fragments, and exact helper placement/code shape
+  are represented here by C equivalents and compiler-generated helpers.
 - `UPCX.PAS` — compiled code `0x4db2` bytes vs original code span `0x4b2a`;
   all 49/49 MAP offsets and 79/79 entries match, with the original span plus a
   `+0x288`-byte TP init/link tail; 506/19,242 prefix bytes (2.63%) differ from
@@ -246,8 +273,8 @@ small documented exceptions).
 | `UOPTIONS.PAS` | `0x0f340` | Management options, erase dialogs, joystick toggle/calibration. |
 | `UUI.PAS` | `0x10490` | Shared UI, text/input, PRNG, daily update, resource loss, save/high-score/tombstone helpers. |
 | `UIMAGE.PAS` | `0x14c60` | Graphics bootstrap and image loading/display wrappers. |
-| `UFONT.C` | `0x150c0` | C/assembly-hybrid reconstruction of the original font/GFT module (not compiled by TP). |
-| `UFONT.PAS` | `0x150c0` | Turbo Pascal compatibility translation for the full TP build; not an original-language unit. |
+| `UFONT.C` | `0x150c0` | Turbo C 2.01/assembly reconstruction of the original font/GFT module; compiled to `UFONT.OBJ` with TC 2.01 + TASM 2.01. |
+| `UFONT.PAS` | `0x150c0` | Turbo Pascal 5.0 C-invocation stub: public interface, `U` data block, `{$L UFONT.OBJ}`, and `InitLibrary` unit initialization. |
 | `UPCX.PAS` | `0x182e0` | PCX/PCL archive, image decode/blit, palette and video helpers. |
 | `USOUND.PAS` | external | Minimal interface stub for `SoundCommand`. |
 | `UMEM.PAS` | `0x1ce10` | Interrupt-vector, file-path and low-level memory helpers. |
