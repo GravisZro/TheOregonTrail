@@ -1,6 +1,5 @@
 original/
 build/
-nm.cfg
 __pycache__/
 *.pyc
 build-win64/
@@ -8,3 +7,4 @@ other/*
 !other/src/
 !other/src/**
 !other/RECONSTRUCTION.md
+*.user
