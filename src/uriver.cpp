@@ -574,6 +574,8 @@ std::string riverDepthString(const Game& g) {
             int choice = riverMenu();
             if (r.quit) return;
             if (choice < 0) continue;
+            // 0x04420:0x18bb loop calls UUI.HideCursor after ReadChoice.
+            clearInner(22, 170);
             int menu = choice + 1;
             if (menu == 1) {
                 ford(1, crossingMsg, crossingLoss);
