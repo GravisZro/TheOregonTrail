@@ -47,7 +47,7 @@ module:
 | River crossings | `0x04420` | `URIVER.PAS` (in progress) |
 | Hunting | `0x06060` | `UHUNT.PAS` (in progress) |
 | Arrival / Top Ten / store | `0x07ce0` | `UARRIVAL.PAS` (in progress) |
-| Management / help data | `0x0c000`, `0x0c6b0` | `UMGMT.PAS`, `ULEARN.PAS` |
+| Management / help data | `0x0c000`, `0x0c6b0` | `UMGMT.PAS`, `ULEARN.PAS` (reconstructed) |
 | Save game | `0x0cdb0` | `USAVE.PAS` |
 | New game / Matt's store | `0x0d080` | `USETUP.PAS` |
 | Joystick / options | `0x0f340` | `UOPTIONS.PAS` |
@@ -58,6 +58,6 @@ module:
 | Memory/interrupt helpers | `0x1ce10` | `UMEM.PAS` |
 | Game data tables | shared DS | `UGDATA.PAS` |
 
-`UGDATA.PAS`, `UMEM.PAS`, `USAVE.PAS`, `OREGON.PAS` and `UIMAGE.PAS` are the initial
+`UGDATA.PAS`, `UMEM.PAS`, `USAVE.PAS`, `OREGON.PAS`, `UIMAGE.PAS` and `ULEARN.PAS` are the initial
 source files. Further units are being translated from
 `re/oregon_annotated.asm` and the disassembled machine code in `re/oregon_annotated.asm` only.
