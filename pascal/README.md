@@ -1,106 +1,53 @@
 # Reconstructed Turbo Pascal source
 
-This directory contains the reconstructed Turbo Pascal 5.0 source for the
+This directory contains the reconstructed **Turbo Pascal 5.0** source for the
 original modules of *The Oregon Trail* (1990 DOS v2.0). The sources were
-reconstructed from `re/oregon_annotated.asm`, `re/oregon_unpacked.bin` and the
-original resource data only, and are kept separate from the C++/SDL port in
+reconstructed only from `re/oregon_annotated.asm`, `re/oregon_unpacked.bin`, and
+the original resource data, and are kept separate from the C++/SDL port in
 `src/`.
 
-The matching Turbo Pascal 5.0 compiler toolchain (`TPC.EXE`, `TURBO.TPL`,
-`GRAPH.TPU`) is in `other/compiler/` in the working tree. See
-`pascal/RECONSTRUCTION.md` for the compiler identification, original executable
-layout and the latest compilation/instruction-parity verification notes.
+## What you need
 
-Compiler flags/directives and exact parity-build records are in
-`pascal/COMPILER_SETTINGS.md`. All parity builds use TPC defaults with only the
-source-level directives documented below; **no TPC command-line compiler
-switches are used** for any unit.
+The matching Turbo Pascal 5.0 compiler files are already in the working tree:
 
-## Compiler flags and source directives
-
-The toolchain is the bundled Turbo Pascal 5.0 (`TPC.EXE`, `TURBO.TPL`,
-`GRAPH.TPU`). Compile units with plain `TPC UNIT.PAS`; `OREGON.PAS` is compiled
-as `TPC OREGON.PAS /GP` (the `/GP` option only emits the `.MAP`). The exact
-per-unit flag/directive record is:
-
-| Unit | Command line | File-scope directives | Local directives (exact placement) |
-|---|---|---|---|
-| `OREGON.PAS` | `TPC OREGON.PAS /GP` | none | none |
-| `UGDATA.PAS` | `TPC UGDATA.PAS` | none | none |
-| `UTRAVEL.PAS` | `TPC UTRAVEL.PAS` | none | `{$I-} Reset(SongFile); {$I+}` at line 325 in `ShowArrivalPicture` |
-| `URIVER.PAS` | `TPC URIVER.PAS` | none | none |
-| `UHUNT.PAS` | `TPC UHUNT.PAS` | none | local `{$B+}` at line 274 and `{$B-}` at line 289 around `CheckCollision` (complete boolean evaluation required for original branch shape) |
-| `UARRIVAL.PAS` | `TPC UARRIVAL.PAS` | none | local `{$I-}` at line 628 immediately after `Assign(DlgFile, S_DialogsRec);` and `{$I+}` at line 633 immediately after the `until (IOResultCode = 1) or (IOResultCode = 3);` loop in `TalkToPeople` |
-| `UMGMT.PAS` | `TPC UMGMT.PAS` | none | none |
-| `ULEARN.PAS` | `TPC ULEARN.PAS` | none | none |
-| `USAVE.PAS` | `TPC USAVE.PAS` | none | none |
-| `USETUP.PAS` | `TPC USETUP.PAS` | none | none |
-| `UOPTIONS.PAS` | `TPC UOPTIONS.PAS` | none | local `{$I-}`/`{$I+}` pairs around `Rewrite`: lines 156/158 in `EraseTombstoneMessages` (`TOMB.REC`) and lines 237/239 in `SaveJoystickCalibration` (`JOYCAL.REC`) |
-| `UUI.PAS` | `TPC UUI.PAS` | none | local `{$I-}`/`{$I+}` pairs around all file I/O: lines 1155/1157 (`ReadGameRecords`), 1178/1180 (`WriteGameRecords`), 1264/1266 (`ReadHighScores`), 1287/1289 (`WriteHighScores`), 1315/1317 and 1344/1346 (`ReadWriteTombstone`), 1951/1953 (`ReadJoyCalFile`) |
-| `UIMAGE.PAS` | `TPC UIMAGE.PAS` | none | local `{$F+}` at line 44 and `{$F-}` at line 55 around `DetectGraphicsDriver` inner far-function declaration (original TP 5.0 far call convention) |
-| `UFONT.PAS` | `TPC UFONT.PAS` | `{$S-}` at line 11 and `{$F+}` at line 12, before `interface` | none |
-| `UPCX.PAS` | `TPC UPCX.PAS` | `{$S-}` at line 8 and `{$F+}` at line 9, before `interface` | none |
-| `UMEM.PAS` | `TPC UMEM.PAS` | `{$S-}` at line 1 | none |
-| `USOUND.PAS` | `TPC USOUND.PAS` | none | none |
-
-Why these are required:
-
-- `UFONT.PAS` and `UPCX.PAS` need `{$S-}` (no stack-check calls) and `{$F+}`
-  (far calls/unit-init far return) to match the original low-level library
-  conventions.
-- `UARRIVAL.PAS`, `UUI.PAS`, `UOPTIONS.PAS` and `UTRAVEL.PAS` need the local
-  `{$I-}`/`{$I+}` pairs around `Reset`/`Rewrite`; removing or relocating them
-  changes code length and branch targets. `UHUNT.PAS` needs its local `{$B+}`/
-  `{$B-}` pair around `CheckCollision`; `UIMAGE.PAS` needs its local `{$F+}`/
-  `{$F-}` pair around the nested driver-detection function.
-- No `{$R+}`, `{$B+}` (outside UHUNT's local pair), `{$F+}` (outside UFONT/
-  UPCX/UIMAGE), `{$N+}` or file-scope `{$I-}` flag improves parity; `{$Q+}`/
-  `{$Q-}` are rejected by TP 5.0. Experiment details and per-unit parity results
-  are in `pascal/COMPILER_SETTINGS.md`.
-- `pascal/RECONSTRUCTION.md` records the resulting instruction/offset parity
-  status. `UMEM.PAS` is compiled with its original by-value `ResolveFilePath`
-  interface because UUI's original call sites pass string literals; changing it
-  to `var` parameters improves UMEM's code size but breaks UUI parity and the
-  full source link.
-
-## Building
-
-These sources target **Borland Turbo Pascal 5.0** for DOS. The original Borland
-5.0 compiler disk images are available on the Internet Archive:
-
-- https://archive.org/details/borland-turbo-pascal-v-5.0-1988-08-29
-
-The working tree contains the matching extracted files in `other/compiler/`:
-`TPC.EXE` (command-line compiler), `TURBO.TPL` (standard units) and
-`GRAPH.TPU` (graphics unit). You need an MS-DOS environment or DOSBox with a
-mounted directory containing those three files plus the `.PAS` sources to
-compile.
-
-Basic use with `TPC.EXE` from the DOS prompt (or via DOSBox `-c` commands):
-
-```bat
-rem Compile a unit (no external unit dependencies), producing UMEM.TPU
-TPC UMEM.PAS
-
-rem Compile the main program and produce OREGON.EXE plus a public map
-TPC OREGON.PAS /GP
+```text
+other/compiler/TPC.EXE      command-line compiler
+other/compiler/TURBO.TPL    standard Turbo Pascal units
+other/compiler/GRAPH.TPU    Graph unit used by the game
 ```
 
-For a headless DOSBox run, for example:
+You need MS-DOS, FreeDOS, or DOSBox to run `TPC.EXE`. For a headless DOSBox
+build on Linux/macOS:
 
 ```sh
 SDL_VIDEODRIVER=dummy dosbox -conf /dev/null \
-  -c "mount c /path/to/build-dir" -c "c:" \
-  -c "TPC UMEM.PAS" -c "exit"
+  -c "mount c /tmp/tp-build" \
+  -c "c:" \
+  -c "TPC OREGON.PAS /GP" \
+  -c "exit"
 ```
 
-Compile units before the units/program that use them. `OREGON.PAS` is the main
-program (`program OregonTrail`); all other files are units. `TPC` emits a
-`.TPU` for units and an `.EXE` (plus `.MAP` when `/GP` is given) for a program.
-`UFONT.C` is a reference C reconstruction and is not compiled by Turbo Pascal.
+Put `TPC.EXE`, `TURBO.TPL`, `GRAPH.TPU`, and the `pascal/*.PAS` files in the
+mounted directory (`/tmp/tp-build` above) before building.
 
-The cross-unit interfaces are reconciled, so the full program links once all
-units have been compiled in dependency order:
+`UFONT.C` is an alternate C reference translation and is **not** part of the
+Turbo Pascal build.
+
+## Quick build recipe
+
+1. Copy the compiler files and all `pascal/*.PAS` files into one build
+   directory.
+2. Compile the units in dependency order.
+3. Handle the `UUI` / `UIMAGE` circular dependency with the two-pass bootstrap
+   shown below.
+4. Compile `OREGON.PAS` with `/GP` to produce `OREGON.EXE` and `OREGON.MAP`.
+
+There are **no TPC command-line compiler switches** for the game units. Compile
+them as plain `TPC UNIT.PAS`; only the main program gets `/GP` to emit a map.
+
+### Dependency order
+
+For a clean build, run commands in this order:
 
 ```bat
 TPC UGDATA.PAS
@@ -109,9 +56,14 @@ TPC UFONT.PAS
 TPC UPCX.PAS
 TPC USOUND.PAS
 
-rem UUI and UIMAGE reference each other in their implementation sections.
-rem Bootstrap with an interface-compatible UIMAGE.TPU, compile UUI, then
-rem compile the real UIMAGE and recompile UUI so both TPUs use the real units.
+rem --- UUI/UIMAGE bootstrap ---
+rem UUI and UIMAGE reference each other in their implementation sections:
+rem 1. Compile a temporary interface-only UIMAGE.TPU (same interface as
+rem    UIMAGE.PAS, empty procedure bodies).
+rem 2. Compile UUI against that temporary UIMAGE.TPU.
+rem 3. Replace it with the real UIMAGE.TPU and recompile UUI.
+rem (If you already have a matching UIMAGE.TPU/UUI.TPU pair, this cycle is
+rem  already satisfied.)
 
 TPC UARRIVAL.PAS
 TPC UHUNT.PAS
@@ -125,41 +77,104 @@ TPC UTRAVEL.PAS
 TPC OREGON.PAS /GP
 ```
 
-Because of the `UUI`/`UIMAGE` implementation cycle, a clean command-line build
-needs a two-pass bootstrap for those two units (or an existing matching
-`UIMAGE.TPU`/`UUI.TPU` pair); the other units compile in the order shown.
+`TPC` writes a `.TPU` for each unit and `OREGON.EXE` (+ `OREGON.MAP`) for the
+main program. Keep the compiler's `GRAPH.TPU` in the build directory; do not
+delete `*.TPU` indiscriminately, because that also removes `GRAPH.TPU`.
 
-## Files
+If you use a separate DOSBox batch file, the DOSBox command can simply be:
+
+```sh
+SDL_VIDEODRIVER=dummy dosbox -conf /dev/null \
+  -c "mount c /tmp/tp-build" -c "c:" -c "BUILD.BAT" >/dev/null
+```
+
+### Exact two-pass `UUI`/`UIMAGE` bootstrap
+
+1. Make a temporary `UIMAGE.PAS` with the real `UIMAGE.PAS` interface section
+   and empty bodies for `InitialiseGraphics`, `LoadAndShowImage`, `LoadImage`,
+   `DrawImage`, and `FreeImage`.
+2. Compile it as `TPC UIMAGE.PAS` → temporary `UIMAGE.TPU`.
+3. Compile `TPC UUI.PAS` against that temporary `UIMAGE.TPU` → `UUI.TPU`.
+4. Restore the real `pascal/UIMAGE.PAS`, compile `TPC UIMAGE.PAS` → real
+   `UIMAGE.TPU`.
+5. Recompile `TPC UUI.PAS` against the real `UIMAGE.TPU` → final `UUI.TPU`.
+6. Continue with `UARRIVAL`, `UHUNT`, `URIVER`, `USETUP`, `USAVE`, `ULEARN`,
+   `UMGMT`, `UOPTIONS`, `UTRAVEL`, and finally `OREGON.PAS /GP`.
+
+A clean full compile/link of the current source tree succeeds and produces
+`OREGON.EXE`.
+
+## Required compiler directives
+
+All builds use Turbo Pascal 5.0 defaults and **no TPC command-line flags**.
+The source files need the following directives; keep their placement exactly as
+shown. Full rationale and flag experiments are in
+[`COMPILER_SETTINGS.md`](COMPILER_SETTINGS.md).
+
+| File | Directives needed |
+|---|---|
+| `UARRIVAL.PAS` | No file-scope directives. Local `{$I-}`/`{$I+}` at lines 628/633 around `Reset` in `TalkToPeople`. |
+| `UHUNT.PAS` | Local `{$B+}` at line 274 and `{$B-}` at line 289 around `CheckCollision`. |
+| `UOPTIONS.PAS` | Local `{$I-}`/`{$I+}` at lines 156/158 (`Rewrite` of `TOMB.REC`) and 237/239 (`Rewrite` of `JOYCAL.REC`). |
+| `UTRAVEL.PAS` | Local `{$I-} Reset(SongFile); {$I+}` at line 325 in `ShowArrivalPicture`. |
+| `UUI.PAS` | Local `{$I-}`/`{$I+}` pairs around every file `Reset`/`Rewrite`: 1155/1157, 1178/1180, 1264/1266, 1287/1289, 1315/1317, 1344/1346, 1951/1953. |
+| `UIMAGE.PAS` | Local `{$F+}` at line 44 and `{$F-}` at line 55 around the nested `DetectGraphicsDriver` function. |
+| `UFONT.PAS` | File-scope `{$S-}` and `{$F+}` at lines 11–12, before `interface`. |
+| `UPCX.PAS` | File-scope `{$S-}` and `{$F+}` at lines 8–9, before `interface`. |
+| `UMEM.PAS` | File-scope `{$S-}` at line 1. |
+
+Units not listed have no compiler directives. In particular:
+
+- Do not add `{$R+}`, `{$B+}`, file-scope `{$I-}`, or `{$N+}`; they change
+  parity. `{$Q+}`/`{$Q-}` are rejected by TP 5.0.
+- `UFONT`/`UPCX` require `{$S-}` (no stack-check calls) and `{$F+}` (far-call
+  conventions).
+- `UMEM.PAS` keeps its original by-value
+  `ResolveFilePath(FileName: string; SearchPath: string): string` signature
+  because `UUI.PAS` passes string literals at its original call sites. Changing
+  it to `var` parameters makes `UUI.PAS` fail with `Error 20: Variable
+  identifier expected`.
+
+## Common build errors
+
+- **`Error 15: File not found (UIMAGE.TPU)` / `(UUI.TPU)`** — perform the
+  two-pass `UUI`/`UIMAGE` bootstrap above.
+- **`Error 15: File not found (GRAPH.TPU)`** — copy
+  `other/compiler/GRAPH.TPU` into the build directory (and don't delete it with
+  a broad `*.TPU` cleanup).
+- **`Error 20: Variable identifier expected` at `UMEM.ResolveFilePath`** — use
+  the by-value `UMEM.PAS` interface; do not change it to `var` parameters while
+  building with the current `UUI.PAS`.
+- **Missing `.TPU` for a dependent unit** — compile in the dependency order
+  above; `TPC` needs each unit's `.TPU` on disk before compiling a unit that
+  `uses` it.
+
+## Files in this directory
 
 | File | Original module | Contents |
 |---|---|---|
-| `OREGON.PAS` | `0x00000` | Main program (`program OregonTrail`) and entry point at `0x10a`: program startup, main menu loop, sound toggle, options/travel/save dispatch and shutdown. |
-| `UTRAVEL.PAS` | `0x00320` | Travel module: travel menu, calendar/weather/health updates, movement and landmarks, daily events and event dialogs, map display, trail branches and river/fort arrival dispatch. |
-| `URIVER.PAS` | `0x04420` | River crossings: river menu, fording, caulking/floating, ferry, Shoshoni guide, waiting/camping, information pages and the crossing animation. |
-| `UHUNT.PAS` | `0x06060` | Hunting mini-game: simulation state, animal/hunter placement, movement, aiming, bullets, collisions, timing and the meat/result flow. |
-| `UARRIVAL.PAS` | `0x07ce0` | Arrival in Oregon, scoring, death/tombstone/epitaph flow, Top Ten entry, emigrant trading, dialogue reading, fort store, pace/rations/rest prompts and The Dalles raft mini-game. |
-| `UMGMT.PAS` | `0x0c000` | Management/Top Ten module: Oregon Top Ten display and the “how points are earned” explanation screens. |
-| `ULEARN.PAS` | `0x0c6b0` | “Learn about the trail” text pages shown from the options/main menu. |
-| `USAVE.PAS` | `0x0cdb0` | Save-game flow: confirmation, free-slot search, erase/compaction, `GAMES.REC` record write and save confirmation screen. |
-| `USETUP.PAS` | `0x0d080` | New-game setup: occupation, family/party names, starting month/advice, Matt’s General Store and its item purchase dialogs, and continue/new-game dispatch. |
-| `UOPTIONS.PAS` | `0x0f340` | Management options screens: current/original Top Ten, tombstone removal, saved-game erasing, joystick calibration and related option toggles. |
-| `UUI.PAS` | `0x10490` | Shared UI/runtime unit: input prompts (`ReadChoice`/`ReadInput`/`ReadLine`), text and wrapping helpers, centered text/panels, screens, PRNG, date/weather/health helpers, party/resource loss helpers, save/high-score/tombstone file wrappers and program initialization/shutdown. |
-| `UIMAGE.PAS` | `0x14c60` | Graphics initialisation and image helpers: graphics driver detection, `InitGraph`, archive setup and PCX image load/show/clip/free wrappers around `UPCX` and `UFONT`. |
-| `UFONT.PAS` | `0x150c0` | Genus GFT font library reconstruct: font slot management, EMS/DOS memory handling, GFT loader, font attribute/style setters, glyph rasterisers for the supported video modes and `DrawString`. |
-| `UFONT.C` | `0x150c0` | Companion C source reconstruction of the same font library module, kept as an additional reference/alternate representation alongside `UFONT.PAS`. It is not compiled by the Pascal build. |
-| `UPCX.PAS` | `0x182e0` | Genus PCX/PCL image library reconstruct: archive open/read, image info/load/decode/blit, palette handling, video-mode setup, printer/raw helper routines and display initialization. |
-| `USOUND.PAS` | external sound unit | Minimal interface-compatible stub for the original `USound` unit: `SoundCommand(id: Byte; p: Pointer)`, called by the hunting module. |
-| `UMEM.PAS` | `0x1ce10` | Low-level memory/interrupt helpers: `GetInterruptVector`, `SetInterruptVector` and `ResolveFilePath`, implemented with original machine-code `inline` fragments. |
-| `UGDATA.PAS` | shared `DS` data | Reconstructed game data tables from the shared data segment: landmark records and distances/map coordinates, months/calendar, climate/temperature tables, pace/ration/illness names, hunting tables and related constants. This is a data-only unit with no code segment. |
+| `OREGON.PAS` | `0x00000` | Main program (`program OregonTrail`), startup, main menu, sound toggle, dispatch, shutdown. |
+| `UTRAVEL.PAS` | `0x00320` | Travel loop, status/menu screens, daily events, landmarks, map, trail branches. |
+| `URIVER.PAS` | `0x04420` | River menu, ford/float/ferry/guide/wait flows and crossing animation. |
+| `UHUNT.PAS` | `0x06060` | Hunting mini-game simulation and result screen. |
+| `UARRIVAL.PAS` | `0x07ce0` | Arrival/Top Ten, death/tombstone flow, trade, dialogue, fort store, pace/rations/rest, Dalles raft game. |
+| `UMGMT.PAS` | `0x0c000` | Oregon Top Ten display and points explanation pages. |
+| `ULEARN.PAS` | `0x0c6b0` | “Learn about the trail” pages. |
+| `USAVE.PAS` | `0x0cdb0` | Save-game flow and `GAMES.REC` writing. |
+| `USETUP.PAS` | `0x0d080` | New-game setup, occupations, names, month, Matt’s General Store. |
+| `UOPTIONS.PAS` | `0x0f340` | Management options, erase dialogs, joystick toggle/calibration. |
+| `UUI.PAS` | `0x10490` | Shared UI, text/input, PRNG, daily update, resource loss, save/high-score/tombstone helpers. |
+| `UIMAGE.PAS` | `0x14c60` | Graphics bootstrap and image loading/display wrappers. |
+| `UFONT.PAS` | `0x150c0` | GFT font loader, font state, rasterisers and `DrawString`. |
+| `UFONT.C` | `0x150c0` | Alternate C reference reconstruction; not compiled by TP. |
+| `UPCX.PAS` | `0x182e0` | PCX/PCL archive, image decode/blit, palette and video helpers. |
+| `USOUND.PAS` | external | Minimal interface stub for `SoundCommand`. |
+| `UMEM.PAS` | `0x1ce10` | Interrupt-vector, file-path and low-level memory helpers. |
+| `UGDATA.PAS` | shared `DS` | Data-only constants and tables. |
 
-## Notes
+Further reading:
 
-- `OREGON.PAS` is the Turbo Pascal main program; the other `.PAS` files are
-  units whose names correspond to the original game modules.
-- `USOUND.PAS` is a minimal interface-compatible stub for the original
-  external sound unit; the reconstructed game units otherwise compile against
-  each other's real interfaces. Reconstruction and verification details are
-  recorded in `pascal/RECONSTRUCTION.md`.
-- `UFONT.C` is the only non-Pascal source file in this directory; it is a
-  companion reconstruction of `UFONT.PAS`’s module and is not part of the
-  Turbo Pascal compilation.
+- [`COMPILER_SETTINGS.md`](COMPILER_SETTINGS.md) — exact compiler hashes,
+  commands, flag experiments and parity results.
+- [`RECONSTRUCTION.md`](RECONSTRUCTION.md) — module-by-module disassembly
+  verification status and remaining residuals.
