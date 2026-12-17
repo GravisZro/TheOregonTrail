@@ -44,7 +44,7 @@ module:
 |---|---:|---|
 | Main / menu | `0x00000` | `OREGON.PAS` |
 | Travel / events | `0x00320` | `UTRAVEL.PAS` (in progress) |
-| River crossings | `0x04420` | `URIVER.PAS` (reconstructed) |
+| River crossings | `0x04420` | `URIVER.PAS` (fully reconstructed; instruction sequence verified) |
 | Hunting | `0x06060` | `UHUNT.PAS` (in progress) |
 | Arrival / Top Ten / store | `0x07ce0` | `UARRIVAL.PAS` (in progress) |
 | Management / help data | `0x0c000`, `0x0c6b0` | `UMGMT.PAS` (reconstructed), `ULEARN.PAS` (reconstructed) |
@@ -59,5 +59,13 @@ module:
 | Game data tables | shared DS | `UGDATA.PAS` |
 
 `UGDATA.PAS`, `UMEM.PAS`, `USAVE.PAS`, `OREGON.PAS`, `UIMAGE.PAS`, `ULEARN.PAS`, `UMGMT.PAS`, `UOPTIONS.PAS` and `URIVER.PAS` are the initial
-source files. Further units are being translated from
+source files.
+
+`URIVER.PAS` has been reconstructed through all nine original procedures
+(1,954 instructions) and verified by standalone Turbo Pascal 5.0 compilation:
+the code segment is `0x1c3b` bytes, all function offsets match the original
+module (`0x0000`, `0x02be`, `0x0695`, `0x09ef`, `0x0e2c`, `0x1090`, `0x126f`,
+`0x1321`, `0x18bb`), and the normalized instruction sequence matches exactly.
+The only remaining operand differences are linked external call targets and
+shared data-segment addresses outside this unit. Further units are being translated from
 `re/oregon_annotated.asm` and the disassembled machine code in `re/oregon_annotated.asm` only.
