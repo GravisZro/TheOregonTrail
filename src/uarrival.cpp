@@ -1816,6 +1816,9 @@ bool doTrade()
   // 0x7ce0:0x1272 calls 0x10490:0x3be4(0): advances date/health for the
   // spent day (and consumes one PRNG step).
   game.dailyUpdate(0);
+  showPendingMessages();
+  if (render::quit)
+    return false;
   render::present();
 
   int needItem = game.rngInt(7);
@@ -2094,6 +2097,7 @@ void restPrompt()
   }
   render::popupClose();
   render::present();
+  showPendingMessages();
 }
 
 int dallesMenu()

@@ -2,6 +2,7 @@
 #include "render.h"
 #include "helpers.h"
 #include "uarrival.h"
+#include "utravel.h"
 #include "uui.h"
 #include "ugdata.h"
 #include "game_data.h"
@@ -585,6 +586,7 @@ void handleRiver()
       {
         msg = "Your supplies got wet.  Lose 1 day.";
         game.dailyUpdate(0);
+        showPendingMessages();
       }
       else
       {
@@ -615,6 +617,7 @@ void handleRiver()
       {
         msg = "You become stuck in the mud.  Lose 1 day.";
         game.dailyUpdate(0);
+        showPendingMessages();
       }
       else
       {
@@ -645,6 +648,7 @@ void handleRiver()
     if (cmp(depth, 1.5) < 0)
       return false;
     game.dailyUpdate(0);
+    showPendingMessages();
     crossingMethod = 1;
     crossingDone = true;
     game.riverCrossed = true;
@@ -765,6 +769,7 @@ void handleRiver()
         if (!render::headless)
           SDL_Delay(500);
         game.dailyUpdate(0);
+        showPendingMessages();
         render::fillRect(0, 9, SCR_W, 11, 0);
         centeredText(9, dateString());
         render::present();
@@ -862,6 +867,7 @@ void handleRiver()
       if (render::quit)
         return;
       game.dailyUpdate(0);
+      showPendingMessages();
       render::fillRect(0, 9, SCR_W, 9, 0);
       centeredText(9, dateString());
       updateRiver();

@@ -108,6 +108,15 @@ int main(int argc, char** argv) {
         check("weather", Game::weatherName(0) == "very cold" && Game::weatherName(5) == "very hot" &&
                          Game::weatherName(9) == "very snowy");
         {
+            Game dg;
+            dg.setSeed(123);
+            dg.initParty({"A", "B", "C", "D", "E"});
+            int before = dg.aliveCount();
+            dg.killPerson(2, "died");
+            check("party_death_notice", dg.aliveCount() == before - 1 && !dg.gameOver &&
+                  !dg.pendingMessages.empty() && dg.pendingMessages.back() == "C has died.");
+        }
+        {
             Game hg; hg.food = 0;
             std::string m = hg.addFoodFromHunt(150);
             check("hunt_carry", hg.food == 100 && m.find("only able to carry 100") != std::string::npos);

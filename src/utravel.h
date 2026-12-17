@@ -19,6 +19,7 @@ int branchMenu(const LandmarkDef& lm);
 void handleArrival();
 void drawEnterPromptBar();
 void eventPopupMessage(const std::string& msg, int yOffset = 0);
+void showPendingMessages();
 void waitEventPrompt();
 void eventLoseDays(const std::string& msg, int maxDays);
 std::string eventItemName(int idx, int amt);

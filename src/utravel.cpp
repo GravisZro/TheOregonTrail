@@ -1362,6 +1362,16 @@ void eventPopupMessage(const std::string& msg, int yOffset)
   render::present();
 }
 
+void showPendingMessages()
+{
+  while (!render::quit && !game.pendingMessages.empty())
+  {
+    std::string msg = game.pendingMessages.front();
+    game.pendingMessages.erase(game.pendingMessages.begin());
+    eventPopupMessage(msg, 19);
+  }
+}
+
 void waitEventPrompt()
 {
   // 0x10490:0x36de event SPACE prompt at (55,192), with the bottom
@@ -1424,6 +1434,7 @@ void eventLoseDays(const std::string& msg, int maxDays)
   }
   render::popupClose();
   render::present();
+  showPendingMessages();
 }
 
 std::string eventItemName(int idx, int amt)
@@ -1623,6 +1634,7 @@ void handleBrokenWagonEvent()
     if (auto* tx = assets.image("TRAVELOX"))
       render::drawSprite(tx, 88, 0, 81, 32, 212, 39, false);
     render::present();
+    showPendingMessages();
     return;
   }
   // Non-successful repair paths: build the replacement message.
@@ -1693,6 +1705,7 @@ void handleBrokenWagonEvent()
   game.dailyUpdate(0);
   drawTravelStatus();
   render::present();
+  showPendingMessages();
 }
 
 void processDailyEvents()
@@ -2459,6 +2472,9 @@ bool runContinueSegment()
       break;
     }
     game.dailyUpdate(1);
+    showPendingMessages();
+    if (render::quit)
+      return false;
     int moved = game.computeTravelDayMiles();
     if (moved < 0)
       moved = 0;
@@ -2554,6 +2570,7 @@ bool dispatchTravelMenuChoice(int k, bool& arrived)
           return false;
         // 0x320:0x3f41..3f4d: hunting spends the day.
         game.dailyUpdate(0);
+        showPendingMessages();
       }
       break;
     case '9': // 0x320:0x3f50: fort trading post -> 0x7ce0:0x1d3c
