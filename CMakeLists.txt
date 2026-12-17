@@ -54,6 +54,8 @@ target_compile_definitions(ot_core PRIVATE OT_CORE_ONLY)
 add_library(ot_app STATIC
     src/app.h
     src/app.cpp
+    src/renderer.h
+    src/renderer.cpp
     src/app_runner.h
     src/app_runner.cpp
     src/oregon.h
