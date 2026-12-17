@@ -23,7 +23,8 @@ type
     Name: string[15];
     Score: Integer;
 end;
-  TScoreTable = array[0..9] of TScoreRecord;
+  TScoreTable = array[1..10] of TScoreRecord;
+  TStr6 = string[6];
   TStr8 = string[8];
   TStr10 = string[10];
   TStr18 = string[18];
@@ -34,20 +35,20 @@ end;
   end;
 
 procedure QuitProgram;
-function RandomInt(n: Word): Word;
+function RandomInt(n: Word): Integer;
 procedure PollKeys(var Key1, Key2: Char);
 procedure PlayMusicAndWait(Tune, Keys: string; var Ch: Char);
 procedure ReadInput(a, b: Byte; Choices: string; var S: string);
 procedure ReadChoice(a, b: Byte; Choices: string; var S: string);
-function StringWidth(var S: string): Word;
+function StringWidth(var S: string): Integer;
 procedure GetTextPos(var X, Y: Word);
 procedure SetTextPos(X, Y: Word);
 procedure SetTextMode(Mode: Word);
 procedure SetTextAttr(A, B: Word);
 procedure DrawFontText(S: string);
-procedure PlayTone(StartFreq, EndFreq, Duration: Word; KeepSound: Boolean);
-procedure PlayRandomTone(Base, Top, Count: Word);
-procedure ReadJoystick(Channel: Byte; var A, B: Word; var B1, B2: Byte);
+procedure PlayTone(StartFreq, EndFreq, Duration: Integer; KeepSound: Boolean);
+procedure PlayRandomTone(Base, Top, Count: Integer);
+procedure ReadJoystick(Channel: Byte; var A, B: Integer; var B1, B2: Byte);
 function DetectJoystick: Boolean;
 procedure FatalDiskError(Code: Byte);
 function HandleDiskError: Word;
@@ -55,10 +56,10 @@ procedure PascalTextXY(X, Y: Word; S: string);
 procedure ClearRegion(X1, Y1, X2, Y2: Word);
 procedure WaitSpace;
 procedure GetJoystickPosition(var Key: Char);
-function ParseChoice(S: string): Word;
+function ParseChoice(S: string): Integer;
 procedure PascalText(X, Y: Word; S: string);
-function WrapText(W: Word; S: string): string;
-procedure CenteredText(S: string; X, Y: Word);
+function WrapText(W: Integer; S: string): string;
+procedure CenteredText(S: string; X, Y: Integer);
 procedure ReadLine(var S: string);
 procedure DrawRiverShape(X1, Y1, X2, Y2, Color: Word);
 function CountLines(S: string): Word;
@@ -69,7 +70,7 @@ procedure RestorePalette;
 function GetLocationName(Index: Byte): TStr27;
 procedure ReadGameRecords(var Recs: TSaveArray);
 procedure WriteGameRecords(Recs: TSaveArray);
-procedure SelectSavedGame(Prefix: string; var Slot: Integer);
+procedure SelectSavedGame(Prefix: TStr6; var Slot: Integer);
 procedure ReadHighScores;
 procedure WriteHighScores;
 procedure ReadWriteTombstone(var Rec: TTombstone; WriteFlag: Boolean);
@@ -89,7 +90,7 @@ procedure LossAnimation;
 procedure RemovePartyMember(Index: Byte);
 procedure LoadResourceRecord(var R: TResourceRecord);
 procedure StoreResourceRecord(var R: TResourceRecord);
-function ResourceLossLine(Index, Count: Word): TStr27;
+function ResourceLossLine(Index: Word; Count: Integer): TStr27;
 function DrownPeople(P: Real): string;
 function LoseOxen(P: Real): string;
 function LoseSupplies(P: Real): string;
@@ -98,7 +99,7 @@ procedure ShowSupplies(MoneyFlag: Byte);
 procedure DrawMessagePanel(S: string; Offset: Word);
 procedure SelectRandomPerson(var Index: Byte);
 procedure RandomIllness;
-procedure AddDay(Flag: Byte);
+procedure AddDay(Flag: ShortInt);
 procedure ShowLogo;
 procedure ShutdownProgram;
 procedure InitializeProgram;
@@ -123,14 +124,14 @@ const
     'July', 'August', 'September', 'October', 'November', 'December');
   DaysInMonth: array[1..12] of Byte = (
     31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31);
-  TempTable: array[0..167] of Byte = (
-    0, 59, 43, 63, 44, 73, 56, 86, 63, 95, 78, 105, 78, 110, 69, 108, 70, 100, 72, 89, 60, 75, 49, 64,
-    45, 53, 35, 58, 35, 66, 40, 79, 51, 89, 60, 99, 63, 105, 57, 103, 52, 93, 46, 81, 40, 67, 35, 57,
-    35, 53, 35, 57, 35, 62, 39, 72, 46, 82, 51, 92, 43, 101, 40, 99, 36, 88, 39, 77, 39, 63, 37, 56,
-    35, 49, 35, 54, 37, 62, 42, 73, 53, 82, 55, 91, 43, 99, 38, 97, 35, 87, 41, 76, 44, 61, 38, 51,
-    36, 60, 45, 66, 43, 72, 43, 80, 42, 88, 42, 95, 39, 104, 33, 102, 33, 93, 36, 82, 40, 70, 43, 62,
-    44, 68, 87, 73, 71, 76, 66, 81, 53, 87, 51, 91, 46, 96, 35, 96, 40, 93, 47, 84, 63, 76, 84, 71,
-    94, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+  TempTable: array[0..6, 0..23] of Byte = (
+    (0, 59, 43, 63, 44, 73, 56, 86, 63, 95, 78, 105, 78, 110, 69, 108, 70, 100, 72, 89, 60, 75, 49, 64),
+    (45, 53, 35, 58, 35, 66, 40, 79, 51, 89, 60, 99, 63, 105, 57, 103, 52, 93, 46, 81, 40, 67, 35, 57),
+    (35, 53, 35, 57, 35, 62, 39, 72, 46, 82, 51, 92, 43, 101, 40, 99, 36, 88, 39, 77, 39, 63, 37, 56),
+    (35, 49, 35, 54, 37, 62, 42, 73, 53, 82, 55, 91, 43, 99, 38, 97, 35, 87, 41, 76, 44, 61, 38, 51),
+    (36, 60, 45, 66, 43, 72, 43, 80, 42, 88, 42, 95, 39, 104, 33, 102, 33, 93, 36, 82, 40, 70, 43, 62),
+    (44, 68, 87, 73, 71, 76, 66, 81, 53, 87, 51, 91, 46, 96, 35, 96, 40, 93, 47, 84, 63, 76, 84, 71),
+    (94, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
   NoteFreq: array[0..11] of Word = (
     2093, 2218, 2349, 2489, 2637, 2794, 2960, 3136, 3322, 3520, 3729, 3951);
   LocationNames: array[0..17] of string[27] = (
@@ -165,10 +166,10 @@ var
   TimerVector: Pointer;
   DrawRect: array[0..3] of Integer;
   TimerCounter: Pointer;
-  JoyXMin, JoyXMax, JoyYMin, JoyYMax: Word;
+  JoyXMin, JoyXMax, JoyYMin, JoyYMax: Integer;
   JoystickCalibrated: Byte;
   LastButton1, LastButton2: Byte;
-  LastJoyX, LastJoyY: Word;
+  LastJoyX, LastJoyY: Integer;
   SettingsName: string[11];
   SavedImage: Pointer;
   SavedImageSize: Word;
@@ -182,11 +183,11 @@ var
   PartyNames: array[0..4] of string[10];
   Day: Byte;
   Month: Byte;
-  Year: Word;
+  Year: Integer;
   OxenCount: Real;
-  FoodPounds: Word;
+  FoodPounds: Integer;
   ClothingCount: Byte;
-  Bullets: Word;
+  Bullets: Integer;
   WagonWheels: Byte;
   WagonAxles: Byte;
   WagonTongues: Byte;
@@ -194,9 +195,9 @@ var
   Health: Real;
   PartyStatus: array[0..4] of Byte;
   PartyDays: array[0..4] of Byte;
-  Pace: Byte;
-  Rations: Byte;
-  CurrentLandmark: Word;
+  Pace: ShortInt;
+  Rations: ShortInt;
+  CurrentLandmark: Integer;
   RiverVariation: Real;
   RiverLevel: Real;
   HealthTrend: Real;
@@ -204,17 +205,17 @@ var
   HighScores: TScoreTable;
   DefaultHighScores: TScoreTable;
   Tombstones: array[0..1] of TTombstone;
-  DrownedCount: Word;
+  DrownedCount: Integer;
   KeyOne, KeyTwo: Char;
   TextCursorX, TextCursorY: Word;
   SoundKey: Byte;
-  FontHandle: Word;
+  FontHandle: Integer;
   GraphicsColourFlag: Byte;
   SickCount: Byte;
   HealthAdj: Byte;
   ClimateZone: Byte;
-  WeatherIndex: Word;
-  WeatherValue: Word;
+  WeatherIndex: Integer;
+  WeatherValue: Integer;
   WeatherChanged: Word;
   WeatherFactor1: Real;
   WeatherFactor2: Real;
@@ -227,6 +228,7 @@ const
   FillPattern: Graph.FillPatternType = (0, 0, 0, 0, 0, 0, 0, 0);
   PanelDefaultOn: Byte = 1;
   PanelDefaultOff: Byte = 0;
+  PressSpace: string[27] = 'Press SPACE BAR to continue';
 
 procedure QuitProgram;
 begin
@@ -244,7 +246,7 @@ begin
   StrLen := Length(S);
 end;
 
-function RandomInt(n: Word): Word;
+function RandomInt(n: Word): Integer;
 var
   R: Word;
 begin
@@ -285,8 +287,8 @@ procedure PlayMusicAndWait(Tune, Keys: string; var Ch: Char);
 var
   EscPress: Byte;
   KeyBuf1, KeyBuf2: Char;
-  RKey: Char;
-  Octave, Tempo, DelayUnit, DefLen, NoteMode, NoteLen, PosI, Dots: Word;
+  RKey, C, TChar: Char;
+  Octave, Tempo, DelayUnit, DefLen, NoteMode, NoteLen, PosI, Dots: Integer;
   LastDigit: Char;
   Code: Integer;
   CalcReal: Real;
@@ -321,10 +323,10 @@ var
     NoteLen := DefLen;
     Dots := 0;
     C := Tune[PosI];
-    if Pos('1234567890', C) <= 0 then
+    if Pos(C, '1234567890') <= 0 then
       Exit;
     S := '';
-    while Pos('1234567890', C) > 0 do
+    while Pos(C, '1234567890') > 0 do
     begin
       S := S + C;
       PosI := PosI + 1;
@@ -343,14 +345,12 @@ var
 
   procedure PlayNote;
   var
-    I: Word;
-    Dur: Word;
-    Freq: Word;
-    WaitTime: Word;
+    I: Integer;
+    Dur: Integer;
+    Freq: Integer;
   begin
-    Dur := Round(NoteLen * CalcReal);
-    WaitTime := Dots;
-    for I := 1 to WaitTime do
+    Dur := Round(DelayUnit / NoteLen);
+    for I := 1 to Dots do
       Dur := Round(Dur * 1.5);
     if Staccato <> 0 then
       Dur := Round(Dur / 2.0);
@@ -382,7 +382,7 @@ begin
   Octave := 4;
   Tempo := 120;
   Staccato := 0;
-  CalcReal := 60000.0 / Tempo * 5.0;
+  CalcReal := 60000.0 / Tempo * 4.0;
   DelayUnit := Round(CalcReal);
   DefLen := 4;
   Ch := #0;
@@ -395,11 +395,11 @@ begin
     if Length(Tune) < PosI then
       goto MusicDone;
     PollKeys(KeyBuf1, KeyBuf2);
-    if KeyBuf1 <> #0 then
+    if KeyBuf1 > #0 then
     begin
       RKey := KeyBuf1;
       if RKey = #27 then
-        Inc(EscPress)
+        EscPress := EscPress + 1
       else
         EscPress := 0;
       if EscPress = 2 then
@@ -408,122 +408,121 @@ begin
         goto MusicDone;
       end;
       if RKey = #19 then
-      begin
-        if SoundFlag <> 0 then
-          SoundFlag := 0
-        else
-          SoundFlag := 1;
-      end;
+        SoundFlag := Ord(SoundFlag = 0);
       if Pos(RKey, Keys) > 0 then
       begin
         Ch := RKey;
+        NoSound;
         goto MusicDone;
       end;
     end;
-    RKey := Tune[PosI];
-    if (RKey = 'c') or (RKey = 'C') then
-    begin
-      NoteMode := 0;
-      DoNote;
-    end
-    else if (RKey = 'd') or (RKey = 'D') then
-    begin
-      NoteMode := 2;
-      DoNote;
-    end
-    else if (RKey = 'e') or (RKey = 'E') then
-    begin
-      NoteMode := 4;
-      DoNote;
-    end
-    else if (RKey = 'f') or (RKey = 'F') then
-    begin
-      NoteMode := 5;
-      DoNote;
-    end
-    else if (RKey = 'g') or (RKey = 'G') then
-    begin
-      NoteMode := 7;
-      DoNote;
-    end
-    else if (RKey = 'a') or (RKey = 'A') then
-    begin
-      NoteMode := 9;
-      DoNote;
-    end
-    else if (RKey = 'b') or (RKey = 'B') then
-    begin
-      NoteMode := 11;
-      DoNote;
-    end
-    else if (RKey = 'o') or (RKey = 'O') then
-    begin
-      Inc(PosI);
-      while Pos('0123456789', Tune[PosI]) > 0 do
-      begin
-        LastDigit := Tune[PosI];
-        Inc(PosI);
-      end;
-      Val(LastDigit, Octave, Code);
-      if Octave > 7 then
-        Octave := 7;
-    end
-    else if RKey = '>' then
-    begin
-      if Octave < 11 then
-        Inc(Octave);
-      Inc(PosI);
-    end
-    else if RKey = '<' then
-    begin
-      if Octave > 0 then
-        Dec(Octave);
-      Inc(PosI);
-    end
-    else if (RKey = 'l') or (RKey = 'L') then
-    begin
-      Inc(PosI);
-      ParseLength;
-      DefLen := NoteLen;
-    end
-    else if (RKey = 'p') or (RKey = 'P') then
-    begin
-      NoteMode := 12;
-      Inc(PosI);
-      ParseLength;
-      PlayNote;
-    end
-    else if (RKey = 't') or (RKey = 'T') then
-    begin
-      Inc(PosI);
-      RKey := Tune[PosI];
-      S3 := '';
-      while Pos('1234567890', RKey) > 0 do
-      begin
-        S3 := S3 + RKey;
-        Inc(PosI);
-        RKey := Tune[PosI];
-      end;
-      Val(S3, Tempo, Code);
-      if Tempo > $FF then
-        Tempo := $FF
-      else if Tempo < 0 then
-        Tempo := $FF
-      else if Tempo < $20 then
-        Tempo := $20;
-      CalcReal := 60000.0 / Tempo * 5.0;
-      DelayUnit := Round(CalcReal);
-    end
-    else if (RKey = 's') or (RKey = 'S') then
-    begin
-      Inc(PosI);
-      if Staccato = 1 then
-        Staccato := 0
-      else
-        Staccato := 1;
-    end
+    C := Tune[PosI];
+    case C of
+      'c', 'C':
+        begin
+          NoteMode := 0;
+          DoNote;
+        end;
+      'd', 'D':
+        begin
+          NoteMode := 2;
+          DoNote;
+        end;
+      'e', 'E':
+        begin
+          NoteMode := 4;
+          DoNote;
+        end;
+      'f', 'F':
+        begin
+          NoteMode := 5;
+          DoNote;
+        end;
+      'g', 'G':
+        begin
+          NoteMode := 7;
+          DoNote;
+        end;
+      'a', 'A':
+        begin
+          NoteMode := 9;
+          DoNote;
+        end;
+      'b', 'B':
+        begin
+          NoteMode := 11;
+          DoNote;
+        end;
+      'o', 'O':
+        begin
+          PosI := PosI + 1;
+          while Pos(Tune[PosI], '0123456789') > 0 do
+          begin
+            LastDigit := Tune[PosI];
+            PosI := PosI + 1;
+          end;
+          Val(LastDigit, Octave, Code);
+          if Octave > 7 then
+            Octave := 7;
+        end;
+      '>':
+        begin
+          if Octave < 11 then
+            Octave := Octave + 1;
+          PosI := PosI + 1;
+        end;
+      '<':
+        begin
+          if Octave > 0 then
+            Octave := Octave - 1;
+          PosI := PosI + 1;
+        end;
+      'l', 'L':
+        begin
+          PosI := PosI + 1;
+          ParseLength;
+          DefLen := NoteLen;
+        end;
+      'p', 'P':
+        begin
+          NoteMode := 12;
+          PosI := PosI + 1;
+          ParseLength;
+          PlayNote;
+        end;
+      't', 'T':
+        begin
+          PosI := PosI + 1;
+          TChar := Tune[PosI];
+          if Pos(TChar, '1234567890') > 0 then
+          begin
+            S3 := '';
+            while Pos(TChar, '1234567890') > 0 do
+            begin
+              S3 := S3 + TChar;
+              PosI := PosI + 1;
+              TChar := Tune[PosI];
+            end;
+            Val(S3, Tempo, Code);
+            if (Tempo > $FF) or (Tempo < 0) then
+              Tempo := $FF
+            else if Tempo < $20 then
+              Tempo := $20;
+          end;
+          CalcReal := 60000.0 / Tempo * 4.0;
+          DelayUnit := Round(CalcReal);
+        end;
+      's', 'S':
+        begin
+          PosI := PosI + 1;
+          if Staccato = 1 then
+            Staccato := 0
+          else
+            Staccato := 1;
+        end;
     else
-      Inc(PosI);
+      PosI := PosI + 1;
+    end;
   end;
   MusicDone: ;
 end;
@@ -539,41 +538,35 @@ var
 
   procedure ExpandChoices;
   var
-    I, J, Len: Word;
-    C1, C2: Char;
+    I, J: Integer;
   begin
     Valid := '';
-    Len := StrLen(Choices);
-    I := 1;
-    while I <= Len do
+    for I := 1 to StrLen(Choices) do
     begin
-      C1 := Choices[I];
-      if (C1 = '-') and (I < StrLen(Choices)) then
+      if (Choices[I] = '-') and (I < Integer(StrLen(Choices))) then
       begin
-        C1 := Choices[I - 1];
-        C2 := Choices[I + 1];
-        for J := Ord(C1) to Ord(C2) do
+        for J := Ord(Choices[I - 1]) to Ord(Choices[I + 1]) do
           Valid := Valid + Chr(J);
-        Inc(I);
+        I := I + 1;
       end
       else
-        Valid := Valid + C1;
-      Inc(I);
+        Valid := Valid + Choices[I];
     end;
   end;
 
   function MatchKey(C: Char): Boolean;
   var
-    I: Word;
+    I, Len: Integer;
     Found: Boolean;
   begin
-    Found := False;
     I := 1;
-    while (I <= StrLen(Valid)) and (not Found) do
+    Found := False;
+    Len := StrLen(Valid);
+    while (I <= Len) and (not Found) do
     begin
       if Valid[I] = C then
         Found := True;
-      Inc(I);
+      I := I + 1;
     end;
     MatchKey := Found;
   end;
@@ -595,100 +588,69 @@ var
   function AcceptKey: Boolean;
   begin
     if NoEcho <> 0 then
-    begin
-      if MatchKey(Chr(Key)) then
-      begin
-        if b >= Length(S) then
-          AcceptKey := a <= Length(S)
-        else
-          AcceptKey := False;
-      end
-      else
-        AcceptKey := False;
-    end
+      AcceptKey := MatchKey(Chr(Key)) and
+           (Integer(b) >= Integer(StrLen(S))) and
+           (Integer(a) <= Integer(StrLen(S)))
     else
-    begin
-      if Key = 13 then
-      begin
-        if b >= Length(S) then
-          AcceptKey := a <= Length(S)
-        else
-          AcceptKey := False;
-      end
-      else
-        AcceptKey := False;
-    end;
+      AcceptKey := (Key = 13) and
+           (Integer(b) >= Integer(StrLen(S))) and
+           (Integer(a) <= Integer(StrLen(S)));
   end;
 
 begin
   ExpandChoices;
   SetTextPos(SaveX, SaveY);
-  if b = 0 then
-    NoEcho := 1
-  else
-    NoEcho := 0;
+  NoEcho := Ord(b = 0);
   if NoEcho = 0 then
     DrawFontText('_');
   S := '';
   PrevKey := 0;
-  while True do
+  NextInput:
+  Key := Ord(ReadKey);
+  if Chr(Key) = Chr(SoundKey) then
   begin
-    Key := Ord(ReadKey);
-    if Chr(Key) = Chr(SoundKey) then
-    begin
-      InputResult := 4;
-      goto InputDone;
-    end;
-    if MatchKey(Chr(Key)) and (Length(S) < b) then
-      S := S + Chr(Key)
-    else if Key = 8 then
-    begin
-      if Length(S) > 0 then
-        S := Copy(S, 1, Length(S) - 1);
-    end;
-    if NoEcho = 0 then
-      RedrawPrompt;
-    if (Key = 27) and (PrevKey = 27) then
-    begin
-      QuitProgram;
-      goto InputDone;
-    end;
-    PrevKey := Key;
-    if not AcceptKey then
-      goto NextInput;
-    if NoEcho = 0 then
-    begin
-      PascalText(SaveX, SaveY, S + ' ');
-      InputResult := 0;
-      goto InputDone;
-    end
-    else
-    begin
-      S[1] := Chr(Key);
-      InputResult := 0;
-      goto InputDone;
-    end;
-    NextInput:
+    InputResult := 4;
+    goto InputDone;
   end;
+  if MatchKey(Chr(Key)) and (Integer(StrLen(S)) < Integer(b)) then
+    S := S + Chr(Key)
+  else if Key = 8 then
+  begin
+    if Length(S) <> 0 then
+      S := Copy(S, 1, StrLen(S) - 1);
+  end;
+  if NoEcho = 0 then
+    RedrawPrompt;
+  if (Key = 27) and (PrevKey = 27) then
+  begin
+    QuitProgram;
+    goto InputDone;
+  end;
+  PrevKey := Key;
+  if not AcceptKey then
+    goto NextInput;
+  if NoEcho = 0 then
+    PascalText(SaveX, SaveY, S + ' ')
+  else
+    S[1] := Chr(Key);
+  InputResult := 0;
   InputDone: ;
 end;
 
 procedure ReadChoice(a, b: Byte; Choices: string; var S: string);
 var
-  Tmp: string;
   Special: Boolean;
 begin
-  Tmp := Choices;
   repeat
     EscCount := 0;
-    ReadInput(a, b, Tmp, S);
+    ReadInput(a, b, Choices, S);
     Special := (SoundKey = 19) and (InputResult = 4);
     if Special then
       SoundFlag := Ord(SoundFlag = 0);
   until (not Special) or GameQuitFlag;
 end;
 
-function StringWidth(var S: string): Word;
+function StringWidth(var S: string): Integer;
 begin
   StringWidth := Length(S) * 8;
 end;
@@ -729,10 +691,9 @@ end;
 
 procedure LoadFont(FileName: string);
 var
-  H, R: Word;
+  R: Word;
 begin
-  H := UFont.OpenFontFile(1, FileName);
-  FontHandle := H;
+  FontHandle := UFont.OpenFontFile(1, FileName);
   if FontHandle < 1 then
     Halt($CB);
   R := UFont.LoadFontObject(FontHandle);
@@ -748,30 +709,27 @@ begin
     DrawFontText('Problem unloading font.');
 end;
 
-procedure PlayTone(StartFreq, EndFreq, Duration: Word; KeepSound: Boolean);
+procedure PlayTone(StartFreq, EndFreq, Duration: Integer; KeepSound: Boolean);
 var
-  Diff, Step, DelayTime, Count: Word;
+  Diff, Step, DelayTime, Count: Integer;
   Ratio: Real;
 begin
-  if StartFreq > EndFreq then
-    Diff := StartFreq - EndFreq
-  else
-    Diff := EndFreq - StartFreq;
+  Diff := Abs(EndFreq - StartFreq);
   if Duration <> 0 then
-    Ratio := Diff / Duration
+    Ratio := Abs(Diff / Duration)
   else
     Ratio := 0.0;
-  if Ratio = 0.0 then
+  if Abs(Ratio) = 0.0 then
   begin
     Step := 1;
     DelayTime := Duration;
   end;
-  if (Ratio > 0.0) and (Ratio < 1.0) then
+  if (Abs(Ratio) < 1.0) and (Ratio <> 0.0) then
   begin
     Step := 1;
     DelayTime := Round(Duration / Diff);
   end;
-  if Ratio > 1.0 then
+  if Abs(Ratio) > 1.0 then
   begin
     Step := Round(Ratio);
     DelayTime := 1;
@@ -802,34 +760,30 @@ begin
     NoSound;
 end;
 
-procedure PlayRandomTone(Base, Top, Count: Word);
+procedure PlayRandomTone(Base, Top, Count: Integer);
 var
-  Diff, I, J, Freq: Word;
+  Diff, I, J, Freq: Integer;
 begin
-  if Base > Top then
-    Diff := Base - Top
-  else
-    Diff := Top - Base;
+  Diff := Abs(Top - Base);
   I := 0;
   while I <= Count do
   begin
     I := I + 1;
-    J := 1;
-    repeat
+    for J := 1 to 4 do
+    begin
       Freq := Base + Random(Diff);
       if SoundFlag <> 0 then
         Sound(Freq);
-      Inc(J);
-    until J = 4;
+    end;
   end;
   NoSound;
 end;
 
-procedure ReadJoystick(Channel: Byte; var A, B: Word; var B1, B2: Byte);
+procedure ReadJoystick(Channel: Byte; var A, B: Integer; var B1, B2: Byte);
 var
-  M1, M2, X1, X2: Byte;
   Data: array[1..200] of Byte;
   I: Word;
+  M1, M2, X1, X2: Byte;
 begin
   A := 0;
   B := 0;
@@ -846,8 +800,8 @@ begin
     Data[I] := Port[$201];
   for I := 1 to 200 do
   begin
-    A := A + Ord((Data[I] and M1) <> 0);
-    B := B + Ord((Data[I] and M2) <> 0);
+    A := A + Ord((Data[I] and M1) > 0);
+    B := B + Ord((Data[I] and M2) > 0);
   end;
   B1 := Ord((Data[200] and X1) = 0);
   B2 := Ord((Data[200] and X2) = 0);
@@ -855,39 +809,39 @@ end;
 
 function DetectJoystick: Boolean;
 var
-  I: Word;
-  A, B: Word;
+  I: Integer;
+  A, B: Integer;
   B1, B2: Byte;
-  Ok: Boolean;
 begin
-  Ok := True;
+  DetectJoystick := True;
   for I := 1 to 100 do
   begin
     ReadJoystick(1, A, B, B1, B2);
-    if (B1 = 0) and (B2 = 0) then
-      Ok := False;
+    if (B1 <> 0) or (B2 <> 0) then
+      DetectJoystick := False;
   end;
-  DetectJoystick := Ok;
 end;
 
 procedure FatalDiskError(Code: Byte);
 var
-  S: string;
-  Tmp: string;
   Ch: Char;
+  Tmp: string;
+  S: string;
 begin
   DrawResultPanel($2E, $50, $112, $85);
-  if Code = 5 then
-    PascalText($3A, $5A, '   File access denied.')
-  else if Code = $96 then
-    PascalText($3A, $5A, '   Please remove write\protection from the disk.')
-  else if Code = $98 then
-    PascalText($3A, $5A, ' Please insert the disk.')
+  case Code of
+    5:
+      PascalText($3A, $5A, '   File access denied.');
+    $96:
+      PascalText($3A, $5A, '   Please remove write\protection from the disk.');
+    $98:
+      PascalText($3A, $5A, ' Please insert the disk.');
   else
-  begin
-    Str(Code, Tmp);
-    S := '    Disk error: ' + Tmp;
-    PascalText($3A, $5A, S);
+    begin
+      Str(Code, Tmp);
+      S := '    Disk error: ' + Tmp;
+      PascalText($3A, $5A, S);
+    end;
   end;
   PascalText($3A, $78, 'Press any key to continue.');
   Ch := ReadKey;
@@ -896,42 +850,37 @@ end;
 
 function HandleDiskError: Word;
 var
-  Code, Retry, ResultCode: Word;
+  Code, Retry: Integer;
 begin
-  ResultCode := 1;
+  HandleDiskError := 1;
   Code := IOResult;
-  if Code <> 0 then
+  if Code = 0 then
+    Exit;
+  Retry := 0;
+  HandleDiskError := 2;
+  if Code = 5 then
   begin
-    Retry := 0;
-    ResultCode := 2;
-    if Code = 5 then
+    FatalDiskError(5);
+    HandleDiskError := 3;
+  end
+  else if Code = $A2 then
+  begin
+    Delay(100);
+    Retry := Retry + 1;
+    if Retry >= 5 then
     begin
-      FatalDiskError(5);
-      ResultCode := 3;
-    end
-    else if Code = $A2 then
-    begin
-      Delay(100);
-      Retry := Retry + 1;
-      if Retry >= 5 then
-      begin
-        FatalDiskError($A2);
-        ResultCode := 3;
-      end;
-    end
-    else
-      FatalDiskError(Code);
-  end;
-  HandleDiskError := ResultCode;
+      FatalDiskError($A2);
+      HandleDiskError := 3;
+    end;
+  end
+  else
+    FatalDiskError(Code);
 end;
 
 procedure PascalTextXY(X, Y: Word; S: string);
-var
-  Tmp: string[255];
 begin
-  Tmp := S;
   SetTextPos(X, Y);
-  DrawFontText(Tmp);
+  DrawFontText(S);
 end;
 
 procedure ClearRegion(X1, Y1, X2, Y2: Word);
@@ -953,7 +902,7 @@ begin
   GetImage(1, 190, 318, 199, Img^);
   ClearRegion(1, 190, 318, 198);
   GotoXY(1, $19);
-  PascalTextXY($37, $BF, 'Press SPACE BAR to continue');
+  PascalTextXY($37, $BF, PressSpace);
   ReadChoice(0, 0, ' ' + #13, S);
   PutImage(1, 190, Img^, 0);
   FreeMem(Img, Size);
@@ -961,7 +910,7 @@ end;
 
 procedure GetJoystickPosition(var Key: Char);
 var
-  X, Y: Word;
+  X, Y: Integer;
   B1, B2: Byte;
 begin
   Key := #0;
@@ -1010,13 +959,13 @@ begin
   PollKeys(KeyOne, KeyTwo);
   if GameQuitFlag then
     Exit;
-  if KeyOne <> #0 then
+  if KeyOne > #0 then
     Key := KeyOne;
-  if KeyTwo <> #0 then
+  if KeyTwo > #0 then
     Key := Chr(Ord(KeyTwo) + $80);
 end;
 
-function ParseChoice(S: string): Word;
+function ParseChoice(S: string): Integer;
 var
   N: Word;
   Code: Integer;
@@ -1027,7 +976,8 @@ end;
 
 procedure PascalText(X, Y: Word; S: string);
 var
-  P: Word;
+  P: Integer;
+  Tmp: string;
 begin
   SetTextPos(X, Y);
   repeat
@@ -1037,7 +987,10 @@ begin
     else
     begin
       if P > 1 then
-        DrawFontText(Copy(S, 1, P - 1));
+      begin
+        Tmp := Copy(S, 1, P - 1);
+        DrawFontText(Tmp);
+      end;
       Delete(S, 1, P);
     end;
     Y := Y + 9;
@@ -1048,52 +1001,45 @@ begin
   CursorY := Y;
 end;
 
-function WrapText(W: Word; S: string): string;
+function WrapText(W: Integer; S: string): string;
 var
   WordPart, Line, Candidate, Out: string;
-  P, LastW: Word;
-  label WrapNext, WrapDone;
+  P, LastW: Integer;
+  label WrapOuter, WrapInner, WrapDone;
 begin
   Out := '';
+  WrapOuter:
+  if StringWidth(S) <= W then
+    goto WrapDone;
+  while S[1] = ' ' do
+    Delete(S, 1, 1);
   Line := '';
-  while True do
+  WrapInner:
+  P := Pos(' ', S);
+  if (P = 0) or ((W div 8 + 1) < P) then
   begin
-    if StringWidth(S) <= W then
-      goto WrapDone;
-    while S[1] = ' ' do
-      Delete(S, 1, 1);
-    Line := '';
-    while True do
-    begin
-      P := Pos(' ', S);
-      if (P = 0) or ((W div 8 + 1) < P) then
-      begin
-        P := W div 9;
-        Insert(' ', S, P);
-      end;
-      WordPart := Copy(S, 1, P - 1);
-      Candidate := Line + ' ' + WordPart;
-      LastW := StringWidth(Candidate);
-      if LastW <= W then
-      begin
-        Delete(S, 1, P);
-        if Length(Line) > 0 then
-          Line := Line + ' ';
-        Line := Line + WordPart;
-      end
-      else
-      begin
-        Out := Out + Line + '\';
-        goto WrapNext;
-      end;
-    end;
-    WrapNext:
+    P := W div 9;
+    Insert(' ', S, P);
   end;
+  WordPart := Copy(S, 1, P - 1);
+  Candidate := Line + ' ' + WordPart;
+  LastW := StringWidth(Candidate);
+  if LastW <= W then
+  begin
+    Delete(S, 1, P);
+    if Length(Line) > 0 then
+      Line := Line + ' ';
+    Line := Line + WordPart;
+  end;
+  if LastW <= W then
+    goto WrapInner;
+  Out := Out + Line + '\';
+  goto WrapOuter;
   WrapDone: ;
   WrapText := Out + S;
 end;
 
-procedure CenteredText(S: string; X, Y: Word);
+procedure CenteredText(S: string; X, Y: Integer);
 begin
   SetTextPos(X - Trunc(StringWidth(S) / 2), Y);
   DrawFontText(S);
@@ -1137,11 +1083,10 @@ end;
 
 function CountLines(S: string): Word;
 var
-  Count, Len, I: Word;
+  Count, I: Integer;
 begin
   Count := 0;
-  Len := Length(S);
-  for I := 1 to Len do
+  for I := 1 to Length(S) do
     if S[I] = '\' then
       Count := Count + 1;
   CountLines := Count;
@@ -1197,10 +1142,12 @@ var
 begin
   Assign(F, 'games.rec');
   repeat
+    {$I-}
     Reset(F);
+    {$I+}
     Code := HandleDiskError;
   until (Code = 1) or (Code = 3);
-  if Code = 1 then
+  if Code <> 3 then
   begin
     for I := 0 to 39 do
       Read(F, Recs[I]);
@@ -1218,10 +1165,12 @@ var
 begin
   Assign(F, 'games.rec');
   repeat
+    {$I-}
     Rewrite(F);
+    {$I+}
     Code := HandleDiskError;
   until (Code = 1) or (Code = 3);
-  if Code = 1 then
+  if Code <> 3 then
   begin
     for I := 0 to 39 do
       Write(F, Recs[I]);
@@ -1229,19 +1178,16 @@ begin
   end;
 end;
 
-procedure SelectSavedGame(Prefix: string; var Slot: Integer);
+procedure SelectSavedGame(Prefix: TStr6; var Slot: Integer);
 var
-  P: string[6];
-  Recs: TSaveArray;
-  TempRec: TSaveRecord;
-  Lines: array[0..39] of string[27];
-  Locs: array[0..39] of string[27];
-  I, Last, StartIdx, EndIdx, Row: Word;
+  I, Last, StartIdx, EndIdx, Row: Integer;
   RangeStr: string[6];
   Ch: Char;
-  label AskAgain, AskDone;
+  Lines: array[0..39] of string[27];
+  Locs: array[0..39] of string[27];
+  TempRec: TSaveRecord;
+  Recs: TSaveArray;
 begin
-  P := Prefix;
   ReadGameRecords(Recs);
   for I := 0 to 39 do
     if Recs[I].Valid > 0 then
@@ -1253,7 +1199,7 @@ begin
       Locs[I] := GetLocationName(TempRec.Location);
     end;
   ClearDevice;
-  CenteredText(P + 'Saved Games', $A0, 0);
+  CenteredText(Prefix + 'Saved Games', $A0, 0);
   PascalText($24, $12, 'Leader');
   SetColor(1);
   Line($24, $1C, SaveX, $1C);
@@ -1292,15 +1238,9 @@ begin
     ReadChoice(1, 2, RangeStr, Answer);
     if GameQuitFlag then
       Exit;
-    if ParseChoice(Answer) - 1 > Last then
-      goto AskAgain;
-    if ParseChoice(Answer) - 1 < 0 then
-      goto AskAgain;
-    Slot := ParseChoice(Answer) - 1;
-    goto AskDone;
-    AskAgain:
-  until False;
-  AskDone: ;
+  until (ParseChoice(Answer) - 1 <= Last) and
+        (ParseChoice(Answer) - 1 >= 0);
+  Slot := ParseChoice(Answer) - 1;
 end;
 
 procedure ReadHighScores;
@@ -1310,7 +1250,9 @@ var
 begin
   Assign(F, 'hiscores.rec');
   repeat
+    {$I-}
     Reset(F);
+    {$I+}
     Code := HandleDiskError;
   until (Code = 1) or (Code = 3);
   if Code = 1 then
@@ -1331,7 +1273,9 @@ begin
     Exit;
   Assign(F, 'hiscores.rec');
   repeat
+    {$I-}
     Rewrite(F);
+    {$I+}
     Code := HandleDiskError;
   until (Code = 1) or (Code = 3);
   if Code = 1 then
@@ -1343,11 +1287,11 @@ end;
 
 procedure ReadWriteTombstone(var Rec: TTombstone; WriteFlag: Boolean);
 var
+  Idx: Word;
+  I: Word;
   F: file of TTombstone;
   Data: array[0..1] of TTombstone;
   Code: Word;
-  I: Word;
-  Idx: Word;
 begin
   if CurrentLandmark < 8 then
     Idx := 0
@@ -1357,7 +1301,9 @@ begin
     Exit;
   Assign(F, 'TOMB.REC');
   repeat
+    {$I-}
     Reset(F);
+    {$I+}
     Code := HandleDiskError;
   until (Code = 1) or (Code = 3);
   if Code = 1 then
@@ -1369,13 +1315,14 @@ begin
   else
   begin
     for I := 0 to 1 do
-    begin
-      Data[I].F0 := 0;
-      Data[I].F1 := 0;
-      Data[I].F2 := 0;
-      Data[I].Name := '';
-      Data[I].Epitaph := '';
-    end;
+      with Data[I] do
+      begin
+        F0 := 0;
+        F1 := 0;
+        F2 := 0;
+        Name := '';
+        Epitaph := '';
+      end;
   end;
   if not WriteFlag then
     Move(Data[Idx], Rec, $37)
@@ -1383,7 +1330,9 @@ begin
   begin
     Move(Rec, Data[Idx], $37);
     repeat
+      {$I-}
       Rewrite(F);
+      {$I+}
       Code := HandleDiskError;
     until (Code = 1) or (Code = 3);
     if Code = 1 then
@@ -1398,7 +1347,7 @@ end;
 procedure DrawTombstone(Rec: TTombstone);
 var
   Line1, Line2, Line3: string[42];
-  P: Word;
+  P: Integer;
   FillColor, LineColor: Word;
   FontResult: Word;
 begin
@@ -1466,21 +1415,23 @@ begin
   Y := CursorY - Count - 1;
   CursorY := Y;
   for I := 1 to 10 do
-    PascalText(8, CursorY, Scores[I - 1].Name);
+    PascalText(8, CursorY, Scores[I].Name);
   CursorY := Y;
   for I := 1 to 10 do
   begin
-    Score := Scores[I - 1].Score;
+    Score := Scores[I].Score;
     if Score < $7FFF then
       Str(Score: 5, Answer)
     else
       Answer := '';
-    if (Score >= 0) and (Score <= $BB7) then
-      Answer := Answer + '   Greenhorn'
-    else if (Score >= $BB8) and (Score <= $176F) then
-      Answer := Answer + '   Adventurer'
-    else if (Score >= $1770) and (Score <= $7530) then
-      Answer := Answer + '   Trail guide';
+    case Score of
+      0..$BB7:
+        Answer := Answer + '   Greenhorn';
+      $BB8..$176F:
+        Answer := Answer + '   Adventurer';
+      $1770..$7530:
+        Answer := Answer + '   Trail guide';
+    end;
     PascalText($90, CursorY, Answer);
   end;
 end;
@@ -1510,7 +1461,7 @@ begin
   while S[1] = ' ' do
     Delete(S, 1, 1);
   S := '$' + S;
-  while (Length(S) < 8) and Pad do
+  while (Length(S) < 8) and (Pad = True) do
     S := ' ' + S;
   FormatMoney := S;
 end;
@@ -1522,7 +1473,7 @@ end;
 
 function HealthName: TStr10;
 begin
-  HealthName := HealthNames[Trunc(Health / 32.0)];
+  HealthName := HealthNames[Trunc(Health / 35.0)];
 end;
 
 function PaceName: TStr10;
@@ -1548,12 +1499,12 @@ end;
 
 function GetTemperature: Integer;
 begin
-  GetTemperature := TempTable[ClimateZone * 24 + Month * 2 - 1] - 50;
+  GetTemperature := TempTable[ClimateZone, Month * 2 - 1] - 50;
 end;
 
 function TempChangeProb: Real;
 begin
-  TempChangeProb := (TempTable[ClimateZone * 24 + Month * 2] - 30) * 0.003;
+  TempChangeProb := (TempTable[ClimateZone, Month * 2] - 30) * 0.003;
 end;
 
 procedure LossAnimation;
@@ -1616,21 +1567,21 @@ begin
   FoodPounds := Round(R[6]);
 end;
 
-function ResourceLossLine(Index, Count: Word): TStr27;
+function ResourceLossLine(Index: Word; Count: Integer): TStr27;
 var
   S: string[27];
   Num: string[10];
 begin
   S := ResourceNames[Index];
   if Count = 1 then
-  begin
-    if Index = 0 then
-      Delete(S, 3, 2)
-    else if Index = 1 then
-      Delete(S, 4, 1)
+    case Index of
+      0:
+        Delete(S, 3, 2);
+      1:
+        Delete(S, 4, 1);
     else
       Delete(S, Pos('s', S), 1);
-  end;
+    end;
   Str(Count, Num);
   ResourceLossLine := Num + ' ' + S;
 end;
@@ -1638,8 +1589,7 @@ end;
 function DrownPeople(P: Real): string;
 var
   S: string;
-  Alive, First, I: Word;
-  label DrownDone;
+  Alive, First, I: Integer;
 begin
   S := '';
   Alive := AliveCount;
@@ -1647,8 +1597,7 @@ begin
     First := 1
   else
     First := 0;
-  I := Alive - 1;
-  while I >= First do
+  for I := Alive - 1 downto First do
   begin
     if Random < P then
     begin
@@ -1658,11 +1607,7 @@ begin
       if DrownedCount > 10 then
         P := 0.0;
     end;
-    if I = First then
-      goto DrownDone;
-    Dec(I);
   end;
-  DrownDone: ;
   DrownPeople := S;
 end;
 
@@ -1671,7 +1616,6 @@ var
   Oxen, Lost, I: Integer;
   S: string;
 begin
-  S := '';
   Oxen := Trunc(OxenCount + 0.5);
   Lost := 0;
   if Oxen > 0 then
@@ -1679,12 +1623,14 @@ begin
       if Random < P then
         Lost := Lost + 1;
   Str(Lost, Answer);
-  if Lost = 0 then
-    S := ''
-  else if Lost = 1 then
-    S := Answer + ' ox\'
-  else if (Lost >= 2) and (Lost <= 20) then
-    S := Answer + ' oxen\';
+  case Lost of
+    0:
+      S := '';
+    1:
+      S := Answer + ' ox\';
+    2..20:
+      S := Answer + ' oxen\';
+  end;
   if Lost > 0 then
     DrownedCount := DrownedCount + 1;
   OxenCount := Oxen - Lost;
@@ -1697,7 +1643,8 @@ function LoseSupplies(P: Real): string;
 var
   S: string;
   R: TResourceRecord;
-  I, N: Word;
+  I: Word;
+  N: Integer;
 begin
   S := '';
   LoadResourceRecord(R);
@@ -1726,7 +1673,7 @@ begin
   GetImage(1, $BE, $13E, $C6, Img^);
   ClearRegion(1, $BE, $13E, $C6);
   GotoXY(1, $19);
-  PascalTextXY($37, $C0, 'Press SPACE BAR to continue');
+  PascalTextXY($37, $C0, PressSpace);
   ReadChoice(0, 0, ' ' + #13, S);
   EnterFlag := Ord(S[1] = #13);
   PutImage(1, $BE, Img^, 0);
@@ -1763,7 +1710,7 @@ end;
 
 procedure DrawMessagePanel(S: string; Offset: Word);
 var
-  W: Word;
+  W: Integer;
 begin
   W := StringWidth(S) + $1E;
   DrawResultPanel(160 - Trunc(W / 2), Offset + $47,
@@ -1791,8 +1738,9 @@ end;
 
 procedure RandomIllness;
 var
-  Person, Ill: Byte;
+  Person: Byte;
   S: string;
+  Ill: Byte;
   OldActive: Byte;
   OldX, OldY, OldSize: Word;
   OldPtr: Pointer;
@@ -1833,20 +1781,17 @@ begin
   end;
 end;
 
-procedure AddDay(Flag: Byte);
+procedure AddDay(Flag: ShortInt);
 var
   I: Word;
-  FlagB: Word;
-  HealthFactor: Word;
-  TempFactor: Word;
+  FlagB: Integer;
+  HealthFactor: Integer;
+  TempFactor: Integer;
   RPart, RFood, RBase: Real;
 
-  function NeededFood: Word;
-  var
-    R: Word;
+  function NeededFood: Integer;
   begin
-    R := (3 - Rations) * AliveCount;
-    NeededFood := R;
+    NeededFood := (3 - Rations) * AliveCount;
   end;
 
 begin
@@ -1874,7 +1819,7 @@ begin
     end;
   if Random < 0.5 then
   begin
-    WeatherValue := RandomInt(41) + GetTemperature;
+    WeatherValue := GetTemperature + RandomInt(41);
     WeatherChanged := Ord(Random < TempChangeProb);
     WeatherIndex := Trunc((WeatherValue + 10) / 20.0);
     WeatherValue := WeatherIndex;
@@ -1889,7 +1834,7 @@ begin
     if WeatherValue < 2 then
     begin
       WeatherIndex := WeatherIndex + 1;
-      WeatherFactor2 := WeatherFactor1 * 8.0;
+      WeatherFactor2 := 8.0 * WeatherFactor1;
       WeatherFactor1 := 0.0;
     end;
   end;
@@ -1897,7 +1842,7 @@ begin
     TempFactor := 2 - WeatherValue
   else
     TempFactor := WeatherValue - 3;
-  RPart := ClothingCount / AliveCount - (5 - WeatherValue - WeatherValue);
+  RPart := (5 - WeatherValue - WeatherValue) - ClothingCount / AliveCount;
   if RPart < 0.0 then
     RPart := 0.0;
   I := Ord(RPart > 0.5);
@@ -1905,13 +1850,13 @@ begin
     RFood := Rations * 2
   else
     RFood := 8.0;
-  HealthFactor := Ord(WeatherIndex > 7) + Ord(WeatherIndex > 5) +
-    2 * (Pace + 1) * Flag;
+  HealthFactor := 2 * (Pace + 1) * Flag + Ord(WeatherIndex > 5) +
+    Ord(WeatherIndex > 7);
   RBase := HealthTrend * 0.5;
   if (RPart > 0.5) or (FoodPounds = 0) then
     RBase := HealthTrend + 0.8;
   HealthTrend := RBase;
-  Health := Health * 0.9 + TempFactor + RPart + RFood + HealthFactor +
+  Health := 0.9 * Health + TempFactor + RPart + RFood + HealthFactor +
     HealthTrend + SickCount + HealthAdj;
   if FoodPounds > NeededFood then
     FoodPounds := FoodPounds - NeededFood
@@ -1919,8 +1864,8 @@ begin
     FoodPounds := 0;
   if Health > 139.0 then
     RandomIllness;
-  RiverVariation := RiverVariation * 0.9 + WeatherFactor1;
-  RiverLevel := RiverLevel * 0.97 + WeatherFactor2;
+  RiverVariation := 0.9 * RiverVariation + WeatherFactor1;
+  RiverLevel := 0.97 * RiverLevel + WeatherFactor2;
   if RiverLevel > 0.0 then
     if (WeatherValue > 2) or (WeatherIndex = 8) then
     begin
@@ -1954,30 +1899,35 @@ begin
   UImage.FreeImage(BannerImage);
   UnloadFont;
   if ExitCode <> 0 then
-  begin
-    if ExitCode = 1 then
-    begin
-      WriteLn('No graphics hardware was detected.');
-      WriteLn('Your computer must have at least CGA');
-      WriteLn('graphics capability to run Oregon Trail.');
-    end
-    else if ExitCode = 2 then
-    begin
-      WriteLn('Unable to find necessary files.');
-      WriteLn('Please start the program from the');
-      WriteLn('Oregon Trail directory.');
-    end
-    else if ExitCode = $CB then
-      WriteLn('Not enough memory.')
+    case ExitCode of
+      1:
+        begin
+          WriteLn('No graphics hardware was detected.');
+          WriteLn('Your computer must have at least CGA');
+          WriteLn('graphics capability to run Oregon Trail.');
+        end;
+      2:
+        begin
+          WriteLn('Unable to find necessary files.');
+          WriteLn('Please start the program from the');
+          WriteLn('Oregon Trail directory.');
+        end;
+      $CB:
+        WriteLn('Not enough memory.');
     else
-    begin
-      Write('Error: ');
-      WriteLn(ExitCode);
-      WriteLn('Please report this error to MECC.');
+      begin
+        WriteLn('Error: ', ExitCode);
+        WriteLn('Please report this error to MECC.');
+      end;
     end;
-  end;
 end;
 
+procedure InitializeProgram;
+var
+  Mem: LongInt;
+  R: Word;
+  Path: string[79];
+  Ch: Char;
 procedure ReadJoyCalFile;
 var
   F: file of TJoyCalRecord;
@@ -1986,7 +1936,9 @@ var
 begin
   Assign(F, 'JOYCAL.REC');
   repeat
+    {$I-}
     Reset(F);
+    {$I+}
     Code := HandleDiskError;
   until (Code = 1) or (Code = 3);
   if Code = 1 then
@@ -2001,12 +1953,6 @@ begin
   end;
 end;
 
-procedure InitializeProgram;
-var
-  Mem: LongInt;
-  R: Word;
-  Path: string[79];
-  Ch: Char;
 begin
   Mem := MemAvail;
   if Mem < $88B8 then
@@ -2027,22 +1973,21 @@ begin
   if GraphicsColourFlag <> 0 then
   begin
     SetRGBPalette(0, 0, 0, 0);
-    UPCX.DisplayImage('LOGO.256', 0, 0, 0);
-    repeat
+    R := UPCX.DisplayImage('LOGO.256', 0, 0, 0);
+    Path := UMem.ResolveFilePath('OTMCGA.PCL', '');
+    while Length(Path) = 0 do
+    begin
+      DrawResultPanel($2E, $50, $112, $8F);
+      PascalText($3A, $5A, ' Please insert The Oregon\      Trail Disk 2.\\\Press any key to continue.');
+      Ch := ReadKey;
+      RestorePalette;
       Path := UMem.ResolveFilePath('OTMCGA.PCL', '');
-      if Length(Path) = 0 then
-      begin
-        DrawResultPanel($2E, $50, $112, $8F);
-        PascalText($3A, $5A, ' Please insert The Oregon\      Trail Disk 2.\\\Press any key to continue.');
-        Ch := ReadKey;
-        RestorePalette;
-      end;
-    until Length(Path) > 0;
+    end;
   end
   else
   begin
     SetBkColor(0);
-    UPCX.DisplayImage('LOGO.004', 0, 0, 0);
+    R := UPCX.DisplayImage('LOGO.004', 0, 0, 0);
   end;
   UImage.LoadImage('banner.pcc', BannerImage);
   PanelActive := PanelDefaultOff;
