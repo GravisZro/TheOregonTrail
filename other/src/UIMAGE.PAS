@@ -9,7 +9,7 @@ interface
 
 function DetectGraphicsDriver: Integer;
 procedure InitialiseGraphics;
-procedure LoadAndShowImage(X, Y: Integer; const FileName: string);
+procedure LoadAndShowImage(X, Y: Integer; FileName: string);
 procedure LoadImageAt(X, Y: Integer; var ImageData);
 procedure DrawImage(X, Y: Integer; var ImageData);
 procedure DrawImageClipped(X, Y, Width, Height: Integer; var ImageData);
@@ -128,7 +128,7 @@ end;
 { 0x14c60:0x021a -- load a PCX image from the active archive and draw it at
   (X,Y).  The image rectangle is read into a local PCX header record
   (bp-$180), and the width/height are derived from its bounds. }
-procedure LoadAndShowImage(X, Y: Integer; const FileName: string);
+procedure LoadAndShowImage(X, Y: Integer; FileName: string);
 var
   NameBuf: string[255];
   Header: array[0..179] of Byte;       { bp-$180, PCX header/record }
