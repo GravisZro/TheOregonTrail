@@ -858,7 +858,7 @@ begin
   if QuitRequested <> 0 then
     Exit;
   if Meat >= 3 then
-    Meat := Round(Meat * 2.0);
+    Meat := Trunc(Meat / 2.0);
   if Meat = 0 then
     MessageText := 'You were unable to shoot any food.'
   else

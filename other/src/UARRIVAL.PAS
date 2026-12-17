@@ -1350,7 +1350,7 @@ var
         MoveRaft(Speed + Direction);
         FlagFB := Ord(Obstacles[0].B > $82);
         FlagFC := Ord(Obstacles[0].D + $E < $32);
-        if (FlagFC = 0) and (FlagFB <> 0) and (FlagFE = 0) then
+        if (FlagFC <> 0) or ((FlagFB <> 0) and (FlagFE = 0)) then
         begin
           BuildDamage(9);
           Speed := -Speed;
@@ -1366,7 +1366,7 @@ var
       if (AbortFlag <> 0) or (QuitRequested <> 0) then
         Exit;
       UpdateSpecials;
-      if FrameCounter = 6 then
+      if Timer = 6 then
         Speed := Direction;
       if FrameCounter mod $258 = 0 then
         Obstacles[7].Active := 1;
