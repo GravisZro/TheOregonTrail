@@ -71,7 +71,7 @@ void calibrateJoystickScreen()
   render::fillRect(0, 22, SCR_W, 1, 1);
   std::string q = "You may calibrate joystick \"A\" for use with this program.";
   int ex = 0, ey = 0;
-  int y = render::pascalTextEx(34, 48, otWrapText(q, 248), 15, &ex, &ey);
+  int y = render::pascalTextEx(34, 53, otWrapText(q, 248), 15, &ex, &ey);
   y = render::pascalTextEx(34, y, "\\Do you want to do this? ", 15, &ex, &ey);
   (void)y;
   render::present();
@@ -81,7 +81,7 @@ void calibrateJoystickScreen()
     return;
   if (c != 'Y')
     return;
-  render::clear(0);
+  render::fillRect(0, 23, SCR_W, SCR_H - 23, 0);
   centeredText(90, "Can't detect joystick \"A\".", 15);
   render::present();
   waitSpacePrompt();
@@ -106,7 +106,7 @@ void eraseTopTenScreen()
     return;
   if (ans == 'Y')
   {
-    game.highScores = assets.defaultHighScores();
+    game.highScores = originalTopTenScores();
     persistHighScores();
   }
 }
@@ -163,16 +163,15 @@ void eraseSavedGamesScreen()
     return;
   if (in[0] == '2')
   {
-    render::clear(0);
     int pex = 0, pey = 0;
     render::pascalTextEx(32, 79, "Are you sure you want to erase\\ALL saved games? ", 15, &pex, &pey);
     render::present();
     char ans = readYesNo(pex, pey);
     if (render::quit)
       return;
+    render::clear(0);
     if (ans == 'N')
       return;
-    render::clear(0);
     render::text(36, 90, "Removing saved games...", 15);
     render::present();
     for (auto& rec : recs)

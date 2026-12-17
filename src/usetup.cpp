@@ -1,6 +1,8 @@
 #include "usetup.h"
 #include "render.h"
 #include <sstream>
+#include <chrono>
+#include <random>
 #include "helpers.h"
 #include "utravel.h"
 #include "uui.h"
@@ -313,12 +315,10 @@ std::string inputOtherNames(const std::string& leader)
         for (int i = slot; i < 4; ++i)
         {
           int idx = 0;
-          for (int tries = 0; tries < 100; ++tries)
+          do
           {
             idx = game.rngInt(10);
-            if (!used[idx])
-              break;
-          }
+          } while (used[idx]);
           used[idx] = true;
           names[i] = defaultNames[idx];
         }
@@ -426,7 +426,11 @@ bool nameConfirmation(std::vector<std::string>& names)
     // 0x1bb3 normalizes YES/NO/Y/N to a single uppercase Y or N.
     char ans = readYesNo(200, 192);
     if (!ans)
-      return false;
+    {
+      if (render::quit)
+        return false;
+      continue;
+    }
     if (ans == 'Y')
     {
       render::clear(0);
@@ -439,8 +443,10 @@ bool nameConfirmation(std::vector<std::string>& names)
     render::pascalText(0, 192, "Change which name? ", 15);
     render::present();
     std::string which = readMenuInput(0 + 19 * 8, 192, "12345");
-    if (render::quit || which.empty())
+    if (render::quit)
       return false;
+    if (which.empty())
+      continue;
     int idx = which[0] - '1';
     if (idx < 0 || idx > 4)
       continue;
@@ -566,7 +572,7 @@ int storeMenu(int oxen, int food, int clothing, int bullets, int billCents, cons
   int cursorX = (!actionVerb.empty() && actionVerb[0] == 'b') ? 197 : 221;
   std::string in = readMenuInput(cursorX, 160, "12345", true, 1, 1);
   if (render::quit || in.empty())
-    return 5;
+    return -1;
   if (in[0] == ' ')
     return 5;
   return in[0] - '1';
@@ -581,7 +587,7 @@ void storeFinishMessage()
   waitSpacePrompt();
 }
 
-void openStore(bool initial)
+bool openStore(bool initial)
 {
   if (initial)
   {
@@ -629,20 +635,20 @@ void openStore(bool initial)
     for (int i = 0; i < 5; ++i)
       catBills[i] = std::max(0, catCost(p, i) - catCost(start, i));
     int c = storeMenu(p.oxen, p.food, p.clothing, p.bullets, totalBill, catBills, actionVerb);
-    if (render::quit)
-      return;
+    if (render::quit || c < 0)
+      return false;
     if (c == 5)
     {
       // Checkout / validation flow from 0x1938:0x1bb9..0x1dfd.
       bool hadError = false;
-      if (initial && catBills[0] == 0)
+      if (catBills[0] == 0)
       {
         render::fillRect(75, 130, SCR_W - 75, SCR_H - 130, 0);
         render::pascalText(85, 130, "Don't forget, you'll need\\oxen to pull your wagon.", 15);
         render::present();
         waitSpacePrompt();
         if (render::quit)
-          return;
+          return false;
         hadError = true;
       }
       if (totalBill > game.cashCents)
@@ -656,7 +662,7 @@ void openStore(bool initial)
         render::present();
         waitSpacePrompt();
         if (render::quit)
-          return;
+          return false;
         hadError = true;
       }
       if (hadError)
@@ -669,7 +675,7 @@ void openStore(bool initial)
       game.axles = p.axles;
       game.tongues = p.tongues;
       game.cashCents -= std::max(0, totalBill);
-      return;
+      return true;
     }
     int billSoFar = totalBill;
     if (c == 0)
@@ -687,7 +693,7 @@ void openStore(bool initial)
         render::present();
         int yokes = storeReadQuantity(ex, ey, "123456789", 1);
         if (yokes < 0)
-          return;
+          return false;
         p.oxen = yokes * 2;
         break;
       }
@@ -710,7 +716,7 @@ void openStore(bool initial)
         render::present();
         int lbs = storeReadQuantity(ex, ey, "0123456789", 4);
         if (lbs < 0)
-          return;
+          return false;
         if (lbs > 2000)
         {
           render::fillRect(85, 38, SCR_W - 85, 137 - 38 + 1, 0);
@@ -718,7 +724,7 @@ void openStore(bool initial)
           render::present();
           waitSpacePrompt();
           if (render::quit)
-            return;
+            return false;
           render::fillRect(85, 35, SCR_W - 85, 137 - 35 + 1, 0);
           render::text(85, 191, "Bill so far: " + storeMoney(billSoFar), 15);
           render::present();
@@ -741,7 +747,7 @@ void openStore(bool initial)
       render::present();
       int sets = storeReadQuantity(ex, ey, "0123456789", 2);
       if (sets < 0)
-        return;
+        return false;
       p.clothing = sets;
     }
     else if (c == 3)
@@ -756,7 +762,7 @@ void openStore(bool initial)
       render::present();
       int boxes = storeReadQuantity(ex, ey, "0123456789", 2);
       if (boxes < 0)
-        return;
+        return false;
       p.bullets = boxes * 20;
     }
     else if (c == 4)
@@ -785,7 +791,7 @@ void openStore(bool initial)
           render::present();
           int qty = storeReadQuantity(ex, ey, "0123456789", 1);
           if (qty < 0)
-            return;
+            return false;
           if (qty > 3)
           {
             render::fillRect(85, 112, SCR_W - 85, 18, 0);
@@ -793,7 +799,7 @@ void openStore(bool initial)
             render::present();
             waitSpacePrompt();
             if (render::quit)
-              return;
+              return false;
             render::text(85, 191, "Bill so far: " + storeMoney(billSoFar), 15);
             render::fillRect(85, 112, SCR_W - 85, 18, 0);
             render::present();
@@ -945,24 +951,22 @@ bool loadOrCreateGame()
         return true;
       if (render::quit)
         return false;
+      return newGameSetup();
     }
     if (ans == 'N')
-      newGameSetup();
+      return newGameSetup();
+    return false;
   }
-  else
-  {
-    newGameSetup();
-  }
-  return !render::quit;
+  return newGameSetup();
 }
 
-void newGameSetup()
+bool newGameSetup()
 {
   game.newGame();
   // Occupation (exact 0xd080:0x1f2 screen)
   int occ = occupationMenu();
   if (occ < 0 || render::quit)
-    return;
+    return false;
   game.setOccupation((Occupation)occ);
   // Names (0xd080:0x4d0 FAMILY.PCC screens)
   std::string leader;
@@ -970,26 +974,16 @@ void newGameSetup()
   {
     leader = inputOnFamily("What is the first name of the\\wagon leader? ", 34, 119, 146, 128, 10, "");
     if (render::quit)
-      return;
+      return false;
     if (blankName(leader))
       leader.clear();
   }
   while (leader.empty());
   std::string others = inputOtherNames(leader);
-  if (render::quit)
-    return;
-  if (others.empty())
-    others = "Anna, Mary, Joey, Beth";
+  if (render::quit || others.empty())
+    return false;
   std::vector<std::string> names;
   names.push_back(leader);
-  if (others.empty())
-  {
-    names.push_back("Anna");
-    names.push_back("Mary");
-    names.push_back("Joey");
-    names.push_back("Beth");
-  }
-  else
   {
     std::stringstream ss(others);
     std::string tok;
@@ -1004,28 +998,24 @@ void newGameSetup()
     while (names.size() < 5)
       names.push_back("Traveler" + std::to_string(names.size()));
   }
-  if (render::quit)
-    return;
-  if (!nameConfirmation(names))
-  {
-    if (render::quit)
-      return;
-  }
+  if (!nameConfirmation(names) || render::quit)
+    return false;
   game.initParty(names);
   // Month (exact 0xd080:0xa4f screen)
   int monthSel = monthMenu();
   if (monthSel < 0 || render::quit)
-    return;
+    return false;
   game.month = monthSel + 1; // 0-based Game month (March == 2)
   storeIntro();
   if (render::quit)
-    return;
-  openStore(true);
+    return false;
+  if (!openStore(true))
+    return false;
   if (render::quit)
-    return;
+    return false;
   storeFinishMessage();
   if (render::quit)
-    return;
+    return false;
   game.currentLandmark = 0;
   game.nextLandmark = kLandmarks[0].next;
   game.distanceRemaining = kLandmarks[0].distance;
@@ -1077,12 +1067,22 @@ void newGameSetup()
   real48ToBytes(wB, game.rawWeatherB);
   game.atFort = true;
   landmarkTalk = true;
+  return true;
 }
 
 void startNewTravel()
 {
   game.gameOver = false;
   game.reachedOregon = false;
+  if (!render::headless)
+  {
+    std::random_device rd;
+    uint32_t seed = (uint32_t)std::chrono::high_resolution_clock::now().time_since_epoch().count();
+    seed ^= ((uint32_t)rd() << 1) ^ (uint32_t)rd();
+    if (seed == 0)
+      seed = 1;
+    game.setSeed(seed);
+  }
   if (!loadOrCreateGame() || render::quit)
     return;
   travelLoop(true);

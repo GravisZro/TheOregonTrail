@@ -218,6 +218,20 @@ public:
   void killPerson(int index, const std::string& cause);
   void checkDeath();
 
+  // Shared Pascal helper routines (UGDATA / UUI / URIVER).
+  Real48 oxenValue() const;
+  void setOxenValue(double v);
+  int riverWeatherIndex() const;
+  void updateRiverConditions();
+  int selectRandomPerson();
+  void removePartyMember(int index);
+  std::string randomIllness();
+  std::string loseSupplies(const Real48& p);
+  std::string loseOxen(const Real48& p);
+  std::string drownPeople(const Real48& p);
+  std::string loseDaysEvent(const std::string& msg, int count);
+
+
   // ----- top ten / tombstones -----
   std::vector<HighScore> highScores;
   std::vector<Tombstone> tombstones;
@@ -231,18 +245,7 @@ private:
     pendingMessages.push_back(s);
   }
 
-  // Shared Pascal helper routines (UGDATA / UUI / URIVER).
-  Real48 oxenValue() const;
-  void setOxenValue(double v);
-  int riverWeatherIndex() const;
-  void updateRiverConditions();
-  int selectRandomPerson();
-  void removePartyMember(int index);
-  std::string randomIllness();
-  std::string loseSupplies(const Real48& p);
-  std::string loseOxen(const Real48& p);
-  std::string drownPeople(const Real48& p);
-  std::string loseDaysEvent(const std::string& msg, int count);
+
 };
 
 int daysInMonth(int month, int year);

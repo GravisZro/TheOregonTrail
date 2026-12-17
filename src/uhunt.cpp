@@ -44,6 +44,8 @@ int mapHuntingKey(SDL_Keycode k)
       return '3';
     case SDLK_KP_4:
       return '4';
+    case SDLK_p:
+      return 0x10;
     case SDLK_KP_5:
       return '5';
     case SDLK_KP_6:
@@ -144,7 +146,7 @@ int runHuntingGame()
     // the 7-frame timer sync advances one tick per iteration, with no
     // scripted input consumed during the hunt.
     // Original 0x6060:0x183b exits when elapsed ticks > 565.
-    while (sim.elapsedTicks() <= 565 && !render::quit)
+    while (!sim.timeUp() && !render::quit)
     {
       sim.frameStep();
       auto ops = sim.takeOps();

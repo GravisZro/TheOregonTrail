@@ -270,7 +270,7 @@ void Game::encodeSaveRecord(uint8_t out[143]) const
   }
   out[0x60] = (uint8_t)std::max(0, std::min(255, pace));
   out[0x61] = (uint8_t)std::max(0, std::min(255, rations));
-  put16(out + 0x62, (uint16_t)currentLandmark);
+  out[0x62] = (uint8_t)currentLandmark;
   // 0x15ec/0x15f2 weather Real48 state.
   bool anyA = false, anyB = false;
   for (int i = 0; i < 6; ++i)
@@ -363,7 +363,7 @@ bool Game::decodeSaveRecord(const uint8_t in[143])
   cashCents = (int)std::llround(getReal(in + 0x4a).toDouble() * 100.0);
   pace = in[0x60];
   rations = in[0x61];
-  currentLandmark = (int)get16(in + 0x62);
+  currentLandmark = (int)in[0x62];
   std::memcpy(rawWeatherA, in + 0x64, 6);
   std::memcpy(rawWeatherB, in + 0x6a, 6);
   // 0x320:0x4d4 initializes the weather index from the month/zone

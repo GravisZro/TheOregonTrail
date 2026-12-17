@@ -930,7 +930,7 @@ void drawStatus()
                             Game::weatherName(game.weather),
                             game.healthName(),
                             std::to_string(game.food) + " pounds",
-                            kLandmarks[std::max(0, std::min(17, game.nextLandmark))].name,
+                            std::to_string(game.distanceRemaining) + " miles",
                             std::to_string(game.totalMiles) + " miles" };
   for (int i = 0; i < 6; ++i)
   {
@@ -1638,7 +1638,7 @@ void handleBrokenWagonEvent()
     return;
   }
   // Non-successful repair paths: build the replacement message.
-  std::string prefix = (!repaired) ? "were unable to" : "did not";
+  std::string prefix = yes ? "were unable to" : "did not";
   std::string rep =
       "You " + prefix + " repair the broken wagon " + partName + ".  You must replace it with a spare part.";
   refreshPopup(rep);
@@ -1762,7 +1762,7 @@ void processDailyEvents()
   th[13] = r6(0x7b, 0x71, 0x3d, 0x0a, 0xd7, 0x23);                              // 0.02
   th[14] = (Real48::compare(wA, r6(0x7d, 0xcd, 0xcc, 0xcc, 0xcc, 0x4c)) < 0) ? r6(0x80, 0, 0, 0, 0, 0)
                                                                              : zero; // rawWeatherA < 0.1 -> 0.5
-  for (int idx = 0; idx < 15 && !render::quit && !eventStopRequested; ++idx)
+  for (int idx = 0; idx < 15 && !render::quit && !eventStopRequested && !game.gameOver; ++idx)
   {
     Real48 rv = game.rngReal();
     if (Real48::compare(rv, th[idx]) < 0)
@@ -1977,9 +1977,14 @@ void processDailyEvents()
             eventPopupMessage(msg);
             if (render::quit)
               return;
-            if (game.oxen == 0)
+            double effectiveOxen = game.oxen - (game.oxenHalfWounded ? 0.5 : 0.0);
+            if (effectiveOxen <= 0.0)
             {
+              game.oxen = 0;
+              game.oxenHalfWounded = false;
               eventTradeStop = true;
+              game.noOxenFlag = true;
+              game.missingPart = "an ox";
             }
           }
           else
@@ -2223,21 +2228,44 @@ void processDailyEvents()
           int choice = game.rngInt(4);
           if (choice == 3)
             choice = 6;
-          int* ptrs[7] = { &game.oxen,  &game.clothing, &game.bullets, &game.wheels,
+          int* ptrs[7] = { nullptr, &game.clothing, &game.bullets, &game.wheels,
                            &game.axles, &game.tongues,  &game.food };
-          // Note: original array item 0 is oxen, but thief's
-          // index 0..2 map to oxen/clothing/bullets here.
-          int* pv = ptrs[choice];
+          int* pv = (choice == 0) ? nullptr : ptrs[choice];
+          double available = (choice == 0) ? (game.oxen - (game.oxenHalfWounded ? 0.5 : 0.0))
+                                           : (pv ? (double)*pv : 0.0);
           std::string msg = "A thief comes during the night\\and steals ";
-          if (pv && *pv > 0)
+          if (available > 0.0)
           {
             // 0x320:24a8 constant 100.0 caps the steal roll.
-            int maxSteal = (*pv > 100) ? 100 : *pv;
-            int amt = game.rngInt(maxSteal) + 1;
-            if (amt > *pv)
-              amt = *pv;
-            *pv -= amt;
-            msg += eventItemName(choice, amt) + ".";
+            int maxSteal = (available > 100.0) ? 100 : (int)std::floor(available + 0.5);
+            int amt = (maxSteal > 0) ? (game.rngInt(maxSteal) + 1) : 0;
+            if (amt > 0)
+            {
+              if (choice == 0)
+              {
+                double nv = std::max(0.0, available - (double)amt);
+                double whole = std::floor(nv);
+                double frac = nv - whole;
+                if (frac >= 0.25 && frac <= 0.75)
+                {
+                  game.oxen = (int)whole + 1;
+                  game.oxenHalfWounded = true;
+                }
+                else
+                {
+                  game.oxen = (int)std::floor(nv + 0.5);
+                  game.oxenHalfWounded = false;
+                }
+              }
+              else if (pv)
+              {
+                *pv = std::max(0, *pv - amt);
+              }
+              msg += eventItemName(choice, amt) + ".";
+            }
+          }
+          if (available > 0.0 && !msg.empty() && msg.back() == '.')
+          {
             // 0x320:0x23fb also draws EVENTS rect 0xea8 at
             // (DS:2+0x56, DS:0-0x16) = (298,48); restored
             // after the popup closes.

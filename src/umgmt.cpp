@@ -4,10 +4,9 @@
 #include "uui.h"
 #include "app.h"
 
-void showTopTen(bool original, bool fromMain)
+const std::vector<HighScore>& originalTopTenScores()
 {
-  // Exact port of 0x10490:0x2a47 and 0x0c000:0x433.
-  static const HighScore kOriginalTopTen[10] = {
+  static const std::vector<HighScore> kOriginalTopTen = {
     { "Stephen Meek",    7650 },
     { "Celinda Hines",   5694 },
     { "Andrew Sublette", 4138 },
@@ -19,9 +18,15 @@ void showTopTen(bool original, bool fromMain)
     { "Charles Hopper",  396  },
     { "Elijah White",    250  }
   };
+  return kOriginalTopTen;
+}
+
+void showTopTen(bool original, bool fromMain)
+{
+  // Exact port of 0x10490:0x2a47 and 0x0c000:0x433.
   std::vector<HighScore> list;
   if (original)
-    list.assign(std::begin(kOriginalTopTen), std::end(kOriginalTopTen));
+    list = originalTopTenScores();
   else
     list = game.highScores;
   if (!original)

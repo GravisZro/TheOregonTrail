@@ -50,8 +50,10 @@ void mainMenuLoop()
   {
     drawMainMenuScreen();
     std::string in = readMenuInput(204, 144, "123456");
-    if (render::quit || in.empty())
+    if (render::quit)
       return;
+    if (in.empty())
+      continue;
     int choice = in[0] - '0';
     switch (choice)
     {

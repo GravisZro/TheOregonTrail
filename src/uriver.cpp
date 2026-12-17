@@ -66,8 +66,6 @@ void Game::updateRiverConditions()
   riverWidth = widthR.toIntTrunc();
 
   riverSpeedReal = Real48::add(Real48::fromInt(info.riskBase), rv);
-  if (riverDepth10 < 0)
-    riverDepth10 = 0;
 }
 
 void Game::resetRiver()
@@ -112,6 +110,7 @@ void Game::waitAtRiver()
 // method: 0 = ford, 1 = caulk/float, 2 = ferry, 3 = guide, 4 = wait.
 std::string Game::crossRiver(int method)
 {
+  drownedCount = 0;
   auto ford = [&](int factor) -> std::string
   {
     const Real48 zero = Real48::zero();
@@ -355,78 +354,17 @@ void showRiverInfo()
 
 std::string riverLossSupplies(const Real48& th)
 {
-  int q[7] = { 0, game.clothing, game.bullets, game.wheels, game.axles, game.tongues, game.food };
-  std::string out;
-  for (int idx = 1; idx <= 6; ++idx)
-  {
-    if (q[idx] <= 0)
-      continue;
-    Real48 r = game.rngReal();
-    if (Real48::compare(r, th) < 0)
-    {
-      int lost = game.rngInt(q[idx]) + 1;
-      q[idx] = std::max(0, q[idx] - lost);
-      out += raft::resourceLossLine(idx, lost);
-      out.push_back('\\');
-      ++game.drownedCount;
-    }
-  }
-  game.clothing = q[1];
-  game.bullets = q[2];
-  game.wheels = q[3];
-  game.axles = q[4];
-  game.tongues = q[5];
-  game.food = q[6];
-  return out;
+  return game.loseSupplies(th);
 }
 
 std::string riverLossOxen(const Real48& th)
 {
-  int n = game.oxen;
-  int lost = 0;
-  for (int i = 1; i <= n; ++i)
-  {
-    Real48 r = game.rngReal();
-    if (Real48::compare(r, th) < 0)
-      ++lost;
-  }
-  std::string out;
-  if (lost > 0)
-  {
-    if (lost == 1)
-      out += "1 ox\\";
-    else if (lost <= 20)
-      out += std::to_string(lost) + " oxen\\";
-    game.oxen = std::max(0, game.oxen - lost);
-    ++game.drownedCount;
-  }
-  return out;
+  return game.loseOxen(th);
 }
 
 std::string riverLossDrown(Real48 th)
 {
-  int n = game.aliveCount();
-  int lower = n > 1 ? 1 : 0;
-  std::string out;
-  int total = 0;
-  for (int i = n - 1; i >= lower; --i)
-  {
-    Real48 r = game.rngReal();
-    if (Real48::compare(r, th) < 0)
-    {
-      if (i >= 0 && i < (int)game.party.size() && game.party[i].alive)
-      {
-        out += game.party[i].name + " (drowned)\\";
-        game.party[i].alive = false;
-        game.party[i].health = 0;
-        ++total;
-        ++game.drownedCount;
-        if (game.drownedCount > 10)
-          th = Real48::zero();
-      }
-    }
-  }
-  return out;
+  return game.drownPeople(th);
 }
 
 void drawBevelBorder(int A, int B, int C, int D, int borderColor)
@@ -521,7 +459,7 @@ void showRiverCrossingAnimation(int method, const std::string& msg, const std::s
       if (auto* fl = assets.image("FLOAT"))
         render::drawSprite(fl, kRect[3][0], kRect[3][1], kRect[3][2] + 1, kRect[3][3] + 1,
                            0x7E, 0x6E - kRect[3][3], false);
-      // LossAnimation plays the speaker sweep; it does not alter pixels.
+      lossAnimation();
     }
     else
     {
@@ -590,6 +528,7 @@ bool ferryCrossing(std::string& outMsg)
 void handleRiver()
 {
   // 0x04420:0x0000 RiverCrossing.
+  game.drownedCount = 0;
   game.startRiverIfNeeded();
   riverIntro();
   if (render::quit)
@@ -603,26 +542,7 @@ void handleRiver()
 
   auto updateRiver = [&]()
   {
-    int wi = (game.currentLandmark == 1)    ? 0
-             : (game.currentLandmark == 2)  ? 1
-             : (game.currentLandmark == 9)  ? 2
-             : (game.currentLandmark == 12) ? 3
-                                            : -1;
-    if (wi < 0)
-      return;
-    static const int depthBase[4] = { 1, 1, 20, 6 };
-    static const int widthBase[4] = { 600, 220, 400, 1000 };
-    static const int riskBase[4] = { 3, 2, 5, 7 };
-    Real48 rv = real48FromBytes(game.rawWeatherA);
-    Real48 depth = Real48::add(Real48::fromInt(depthBase[wi]), Real48::mul(Real48::fromDouble(2.0), rv));
-    depth = Real48::mul(depth, Real48::fromDouble(10.0));
-    depth = Real48::add(depth, Real48::fromDouble(0.5));
-    game.riverDepth10 = depth.toIntTrunc();
-    game.riverDepth = game.riverDepth10 / 10;
-    game.riverDepthReal = Real48::div(Real48::fromInt(game.riverDepth10), Real48::fromInt(10));
-    Real48 width = Real48::add(Real48::fromInt(widthBase[wi]), Real48::mul(Real48::fromDouble(15.0), rv));
-    game.riverWidth = width.toIntTrunc();
-    game.riverSpeedReal = Real48::add(Real48::fromInt(riskBase[wi]), rv);
+    game.updateRiverConditions();
   };
 
   auto ford = [&](int factor, std::string& msg, std::string& loss)
@@ -824,6 +744,8 @@ void handleRiver()
       game.cashCents -= 500;
       for (int i = 0; i < days; ++i)
       {
+        if (render::quit)
+          break;
         render::animationDelay(500);
         game.dailyUpdate(0);
         showPendingMessages();

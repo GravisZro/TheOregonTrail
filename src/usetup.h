@@ -15,11 +15,11 @@ int storeReadQuantity(int ex, int ey, const std::string& allowed, int maxLen);
 int storeMenu(int oxen, int food, int clothing, int bullets, int billCents, const int catBills[5],
               const std::string& actionVerb);
 void storeFinishMessage();
-void openStore(bool initial);
+bool openStore(bool initial);
 int occupationMenu();
 int monthMenu();
 bool loadGame();
 int occupationInt();
 bool loadOrCreateGame();
-void newGameSetup();
+bool newGameSetup();
 void startNewTravel();

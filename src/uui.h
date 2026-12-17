@@ -32,3 +32,6 @@ int savedGamesSelect(const std::vector<savefmt::GameRecord>& recs, const std::st
 // Plays one ABC-style song line while polling for SPACE/ENTER.
 // Returns the terminating SDL keycode, 0 when the tune ends, or -1 to quit.
 int playMusicAndWait(const std::string& tune);
+
+// UUI.LossAnimation: sound sweep/delay used by river loss animations.
+void lossAnimation();

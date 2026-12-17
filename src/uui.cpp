@@ -504,7 +504,10 @@ void Game::dailyUpdate(int flag)
 
   if (Real48::compare(hp, ug_c_139()) > 0)
   {
+    int aliveBefore = aliveCount();
     randomIllness();
+    if (aliveCount() < aliveBefore && Real48::compare(hp, Real48::fromInt(105)) > 0)
+      hp = Real48::fromInt(105);
   }
 
   Real48 wa = real48FromBytes(rawWeatherA);
@@ -574,6 +577,34 @@ int musicWait(int durMs, bool& toggleSound)
 }
 
 } // namespace
+
+void lossAnimation()
+{
+  if (game.soundOn)
+  {
+    if (!render::headless)
+    {
+      sound.playTone(120, 30);
+      sound.playTone(160, 50);
+      sound.playTone(85, 70);
+    }
+    static const int kBaseTop[3][2] = { { 20, 220 }, { 200, 2200 }, { 3000, 20000 } };
+    static const int kCount[3] = { 700, 2000, 1000 };
+    for (int seg = 0; seg < 3; ++seg)
+    {
+      int diff = std::abs(kBaseTop[seg][1] - kBaseTop[seg][0]);
+      for (int i = 0; i <= kCount[seg]; ++i)
+      {
+        for (int j = 0; j < 4; ++j)
+          (void)game.rngInt(diff);
+      }
+    }
+  }
+  else if (!render::headless)
+  {
+    SDL_Delay(500);
+  }
+}
 
 int playMusicAndWait(const std::string& tune)
 {

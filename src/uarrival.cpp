@@ -1157,15 +1157,26 @@ namespace raft
     {
       m_game->party[i].alive = false;
       m_game->party[i].health = 0;
+      if (i < 5)
+      {
+        m_game->rawIllness[i] = 0xff;
+        m_game->rawIllnessDays[i] = 0;
+      }
     }
     m_allDead = true;
   }
 
   void Simulation::removePartySlot(int idx)
   {
-    // 0x10490:0x2fcb: drowning the leader sets the all-dead flag; otherwise
-    // move the last active party member into the vacated slot and mark the
-    // trailing slot dead.
+    // UUI.RemovePartyMember: clamp Health to 105, swap the trailing active
+    // member into the vacated slot (name/status/days), and mark the trailing
+    // slot dead.  Keep raw illness arrays synchronized with party state.
+    {
+      Real48 hp = real48FromBytes(m_game->rawHealthPenalty);
+      Real48 lim = Real48::fromDouble(105.0);
+      if (Real48::compare(hp, lim) > 0)
+        real48ToBytes(lim, m_game->rawHealthPenalty);
+    }
     if (idx == 0 && m_game->aliveCount() <= 1)
     {
       if (!m_game->party.empty())
@@ -1173,6 +1184,8 @@ namespace raft
         m_game->party[0].alive = false;
         m_game->party[0].health = 0;
       }
+      m_game->rawIllness[0] = 0xff;
+      m_game->rawIllnessDays[0] = 0;
       m_allDead = true;
       m_game->gameOver = true;
       m_game->won = false;
@@ -1196,13 +1209,27 @@ namespace raft
     {
       m_game->party[last].alive = false;
       m_game->party[last].health = 0;
+      m_game->party[last].illnessDays = 0;
+      if (last < 5)
+      {
+        m_game->rawIllness[last] = 0xff;
+        m_game->rawIllnessDays[last] = 0;
+      }
       return;
+    }
+    if (idx >= 0 && idx < 5 && last >= 0 && last < 5)
+    {
+      m_game->rawIllness[idx] = m_game->rawIllness[last];
+      m_game->rawIllnessDays[idx] = m_game->rawIllnessDays[last];
+      m_game->rawIllness[last] = 0xff;
+      m_game->rawIllnessDays[last] = 0;
     }
     Person moved = m_game->party[last];
     moved.alive = true;
     m_game->party[idx] = moved;
     m_game->party[last].alive = false;
     m_game->party[last].health = 0;
+    m_game->party[last].illnessDays = 0;
   }
 
   void Simulation::drownParty(const Real48& threshold)
@@ -1610,12 +1637,10 @@ void Game::insertHighScore(const std::string& name, int score)
   HighScore h;
   h.name = name.substr(0, 15);
   h.score = (uint16_t)std::min(score, 65535);
-  highScores.push_back(h);
-  std::sort(highScores.begin(), highScores.end(),
-            [](const HighScore& a, const HighScore& b)
-            {
-              return a.score > b.score;
-            });
+  auto it = highScores.begin();
+  while (it != highScores.end() && it->score >= h.score)
+    ++it;
+  highScores.insert(it, h);
   if (highScores.size() > 10)
     highScores.resize(10);
 }
@@ -1817,7 +1842,7 @@ bool doTrade()
   // spent day (and consumes one PRNG step).
   game.dailyUpdate(0);
   showPendingMessages();
-  if (render::quit)
+  if (render::quit || game.gameOver)
     return false;
   render::present();
 
@@ -1883,7 +1908,6 @@ bool doTrade()
     noTrade();
     return false;
   }
-  bool he = R::compare(game.rngReal(), fromBytes(raw67)) <= 0;
   // 0x7ce0:0x152a..1673: if the party does not have the requested
   // amount, print the first sentence plus "You don't have this." and
   // wait SPACE instead of offering the trade.  Otherwise wrap the two
@@ -1898,6 +1922,7 @@ bool doTrade()
     waitSpacePrompt();
     return false;
   }
+  bool he = R::compare(game.rngReal(), fromBytes(raw67)) <= 0;
   std::string msg =
       part1 + std::string(he ? "He" : "She") + " will trade you " + tradeItemPhrase(offerItem, offered) + ".";
   // 0x7ce0:0x1664 wraps the complete offer sentence at 274 px.
@@ -1914,7 +1939,7 @@ bool doTrade()
   bool specialFlag = ((ev.find("wh") != std::string::npos) && (offerItem == 3)) ||
                      ((ev.find("ax") != std::string::npos) && (offerItem == 4)) ||
                      ((ev.find("to") != std::string::npos) && (offerItem == 5));
-  bool special = eventActive && specialFlag;
+  bool special = specialFlag;
   x[offerItem] = R::add(x[offerItem], R::fromInt(offered));
   if (special)
     x[offerItem] = R::sub(x[offerItem], R::fromInt(1));
@@ -1923,6 +1948,8 @@ bool doTrade()
   for (int i = 0; i < 7; ++i)
     out[i] = std::max(0, x[i].toIntRound());
   game.oxen = out[0];
+  if (needItem == 0)
+    game.oxenHalfWounded = false;
   game.clothing = out[1];
   game.bullets = out[2];
   game.wheels = out[3];
@@ -1965,13 +1992,12 @@ void talkToPeople()
   render::clear(0);
   ornamentFrame(0, 170);
   std::string header = d.speaker + " tells you:";
-  std::string wrappedHeader = otWrapText(header, 248);
+  std::string wrappedHeader = otWrapText(header, 248) + "\\";
   int ex = 0, ey = 0;
-  render::pascalTextEx(36, 45, wrappedHeader, 15, &ex, &ey);
-  // Original body starts on the line after the header cursor (y=63)
-  // and is wrapped with surrounding double quotes at width 248.
+  int bodyY = render::pascalTextEx(36, 45, wrappedHeader, 15, &ex, &ey);
+  // Original body starts on the line after the trailing backslash line.
   std::string wrappedBody = otWrapText("\"" + d.text + "\"", 248);
-  render::pascalText(36, 63, wrappedBody, 15);
+  render::pascalText(36, bodyY, wrappedBody, 15);
   waitSpacePrompt();
 }
 
@@ -1992,14 +2018,18 @@ void changePace()
     storedY = render::pascalTextEx(ex, ey, dynStr, 15, &ex, &ey);
     promptAt(36, storedY);
     render::present();
-    std::string in = readMenuInput(204, storedY, "1234");
+    std::string in = readMenuInput(204, storedY, "1234", false, 1, 0);
     if (render::quit || in.empty())
+    {
+      render::clear(0);
       return;
+    }
     {
       int c = in[0] - '0';
       if (c <= 3)
       {
         game.pace = c - 1;
+        render::clear(0);
         return;
       }
       // 0x7ce0:0x25d7..2693 exact pace-help layout.
@@ -2055,7 +2085,8 @@ void changeRations()
     storedY = render::pascalTextEx(descX, ey, s3, 15, &ex, &ey);
     promptAt(36, storedY);
     render::present();
-    std::string in = readMenuInput(204, storedY, "123");
+    std::string in = readMenuInput(204, storedY, "123", false, 1, 0);
+    render::clear(0);
     if (render::quit || in.empty())
       return;
     game.rations = in[0] - '1';
@@ -2085,6 +2116,8 @@ void restPrompt()
     int days = in[0] - '0';
     for (int i = 0; i < days; ++i)
     {
+      if (render::quit || game.gameOver)
+        break;
       // 0x7ce0:0x29d3 / UARRIVAL.RestPrompt: Delay(700), AddDay(0),
       // clear date strip (0,9)-(319,19), redraw centered date.
       SDL_Delay(700);
@@ -2569,7 +2602,6 @@ void handleVictory()
       name = game.leaderName.empty() ? "Traveler" : game.leaderName;
     game.highScores[rank - 1].name = name.substr(0, 15);
     game.highScores[rank - 1].score = (uint16_t)score;
-    persistHighScores();
     // Refresh list below the title and ask whether to change the name.
     render::fillRect(0, 20, SCR_W, 180, 0);
     drawTopTen();
@@ -2584,7 +2616,6 @@ void handleVictory()
       if (c == 'Y' || c == 'y')
       {
         game.highScores[rank - 1] = { "", 0x7fff };
-        persistHighScores();
         render::clear(0);
         drawTopTen();
         render::pascalText(24, 160,
@@ -2596,7 +2627,6 @@ void handleVictory()
           name = game.leaderName.empty() ? "Traveler" : game.leaderName;
         game.highScores[rank - 1].name = name.substr(0, 15);
         game.highScores[rank - 1].score = (uint16_t)score;
-        persistHighScores();
         render::fillRect(0, 20, SCR_W, 180, 0);
         drawTopTen();
         render::pascalText(32, 168, "Would you like to make any\\   changes? ", 15, 0);
@@ -2604,6 +2634,7 @@ void handleVictory()
       }
       else if (c == 'N' || c == 'n')
       {
+        persistHighScores();
         return;
       }
     }
@@ -2724,7 +2755,7 @@ void showTopTenVictory()
 void handleDeath()
 {
   // 0x7ce0:0xf37 death / epitaph / tombstone flow.
-  std::string name = game.party.empty() ? "Traveler" : game.party[0].name;
+  std::string name = !game.leaderName.empty() ? game.leaderName : (game.party.empty() ? "Traveler" : game.party[0].name);
   savefmt::TombstoneRecord rec = savefmt::makeTombstoneRecord(game, name, "");
   int slot = game.currentLandmark < 8 ? 0 : 1;
   // Initial tombstone display with no epitaph, then 0xdb9 SPACE wait.
