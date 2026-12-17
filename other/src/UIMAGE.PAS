@@ -1,46 +1,39 @@
 unit UIMAGE;
 
-{ Reconstructed from image module 0x14c60 (0x14c60..0x150bf).
-  The unit initialises the graphics system and loads/display the original
-  PCX/PCL image resources.  All procedure boundaries and call targets below
-  are taken from re/oregon_annotated.asm. }
+{ Reconstructed from image module 0x14C60 (0x14C60..0x150BF).
+  Graphics driver detection/initialisation and PCX image loading/display. }
 
 interface
 
 function DetectGraphicsDriver: Integer;
 procedure InitialiseGraphics;
-procedure LoadAndShowImage(X, Y: Integer; FileName: string);
-procedure LoadImageAt(X, Y: Integer; var ImageData);
-procedure DrawImage(X, Y: Integer; var ImageData);
-procedure DrawImageClipped(X, Y, Width, Height: Integer; var ImageData);
-function ImageWidth(var ImageData): Integer;
-function ImageHeight(var ImageData): Integer;
+procedure LoadAndShowImage(FileName: string; X, Y: Integer);
+procedure LoadImage(FileName: string; var ImageData: Pointer);
+procedure DrawImage(ImageData: Pointer; var ClipRect; Y, X: Integer);
+procedure FreeImage(ImageData: Pointer);
 
 implementation
 
-uses Graph, UUI, UPCX, UFont;
+uses Crt, Graph, UUI, UPCX, UFont;
 
-const
-  { CS literals at 0x14c60 + offsets 0x3e..0x75 }
-  LowerCgaName = 'cga';                { CS:0x3e }
-  UpperCgaName = 'CGA';                { CS:0x42 }
-  VgaDriverName = 'VGA256';            { CS:0x46 }
-  McgaArchive = 'OTMCGA.PCL';          { CS:0x4e }
-  Logo256File = 'LOGO.256';            { CS:0x59 }
-  CgaArchive = 'OTCGA.PCL';            { CS:0x62 }
-  Logo004File = 'LOGO.004';            { CS:0x6c }
-  PaletteFile = 'PAL.256';             { CS:0x75 }
-  GameExitFlag = 0x1520;               { DS:0x1520 }
-  GraphicsColourFlag = 0x179a;         { DS:0x179a, 0 = CGA, 1 = MCGA/VGA }
-  ImageHandle = 0x189c;                { DS:0x189c }
+type
+  TPCXHeader = record
+    Reserved: array[0..3] of Byte;
+    XMin, YMin, XMax, YMax: Word;
+    Rest: array[0..171] of Byte;
+  end;
 
-{ 0x14c60:0x0000 -- detect the graphics driver and accept only VGA/MCGA
-  (driver 9) or MCGA (driver 2); otherwise return Graph error -11. }
+var
+  GraphicsColourFlag: Byte;  { DS:0x179A }
+  ImageHandle: Word;         { DS:0x189C }
+  ArchiveFileName: string;   { DS:0x179C }
+
+{ 0x14C60:0x0000 }
 function DetectGraphicsDriver: Integer;
 var
   Driver, Mode, ResultCode: Integer;
 begin
-  DetectGraph(Driver, Mode);           { Graph 0x03c8 }
+  DetectGraph(Driver, Mode);
   if (Driver = 9) or (Driver = 2) then
     ResultCode := 0
   else
@@ -48,36 +41,32 @@ begin
   DetectGraphicsDriver := ResultCode;
 end;
 
-{ 0x14c60:0x007d -- graphics initialisation sequence. }
+{ 0x14C60:0x007D }
 procedure InitialiseGraphics;
 var
-  Driver, Mode, GraphError: Integer;
-  PathBuffer: string[255];
-  NameBuffer: string[255];
-  ArchiveBuffer: string[255];
-  LogoBuffer: string[255];
-  PaletteBuffer: string[255];
-  Code: Integer;
+  Driver, Mode: Integer;     { bp-4, bp-2 }
+  GraphError: Integer;       { bp-0xA }
+  Code: Integer;             { bp-0xC }
+  ParamBuf1, ParamBuf2: string; { bp-0x50C, bp-0x60C }
+  LogoName: string;          { bp-0x40C }
+  PaletteName: string;       { bp-0x30C }
 begin
-  { Check command-line/environment switches for the CGA fallback using the
-    literals at CS:0x3e and CS:0x42. }
-  FillChar(PathBuffer, SizeOf(PathBuffer), 0);
   if (ParamCount > 0) and
-     ((ParamStr(1) = LowerCgaName) or (ParamStr(1) = UpperCgaName)) then
-    Byte(GraphicsColourFlag) := 0;
+     ((ParamStr(1) = 'cga') or (ParamStr(1) = 'CGA')) then
+    GraphicsColourFlag := 0;
 
-  if Byte(GraphicsColourFlag) <> 0 then
+  if GraphicsColourFlag <> 0 then
   begin
     if DetectGraphicsDriver = -11 then
     begin
-      Byte(GraphicsColourFlag) := 0;
+      GraphicsColourFlag := 0;
       Driver := 1;
       Mode := 1;
     end
     else
     begin
-      Byte(GraphicsColourFlag) := 1;
-      Driver := InstallUserDriver(VgaDriverName, @DetectGraphicsDriver);
+      GraphicsColourFlag := 1;
+      Driver := InstallUserDriver('VGA256', @DetectGraphicsDriver);
       Driver := 0;
     end;
   end
@@ -87,120 +76,115 @@ begin
     Mode := 1;
   end;
 
-  { Use automatic detection (driver 0) unless CGA was forced; then load the
-    selected driver and archive/palette resources. }
   InitGraph(Driver, Mode, '');
   GraphError := GraphResult;
   if GraphError <> 0 then
   begin
-    case GraphError of
-      -2: Halt(1);
-      -3: Halt(2);
-      -5: Halt($cb);
-    end;
+    if GraphError = -2 then
+      Halt(1)
+    else if GraphError = -3 then
+      Halt(2)
+    else if GraphError = -5 then
+      Halt($CB);
   end;
 
-  { Register/load the MCGA or CGA resource archive. }
-  if Byte(GraphicsColourFlag) <> 0 then
+  Code := UPCX.Initialize(0);
+
+  if GraphicsColourFlag <> 0 then
   begin
-    CopyString(McgaArchive, ArchiveBuffer);
-    Word(ImageHandle) := 8;
-    CopyString(Logo256File, LogoBuffer);
+    ArchiveFileName := 'OTMCGA.PCL';
+    ImageHandle := 8;
+    LogoName := 'LOGO.256';
   end
   else
   begin
-    CopyString(CgaArchive, ArchiveBuffer);
-    Word(ImageHandle) := 0;
-    CopyString(Logo004File, LogoBuffer);
+    ArchiveFileName := 'OTCGA.PCL';
+    ImageHandle := 0;
+    LogoName := 'LOGO.004';
   end;
 
-  { UPCX initialisation and font archive setup. }
-  Code := UPCX.OpenArchive(Word(ImageHandle));
-  Code := UFont.Initialise(Word(ImageHandle));
+  Code := UPCX.OpenArchive(ImageHandle);
+  Code := UFont.Initialize(ImageHandle);
 
-  if Byte(GraphicsColourFlag) <> 0 then
+  if GraphicsColourFlag <> 0 then
   begin
-    Code := UPCX.LoadPalette(PaletteFile, PaletteBuffer);
-    Code := UPCX.ApplyPalette(PaletteBuffer);
+    Code := UPCX.LoadPalette(ImageHandle, 'PAL.256', PaletteName);
+    Code := UPCX.ApplyPalette(PaletteName);
   end;
 end;
 
-{ 0x14c60:0x021a -- load a PCX image from the active archive and draw it at
-  (X,Y).  The image rectangle is read into a local PCX header record
-  (bp-$180), and the width/height are derived from its bounds. }
-procedure LoadAndShowImage(X, Y: Integer; FileName: string);
+{ 0x14C60:0x021A }
+procedure LoadAndShowImage(FileName: string; X, Y: Integer);
 var
-  NameBuf: string[255];
-  Header: array[0..179] of Byte;       { bp-$180, PCX header/record }
-  Width, Height, ResultCode: Integer;
+  NameBuf: string;           { bp-0x100 }
+  Header: TPCXHeader;        { bp-0x180 }
+  ResultCode: Integer;       { bp-0x182 }
+  ImageData: Pointer;        { bp-0x186 }
+  Width, Height: Integer;    { bp-0x188, bp-0x18A }
 begin
-  CopyString(FileName, NameBuf);
+  NameBuf := FileName;
   repeat
-    ResultCode := UPCX.GetImageInfo(NameBuf, Header);
+    ResultCode := UPCX.GetImageInfo(ArchiveFileName, NameBuf, Header);
     if ResultCode = -1 then
       UUI.FatalDiskError($98);
   until ResultCode <> -1;
 
-  Width := Word(Header[$04 + 2]) - Word(Header[$04]);
-  Height := Word(Header[$06 + 2]) - Word(Header[$06]);
-  ResultCode := UPCX.LoadImage(Width, Height, Word(ImageHandle), @Header, 1);
-  ResultCode := UPCX.DecodeImage(NameBuf, @Header);
-  ResultCode := UPCX.PutImage(X, Y, Width, Height, @Header, 1);
-  ResultCode := UPCX.FreeImage(@Header);
+  Width := Header.XMax - Header.XMin;
+  Height := Header.YMax - Header.YMin;
+
+  ResultCode := UPCX.LoadImage(1, ImageData, ImageHandle,
+    Width, Height);
+  ResultCode := UPCX.DecodeImage(ArchiveFileName, NameBuf,
+    ImageData);
+  ResultCode := UPCX.PutImage(ImageData, 0, 0, X, Y,
+    X + Width, Y + Height, 0);
+  ResultCode := UPCX.FreeImage(ImageData);
 end;
 
-{ 0x14c60:0x0321 -- load an image into caller-supplied memory (no display). }
-procedure LoadImageAt(X, Y: Integer; var ImageData);
+{ 0x14C60:0x0321 -- load image, write handle/pointer into ImageData. }
+procedure LoadImage(FileName: string; var ImageData: Pointer);
 var
-  NameBuf: string[255];
-  Header: array[0..185] of Byte;
-  Width, Height, Code: Integer;
+  NameBuf: string;           { bp-0x100 }
+  Header: TPCXHeader;        { bp-0x180 }
+  ResultCode: Integer;       { bp-0x182 }
+  Width, Height: Integer;    { bp-0x184, bp-0x186 }
 begin
-  CopyString(ImageData, NameBuf);
+  NameBuf := FileName;
   repeat
-    Code := UPCX.GetImageInfo(NameBuf, Header);
-    if Code = -1 then
+    ResultCode := UPCX.GetImageInfo(ArchiveFileName, NameBuf, Header);
+    if ResultCode = -1 then
       UUI.FatalDiskError($98);
-  until Code <> -1;
+  until ResultCode <> -1;
 
-  Width := Word(Header[$04 + 2]) - Word(Header[$04]);
-  Height := Word(Header[$06 + 2]) - Word(Header[$06]);
-  Code := UPCX.LoadImage(Width, Height, Word(ImageHandle),
-                         @ImageData, 1);
-  if Code <> 0 then
-  begin
-    { On failure, free/close the handle. }
-    Code := UPCX.FreeImage(@ImageData);
-  end;
-  if Code = -26 then
-    Halt($cb);
+  Width := Header.XMax - Header.XMin;
+  Height := Header.YMax - Header.YMin;
+
+  ResultCode := UPCX.LoadImage(1, ImageData, ImageHandle,
+    Width, Height);
+  if ResultCode = 0 then
+    ResultCode := UPCX.DecodeImage(ArchiveFileName, NameBuf,
+      ImageData);
+  if ResultCode = -$1A then
+    Halt($CB);
 end;
 
-{ 0x14c60:0x03ea -- clipped image blit. Copies the image rectangle to the
-  destination, adding the source/destination clip offsets. }
-procedure DrawImageClipped(X, Y, Width, Height: Integer; var ImageData);
+{ 0x14C60:0x03EA }
+procedure DrawImage(ImageData: Pointer; var ClipRect; Y, X: Integer);
 var
-  ClipRect: array[0..3] of Integer;    { bp-8 }
+  Rect: array[0..3] of Integer; { bp-8 }
+  ResultCode: Integer;          { bp-0xA }
+begin
+  Move(ClipRect, Rect, 8);
+  ResultCode := UPCX.PutImage(ImageData, Rect[0], Rect[1],
+    X, Y, X + Rect[2], Y + Rect[3], 0);
+end;
+
+{ 0x14C60:0x043C }
+procedure FreeImage(ImageData: Pointer);
+var
   Code: Integer;
 begin
-  Move(ImageData, ClipRect, 8);
-  Code := UPCX.PutImage(X + Word(ClipRect[1]),
-                        Y + Word(ClipRect[0]),
-                        Width, Height,
-                        ImageData, 1);
-end;
-
-{ 0x14c60:0x043c -- retrieve image width. }
-function ImageWidth(var ImageData): Integer;
-begin
-  ImageWidth := UPCX.ImageWidth(@ImageData);
-end;
-
-{ 0x14c60:0x?? -- retrieve image height. The original module ends with the
-  image width helper; height is stored alongside it in the PCX record. }
-function ImageHeight(var ImageData): Integer;
-begin
-  ImageHeight := UPCX.ImageHeight(@ImageData);
+  Code := UPCX.FreeImage(ImageData);
 end;
 
 end.

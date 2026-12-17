@@ -1,9 +1,8 @@
 unit USAVE;
 
-{ Reconstructed from image module 0x0cdb0.
-  The original unit contains the "save game" screen reached from the travel
-  menu (Esc).  Calls into UUI / USetup are identified from the original call targets
-  and string literals in re/oregon_annotated.asm. }
+{ Reconstructed from image module 0x0CDB0 (function at 0x00DF).
+  Save-game flow: confirm saving, find a free slot (or erase another
+  game), copy the current game record, and write GAMES.REC. }
 
 interface
 
@@ -11,82 +10,88 @@ procedure SaveGame;
 
 implementation
 
-uses Crt, Graph, UUI, USetup;
-
-const
-  MaxSavedGames = 40;
-  SaveRecordSize = 143;                  { $8f bytes, matching GAMES.REC }
+uses Crt, Graph, UUI;
 
 type
-  TSaveBuffer = array[0..MaxSavedGames - 1] of array[0..SaveRecordSize - 1] of Byte;
+  TSaveRecord = array[0..142] of Byte;   { 0x8F bytes }
+  TSaveArray = array[0..39] of TSaveRecord;
+
+const
+  LeavingTitle = 'Leaving the Oregon Trail';
+  SaveQuestion = 'Do you want to save your game? ';
+  NoAnswer = 'N';
+  NoSpaceWarning = 'There is not enough space on the\disk to save your game, ' +
+    'unless\another game is erased first.\\Do you want to ' +
+    'erase another\game? ';
+  ErasePrefix = 'Erase ';
+  GameSaved = 'Your game has been saved.';
 
 var
-  SaveRecords: TSaveBuffer;              { [bp-$1704], read from GAMES.REC }
+  QuitRequested: Byte;      { DS:0x1520 }
+  Answer: string;           { DS:0x141A }
+  ScreenMargin: Word;       { DS:0x06A0 }
+  HeaderTop: Word;          { DS:0x069E }
+  CurrentGameRecord: TSaveRecord; { DS:0x1588 }
 
-{ 0x0cdb0:0x00df }
+{ 0x0CDB0:0x00DF }
 procedure SaveGame;
 var
-  Slot: Integer;                         { [bp-4], initially -1 }
-  Index: Integer;                        { [bp-2] }
-  Answer: string;
+  Records: TSaveArray;      { bp-0x1704 }
+  Slot: Integer;            { bp-4 }
+  Index: Integer;           { bp-2 }
 begin
-  GameQuitFlag := False;                 { DS:0x1520 = 0 }
-  ClearDevice;                           { Graph 0xb71 }
+  QuitRequested := 0;
+  ClearDevice;
+  UUI.CenteredText(LeavingTitle, $A0, 0);
+  UUI.InitScreen($14, HeaderTop);
+  UUI.PascalText($0E, $60, SaveQuestion);
+  GotoXY($22, $0D);
+  UUI.ReadLine(Answer);
+  if QuitRequested <> 0 then
+    Exit;
+  if Answer = NoAnswer then
+    Exit;
 
-  CenterText(0, 'Do you want to erase another\game? ', White);
-  OrnamentFrame(20, DSWord[$069e]);
-
-  WriteLines(60, $0e, $19,
-    'Do you want to erase another\game? ');
-  GotoXY($0d, $22);                      { Crt: GotoXY(13,34) }
-  Answer := ReadLine;                    { UUI 0x1bb3; result in DS:0x141a }
-  if GameQuitFlag then Exit;
-  if not EqualText(Answer, 'Y') then Exit; { UUI 0x10490:0x724 }
-
-  ReadGameRecords(SaveRecords);          { UUI 0x1f84 }
-  HideCursor;                            { UUI 0x1e43 }
+  UUI.ReadGameRecords(Records);
+  UUI.HideCursor;
 
   Slot := -1;
   Index := 0;
-  while (Slot = -1) and (Index < MaxSavedGames) do
+  while (Slot = -1) and (Index < 40) do
   begin
-    if SaveRecords[Index][0] = 0 then
+    if Records[Index][0] = 0 then
       Slot := Index;
-    Inc(Index);
+    Index := Index + 1;
   end;
 
   if Slot = -1 then
   begin
-    { All 40 slots are occupied: ask which saved game to replace. }
-    HideCursor;
-    WriteLines($43, DSWord[$06a0] - 4, $3b,
-      'Which game? ');                   { CS:0x3b }
-    GotoXY($0f, $0b);
-    Answer := ReadLine;
-    if GameQuitFlag then Exit;
-    if not EqualText(Answer, 'Y') then Exit;
-    SelectSavedGame('Erase ', Slot);     { UUI 0x2110 }
-    if GameQuitFlag then Exit;
-
-    ReadGameRecords(SaveRecords);
-    if (Slot < MaxSavedGames) and (Slot >= 0) then
-    begin
-      for Index := Slot to MaxSavedGames - 2 do
-        Move(SaveRecords[Index + 1], SaveRecords[Index], SaveRecordSize);
-      Slot := MaxSavedGames - 1;
-    end;
+    UUI.HideCursor;
+    UUI.PascalText(ScreenMargin - 4, $43, NoSpaceWarning);
+    GotoXY($0B, $0F);
+    UUI.ReadLine(Answer);
+    if QuitRequested <> 0 then
+      Exit;
+    if Answer = NoAnswer then
+      Exit;
+    UUI.SelectSavedGame(ErasePrefix, Slot);
+    if QuitRequested <> 0 then
+      Exit;
+    UUI.ReadGameRecords(Records);
+    for Index := Slot to 38 do
+      Move(Records[Index + 1], Records[Index], $8F);
+    Slot := 39;
   end;
 
-  { Serialize the current game into the selected 143-byte slot and write
-    the whole GAMES.REC image. }
-  Move(GameRecord, SaveRecords[Slot], SaveRecordSize); { System Move }
-  WriteGameRecords(SaveRecords);         { UUI 0x202a }
-  if GameQuitFlag then Exit;
+  Move(CurrentGameRecord, Records[Slot], $8F);
+  UUI.WriteGameRecords(Records);
+  if QuitRequested <> 0 then
+    Exit;
 
   ClearDevice;
-  OrnamentFrame(20, DSWord[$069e]);
-  CenterText($5a, 'Your game has been saved.', $a0);
-  WaitSpace;
+  UUI.InitScreen($14, HeaderTop);
+  UUI.CenteredText(GameSaved, $A0, $5A);
+  UUI.WaitSpace;
 end;
 
 end.
