@@ -1318,13 +1318,13 @@ void openFortStore()
 
   auto showError = [&](const std::string& msg, bool wrap)
   {
+    render::beginTransition();
     render::fillRect(0, 160, SCR_W, SCR_H - 160, kBlack);
     if (wrap)
       render::pascalText(0, 160, otWrapText(msg, 270), kWhite, kBlack);
     else
       render::pascalText(0, 160, msg, kWhite, kBlack);
-    render::present();
-    waitSpacePrompt();
+    waitSpacePrompt(true);
   };
   auto validateAndReport = [&](int item, int qty, bool quantityEntered) -> bool
   {
@@ -1336,6 +1336,7 @@ void openFortStore()
     return false;
   };
 
+  bool firstPrompt = true;
   while (!render::quit)
   {
     // 0x7ce0:0x1f8f clears only the lower prompt area (y133..199).
@@ -1343,7 +1344,13 @@ void openFortStore()
     std::string prompt = "You have " + money(cash) + " to spend.\\Which number? ";
     int ex = 0, ey = 0;
     render::pascalTextEx(0, 135, prompt, kWhite, &ex, &ey);
-    render::present();
+    if (firstPrompt)
+    {
+      render::presentReveal();
+      firstPrompt = false;
+    }
+    else
+      render::present();
     std::string in = readMenuInput(ex, ey, "12345678", false, 1, 1);
     if (render::quit)
       return;
@@ -1457,10 +1464,10 @@ bool doTrade()
   };
   auto noTrade = [&]()
   {
+    render::beginTransition();
     centeredText(160, "No one wants to", 15);
     centeredText(169, "trade with you today.", 15);
-    render::present();
-    waitSpacePrompt();
+    waitSpacePrompt(true);
   };
 
   drawTradeScreen();
@@ -1470,7 +1477,7 @@ bool doTrade()
   showPendingMessages();
   if (render::quit || game.gameOver)
     return false;
-  render::present();
+  render::presentReveal();
 
   int needItem = game.rngInt(7);
   int offerItem = game.rngInt(7);
@@ -1543,9 +1550,9 @@ bool doTrade()
   if (haveNeed < wanted)
   {
     part1 += "You don't have this.";
+    render::beginTransition();
     render::pascalText(14, 155, otWrapText(part1, 276), 15);
-    render::present();
-    waitSpacePrompt();
+    waitSpacePrompt(true);
     return false;
   }
   bool he = R::compare(game.rngReal(), fromBytes(raw67)) <= 0;
@@ -1621,7 +1628,7 @@ void talkToPeople()
   // Original body starts on the line after the trailing backslash line.
   std::string wrappedBody = otWrapText("\"" + d.text + "\"", 248);
   render::pascalText(36, bodyY, wrappedBody, 15);
-  waitSpacePrompt();
+  waitSpacePrompt(true);
 }
 
 void changePace()
@@ -1640,7 +1647,7 @@ void changePace()
     int storedY = render::pascalTextEx(36, 55, paceStr, 15, &ex, &ey);
     storedY = render::pascalTextEx(ex, ey, dynStr, 15, &ex, &ey);
     promptAt(36, storedY);
-    render::present();
+    render::presentReveal();
     std::string in = readMenuInput(204, storedY, "1234", false, 1, 0);
     if (render::quit || in.empty())
     {
@@ -1674,8 +1681,7 @@ void changePace()
       y = render::pascalTextEx(10, y, otWrapText(paras[1], 300) + "\\", 15, &ex2, &ey2);
       render::fillRect(10, y + 8, 68 - 10 + 1, 1, 1);
       render::pascalText(10, y, otWrapText(paras[2], 300), 15);
-      render::present();
-      waitSpacePrompt();
+      waitSpacePrompt(true);
       if (render::quit)
         return;
       // 0x7ce0:0x26a1 loops back to the pace menu after option 4.
@@ -1707,7 +1713,7 @@ void changeRations()
     storedY = render::pascalTextEx(36, storedY, "  3. ", 15, &ex, &ey);
     storedY = render::pascalTextEx(descX, ey, s3, 15, &ex, &ey);
     promptAt(36, storedY);
-    render::present();
+    render::presentReveal();
     std::string in = readMenuInput(204, storedY, "123", false, 1, 0);
     render::clear(0);
     if (render::quit || in.empty())
@@ -1768,7 +1774,7 @@ int dallesMenu()
   clearInner(20, 170);
   int ex = 0, ey = 0;
   render::pascalTextEx(26, 55, sDalles, 15, &ex, &ey);
-  render::present();
+  render::presentReveal();
   std::string in = readMenuInput(26 + 21 * 8, ey, "12");
   if (render::quit || in.empty())
     return -1;
@@ -1787,7 +1793,7 @@ bool barlowPrompt()
   std::string msg = "You must pay " + money(costCents) + " to travel the\\Barlow road.  Are you willing to do\\this?\\";
   int ex = 0, ey = 0;
   int finalY = render::pascalTextEx(26, 78, msg, 15, &ex, &ey);
-  render::present();
+  render::presentReveal();
   char ans = readYesNo(ex, ey);
   if (render::quit)
     return false;
@@ -1795,9 +1801,9 @@ bool barlowPrompt()
     return false;
   if (game.cashCents < costCents)
   {
+    render::beginTransition();
     render::pascalText(26, finalY, "You do not have enough cash.", 15);
-    render::present();
-    waitSpacePrompt();
+    waitSpacePrompt(true);
     return false;
   }
   return true;
@@ -1889,21 +1895,23 @@ void showRaftInstructions()
     }
   };
   // 0x412e: save/clear (38,49)-(282,82), draw 3-line instructions, wait.
+  render::beginTransition();
   render::fillRect(38, 49, 282 - 38 + 1, 82 - 49 + 1, 0);
   render::pascalText(44, 53,
                      "Use the arrow keys to guide\\your raft through the rushing\\waters of the Columbia River.", 15);
-  waitSpacePrompt();
+  waitSpacePrompt(true);
   if (render::quit)
     return;
   restoreP16(38, 49, 282, 82);
   render::present();
   render::delay(300);
   // Second overlay: clear (34,49)-(284,92), wrap 240 px at (40,53), wait.
+  render::beginTransition();
   render::fillRect(34, 49, 284 - 34 + 1, 92 - 49 + 1, 0);
   std::string s2 =
       otWrapText("After passing the third direction sign, land your raft at the trail to the Willamette Valley.", 240);
   render::pascalText(40, 53, s2, 15);
-  waitSpacePrompt();
+  waitSpacePrompt(true);
   if (render::quit)
     return;
   restoreP16(34, 49, 284, 92);
@@ -1942,7 +1950,7 @@ void handleDalles()
     render::clear(0);
     if (auto* p16 = assets.image("P16"))
       render::drawImage(p16, 0, 0);
-    render::present();
+    render::presentReveal();
     showRaftInstructions();
     if (render::quit)
       return;
@@ -2144,7 +2152,7 @@ void handleVictory()
     const char* how = mult == 2 ? "doubled" : "tripled";
     std::string phrase = std::string("For going as a ") + who + ", your points are " + how + ".";
     render::pascalText(30, 144, otWrapText(phrase, 260), 15, 0);
-    waitSpacePrompt();
+    waitSpacePrompt(true);
     if (render::quit)
       return;
     score = 0;
@@ -2154,18 +2162,18 @@ void handleVictory()
       score += vals[i];
     }
     // 0x7ce0:0xadc function 9 redraws right-hand values + total.
+    render::beginTransition();
     render::fillRect(260, 30, SCR_W - 260, 116 - 30 + 1, 0);
     for (int i = 0; i < 8; ++i)
       render::text(260, 36 + i * 9, fmt5(vals[i]), 15, 0);
     render::text(260, 117, fmt5(score), 15, 0);
-    render::present();
-    waitSpacePrompt();
+    waitSpacePrompt(true);
     if (render::quit)
       return;
   }
   else
   {
-    waitSpacePrompt();
+    waitSpacePrompt(true);
     if (render::quit)
       return;
   }
@@ -2234,7 +2242,7 @@ void handleVictory()
     drawTopTen();
     render::pascalText(
         24, 160, "Congratulations!  Type your\\name as you would like to see\\it on the Oregon Top Ten list.", 15, 0);
-    render::present();
+    render::presentReveal();
     // ArrivalInOregon repeat loop: on Y it clears the list region, redraws the
     // table, and loops straight back to name input (no regenerated prompt).
     while (true)
@@ -2294,8 +2302,7 @@ void handleVictory()
     std::string msg = "You have accumulated " + std::to_string(score) +
                       " points.  This is not enough to qualify for the Oregon Top Ten.";
     render::pascalText(24, 160, otWrapText(msg, 270), 15, 0);
-    render::present();
-    waitSpacePrompt();
+    waitSpacePrompt(true);
   }
 }
 
@@ -2317,7 +2324,7 @@ void handleDeath()
   int slot = game.currentLandmark < 8 ? 0 : 1;
   // Initial tombstone display with no epitaph, then 0xdb9 SPACE wait.
   renderTombstone(rec);
-  render::present();
+  render::presentReveal();
   waitSpacePromptDeath();
   if (render::quit)
     return;

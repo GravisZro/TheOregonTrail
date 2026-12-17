@@ -18,7 +18,7 @@ void learnAboutTrail()
   };
   auto waitPage = [&]() -> bool
   {
-    waitSpacePrompt();
+    waitSpacePrompt(true);
     return !render::quit;
   };
   const int base = 49;

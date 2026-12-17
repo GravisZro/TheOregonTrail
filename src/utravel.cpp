@@ -420,8 +420,7 @@ void showSupplies()
       render::drawSprite(sup, c.sx, c.sy, c.w, c.h, c.dx, c.dy, true);
   }
   drawSuppliesTextBlock();
-  render::present();
-  waitSpacePrompt();
+  waitSpacePrompt(true);
 }
 
 void milesPastLandmarkMessage()
@@ -438,8 +437,7 @@ void milesPastLandmarkMessage()
   std::string msg = "Your party is now " + dist + " past " + lm.name + ".  The next landmark is " + next.name +
                     ", " + nextDist + " away.";
   render::pascalText(30, 70, otWrapText(msg, 260), 15);
-  render::present();
-  waitSpacePrompt();
+  waitSpacePrompt(true);
   landmarkTalk = false;
 }
 
@@ -520,7 +518,7 @@ void showMap()
     mapLine(cx, cy, px, py);
     mapLine(cx - 1, cy, px - 1, py);
   }
-  render::present();
+  render::presentReveal();
   waitSpacePrompt();
   render::cgaMode = false;
   render::present();
@@ -540,7 +538,7 @@ void showTrailStart()
   whiteCentered(169, landmarkDisplayName(game.currentLandmark));
   whiteCentered(178, dateString());
   render::text(55, 192, "Press SPACE BAR to continue", 15);
-  render::present();
+  render::presentReveal();
   if (!render::headless && game.soundOn && !assets.songs().empty())
   {
     while (!render::quit && render::pollKeyNonBlocking() != 0)
@@ -2005,7 +2003,7 @@ void travelLoop(bool initialFromStart)
         continue;
       }
       drawTravelScreen();
-      render::present();
+      render::presentReveal();
       std::string travelIn =
           readMenuInput(170, 192, (landmarkTalk && landmarkHasStore(game.currentLandmark)) ? "123456789" : "12345678");
       if (render::quit)

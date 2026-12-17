@@ -121,7 +121,7 @@ void riverIntro()
                      std::to_string(game.riverWidth) + " feet across, and " + riverDepthString(game) +
                      " feet deep in the middle.";
   render::pascalText(36, 80, otWrapText(desc, 228), 15);
-  waitSpacePrompt();
+  waitSpacePrompt(true);
 }
 
 int riverMenu()
@@ -150,7 +150,7 @@ int riverMenu()
   for (size_t i = 0; i < opts.size(); ++i)
     render::pascalText(4, 95 + 9 * (int)i, opts[i], 15);
   promptAt(4, 152);
-  render::present();
+  render::presentReveal();
   std::string allowed;
   int maxOpt = waitNum + 1;
   for (int i = 1; i <= maxOpt; ++i)
@@ -180,7 +180,7 @@ void showRiverInfo()
     centeredText(9, dateString());
     clearInner(22, 170);
     render::pascalText(36, ys[i], otWrapText(pages[i], 228), 15);
-    waitSpacePrompt();
+    waitSpacePrompt(true);
     if (render::quit)
       return;
   }

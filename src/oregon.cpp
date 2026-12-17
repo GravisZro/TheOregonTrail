@@ -14,13 +14,14 @@
 
 void soundToggleScreen()
 {
+  render::beginTransition();
   game.soundOn = !game.soundOn;
   sound.setEnabled(game.soundOn);
   clearInner(30, 165);
   std::string msg = std::string("The sound is now turned ") + (game.soundOn ? "on." : "off.");
   int y = render::pascalText(36, 80, msg, 15);
   render::pascalText(36, y + 9, "You may turn the sound on or\\off during the program by\\pressing Control-S.", 15);
-  render::present();
+  render::presentReveal();
   waitSpacePrompt();
   if (render::quit)
     return;
@@ -41,7 +42,7 @@ void drawMainMenuScreen()
       15);
   render::pascalText(164, 108, game.soundOn ? "off" : "on", 15);
   render::pascalText(36, 117, "  5. Choose Management Options\\  6. End\\\\What is your choice? ", 15);
-  render::present();
+  render::presentReveal();
 }
 
 void mainMenuLoop()

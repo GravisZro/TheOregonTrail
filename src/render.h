@@ -76,6 +76,12 @@ namespace render
   void trailDelay(int ms);
   void delay(int ms);
   void present();
+  // Start recording draw operations for a progressive transition.  draw
+  // primitives after this point are replayed in order by presentReveal().
+  void beginTransition();
+  // Present the screen by replaying the recorded draw order over durationMs.
+  // Headless mode returns immediately so parity captures stay synchronous.
+  void presentReveal(int durationMs = 200);
   // SDL joystick support (original UUI.GetJoystickPosition / DetectJoystick /
   // GetKey joystick mapping and JOYCAL.REC calibration state).
   bool joystickPresent();

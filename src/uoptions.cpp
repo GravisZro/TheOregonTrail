@@ -56,7 +56,7 @@ int drawManagementOptions()
                              15);
   render::pascalText(26 + 19 * 8, 116, joystickOn ? "on" : "off", 15);
   render::pascalText(26, y, "  7. Calibrate joystick\\  8. Return to the main menu\\\\What is your choice? ", 15);
-  render::present();
+  render::presentReveal();
   std::string in = readMenuInput(26 + 21 * 8, 152, "12345678");
   if (render::quit || in.empty())
     return 8;
@@ -74,8 +74,9 @@ void calibrateJoystickScreen()
   int y = render::pascalTextEx(34, 53, otWrapText(q, 248), 15, &ex, &ey);
   y = render::pascalTextEx(34, y, "\\Do you want to do this? ", 15, &ex, &ey);
   (void)y;
-  render::present();
+  render::presentReveal();
   char c = readYesNo(ex, ey);
+  render::beginTransition();
   render::fillRect(0, 23, SCR_W, SCR_H - 23, 0);
   if (render::quit)
     return;
@@ -84,8 +85,7 @@ void calibrateJoystickScreen()
   if (!render::joystickPresent())
   {
     centeredText(90, "Can't detect joystick \"A\".", 15);
-    render::present();
-    waitSpacePrompt();
+    waitSpacePrompt(true);
     return;
   }
   const char* explain1 =
@@ -96,8 +96,7 @@ void calibrateJoystickScreen()
   render::fillRect(0, 23, SCR_W, SCR_H - 23, 0);
   int y1 = render::pascalTextEx(34, 48, otWrapText(explain1, 248), 15, &ex, &ey);
   render::pascalTextEx(34, y1 + 9, otWrapText(explain2, 248), 15, &ex, &ey);
-  render::present();
-  waitSpacePrompt();
+  waitSpacePrompt(true);
   if (render::quit)
     return;
   render::fillRect(0, 23, SCR_W, SCR_H - 23, 0);
@@ -125,10 +124,10 @@ void calibrateJoystickScreen()
   auto cal = savefmt::readJoycal("JOYCAL.REC");
   render::joystickStoreCalibration(cal, joystickOn);
   savefmt::writeJoycal(cal, "JOYCAL.REC");
+  render::beginTransition();
   render::fillRect(0, 23, SCR_W, SCR_H - 23, 0);
   centeredText(90, "Your joystick is ready for use.", 15);
-  render::present();
-  waitSpacePrompt();
+  waitSpacePrompt(true);
 }
 
 void eraseTopTenScreen()
@@ -142,7 +141,7 @@ void eraseTopTenScreen()
                        "If you erase the current Top Ten\\list, the names and scores will be\\"
                        "replaced by those on the original\\list.\\\\Do you want to do this? ",
                        15, &ex, &ey);
-  render::present();
+  render::presentReveal();
   char ans = readYesNo(ex, ey);
   if (render::quit)
     return;
@@ -167,15 +166,16 @@ void eraseTombstonesScreen()
   int ex = 0, ey = 0;
   int y = render::pascalTextEx(34, 48, otWrapText(body, 248), 15, &ex, &ey);
   y = render::pascalTextEx(34, y, "\\Do you want to do this? ", 15, &ex, &ey);
-  render::present();
+  render::presentReveal();
   char ans = readYesNo(ex, ey);
+  render::beginTransition();
   render::fillRect(0, 23, SCR_W, SCR_H - 23, 0);
   if (render::quit)
     return;
   if (ans == 'Y')
   {
     render::text(36, 90, "Removing tombstones...", 15);
-    render::present();
+    render::presentReveal();
     for (auto& tr : tombRecords)
       tr.fill(0);
     savefmt::zeroTombstoneRecords("TOMB.REC");
@@ -193,15 +193,14 @@ void eraseSavedGamesScreen()
   if (savefmt::gameRecordEmpty(recs[0]))
   {
     centeredText(90, "There are no saved games.", 15);
-    render::present();
-    waitSpacePrompt();
+    waitSpacePrompt(true);
     return;
   }
   int ex = 0, ey = 0;
   render::pascalTextEx(26, 75,
                        "You may:\\\\  1. Erase a single game\\  2. Erase all saved games\\\\What is your choice? ", 15,
                        &ex, &ey);
-  render::present();
+  render::presentReveal();
   std::string in = readMenuInput(ex, ey, "12");
   if (render::quit || in.empty())
     return;
@@ -217,7 +216,7 @@ void eraseSavedGamesScreen()
     if (ans == 'N')
       return;
     render::text(36, 90, "Removing saved games...", 15);
-    render::present();
+    render::presentReveal();
     for (auto& rec : recs)
       rec.fill(0);
     savefmt::writeGameRecords(recs, "GAMES.REC");
@@ -236,7 +235,7 @@ void eraseSavedGamesScreen()
     recs[savefmt::kGameSlots - 1].fill(0);
     render::clear(0);
     render::text(36, 90, "One moment please...", 15);
-    render::present();
+    render::presentReveal();
     savefmt::writeGameRecords(recs, "GAMES.REC");
   }
 }
@@ -244,6 +243,7 @@ void eraseSavedGamesScreen()
 void joystickToggleScreen()
 {
   // 0xf340:0x0D54 -- toggle joystick use, persist JOYCAL.REC, show message.
+  render::beginTransition();
   joystickOn = !joystickOn;
   auto cal = savefmt::readJoycal("JOYCAL.REC");
   render::joystickStoreCalibration(cal, joystickOn);
@@ -253,6 +253,5 @@ void joystickToggleScreen()
                     "\\\\The computer will " + (joystickOn ? "ignore" : "use") +
                     " input from\\your joystick during hunting and \\floating games.";
   render::pascalText(10, 75, msg, 15);
-  render::present();
-  waitSpacePrompt();
+  waitSpacePrompt(true);
 }

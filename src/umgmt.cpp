@@ -81,7 +81,7 @@ void showTopTen(bool original, bool fromMain)
   }
   if (!fromMain)
   {
-    waitSpacePrompt();
+    waitSpacePrompt(true);
     return;
   }
   // 0x0c000:0x49a..0x4b3: 1c5f bevel box (29,153)-(253,180), text
@@ -98,7 +98,7 @@ void showTopTen(bool original, bool fromMain)
   render::fillRect(250, 153, 1, 28, 3);
   int ex = 0, ey = 0;
   render::pascalTextEx(41, 159, "Would you like to see how\\points are earned? ", 15, &ex, &ey);
-  render::present();
+  render::presentReveal();
   if (readYesNo(ex, ey) != 'Y')
     return;
   // Page 1: On Arriving in Oregon (0x0c000:0x4f8..0x5ad)
@@ -123,11 +123,11 @@ void showTopTen(bool original, bool fromMain)
   drawHeading("Points per", "Person", 210, colY);
   render::pascalText(40, colY + 30, "good\\fair\\poor\\very poor", 15);
   render::pascalText(198, colY + 30, "500\\400\\300\\200", 15);
-  render::present();
-  waitSpacePrompt();
+  waitSpacePrompt(true);
   if (render::quit)
     return;
   // Page 2: resources points (0x0c000:0x5d0..0x63f)
+  render::beginTransition();
   render::fillRect(0, 29, SCR_W, SCR_H - 29, 0);
   py = render::pascalText(20, 30,
                           "The resources you arrive with will\\help you get started in the new\\"
@@ -141,11 +141,11 @@ void showTopTen(bool original, bool fromMain)
                      "food (each 25 pounds)\\cash (each 5 dollars)",
                      15);
   render::pascalText(222, colY + 30, "50\\ 4\\ 2\\ 2\\ 1\\ 1\\ 1", 15);
-  render::present();
-  waitSpacePrompt();
+  waitSpacePrompt(true);
   if (render::quit)
     return;
   // Page 3: occupation multiplier (0x0c000:0x661..0x698)
+  render::beginTransition();
   render::fillRect(0, 19, SCR_W, SCR_H - 19, 0);
   render::fillRect(0, 0, SCR_W, 1, 0);
   ornamentFrame(24, 164);
@@ -155,8 +155,7 @@ void showTopTen(bool original, bool fromMain)
                      "points upon arriving in Oregon\\as a carpenter, and triple\\"
                      "points for arriving as a farmer.\\",
                      15);
-  render::present();
-  waitSpacePrompt();
+  waitSpacePrompt(true);
   if (render::quit)
     return;
 }

@@ -45,6 +45,26 @@ namespace render
   bool popupOpenState = false; // original DS:0x1578 popup-open flag
 
   static std::vector<std::vector<uint8_t>> animationFramesStorage;
+  static std::vector<std::vector<uint8_t>> transitionFrames;
+  static bool transitionRecording = false;
+  static bool transitionPlaying = false;
+
+  static void recordTransitionFrame()
+  {
+    if (headless || cgaMode || transitionPlaying || !transitionRecording)
+      return;
+    if (transitionFrames.size() < 512)
+      transitionFrames.emplace_back(fb, fb + SCR_W * SCR_H);
+  }
+
+  void beginTransition()
+  {
+    if (headless || cgaMode || transitionPlaying)
+      return;
+    transitionFrames.clear();
+    transitionRecording = true;
+    transitionFrames.emplace_back(fb, fb + SCR_W * SCR_H);
+  }
 
 bool init(const Palette* p, const BitmapFont* f)
   {
@@ -151,11 +171,18 @@ bool init(const Palette* p, const BitmapFont* f)
     for (int y = 0; y < h; ++y)
       for (int x = 0; x < w; ++x)
         fb[(state.y1 + y) * SCR_W + (state.x1 + x)] = state.saved[(size_t)y * w + x];
+    recordTransitionFrame();
   }
 
   void clear(int idx)
   {
     std::memset(fb, idx, sizeof(fb));
+    if (!headless && !cgaMode && !transitionPlaying)
+    {
+      transitionFrames.clear();
+      transitionRecording = true;
+      recordTransitionFrame();
+    }
   }
 
   void setClip(int x1, int y1, int x2, int y2)
@@ -187,6 +214,7 @@ bool init(const Palette* p, const BitmapFont* f)
     for (int yy = y0; yy < y1; ++yy)
       for (int xx = x0; xx < x1; ++xx)
         fb[yy * SCR_W + xx] = (uint8_t)c;
+    recordTransitionFrame();
   }
 
   void line(int x1, int y1, int x2, int y2, int c)
@@ -211,6 +239,7 @@ bool init(const Palette* p, const BitmapFont* f)
         y1 += sy;
       }
     }
+    recordTransitionFrame();
   }
 
   void rect(int x, int y, int w, int h, int c)
@@ -248,6 +277,7 @@ bool init(const Palette* p, const BitmapFont* f)
           fb[sy * SCR_W + sx] = c;
       }
     }
+    recordTransitionFrame();
   }
 
   void drawImage(const IndexedImage* img, int dx, int dy)
@@ -280,6 +310,7 @@ bool init(const Palette* p, const BitmapFont* f)
         fb[ty * SCR_W + tx] = c;
       }
     }
+    recordTransitionFrame();
   }
 
   void drawRawOpaque(const std::vector<uint8_t>& px, int w, int h, int dx, int dy)
@@ -297,6 +328,7 @@ bool init(const Palette* p, const BitmapFont* f)
         fb[sy * SCR_W + sx] = px[(size_t)y * w + x];
       }
     }
+    recordTransitionFrame();
   }
 
   struct FontState
@@ -425,6 +457,7 @@ bool init(const Palette* p, const BitmapFont* f)
       fontState.flags &= (uint16_t)~0x20;
     drawGlyphEx(x, y, ch, color, bg < 0 ? 0 : bg, true);
     fontState.flags = oldFlags;
+    recordTransitionFrame();
   }
 
   void text(int x, int y, const std::string& s, int color, int bg)
@@ -521,6 +554,7 @@ bool init(const Palette* p, const BitmapFont* f)
     }
     if (!line.empty() || s.empty())
       flushLine();
+    recordTransitionFrame();
   }
 
   int pascalTextEx(int x, int y, const std::string& s, int color, int* endX, int* endY, int bg)
@@ -587,14 +621,14 @@ bool init(const Palette* p, const BitmapFont* f)
     SDL_Delay((Uint32)ms);
   }
 
-  void present()
+  static void presentFrame()
   {
+    if (headless)
+      return;
     if (cgaMode)
     {
       const int OW = SCR_W * 3, OH = SCR_H * 3;
       std::vector<uint8_t> disp = composeCgaDisplay();
-      if (headless)
-        return;
       if ((int)cgaRgba.size() < OW * OH)
         cgaRgba.resize((size_t)OW * OH);
       for (int i = 0; i < OW * OH; ++i)
@@ -609,8 +643,6 @@ bool init(const Palette* p, const BitmapFont* f)
       SDL_RenderPresent(ren);
       return;
     }
-    if (headless)
-      return;
     SDL_RenderSetLogicalSize(ren, SCR_W, SCR_H);
     for (int i = 0; i < SCR_W * SCR_H; ++i)
     {
@@ -621,6 +653,126 @@ bool init(const Palette* p, const BitmapFont* f)
     SDL_RenderClear(ren);
     SDL_RenderCopy(ren, tex, nullptr, nullptr);
     SDL_RenderPresent(ren);
+  }
+
+  void present()
+  {
+    presentFrame();
+    transitionRecording = false;
+    transitionFrames.clear();
+  }
+
+  void presentReveal(int durationMs)
+  {
+    if (headless)
+    {
+      transitionRecording = false;
+      transitionFrames.clear();
+      return;
+    }
+    if (durationMs <= 0 || cgaMode || transitionFrames.empty())
+    {
+      transitionRecording = false;
+      transitionFrames.clear();
+      presentFrame();
+      return;
+    }
+    std::vector<uint8_t> finalFb(fb, fb + SCR_W * SCR_H);
+    auto history = std::move(transitionFrames);
+    transitionFrames.clear();
+    transitionRecording = false;
+    if (history.back() != finalFb)
+      history.push_back(finalFb);
+    // Preserve exact draw order but bound the size of each presented step.
+    std::vector<const std::vector<uint8_t>*> steps;
+    if (history.size() <= 60)
+    {
+      for (const auto& frame : history)
+        steps.push_back(&frame);
+    }
+    else
+    {
+      for (int i = 0; i < 60; ++i)
+      {
+        size_t idx = (size_t)((uint64_t)i * (history.size() - 1) / 59);
+        if (steps.empty() || steps.back() != &history[idx])
+          steps.push_back(&history[idx]);
+      }
+    }
+    transitionPlaying = true;
+    uint32_t start = SDL_GetTicks();
+    bool skipped = false;
+    for (size_t i = 0; i < steps.size() && !quit && !skipped; ++i)
+    {
+      uint32_t target = (uint32_t)((uint64_t)i * (uint32_t)durationMs / (uint32_t)steps.size());
+      while (!quit && !skipped && (uint32_t)(SDL_GetTicks() - start) < target)
+      {
+        SDL_Event e;
+        while (SDL_PollEvent(&e))
+        {
+          if (e.type == SDL_QUIT)
+          {
+            quit = true;
+            break;
+          }
+          if (e.type == SDL_WINDOWEVENT)
+          {
+            handleWindowEvent(e);
+            continue;
+          }
+          if (e.type == SDL_KEYDOWN)
+          {
+            SDL_PushEvent(&e);
+            skipped = true;
+            break;
+          }
+        }
+        if (!quit && !skipped)
+          SDL_Delay(1);
+      }
+      if (quit || skipped)
+        break;
+      std::memcpy(fb, steps[i]->data(), sizeof(fb));
+      presentFrame();
+    }
+    if (!quit && !skipped)
+    {
+      while ((uint32_t)(SDL_GetTicks() - start) < (uint32_t)durationMs)
+      {
+        SDL_Event e;
+        bool done = false;
+        while (SDL_PollEvent(&e))
+        {
+          if (e.type == SDL_QUIT)
+          {
+            quit = true;
+            done = true;
+            break;
+          }
+          if (e.type == SDL_WINDOWEVENT)
+          {
+            handleWindowEvent(e);
+            continue;
+          }
+          if (e.type == SDL_KEYDOWN)
+          {
+            SDL_PushEvent(&e);
+            skipped = true;
+            done = true;
+            break;
+          }
+        }
+        if (quit || skipped || done)
+          break;
+        SDL_Delay(1);
+      }
+    }
+    transitionPlaying = false;
+    if (!quit)
+    {
+      std::memcpy(fb, finalFb.data(), sizeof(fb));
+      presentFrame();
+    }
   }
 
   void cgaSet(int x, int y, int on)

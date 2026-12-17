@@ -11,7 +11,7 @@ void saveGame()
   centeredText(0, "Leaving the Oregon Trail", 15);
   ornamentFrame(20, 170);
   render::pascalText(14, 96, "Do you want to save your game? ", 15);
-  render::present();
+  render::presentReveal();
   char ans = readYesNo(14 + 31 * 8, 96);
   if (render::quit)
     return;
@@ -30,11 +30,12 @@ void saveGame()
   if (slot < 0)
   {
     // NoSpaceWarning (Pascal pascal text at (ScreenMargin-4,$43) = (32,67)).
+    render::beginTransition();
     render::pascalText(32, 67,
                        "There is not enough space on the\\disk to save your game, unless\\"
                        "another game is erased first.\\\\Do you want to erase another\\game? ",
                        15);
-    render::present();
+    render::presentReveal();
     char eraseAns = readYesNo(80, 112);
     if (render::quit)
       return;
@@ -60,6 +61,5 @@ void saveGame()
   render::clear(0);
   ornamentFrame(20, 170);
   centeredText(90, "Your game has been saved.", 15);
-  render::present();
-  waitSpacePrompt();
+  waitSpacePrompt(true);
 }

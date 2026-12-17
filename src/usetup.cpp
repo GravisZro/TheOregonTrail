@@ -192,6 +192,7 @@ std::string inputOnFamily(const std::string& prompt, int promptX, int promptY, i
                           const std::string& initial, const std::vector<std::string>& listNames)
 {
   std::string s = initial;
+  bool firstDraw = true;
   render::flushInputEvents();
   SDL_StartTextInput();
   while (true)
@@ -215,7 +216,13 @@ std::string inputOnFamily(const std::string& prompt, int promptX, int promptY, i
         render::text(25, 144 + (int)i * 9, listNames[i], 15);
     }
     render::text(inputX, inputY, s + "_", 15);
-    render::present();
+    if (firstDraw)
+    {
+      render::presentReveal();
+      firstDraw = false;
+    }
+    else
+      render::present();
     bool gotText = true;
     std::string add;
     int k = render::waitKey(&gotText, &add);
@@ -262,6 +269,7 @@ std::string inputOtherNames(const std::string& leader)
   std::vector<std::string> names(4);
   int slot = 0;
   std::string s;
+  bool firstDraw = true;
   render::flushInputEvents();
   SDL_StartTextInput();
   while (slot < 4)
@@ -285,7 +293,13 @@ std::string inputOtherNames(const std::string& leader)
     render::text(25, 144 + 9 * (slot + 1), s + "_", 15);
     const std::string hint = "(Enter names or press Enter)";
     render::text(160 - (int)hint.size() * 4, 190, hint, 15);
-    render::present();
+    if (firstDraw)
+    {
+      render::presentReveal();
+      firstDraw = false;
+    }
+    else
+      render::present();
     bool gotText = true;
     std::string add;
     int k = render::waitKey(&gotText, &add);
@@ -419,7 +433,7 @@ bool nameConfirmation(std::vector<std::string>& names)
     // 155e(0,189,319,199) clears the hint strip, then ask at (0,192).
     render::fillRect(0, 189, SCR_W, 11, 0);
     render::pascalText(0, 192, "Are these names correct? ", 15);
-    render::present();
+    render::presentReveal();
   };
   while (true)
   {
@@ -483,12 +497,13 @@ void storeIntro()
                        storeMoney(game.cashCents) + " in cash, but you don't have to spend it all now.";
   int ex = 0, ey = 0;
   render::pascalTextEx(30, 82, otWrapText(intro1, 260), 15, &ex, &ey);
-  waitSpacePrompt();
+  waitSpacePrompt(true);
   if (render::quit)
     return;
+  render::beginTransition();
   clearInner(20, 170);
   render::pascalTextEx(24, 90, otWrapText("You can buy whatever you need at Matt's General Store.", 270), 15, &ex, &ey);
-  waitSpacePrompt();
+  waitSpacePrompt(true);
   if (render::quit)
     return;
   render::clear(0);
@@ -497,14 +512,15 @@ void storeIntro()
   render::pascalText(36, 20,
                      "Hello, I'm Matt.  So you're going\\to Oregon!  I can fix you up with\\what you need:", 15);
   render::pascalText(83, 80, "- a team of oxen to pull\\  your wagon\\\\- clothing for both\\  summer and winter", 15);
-  waitSpacePrompt();
+  waitSpacePrompt(true);
   if (render::quit)
     return;
+  render::beginTransition();
   render::fillRect(75, 66, SCR_W - 75, 191 - 66 + 1, 0);
   render::pascalText(
       83, 64, "- plenty of food for the\\  trip\\\\- ammunition for your\\  rifles\\\\- spare parts for your\\  wagon",
       15);
-  waitSpacePrompt();
+  waitSpacePrompt(true);
   if (render::quit)
     return;
   // 0xd080:0xe54/0xe69 clears the right/lower panel and top band
@@ -562,7 +578,7 @@ int storeMenu(int oxen, int food, int clothing, int bullets, int billCents, cons
   (void)food;
   (void)clothing;
   (void)bullets;
-  render::present();
+  render::presentReveal();
   int cursorX = (!actionVerb.empty() && actionVerb[0] == 'b') ? 197 : 221;
   std::string in = readMenuInput(cursorX, 160, "12345", true, 1, 1);
   if (render::quit || in.empty())
@@ -578,7 +594,7 @@ void storeFinishMessage()
   render::pascalText(
       85, 64, "Well then, you're ready\\to start.  Good luck!\\You have a long and\\difficult journey ahead\\of you.",
       15);
-  waitSpacePrompt();
+  waitSpacePrompt(true);
 }
 
 bool openStore(bool initial)
@@ -637,10 +653,10 @@ bool openStore(bool initial)
       bool hadError = false;
       if (catBills[0] == 0)
       {
+        render::beginTransition();
         render::fillRect(75, 130, SCR_W - 75, SCR_H - 130, 0);
         render::pascalText(85, 130, "Don't forget, you'll need\\oxen to pull your wagon.", 15);
-        render::present();
-        waitSpacePrompt();
+        waitSpacePrompt(true);
         if (render::quit)
           return false;
         hadError = true;
@@ -648,13 +664,13 @@ bool openStore(bool initial)
       if (totalBill > game.cashCents)
       {
         actionVerb = "change?";
+        render::beginTransition();
         render::fillRect(75, 130, SCR_W - 75, SCR_H - 130, 0);
         std::string msg = "Okay, that comes to a total\\of " + storeMoney(totalBill) +
                           ".  But I see that\\you only have " + storeMoney(game.cashCents) +
                           ".\\We'd better go over the\\list again.";
         render::pascalText(85, 130, msg, 15);
-        render::present();
-        waitSpacePrompt();
+        waitSpacePrompt(true);
         if (render::quit)
           return false;
         hadError = true;
@@ -684,7 +700,7 @@ bool openStore(bool initial)
                              "There are 2 oxen in a yoke;\\I recommend at least 3 yoke.\\I charge $40 a yoke.\\\\How "
                              "many yoke do you\\want? ",
                              15, &ex, &ey);
-        render::present();
+        render::presentReveal();
         int yokes = storeReadQuantity(ex, ey, "123456789", 1);
         if (yokes < 0)
           return false;
@@ -707,7 +723,7 @@ bool openStore(bool initial)
             "have\\5 people in all.  You'll need\\flour, sugar, bacon, and\\coffee.  My price is 20\\cents a pound.",
             15, &ex, &ey);
         render::pascalTextEx(85, y, "\\How many pounds of food do\\you want? ", 15, &ex, &ey);
-        render::present();
+        render::presentReveal();
         int lbs = storeReadQuantity(ex, ey, "0123456789", 4);
         if (lbs < 0)
           return false;
@@ -738,7 +754,7 @@ bool openStore(bool initial)
                            "You'll need warm clothing in\\the mountains.  I recommend\\taking at least 2 sets "
                            "of\\clothes per person.  Each\\set is $10.00.\\\\How many sets of clothes do\\you want? ",
                            15, &ex, &ey);
-      render::present();
+      render::presentReveal();
       int sets = storeReadQuantity(ex, ey, "0123456789", 2);
       if (sets < 0)
         return false;
@@ -753,7 +769,7 @@ bool openStore(bool initial)
       render::pascalTextEx(
           85, 59, "I sell ammunition in boxes\\of 20 bullets.  Each box\\costs $2.00.\\\\How many boxes do you\\want? ",
           15, &ex, &ey);
-      render::present();
+      render::presentReveal();
       int boxes = storeReadQuantity(ex, ey, "0123456789", 2);
       if (boxes < 0)
         return false;
@@ -771,7 +787,7 @@ bool openStore(bool initial)
       render::pascalText(85, 76, "  wagon wheel  ", 15);
       render::pascalText(85, 85, "  wagon axle\\  wagon tongue\\", 15);
       render::pascalText(205, 76, "- $10 each\\- $10 each\\- $10 each\\", 15);
-      render::present();
+      render::presentReveal();
       int* stock[3] = { &p.wheels, &p.axles, &p.tongues };
       const char* names[3] = { "wheels", "axles", "tongues" };
       for (int i = 0; i < 3; ++i)
@@ -825,7 +841,7 @@ int occupationMenu()
     int ex2 = 0, ey2 = 0;
     storedY = render::pascalTextEx(ex, ey, diffStr, 15, &ex2, &ey2);
     promptAt(36, storedY);
-    render::present();
+    render::presentReveal();
     std::string in = readMenuInput(204, storedY, "1234");
     if (render::quit || in.empty())
       return -1;
@@ -835,6 +851,7 @@ int occupationMenu()
         return c - 1;
       // 0x0d080:0x01f2 calls HideCursor (ClearRegion 0,19..319,170) before
       // drawing the occupation explanation over the ornament backdrop.
+      render::beginTransition();
       clearInner(0, 170);
       int x = 36, y = 34;
       int e1x, e1y;
@@ -848,8 +865,7 @@ int occupationMenu()
                          "deserve!  Therefore, the\\farmer earns the greatest\\"
                          "number of points and the\\banker earns the least.",
                          15);
-      render::present();
-      waitSpacePrompt();
+      waitSpacePrompt(true);
       if (render::quit)
         return -1;
     }
@@ -877,7 +893,7 @@ int monthMenu()
     int y = render::pascalTextEx(36, 34, monthStr, 15, &ex, &ey);
     int ex2 = 0, ey2 = 0;
     y = render::pascalTextEx(36, y, listStr + "What is your choice? ", 15, &ex2, &ey2);
-    render::present();
+    render::presentReveal();
     std::string in = readMenuInput(204, ey2, "123456");
     if (render::quit || in.empty())
       return -1;
@@ -890,8 +906,7 @@ int monthMenu()
       int e1x, e1y;
       int ay = render::pascalTextEx(36, 37, adviceHead, 15, &e1x, &e1y);
       render::pascalTextEx(36, ay, adviceBody, 15, &e1x, &e1y);
-      render::present();
-      waitSpacePrompt();
+      waitSpacePrompt(true);
       if (render::quit)
         return -1;
     }
@@ -938,7 +953,7 @@ bool loadOrCreateGame()
     ornamentFrame(30, 165);
     int ex = 0, ey = 0;
     render::pascalTextEx(16, 95, "Would you like to continue\\a saved game? ", 15, &ex, &ey);
-    render::present();
+    render::presentReveal();
     char ans = readYesNo(ex, ey);
     if (!ans)
       return false;

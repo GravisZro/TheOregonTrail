@@ -237,7 +237,7 @@ void showHuntingInstructions()
     render::drawSprite(terrain, 144, 1, 56 + 1, 48 + 1, 28, 89, false);
     render::drawSprite(terrain, 144, 63, 36 + 1, 14 + 1, 39, 59, false);
   }
-  waitSpacePrompt();
+  waitSpacePrompt(true);
 }
 
 void handleHunt()
@@ -259,7 +259,7 @@ void handleHunt()
     render::drawSprite(sup, 67, 51, 79 + 1, 41 + 1, 20, 139, false);
   render::pascalText(36, 50, otWrapText(msg, 240), 15);
   render::text(55, 192, "Press SPACE BAR to continue", 15);
-  render::present();
+  render::presentReveal();
   render::delay(500);
   while (true)
   {

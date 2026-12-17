@@ -14,7 +14,7 @@ bool landmarkHasStore(int idx);
 std::string landmarkDisplayName(int idx);
 std::string dateString();
 void promptAt(int x, int y);
-void waitSpacePrompt();
+void waitSpacePrompt(bool reveal = false);
 void waitSpacePromptDeath();
 std::string readMenuInput(int cursorX, int cursorY, const std::string& allowed, bool spaceLeaves = false,
                           int maxLen = 1, int minLen = 1);

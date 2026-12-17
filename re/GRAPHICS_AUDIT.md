@@ -223,6 +223,7 @@ generic text wrapping/panels and invented placement rather than transcribed
 - PCX decoding now recognizes standard embedded 768-byte palette trailers on standalone PCX files, and `LOGO.004` is decoded for the `oregontrail cga` startup path with the CGA mode-4 palette.
 - `UUI` music parsing now matches `ParseLength`/`AdjustNote`/`PlayNote` (dot suffixes with no leading digits, no artificial zero-length clamp, original-character sharp/flat checks, and repeated Real48 `Round(Freq / 2.0)` per octave step).
 - `UARRIVAL` raft deletion text and all-dead/rest popup geometry plus `UUI` tombstone/panel details were rechecked against the corrected Pascal modules; C++ already matched the corrected coordinates/text, with obstacle clearing using `LineColor`.
+- Full-screen menu/screen transitions now replay the recorded draw-operation order (clear, image blits, fills/lines, text lines) over the same ~200 ms window as the MECC reveal, so the progression follows the Pascal drawing order rather than a synthetic wipe. Headless parity captures remain synchronous and pixel-identical; key/window events can skip the replay.
 
 - Real48 6-byte floating point library parity-tested against runtime helpers
   0xa29..0xb20; GAMES.REC 40×143 snapshot, HISCORES.REC 10×18, TOMB.REC 2×55

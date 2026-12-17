@@ -892,7 +892,7 @@ void promptAt(int x, int y)
   render::pascalText(x + 21 * 8, y, "_", 15);
 }
 
-void waitSpacePrompt()
+void waitSpacePrompt(bool reveal)
 {
   // 0x10490:0x15a0 saves/clears viewport (1,190)-(318,198), prints the
   // prompt at (55,191) through 0x1521, waits SPACE/ENTER, restores.
@@ -909,7 +909,10 @@ void waitSpacePrompt()
       for (int x = 0; x < w; ++x)
         render::cgaFb[(size_t)(y1 + y) * 640 + (x1 + x)] = 0;
     render::cgaText(55, 191, kPrompt, 15);
-    render::present();
+    if (reveal)
+      render::presentReveal();
+    else
+      render::present();
     while (true)
     {
       int k = render::waitKey();
@@ -930,7 +933,10 @@ void waitSpacePrompt()
       saved[(size_t)y * w + x] = render::fb[(size_t)(y1 + y) * SCR_W + (x1 + x)];
   render::fillRect(x1, y1, w, h, 0);
   render::text(55, 191, kPrompt, 15);
-  render::present();
+  if (reveal)
+    render::presentReveal();
+  else
+    render::present();
   while (true)
   {
     int k = render::waitKey();
@@ -1230,6 +1236,8 @@ int savedGamesSelect(const std::vector<savefmt::GameRecord>& recs, const std::st
   int startIdx = 0;
   while (startIdx <= last)
   {
+    if (startIdx > 0)
+      render::beginTransition();
     render::fillRect(0, 35, SCR_W, SCR_H - 35, 0);
     int endIdx = (startIdx + 11 < last) ? startIdx + 11 : last;
     int cy = 35;
@@ -1244,7 +1252,7 @@ int savedGamesSelect(const std::vector<savefmt::GameRecord>& recs, const std::st
       render::text(130, cy, locs[i], 15);
       cy += 9;
     }
-    render::present();
+    render::presentReveal();
     startIdx = endIdx + 1;
     if (endIdx != last)
     {
