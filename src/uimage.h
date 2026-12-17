@@ -1,3 +1,3 @@
 #pragma once
 
-void showMeccScreen();
+void showMeccScreen(bool cgaLogo = false);

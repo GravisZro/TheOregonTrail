@@ -39,6 +39,7 @@ namespace render
   extern bool popupOpenState; // original DS:0x1578 popup-open flag
 
   bool init(const Palette* p, const BitmapFont* f);
+  void setPalette(const Palette* p);
   void shutdown();
   void popupOpen(int x1, int y1, int x2, int y2, int borderColor = 3);
   void popupClose();
@@ -56,6 +57,16 @@ namespace render
   void drawSprite(const IndexedImage* img, int sx0, int sy0, int sw, int sh, int dx, int dy, bool transparent = true);
   void drawSpriteKey(const IndexedImage* img, int sx0, int sy0, int sw, int sh, int dx, int dy, int keyColor);
   void drawRawOpaque(const std::vector<uint8_t>& px, int w, int h, int dx, int dy);
+  // UFONT-compatible font state and drawing controls.
+  void fontSetColors(int fg, int bg);
+  void fontSetStyle(int a, int b);
+  void fontSetField0C(int value);
+  void fontSetFlags(int value);
+  void fontSetField14(int value);
+  void fontSetSpacing(int value);
+  void fontSetYAdjust(int value);
+  void fontSetRenderMode(int mode);
+  void fontSetScale(int xScale, int yScale);
   void glyph(int x, int y, unsigned char ch, int color, int bg = -1);
   void text(int x, int y, const std::string& s, int color = 15, int bg = 0);
   int pascalTextEx(int x, int y, const std::string& s, int color, int* endX, int* endY, int bg = 0);

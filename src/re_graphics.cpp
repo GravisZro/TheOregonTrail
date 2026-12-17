@@ -1,4 +1,6 @@
 #include "re_graphics.h"
+#include "asset_loader.h"
+#include "assets_data.h"
 #include <cmath>
 #include <algorithm>
 #include <cstring>
@@ -317,14 +319,46 @@ namespace re_graphics
           plot(x, y, g_fillColor);
     }
   }
+  static const BitmapFont& gDebugFont()
+  {
+    static BitmapFont font;
+    static bool init = false;
+    if (!init)
+    {
+      font.decodeGft(asset_bit8x8_gft, asset_bit8x8_gft_size);
+      init = true;
+    }
+    return font;
+  }
   void outtextxy(int x, int y, const std::string& text)
   {
-    (void)x;
-    (void)y;
-    (void)text;
+    const BitmapFont& font = gDebugFont();
+    int cx = x;
+    for (unsigned char ch : text)
+    {
+      if (font.valid)
+      {
+        int gw = std::max(1, std::min(8, (int)font.charWidth(ch)));
+        for (int row = 0; row < font.height && row < 8; ++row)
+        {
+          uint8_t g = font.glyphRow(ch, row);
+          for (int col = 0; col < gw; ++col)
+            if (g & (1 << (7 - col)))
+              plot(cx + col, y + row, g_color);
+        }
+        cx += gw;
+      }
+      else
+      {
+        cx += 8;
+      }
+    }
+    g_x = cx;
+    g_y = y;
   }
-  void outtext(const std::string&)
+  void outtext(const std::string& text)
   {
+    outtextxy(g_x, g_y, text);
   }
   int textwidth(const std::string& text)
   {

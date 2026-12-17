@@ -2,7 +2,7 @@
 #include "render.h"
 #include "globals.h"
 
-void showMeccScreen()
+void showMeccScreen(bool cgaLogo)
 {
   if (render::headless)
     return;
@@ -12,8 +12,12 @@ void showMeccScreen()
   // key press.  Present that top-to-bottom scanline write progressively
   // instead of dropping the whole frame in at once.
   const int w = assets.logoWidth(), h = assets.logoHeight();
-  const auto& logo = assets.logo();
+  const auto& logo = cgaLogo ? assets.logo004() : assets.logo();
   const bool valid = logo.size() == (size_t)w * h;
+  if (cgaLogo)
+    render::setPalette(&assets.cgaPalette());
+  else
+    render::setPalette(&assets.palette());
   render::clear(0);
   bool skipWait = false;
   uint32_t start = SDL_GetTicks();
@@ -59,7 +63,11 @@ void showMeccScreen()
     render::drawRawOpaque(logo, w, h, 0, 0);
   render::present();
   if (skipWait)
+  {
+    if (cgaLogo)
+      render::setPalette(&assets.palette());
     return;
+  }
   start = SDL_GetTicks();
   const uint32_t durationMs = (uint32_t)(100.0 * 1000.0 / 18.2065);
   while (!render::quit)
@@ -83,5 +91,10 @@ void showMeccScreen()
     if (SDL_GetTicks() - start >= durationMs)
       break;
     SDL_Delay(10);
+  }
+  if (cgaLogo)
+  {
+    render::setPalette(&assets.palette());
+    render::present();
   }
 }

@@ -73,6 +73,12 @@ bool init(const Palette* p, const BitmapFont* f)
     return tex != nullptr && cgaTex != nullptr;
   }
 
+  void setPalette(const Palette* p)
+  {
+    if (p)
+      pal = p;
+  }
+
   void shutdown()
   {
     if (headless)
@@ -293,38 +299,236 @@ bool init(const Palette* p, const BitmapFont* f)
     }
   }
 
-  void glyph(int x, int y, unsigned char ch, int color, int bg)
+  struct FontState
+  {
+    int fg = 15;
+    int bg = 0;
+    int style = 0;                // 0 set, 1 AND, 2 OR, 3 XOR
+    int field0c = 0;
+    uint16_t flags = 0;           // bit0 bold, bit2 underline, bit5 transparent
+    int fixedAdvance = 0;         // used when flags & 0x10
+    int spacing = 0;
+    int yAdjust = 0;
+    int xScale = 1, yScale = 1;
+    bool aspectActive = false;
+    uint16_t attr = 0x0108;
+  };
+  static FontState fontState;
+
+  void fontSetColors(int fg, int bg)
+  {
+    fontState.fg = fg;
+    fontState.bg = bg;
+  }
+  void fontSetStyle(int a, int b)
+  {
+    fontState.attr = (uint16_t)(((a << 8) | (a >> 8)) | b);
+  }
+  void fontSetField0C(int value)
+  {
+    fontState.field0c = value;
+  }
+  void fontSetFlags(int value)
+  {
+    fontState.flags = (uint16_t)value;
+  }
+  void fontSetField14(int value)
+  {
+    fontState.fixedAdvance = value;
+  }
+  void fontSetSpacing(int value)
+  {
+    fontState.spacing = value;
+  }
+  void fontSetYAdjust(int value)
+  {
+    fontState.yAdjust = value;
+  }
+  void fontSetRenderMode(int mode)
+  {
+    fontState.style = std::max(0, std::min(3, mode));
+  }
+  void fontSetScale(int xScale, int yScale)
+  {
+    fontState.xScale = xScale > 0 ? xScale : 1;
+    fontState.yScale = yScale > 0 ? yScale : 1;
+    fontState.aspectActive = !(xScale == 1 && yScale == 1);
+  }
+
+  static uint8_t fontGetPixel(int x, int y)
+  {
+    if (x < clipX1 || x > clipX2 || y < clipY1 || y > clipY2 || x < 0 || x >= SCR_W || y < 0 || y >= SCR_H)
+      return 0;
+    return fb[(size_t)y * SCR_W + x];
+  }
+
+  static void fontPutPixel(int x, int y, int color)
+  {
+    if (x < clipX1 || x > clipX2 || y < clipY1 || y > clipY2 || x < 0 || x >= SCR_W || y < 0 || y >= SCR_H)
+      return;
+    fb[(size_t)y * SCR_W + x] = (uint8_t)color;
+  }
+
+  static uint8_t fontPatternValue(int glyphBit, int fg, int bg, bool transparent)
+  {
+    if (glyphBit)
+      return (uint8_t)(fg & 0xff);
+    if (transparent)
+      return 0;
+    return (uint8_t)(bg & 0xff);
+  }
+
+  static void drawGlyphEx(int x, int y, unsigned char ch, int fg, int bg, bool allowBold)
   {
     if (!font || !font->valid)
       return;
-    int gw = std::max(1, std::min(8, (int)font->charWidth(ch)));
+    int widthBits = std::max(1, std::min(16, (int)font->charWidth(ch)));
+    bool transparent = (fontState.flags & 0x20) != 0;
     for (int row = 0; row < font->height && row < 8; ++row)
     {
       uint8_t g = font->glyphRow(ch, row);
-      for (int col = 0; col < 8; ++col)
+      for (int col = 0; col < widthBits; ++col)
       {
-        if (g & (1 << (7 - col)))
-          pixel(x + col, y + row, color);
-        else if (bg >= 0 && col < gw)
-          pixel(x + col, y + row, bg);
+        int gb = (g >> (7 - col)) & 1;
+        int px = x + col, py = y + row;
+        uint8_t pat = fontPatternValue(gb, fg, bg, transparent);
+        switch (fontState.style)
+        {
+          case 0:
+            if (gb || !transparent)
+              fontPutPixel(px, py, pat);
+            break;
+          case 1:
+            if (gb || !transparent)
+              fontPutPixel(px, py, fontGetPixel(px, py) & pat);
+            break;
+          case 2:
+            if (gb || !transparent)
+              fontPutPixel(px, py, fontGetPixel(px, py) | pat);
+            break;
+          default:
+            if (gb || !transparent)
+              fontPutPixel(px, py, fontGetPixel(px, py) ^ pat);
+            break;
+        }
       }
     }
+    int heightOffset = font->height - (int)font->descent + fontState.yAdjust;
+    if ((fontState.flags & 4) != 0)
+      for (int col = 0; col < widthBits; ++col)
+        fontPutPixel(x + col, y + heightOffset, fg);
+    if (allowBold && (fontState.flags & 1) != 0)
+    {
+      uint16_t oldFlags = fontState.flags;
+      fontState.flags = 0x20;
+      drawGlyphEx(x + 1, y, ch, fg, bg, false);
+      fontState.flags = oldFlags;
+    }
+  }
+
+  void glyph(int x, int y, unsigned char ch, int color, int bg)
+  {
+    bool transparent = bg < 0;
+    uint16_t oldFlags = fontState.flags;
+    if (transparent)
+      fontState.flags |= 0x20;
+    else
+      fontState.flags &= (uint16_t)~0x20;
+    drawGlyphEx(x, y, ch, color, bg < 0 ? 0 : bg, true);
+    fontState.flags = oldFlags;
   }
 
   void text(int x, int y, const std::string& s, int color, int bg)
   {
-    int cx = x;
-    for (char ch : s)
+    if (!font || !font->valid)
+      return;
+    if (fontState.aspectActive)
     {
-      if (ch == '\n')
-      {
-        cx = x;
-        y += 8;
-        continue;
-      }
-      glyph(cx, y, (unsigned char)ch, color, bg);
-      cx += 8;
+      x *= fontState.xScale;
+      y *= fontState.yScale;
     }
+    auto advanceFor = [&](unsigned char ch) -> int
+    {
+      if ((fontState.flags & 0x10) != 0 && fontState.fixedAdvance != 0)
+        return fontState.fixedAdvance;
+      return (int)font->charWidth(ch) + fontState.spacing;
+    };
+    auto measure = [&](const std::string& line) -> int
+    {
+      int total = 0;
+      for (size_t i = 0; i < line.size(); ++i)
+      {
+        unsigned char ch = (unsigned char)line[i];
+        if ((fontState.flags & 0x10) != 0 && fontState.fixedAdvance != 0)
+          total += fontState.fixedAdvance;
+        else
+          total += (int)font->charWidth(ch) + (i + 1 < line.size() ? fontState.spacing : 0);
+      }
+      return total;
+    };
+    auto applyAlign = [&](int lineY, int totalWidth) -> std::pair<int, int>
+    {
+      int dx = 0, dy = 0;
+      if (fontState.attr != 0x0108)
+      {
+        int hx = (fontState.attr >> 8) & 0xff, ly = fontState.attr & 0xff;
+        if (hx == 2)
+          dx = -(totalWidth >> 1);
+        else if (hx == 4)
+          dx = -totalWidth;
+        if (ly == 1)
+          dy = -font->height;
+        else if (ly == 2)
+          dy = -((int)font->descent);
+        else if (ly == 4)
+          dy = -(font->height >> 1);
+      }
+      return { dx, lineY + dy };
+    };
+    int cx = x, cy = y;
+    std::string line;
+    auto flushLine = [&]()
+    {
+      int total = measure(line);
+      auto off = applyAlign(cy, total);
+      int px = cx + off.first;
+      int py = off.second;
+      bool transparent = bg < 0;
+      bool prevTransparentSet = false;
+      uint16_t oldFlags = 0;
+      if (transparent)
+      {
+        oldFlags = fontState.flags;
+        prevTransparentSet = (fontState.flags & 0x20) != 0;
+        fontState.flags |= 0x20;
+      }
+      for (size_t i = 0; i < line.size(); ++i)
+      {
+        unsigned char ch = (unsigned char)line[i];
+        if ((fontState.flags & 8) != 0 && fontState.field0c != 0)
+          py += font->height;
+        drawGlyphEx(px, py, ch, color, bg < 0 ? 0 : bg, true);
+        if ((fontState.flags & 8) == 0 || fontState.field0c == 0)
+          px += advanceFor(ch);
+      }
+      if (transparent)
+        fontState.flags = oldFlags;
+      (void)prevTransparentSet;
+      line.clear();
+    };
+    for (char rawCh : s)
+    {
+      if (rawCh == '\n')
+      {
+        flushLine();
+        cx = x;
+        cy += 9;
+      }
+      else
+        line.push_back(rawCh);
+    }
+    if (!line.empty() || s.empty())
+      flushLine();
   }
 
   int pascalTextEx(int x, int y, const std::string& s, int color, int* endX, int* endY, int bg)

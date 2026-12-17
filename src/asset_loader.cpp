@@ -116,6 +116,13 @@ bool decodePcxAt(const uint8_t* data, size_t len, size_t offset, IndexedImage& o
   {
     return false;
   }
+  // Optional standard PCX 8-bit VGA palette trailer: 0x0c + 768 bytes at EOF.
+  if (pos + 769 == len && data[pos] == 0x0c)
+  {
+    out.hasPalette = true;
+    std::memcpy(out.palette.data(), data + pos + 1, 768);
+    pos += 769;
+  }
   if (endOffset)
   {
     // In pcxLib PCL archives the RLE data is followed by the archive's
@@ -305,6 +312,7 @@ bool BitmapFont::decodeGft(const uint8_t* data, size_t len)
   for (int i = count; i < 256; ++i)
     widths[i] = 8;
   height = rows;
+  descent = rd16(data + 0x2e);
   size_t bytesPerRow = (offsets[count] + 7) / 8;
   if (bytesPerRow == 0 || compOff + bytesPerRow * rows > len)
     return false;
@@ -370,12 +378,31 @@ bool AssetStore::load()
     }
   }
   m_font.decodeGft(asset_bit8x8_gft, asset_bit8x8_gft_size);
-  // Logo PCX.
+  // Logo PCX (VGA256 startup).
   IndexedImage logo;
   if (decodePcxAt(asset_logo_256, asset_logo_256_size, 0, logo))
   {
     m_logoPixels = std::move(logo.pixels);
   }
+  // Logo PCX (CGA 2bpp fallback used by the original `cga` startup path).
+  IndexedImage logo004;
+  if (decodePcxAt(asset_logo_004, asset_logo_004_size, 0, logo004))
+  {
+    m_logo004Pixels = std::move(logo004.pixels);
+  }
+  // Standard CGA mode-4 palette 0 (black/green/red/brown).
+  m_cgaPalette.rgb[0][0] = 0;
+  m_cgaPalette.rgb[0][1] = 0;
+  m_cgaPalette.rgb[0][2] = 0;
+  m_cgaPalette.rgb[1][0] = 0;
+  m_cgaPalette.rgb[1][1] = 170;
+  m_cgaPalette.rgb[1][2] = 0;
+  m_cgaPalette.rgb[2][0] = 170;
+  m_cgaPalette.rgb[2][1] = 0;
+  m_cgaPalette.rgb[2][2] = 0;
+  m_cgaPalette.rgb[3][0] = 170;
+  m_cgaPalette.rgb[3][1] = 85;
+  m_cgaPalette.rgb[3][2] = 0;
   if (!m_font.valid)
     return false;
   parsePcl();

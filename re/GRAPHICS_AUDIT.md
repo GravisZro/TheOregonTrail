@@ -219,6 +219,9 @@ generic text wrapping/panels and invented placement rather than transcribed
 
 ## Progress log (recent fixes)
 
+- `render` now implements UFONT-compatible font state and drawing modes: per-glyph width-table advance, background/transparent/XOR/AND/OR rendering, underline/bold flags, fixed advance/spacing, Y adjustment, scale/alignment attributes and clipping; `re_graphics::outtext/outtextxy` use the decoded BIT8X8 font.
+- PCX decoding now recognizes standard embedded 768-byte palette trailers on standalone PCX files, and `LOGO.004` is decoded for the `oregontrail cga` startup path with the CGA mode-4 palette.
+
 - Real48 6-byte floating point library parity-tested against runtime helpers
   0xa29..0xb20; GAMES.REC 40×143 snapshot, HISCORES.REC 10×18, TOMB.REC 2×55
   (corrected name/epitaph offsets) and JOYCAL.REC 9-byte formats implemented;

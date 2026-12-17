@@ -145,7 +145,7 @@ int runReplay(const std::vector<int>& keys, uint32_t seedValue, std::vector<std:
   return 0;
 }
 
-int run()
+int run(bool cgaStartup)
 {
   if (!assets.load())
   {
@@ -157,7 +157,7 @@ int run()
     fprintf(stderr, "SDL init failed: %s\n", SDL_GetError());
     return 1;
   }
-  showMeccScreen();
+  showMeccScreen(cgaStartup);
   if (render::quit)
   {
     render::shutdown();

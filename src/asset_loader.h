@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include <cstdint>
 #include <cstddef>
 #include <string>
@@ -10,6 +11,8 @@ struct IndexedImage
   int width = 0;
   int height = 0;
   std::vector<uint8_t> pixels; // palette indices, width*height
+  bool hasPalette = false;
+  std::array<uint8_t, 768> palette {}; // optional embedded PCX palette (RGB bytes)
 };
 
 struct Palette
@@ -39,6 +42,7 @@ struct BitmapFont
 {
   bool valid = false;
   int height = 8;
+  uint16_t descent = 0;
   uint8_t widths[256] {};
   uint8_t glyphs[256][8] {};
   bool decodeGft(const uint8_t* data, size_t len);
@@ -86,6 +90,14 @@ public:
   {
     return m_logoPixels;
   }
+  const std::vector<uint8_t>& logo004() const
+  {
+    return m_logo004Pixels;
+  }
+  const Palette& cgaPalette() const
+  {
+    return m_cgaPalette;
+  }
   int logoWidth() const
   {
     return 320;
@@ -107,6 +119,8 @@ private:
   std::vector<Dialogue> m_dialogues;
   std::vector<Tombstone> m_tombstones;
   std::vector<uint8_t> m_logoPixels;
+  std::vector<uint8_t> m_logo004Pixels;
+  Palette m_cgaPalette;
   std::vector<std::string> m_songs;
   void parsePcl();
   void parseRecords();
