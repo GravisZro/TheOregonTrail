@@ -3,7 +3,7 @@
  *
  * The original module is the Genus Microprogramming font (GFT) loader and
  * rasteriser glue used by The Oregon Trail v2.0.  It was compiled with
- * Turbo C 2.x (2.0/2.01 are code-generation-identical for this module) and
+ * Turbo C 2.01 (Turbo C 2.0 is code-generation-identical for this module) and
  * linked into a Turbo Pascal unit via the Borland C/Pascal (`{$L}`)
  * interface, using the Pascal calling convention and TP-compatible segment
  * names.  It was written as a C/assembly hybrid:

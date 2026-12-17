@@ -32,15 +32,17 @@ parity rebuilds of the remaining non-identical Pascal units.
 ## Original C/assembly UFONT module
 
 UFONT (`0x150C0`) is not compiled by `TPC`: its original code uses Turbo C
-2.x code generation (`8B EC` frames, `83 EC imm` stack allocation, `mov cl,imm`
+2.01 code generation (`8B EC` frames, `83 EC imm` stack allocation, `mov cl,imm`
 variable shifts) with Pascal callee-cleanup returns and is linked through a
 Turbo Pascal unit stub using the Borland CPASDEMO `{$L}` interface
 (small-model Pascal convention, `-p`, `-u-`, and TP-compatible segment names).
 The relevant Turbo C comparison used disks under `other/TC1.0`,
 `other/TC1.5`, `other/TC2.0`, and `other/TC2.01`; TC 1.0/1.5 are distinct,
 while TC 2.0/2.01 code generation is identical for the reconstructed module.
-See `pascal/README.md` for the full evidence and the unresolved TC 2.0-vs-2.01
-minor-version ambiguity.
+The external source report resolves the choice in favor of **Turbo C 2.01**.
+A local C/Pascal demo in `other/demo/` was built with TC 2.01 using the
+`-zCCODE -zP -zA -zRCONST -zS -zT -zDDATA -zG -zB` linkage flags and linked
+with TP 5.0. See `pascal/README.md` for full details.
 
 ## Directive/flag experiments
 
