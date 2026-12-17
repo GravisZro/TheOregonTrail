@@ -4,7 +4,7 @@
 #include <vector>
 
 // SDL/framebuffer equivalents for the original BGI graphics library module
-// (image base 0x1ceb0).  The SDL frontend renders via renderer:: functions; this small
+// (image base 0x1ceb0).  The SDL frontend renders via render:: functions; this small
 // surface preserves the graphics-library semantics for the audit mapping.
 namespace re_graphics {
 struct Color { uint8_t r = 0, g = 0, b = 0; };

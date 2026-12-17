@@ -1,10 +1,10 @@
-#include "renderer.h"
+#include "render.h"
 
 #include <algorithm>
 #include <cstring>
 #include "helpers.h"
 
-namespace renderer {
+namespace render {
 
 SDL_Window* win = nullptr;
 SDL_Renderer* ren = nullptr;
@@ -482,4 +482,4 @@ int pollKeyNonBlocking() {
         return 0;
     }
 
-} // namespace renderer
+} // namespace render

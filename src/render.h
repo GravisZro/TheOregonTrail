@@ -15,7 +15,7 @@
 static constexpr int SCR_W = 320;
 static constexpr int SCR_H = 200;
 
-namespace renderer {
+namespace render {
 
 extern SDL_Window* win;
 extern SDL_Renderer* ren;
@@ -83,4 +83,4 @@ void flushInputEvents();
 int waitKey(bool* gotText = nullptr, std::string* textOut = nullptr);
 int pollKeyNonBlocking();
 
-} // namespace renderer
+} // namespace render

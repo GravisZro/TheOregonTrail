@@ -160,26 +160,26 @@ const char* Game::nextLandmarkName() const {
                               const std::string& initial,
                               const std::vector<std::string>& listNames) {
         std::string s = initial;
-        renderer::flushInputEvents();
+        render::flushInputEvents();
         SDL_StartTextInput();
         while (true) {
-            if (renderer::quit) { SDL_StopTextInput(); return initial; }
-            renderer::clear(0);
+            if (render::quit) { SDL_StopTextInput(); return initial; }
+            render::clear(0);
             if (auto* img = assets.image("FAMILY")) {
-                renderer::drawSprite(img, 0, 0, img->width, img->height, 0, 0, false);
+                render::drawSprite(img, 0, 0, img->width, img->height, 0, 0, false);
             }
-            renderer::fillRect(0, 119, SCR_W, SCR_H - 119, 0);
-            renderer::pascalText(promptX, promptY, prompt, 15);
+            render::fillRect(0, 119, SCR_W, SCR_H - 119, 0);
+            render::pascalText(promptX, promptY, prompt, 15);
             if (!listNames.empty()) {
-                renderer::pascalText(1, 144, "1. \\2. \\3. \\4. \\5. ", 15);
+                render::pascalText(1, 144, "1. \\2. \\3. \\4. \\5. ", 15);
                 for (size_t i = 0; i < listNames.size() && i < 5; ++i)
-                    renderer::text(25, 144 + (int)i * 9, listNames[i], 15);
+                    render::text(25, 144 + (int)i * 9, listNames[i], 15);
             }
-            renderer::text(inputX, inputY, s + "_", 15);
-            renderer::present();
+            render::text(inputX, inputY, s + "_", 15);
+            render::present();
             bool gotText = true; std::string add;
-            int k = renderer::waitKey(&gotText, &add);
-            if (renderer::quit) { SDL_StopTextInput(); return initial; }
+            int k = render::waitKey(&gotText, &add);
+            if (render::quit) { SDL_StopTextInput(); return initial; }
             if (!gotText) {
                 if (k == SDLK_BACKSPACE) { if (!s.empty()) s.pop_back(); }
                 else if (k == SDLK_RETURN) { SDL_StopTextInput(); return s; }
@@ -201,28 +201,28 @@ const char* Game::nextLandmarkName() const {
         std::vector<std::string> names(4);
         int slot = 0;
         std::string s;
-        renderer::flushInputEvents();
+        render::flushInputEvents();
         SDL_StartTextInput();
         while (slot < 4) {
-            if (renderer::quit) { SDL_StopTextInput(); return ""; }
-            renderer::clear(0);
+            if (render::quit) { SDL_StopTextInput(); return ""; }
+            render::clear(0);
             if (auto* img = assets.image("FAMILY")) {
-                renderer::drawSprite(img, 0, 0, img->width, img->height, 0, 0, false);
+                render::drawSprite(img, 0, 0, img->width, img->height, 0, 0, false);
             }
-            renderer::fillRect(0, 119, SCR_W, SCR_H - 119, 0);
-            renderer::pascalText(0, 119,
+            render::fillRect(0, 119, SCR_W, SCR_H - 119, 0);
+            render::pascalText(0, 119,
                 "What are the first names of the\\four other members in your party?\\\\", 15);
-            renderer::pascalText(1, 144, "1. \\2. \\3. \\4. \\5. ", 15);
-            renderer::text(25, 144, leader, 15);
+            render::pascalText(1, 144, "1. \\2. \\3. \\4. \\5. ", 15);
+            render::text(25, 144, leader, 15);
             for (int i = 0; i < slot; ++i)
-                renderer::text(25, 144 + 9 * (i + 1), names[i], 15);
-            renderer::text(25, 144 + 9 * (slot + 1), s + "_", 15);
+                render::text(25, 144 + 9 * (i + 1), names[i], 15);
+            render::text(25, 144 + 9 * (slot + 1), s + "_", 15);
             const std::string hint = "(Enter names or press Enter)";
-            renderer::text(160 - (int)hint.size() * 4, 190, hint, 15);
-            renderer::present();
+            render::text(160 - (int)hint.size() * 4, 190, hint, 15);
+            render::present();
             bool gotText = true; std::string add;
-            int k = renderer::waitKey(&gotText, &add);
-            if (renderer::quit) { SDL_StopTextInput(); return ""; }
+            int k = render::waitKey(&gotText, &add);
+            if (render::quit) { SDL_StopTextInput(); return ""; }
             if (!gotText) {
                 if (k == SDLK_BACKSPACE) { if (!s.empty()) s.pop_back(); }
                 else if (k == SDLK_RETURN) {
@@ -264,16 +264,16 @@ const char* Game::nextLandmarkName() const {
 
     std::string readNameFieldAt(int x, int y, int maxLen) {
         std::string s;
-        renderer::flushInputEvents();
+        render::flushInputEvents();
         SDL_StartTextInput();
         while (true) {
-            if (renderer::quit) { SDL_StopTextInput(); return ""; }
-            renderer::fillRect(x, y, maxLen * 8 + 9, 8, 0);
-            renderer::text(x, y, s + "_", 15);
-            renderer::present();
+            if (render::quit) { SDL_StopTextInput(); return ""; }
+            render::fillRect(x, y, maxLen * 8 + 9, 8, 0);
+            render::text(x, y, s + "_", 15);
+            render::present();
             bool gotText = true; std::string add;
-            int k = renderer::waitKey(&gotText, &add);
-            if (renderer::quit) { SDL_StopTextInput(); return ""; }
+            int k = render::waitKey(&gotText, &add);
+            if (render::quit) { SDL_StopTextInput(); return ""; }
             if (!gotText) {
                 if (k == SDLK_BACKSPACE) { if (!s.empty()) s.pop_back(); }
                 else if (k == SDLK_RETURN) { SDL_StopTextInput(); return s; }
@@ -288,19 +288,19 @@ const char* Game::nextLandmarkName() const {
 
     bool nameConfirmation(std::vector<std::string>& names) {
         auto drawScreen = [&]() {
-            renderer::clear(0);
+            render::clear(0);
             if (auto* img = assets.image("FAMILY"))
-                renderer::drawSprite(img, 0, 0, img->width, img->height, 0, 0, false);
-            renderer::fillRect(0, 119, SCR_W, SCR_H - 119, 0);
-            renderer::pascalText(0, 119,
+                render::drawSprite(img, 0, 0, img->width, img->height, 0, 0, false);
+            render::fillRect(0, 119, SCR_W, SCR_H - 119, 0);
+            render::pascalText(0, 119,
                 "What are the first names of the\\four other members in your party?\\\\", 15);
-            renderer::pascalText(1, 144, "1. \\2. \\3. \\4. \\5. ", 15);
+            render::pascalText(1, 144, "1. \\2. \\3. \\4. \\5. ", 15);
             for (int i = 0; i < 5 && i < (int)names.size(); ++i)
-                renderer::text(25, 144 + 9 * i, names[i], 15);
+                render::text(25, 144 + 9 * i, names[i], 15);
             // 155e(0,189,319,199) clears the hint strip, then ask at (0,192).
-            renderer::fillRect(0, 189, SCR_W, 11, 0);
-            renderer::pascalText(0, 192, "Are these names correct? ", 15);
-            renderer::present();
+            render::fillRect(0, 189, SCR_W, 11, 0);
+            render::pascalText(0, 192, "Are these names correct? ", 15);
+            render::present();
         };
         while (true) {
             drawScreen();
@@ -308,24 +308,24 @@ const char* Game::nextLandmarkName() const {
             char ans = readYesNo(200, 192);
             if (!ans) return false;
             if (ans == 'Y') {
-                renderer::clear(0);
+                render::clear(0);
                 return true;
             }
             // 0xd080:0x74e: clear bottom strip, ask "Change which name?" at
             // (0,192), accept 1-5, move cursor to that name line (X=25,
             // Y=144+9*idx), blank the old name, and read a replacement.
-            renderer::fillRect(0, 189, SCR_W, 11, 0);
-            renderer::pascalText(0, 192, "Change which name? ", 15);
-            renderer::present();
+            render::fillRect(0, 189, SCR_W, 11, 0);
+            render::pascalText(0, 192, "Change which name? ", 15);
+            render::present();
             std::string which = readMenuInput(0 + 19 * 8, 192, "12345");
-            if (renderer::quit || which.empty()) return false;
+            if (render::quit || which.empty()) return false;
             int idx = which[0] - '1';
             if (idx < 0 || idx > 4) continue;
             int lineY = 144 + 9 * idx;
-            renderer::fillRect(25, lineY, 80, 8, 0);
-            renderer::present();
+            render::fillRect(25, lineY, 80, 8, 0);
+            render::present();
             std::string replacement = readNameFieldAt(25, lineY, 10);
-            if (renderer::quit) return false;
+            if (render::quit) return false;
             if (!replacement.empty() && !blankName(replacement))
                 names[idx] = replacement;
         }
@@ -335,71 +335,71 @@ const char* Game::nextLandmarkName() const {
         // The store screens keep Matt's portrait (SUPPLIES.PCC crop
         // DS:0xda8 = 200,0,48,109 at (0,52)) on the left; 155e clears only
         // the right-hand menu area x=75..319.
-        renderer::clear(0);
+        render::clear(0);
         if (auto* img = assets.image("SUPPLIES")) {
-            renderer::drawSprite(img, 200, 0, 48, 110, 0, 52, true);
+            render::drawSprite(img, 200, 0, 48, 110, 0, 52, true);
         }
-        renderer::fillRect(75, 0, SCR_W - 75, SCR_H, 0);
+        render::fillRect(75, 0, SCR_W - 75, SCR_H, 0);
     }
 
     void storeNotice(const std::string& msg, int y) {
         storeBackdrop();
-        renderer::pascalText(85, y, otWrapText(msg, 220), 15);
+        render::pascalText(85, y, otWrapText(msg, 220), 15);
         waitSpacePrompt();
     }
 
     void storeIntro() {
-        renderer::clear(0);
+        render::clear(0);
         ornamentFrame(20, 170);
         std::string intro1 = "Before leaving Independence you should buy equipment and supplies.  You have " +
             storeMoney(game.cashCents) + " in cash, but you don't have to spend it all now.";
         int ex = 0, ey = 0;
-        renderer::pascalTextEx(30, 82, otWrapText(intro1, 260), 15, &ex, &ey);
+        render::pascalTextEx(30, 82, otWrapText(intro1, 260), 15, &ex, &ey);
         waitSpacePrompt();
-        if (renderer::quit) return;
+        if (render::quit) return;
         clearInner(20, 170);
-        renderer::pascalTextEx(24, 90, otWrapText("You can buy whatever you need at Matt's General Store.", 270), 15, &ex, &ey);
+        render::pascalTextEx(24, 90, otWrapText("You can buy whatever you need at Matt's General Store.", 270), 15, &ex, &ey);
         waitSpacePrompt();
-        if (renderer::quit) return;
-        renderer::clear(0);
+        if (render::quit) return;
+        render::clear(0);
         if (auto* sup = assets.image("SUPPLIES"))
-            renderer::drawSprite(sup, 200, 0, 48, 110, 0, 52, true);
-        renderer::pascalText(36, 20,
+            render::drawSprite(sup, 200, 0, 48, 110, 0, 52, true);
+        render::pascalText(36, 20,
             "Hello, I'm Matt.  So you're going\\to Oregon!  I can fix you up with\\what you need:", 15);
-        renderer::pascalText(83, 80,
+        render::pascalText(83, 80,
             "- a team of oxen to pull\\  your wagon\\\\- clothing for both\\  summer and winter", 15);
         waitSpacePrompt();
-        if (renderer::quit) return;
-        renderer::fillRect(75, 66, SCR_W - 75, 191 - 66 + 1, 0);
-        renderer::pascalText(83, 64,
+        if (render::quit) return;
+        render::fillRect(75, 66, SCR_W - 75, 191 - 66 + 1, 0);
+        render::pascalText(83, 64,
             "- plenty of food for the\\  trip\\\\- ammunition for your\\  rifles\\\\- spare parts for your\\  wagon", 15);
         waitSpacePrompt();
-        if (renderer::quit) return;
+        if (render::quit) return;
         // 0xd080:0xe54/0xe69 clears the right/lower panel and top band
         // before entering the main store screen.
-        renderer::fillRect(75, 47, SCR_W - 75, 191 - 47 + 1, 0);
-        renderer::fillRect(0, 0, SCR_W, 48, 0);
+        render::fillRect(75, 47, SCR_W - 75, 191 - 47 + 1, 0);
+        render::fillRect(0, 0, SCR_W, 48, 0);
     }
 
     void drawStoreItemBase(int billSoFarCents, const int* crop,
                            int cropX, int cropY) {
-        renderer::clear(0);
+        render::clear(0);
         if (auto* sup = assets.image("SUPPLIES"))
-            renderer::drawSprite(sup, 200, 0, 48, 110, 0, 52, true);
-        renderer::fillRect(75, 0, SCR_W - 75, SCR_H, 0);
+            render::drawSprite(sup, 200, 0, 48, 110, 0, 52, true);
+        render::fillRect(75, 0, SCR_W - 75, SCR_H, 0);
         if (crop) {
             if (auto* sup = assets.image("SUPPLIES"))
-                renderer::drawSprite(sup, crop[0], crop[1], crop[2], crop[3], cropX, cropY, true);
+                render::drawSprite(sup, crop[0], crop[1], crop[2], crop[3], cropX, cropY, true);
         }
-        renderer::pascalText(99, 6, "Matt's General Store\\Independence, Missouri\\", 15);
-        renderer::fillRect(75, 0, SCR_W - 75, 3, 40);
-        renderer::fillRect(75, 25, SCR_W - 75, 3, 40);
-        renderer::text(85, 191, "Bill so far: " + storeMoney(billSoFarCents), 15);
+        render::pascalText(99, 6, "Matt's General Store\\Independence, Missouri\\", 15);
+        render::fillRect(75, 0, SCR_W - 75, 3, 40);
+        render::fillRect(75, 25, SCR_W - 75, 3, 40);
+        render::text(85, 191, "Bill so far: " + storeMoney(billSoFarCents), 15);
     }
 
     int storeReadQuantity(int ex, int ey, const std::string& allowed, int maxLen) {
         std::string in = readMenuInput(ex, ey, allowed, false, maxLen, 1);
-        if (renderer::quit || in.empty()) return -1;
+        if (render::quit || in.empty()) return -1;
         return std::atoi(in.c_str());
     }
 
@@ -407,36 +407,36 @@ const char* Game::nextLandmarkName() const {
                   const int catBills[5], const std::string& actionVerb) {
         // Exact 0xd080:0x1938 main store layout.
         storeBackdrop();
-        renderer::fillRect(75, 0, SCR_W - 75, 3, 40);
-        renderer::fillRect(75, 43, SCR_W - 75, 3, 40);
-        renderer::fillRect(75, 98, SCR_W - 75, 3, 40);
-        renderer::pascalText(99, 6, "Matt's General Store\\Independence, Missouri\\", 15);
-        renderer::pascalText(175, 33, dateString() + "\\", 15);
-        renderer::pascalText(85, 51,
+        render::fillRect(75, 0, SCR_W - 75, 3, 40);
+        render::fillRect(75, 43, SCR_W - 75, 3, 40);
+        render::fillRect(75, 98, SCR_W - 75, 3, 40);
+        render::pascalText(99, 6, "Matt's General Store\\Independence, Missouri\\", 15);
+        render::pascalText(175, 33, dateString() + "\\", 15);
+        render::pascalText(85, 51,
             "1. Oxen\\2. Food\\3. Clothing\\4. Ammunition\\5. Spare parts", 15);
         for (int i = 0; i < 5; ++i)
-            renderer::text(225, 51 + i * 9, storeMoney(catBills[i], true), 15);
+            render::text(225, 51 + i * 9, storeMoney(catBills[i], true), 15);
         std::string labels = "      Total bill:" + std::string(3, '\\') + "Amount you have:";
         std::string amounts = storeMoney(billCents, true) + std::string(3, '\\') +
                               storeMoney(game.cashCents, true);
-        renderer::pascalText(85, 105, labels, 15);
-        renderer::pascalText(225, 105, amounts, 15);
+        render::pascalText(85, 105, labels, 15);
+        render::pascalText(225, 105, amounts, 15);
         std::string prompt = std::string(1, '\\') + "Which item would you\\like to " +
                              actionVerb + std::string(2, '\\') +
                              "Press SPACE BAR to\\leave store";
-        renderer::pascalText(93, 142, prompt, 15);
+        render::pascalText(93, 142, prompt, 15);
         (void)oxen; (void)food; (void)clothing; (void)bullets;
-        renderer::present();
+        render::present();
         int cursorX = (!actionVerb.empty() && actionVerb[0] == 'b') ? 197 : 221;
         std::string in = readMenuInput(cursorX, 160, "12345", true, 1, 1);
-        if (renderer::quit || in.empty()) return 5;
+        if (render::quit || in.empty()) return 5;
         if (in[0] == ' ') return 5;
         return in[0] - '1';
     }
 
     void storeFinishMessage() {
         storeBackdrop();
-        renderer::pascalText(85, 64,
+        render::pascalText(85, 64,
             "Well then, you're ready\\to start.  Good luck!\\You have a long and\\difficult journey ahead\\of you.", 15);
         waitSpacePrompt();
     }
@@ -479,28 +479,28 @@ const char* Game::nextLandmarkName() const {
                 catBills[i] = std::max(0, catCost(p, i) - catCost(start, i));
             int c = storeMenu(p.oxen, p.food, p.clothing, p.bullets, totalBill,
                               catBills, actionVerb);
-            if (renderer::quit) return;
+            if (render::quit) return;
             if (c == 5) {
                 // Checkout / validation flow from 0x1938:0x1bb9..0x1dfd.
                 bool hadError = false;
                 if (initial && catBills[0] == 0) {
-                    renderer::fillRect(75, 130, SCR_W - 75, SCR_H - 130, 0);
-                    renderer::pascalText(85, 130, "Don't forget, you'll need\\oxen to pull your wagon.", 15);
-                    renderer::present();
+                    render::fillRect(75, 130, SCR_W - 75, SCR_H - 130, 0);
+                    render::pascalText(85, 130, "Don't forget, you'll need\\oxen to pull your wagon.", 15);
+                    render::present();
                     waitSpacePrompt();
-                    if (renderer::quit) return;
+                    if (render::quit) return;
                     hadError = true;
                 }
                 if (totalBill > game.cashCents) {
                     actionVerb = "change?";
-                    renderer::fillRect(75, 130, SCR_W - 75, SCR_H - 130, 0);
+                    render::fillRect(75, 130, SCR_W - 75, SCR_H - 130, 0);
                     std::string msg = "Okay, that comes to a total\\of " +
                         storeMoney(totalBill) + ".  But I see that\\you only have " +
                         storeMoney(game.cashCents) + ".\\We'd better go over the\\list again.";
-                    renderer::pascalText(85, 130, msg, 15);
-                    renderer::present();
+                    render::pascalText(85, 130, msg, 15);
+                    render::present();
                     waitSpacePrompt();
-                    if (renderer::quit) return;
+                    if (render::quit) return;
                     hadError = true;
                 }
                 if (hadError) continue;
@@ -517,10 +517,10 @@ const char* Game::nextLandmarkName() const {
                 while (true) {
                     drawStoreItemBase(billSoFar, crop, 163, 131);
                     int ex = 0, ey = 0;
-                    renderer::pascalTextEx(85, 59,
+                    render::pascalTextEx(85, 59,
                         "There are 2 oxen in a yoke;\\I recommend at least 3 yoke.\\I charge $40 a yoke.\\\\How many yoke do you\\want? ",
                         15, &ex, &ey);
-                    renderer::present();
+                    render::present();
                     int yokes = storeReadQuantity(ex, ey, "123456789", 1);
                     if (yokes < 0) return;
                     p.oxen = yokes * 2;
@@ -533,24 +533,24 @@ const char* Game::nextLandmarkName() const {
                 while (true) {
                     drawStoreItemBase(billSoFar, crop, 160, 148);
                     int ex = 0, ey = 0;
-                    int y = renderer::pascalTextEx(85, 38,
+                    int y = render::pascalTextEx(85, 38,
                         "I recommend you take at\\least 200 pounds of food\\for each person in your\\family.  I see that you have\\5 people in all.  You'll need\\flour, sugar, bacon, and\\coffee.  My price is 20\\cents a pound.",
                         15, &ex, &ey);
-                    renderer::pascalTextEx(85, y, "\\How many pounds of food do\\you want? ",
+                    render::pascalTextEx(85, y, "\\How many pounds of food do\\you want? ",
                                    15, &ex, &ey);
-                    renderer::present();
+                    render::present();
                     int lbs = storeReadQuantity(ex, ey, "0123456789", 4);
                     if (lbs < 0) return;
                     if (lbs > 2000) {
-                        renderer::fillRect(85, 38, SCR_W - 85, 137 - 38 + 1, 0);
-                        renderer::pascalText(85, 59,
+                        render::fillRect(85, 38, SCR_W - 85, 137 - 38 + 1, 0);
+                        render::pascalText(85, 59,
                             "Your wagon may only carry\\2000 pounds of food.", 15);
-                        renderer::present();
+                        render::present();
                         waitSpacePrompt();
-                        if (renderer::quit) return;
-                        renderer::fillRect(85, 35, SCR_W - 85, 137 - 35 + 1, 0);
-                        renderer::text(85, 191, "Bill so far: " + storeMoney(billSoFar), 15);
-                        renderer::present();
+                        if (render::quit) return;
+                        render::fillRect(85, 35, SCR_W - 85, 137 - 35 + 1, 0);
+                        render::text(85, 191, "Bill so far: " + storeMoney(billSoFar), 15);
+                        render::present();
                         continue;
                     }
                     p.food = lbs;
@@ -561,10 +561,10 @@ const char* Game::nextLandmarkName() const {
                 static const int crop[4] = {0, 49, 61, 37};
                 drawStoreItemBase(billSoFar, crop, 160, 145);
                 int ex = 0, ey = 0;
-                renderer::pascalTextEx(85, 41,
+                render::pascalTextEx(85, 41,
                     "You'll need warm clothing in\\the mountains.  I recommend\\taking at least 2 sets of\\clothes per person.  Each\\set is $10.00.\\\\How many sets of clothes do\\you want? ",
                     15, &ex, &ey);
-                renderer::present();
+                render::present();
                 int sets = storeReadQuantity(ex, ey, "0123456789", 2);
                 if (sets < 0) return;
                 p.clothing = sets;
@@ -573,10 +573,10 @@ const char* Game::nextLandmarkName() const {
                 static const int crop[4] = {67, 51, 80, 42};
                 drawStoreItemBase(billSoFar, crop, 160, 139);
                 int ex = 0, ey = 0;
-                renderer::pascalTextEx(85, 59,
+                render::pascalTextEx(85, 59,
                     "I sell ammunition in boxes\\of 20 bullets.  Each box\\costs $2.00.\\\\How many boxes do you\\want? ",
                     15, &ex, &ey);
-                renderer::present();
+                render::present();
                 int boxes = storeReadQuantity(ex, ey, "0123456789", 2);
                 if (boxes < 0) return;
                 p.bullets = boxes * 20;
@@ -586,37 +586,37 @@ const char* Game::nextLandmarkName() const {
                 // prompt appears at (85,112), and quantities >3 re-prompt.
                 static const int crop[4] = {59, 0, 46, 45};
                 drawStoreItemBase(billSoFar, crop, 160, 134);
-                renderer::pascalText(85, 40,
+                render::pascalText(85, 40,
                     "It's a good idea to have a\\few spare parts for your\\wagon.  Here are the prices:\\", 15);
-                renderer::pascalText(85, 76, "  wagon wheel  ", 15);
-                renderer::pascalText(85, 85, "  wagon axle\\  wagon tongue\\", 15);
-                renderer::pascalText(205, 76, "- $10 each\\- $10 each\\- $10 each\\", 15);
-                renderer::present();
+                render::pascalText(85, 76, "  wagon wheel  ", 15);
+                render::pascalText(85, 85, "  wagon axle\\  wagon tongue\\", 15);
+                render::pascalText(205, 76, "- $10 each\\- $10 each\\- $10 each\\", 15);
+                render::present();
                 int* stock[3] = {&p.wheels, &p.axles, &p.tongues};
                 const char* names[3] = {"wheels", "axles", "tongues"};
                 for (int i = 0; i < 3; ++i) {
                     while (true) {
-                        renderer::fillRect(85, 112, SCR_W - 85, 18, 0);
+                        render::fillRect(85, 112, SCR_W - 85, 18, 0);
                         std::string prompt = std::string("How many wagon ") + names[i] + "? ";
                         int ex = 0, ey = 0;
-                        renderer::pascalTextEx(85, 112, prompt, 15, &ex, &ey);
-                        renderer::present();
+                        render::pascalTextEx(85, 112, prompt, 15, &ex, &ey);
+                        render::present();
                         int qty = storeReadQuantity(ex, ey, "0123456789", 1);
                         if (qty < 0) return;
                         if (qty > 3) {
-                            renderer::fillRect(85, 112, SCR_W - 85, 18, 0);
-                            renderer::pascalText(85, 112,
+                            render::fillRect(85, 112, SCR_W - 85, 18, 0);
+                            render::pascalText(85, 112,
                                 std::string("Your wagon may only carry 3\\wagon ") + names[i] + ".", 15);
-                            renderer::present();
+                            render::present();
                             waitSpacePrompt();
-                            if (renderer::quit) return;
-                            renderer::text(85, 191, "Bill so far: " + storeMoney(billSoFar), 15);
-                            renderer::fillRect(85, 112, SCR_W - 85, 18, 0);
-                            renderer::present();
+                            if (render::quit) return;
+                            render::text(85, 191, "Bill so far: " + storeMoney(billSoFar), 15);
+                            render::fillRect(85, 112, SCR_W - 85, 18, 0);
+                            render::present();
                             continue;
                         }
-                        renderer::fillRect(85, 112, SCR_W - 85, 18, 0);
-                        renderer::present();
+                        render::fillRect(85, 112, SCR_W - 85, 18, 0);
+                        render::present();
                         *stock[i] = qty;
                         break;
                     }
@@ -634,32 +634,32 @@ const char* Game::nextLandmarkName() const {
         const std::string diffStr =
             "Find out the differences\\between these choices\\";
         while (true) {
-            renderer::clear(0);
+            render::clear(0);
             ornamentFrame(0, 170);
             int ex = 0, ey = 0;
-            int storedY = renderer::pascalTextEx(36, 37, mainStr, 15, &ex, &ey);
+            int storedY = render::pascalTextEx(36, 37, mainStr, 15, &ex, &ey);
             int ex2 = 0, ey2 = 0;
-            storedY = renderer::pascalTextEx(ex, ey, diffStr, 15, &ex2, &ey2);
+            storedY = render::pascalTextEx(ex, ey, diffStr, 15, &ex2, &ey2);
             promptAt(36, storedY);
-            renderer::present();
+            render::present();
             std::string in = readMenuInput(204, storedY, "1234");
-            if (renderer::quit || in.empty()) return -1;
+            if (render::quit || in.empty()) return -1;
             {
                 int c = in[0] - '0';
                 if (c < 4) return c - 1;
                 int x = 36, y = 34;
                 int e1x, e1y;
-                y = renderer::pascalTextEx(x, y,
+                y = render::pascalTextEx(x, y,
                     "Traveling to Oregon isn't easy!\\But if you're a banker, you'll\\"
                     "have more money for supplies\\and services than a carpenter\\"
                     "or a farmer.\\", 15, &e1x, &e1y);
-                renderer::pascalText(x, y,
+                render::pascalText(x, y,
                     "However, the harder you have\\to try, the more points you\\"
                     "deserve!  Therefore, the\\farmer earns the greatest\\"
                     "number of points and the\\banker earns the least.", 15);
-                renderer::present();
+                render::present();
                 waitSpacePrompt();
-                if (renderer::quit) return -1;
+                if (render::quit) return -1;
             }
         }
     }
@@ -679,26 +679,26 @@ const char* Game::nextLandmarkName() const {
             "late, you may not get to Oregon\\before winter comes.  If you\\leave at just the right time,\\"
             "there will be green grass and\\the weather will still be cool.";
         while (true) {
-            renderer::clear(0);
+            render::clear(0);
             ornamentFrame(0, 181);
             int ex = 0, ey = 0;
-            int y = renderer::pascalTextEx(36, 34, monthStr, 15, &ex, &ey);
+            int y = render::pascalTextEx(36, 34, monthStr, 15, &ex, &ey);
             int ex2 = 0, ey2 = 0;
-            y = renderer::pascalTextEx(36, y, listStr + "What is your choice? ", 15, &ex2, &ey2);
-            renderer::present();
+            y = render::pascalTextEx(36, y, listStr + "What is your choice? ", 15, &ex2, &ey2);
+            render::present();
             std::string in = readMenuInput(204, ey2, "123456");
-            if (renderer::quit || in.empty()) return -1;
+            if (render::quit || in.empty()) return -1;
             {
                 int c = in[0] - '0';
                 if (c < 6) return c;
-                renderer::clear(0);
+                render::clear(0);
                 ornamentFrame(0, 170);
                 int e1x, e1y;
-                int ay = renderer::pascalTextEx(36, 37, adviceHead, 15, &e1x, &e1y);
-                renderer::pascalTextEx(36, ay, adviceBody, 15, &e1x, &e1y);
-                renderer::present();
+                int ay = render::pascalTextEx(36, 37, adviceHead, 15, &e1x, &e1y);
+                render::pascalTextEx(36, ay, adviceBody, 15, &e1x, &e1y);
+                render::present();
                 waitSpacePrompt();
-                if (renderer::quit) return -1;
+                if (render::quit) return -1;
             }
         }
     }
@@ -711,7 +711,7 @@ const char* Game::nextLandmarkName() const {
         int idx = 0;
         if (recs[1][0] > 0) {
             idx = savedGamesSelect(recs, "");
-            if (renderer::quit) return false;
+            if (render::quit) return false;
         }
         if (idx < 0 || idx >= savefmt::kGameSlots) return false;
         if (!game.decodeSaveRecord(recs[idx].data())) return false;
@@ -729,31 +729,31 @@ const char* Game::nextLandmarkName() const {
         // 0xd080:0x20ee: continue a saved game or start a new game.
         auto recs = savefmt::readGameRecords("GAMES.REC");
         if (recs[0][0] > 0) {
-            renderer::clear(0);
+            render::clear(0);
             if (auto* banner = assets.image("BANNER"))
-                renderer::drawSprite(banner, 0, 0, 306, 29, 8, 0, true);
+                render::drawSprite(banner, 0, 0, 306, 29, 8, 0, true);
             ornamentFrame(30, 165);
             int ex = 0, ey = 0;
-            renderer::pascalTextEx(16, 95, "Would you like to continue\\a saved game? ", 15, &ex, &ey);
-            renderer::present();
+            render::pascalTextEx(16, 95, "Would you like to continue\\a saved game? ", 15, &ex, &ey);
+            render::present();
             char ans = readYesNo(ex, ey);
             if (!ans) return false;
             if (ans == 'Y') {
                 if (loadGame()) return true;
-                if (renderer::quit) return false;
+                if (render::quit) return false;
             }
             if (ans == 'N') newGameSetup();
         } else {
             newGameSetup();
         }
-        return !renderer::quit;
+        return !render::quit;
     }
 
     void newGameSetup() {
         game.newGame();
         // Occupation (exact 0xd080:0x1f2 screen)
         int occ = occupationMenu();
-        if (occ < 0 || renderer::quit) return;
+        if (occ < 0 || render::quit) return;
         game.setOccupation((Occupation)occ);
         // Names (0xd080:0x4d0 FAMILY.PCC screens)
         std::string leader;
@@ -761,11 +761,11 @@ const char* Game::nextLandmarkName() const {
             leader = inputOnFamily(
                 "What is the first name of the\\wagon leader? ",
                 34, 119, 146, 128, 10, "");
-            if (renderer::quit) return;
+            if (render::quit) return;
             if (blankName(leader)) leader.clear();
         } while (leader.empty());
         std::string others = inputOtherNames(leader);
-        if (renderer::quit) return;
+        if (render::quit) return;
         if (others.empty()) others = "Anna, Mary, Joey, Beth";
         std::vector<std::string> names;
         names.push_back(leader);
@@ -781,19 +781,19 @@ const char* Game::nextLandmarkName() const {
             }
             while (names.size() < 5) names.push_back("Traveler" + std::to_string(names.size()));
         }
-        if (renderer::quit) return;
-        if (!nameConfirmation(names)) { if (renderer::quit) return; }
+        if (render::quit) return;
+        if (!nameConfirmation(names)) { if (render::quit) return; }
         game.initParty(names);
         // Month (exact 0xd080:0xa4f screen)
         int monthSel = monthMenu();
-        if (monthSel < 0 || renderer::quit) return;
+        if (monthSel < 0 || render::quit) return;
         game.month = monthSel + 1; // 0-based Game month (March == 2)
         storeIntro();
-        if (renderer::quit) return;
+        if (render::quit) return;
         openStore(true);
-        if (renderer::quit) return;
+        if (render::quit) return;
         storeFinishMessage();
-        if (renderer::quit) return;
+        if (render::quit) return;
         game.currentLandmark = 0;
         game.nextLandmark = kLandmarks[0].next;
         game.distanceRemaining = kLandmarks[0].distance;
@@ -841,7 +841,7 @@ const char* Game::nextLandmarkName() const {
     void startNewTravel() {
         game.gameOver = false;
         game.reachedOregon = false;
-        if (!loadOrCreateGame() || renderer::quit) return;
+        if (!loadOrCreateGame() || render::quit) return;
         travelLoop(true);
     }
 
