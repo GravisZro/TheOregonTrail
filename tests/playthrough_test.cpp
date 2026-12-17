@@ -1181,6 +1181,19 @@ int main(int argc, char** argv) {
         scenarios.push_back(std::move(sn));
     }
 
+    // Numeric selection dispatch at a fort: stop the first travel day with
+    // Enter at an event prompt (clearing DS:0x1729 talk flag), then choose
+    // 8. Hunt for food (must open hunting instructions, not Talk to people).
+    {
+        auto gr = makeSave(3, 4, 250);
+        real48ToBytes(Real48::fromInt(31), &gr[0x6a]); // force Snow bound
+        std::vector<int> keys = {'1', kKeyEnter, 'Y', kKeyEnter, kKeySpace,
+                                 '1', kKeyEnter, kKeySpace,
+                                 kKeyEnter, // event prompt Enter stops day loop
+                                 '8', kKeyEnter};
+        scenarios.push_back({"fort_menu_8_hunt_after_stop", 0x12345678u, keys, gr});
+    }
+
     // Landmark arrival flow: low remaining distance forces arrival on the
     // first travel day, exercising the outer 0x320:0x11d / 0x3f93 / 0x3a6 /
     // 0x4d4 landmark scene, prompt, look-around scene, map-history append and

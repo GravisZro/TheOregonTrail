@@ -2152,7 +2152,8 @@ struct App {
                     if (r.quit) return;
                     if (kk == SDLK_SPACE || kk == SDLK_RETURN || kk == SDLK_ESCAPE) break;
                 }
-                return;
+                // 0x7ce0:0x26a1 loops back to the pace menu after option 4.
+                continue;
             }
         }
     }
@@ -2736,8 +2737,9 @@ struct App {
         // 0x6060:0x3bf uses the loaded terrain.pcc image (DS:0x1404), not
         // HUNTER.PCC, with rects DS:0x1b2 and DS:0x1ba.
         if (auto* terrain = assets.image("TERRAIN")) {
-            r.drawSprite(terrain, 144, 1, 56, 48, 28, 89, false);
-            r.drawSprite(terrain, 144, 63, 36, 14, 39, 59, false);
+            // 3ea inclusive crops: rect (144,1,56,48) / (144,63,36,14).
+            r.drawSprite(terrain, 144, 1, 56 + 1, 48 + 1, 28, 89, false);
+            r.drawSprite(terrain, 144, 63, 36 + 1, 14 + 1, 39, 59, false);
         }
         waitSpacePrompt();
     }
@@ -3797,10 +3799,12 @@ struct App {
                                 for (int xx = 0; xx < 89; ++xx)
                                     r.fb[(size_t)(39 + yy) * SCR_W + (212 + xx)] =
                                         savedFire[(size_t)yy * 89 + xx];
-                            // 0x320:0x13bd -> 0xbd4: repaint panel only
-                            // (0x88e status/band); top travel scenery stays.
-                            redrawTravelStatusLower();
-                            r.present();
+                            // 0x320:0x13bd: skip status redraw if the event
+                            // prompt stop flag (DS:0x1618) was set.
+                            if (!eventStopRequested) {
+                                redrawTravelStatusLower();
+                                r.present();
+                            }
                         }
                     } else if (kind == 1) {
                         eventLoseDays("Ox wanders off", 3);
@@ -3854,6 +3858,8 @@ struct App {
                         waitEventPrompt();
                         if (r.quit) { r.popupClose(); return; }
                         r.popupClose();
+                        if (!eventStopRequested)
+                            r.fillRect(293, 47, 319 - 293 + 1, 70 - 47 + 1, 0);
                         r.present();
                     } else {
                         // 0x320:0x23fb A thief comes during the night.
@@ -3866,7 +3872,8 @@ struct App {
                         int* pv = ptrs[choice];
                         std::string msg = "A thief comes during the night\\and steals ";
                         if (pv && *pv > 0) {
-                            int maxSteal = (*pv > 1000) ? 100 : *pv;
+                            // 0x320:24a8 constant 100.0 caps the steal roll.
+                            int maxSteal = (*pv > 100) ? 100 : *pv;
                             int amt = game.rngInt(maxSteal) + 1;
                             if (amt > *pv) amt = *pv;
                             *pv -= amt;
@@ -3882,7 +3889,8 @@ struct App {
                             waitEventPrompt();
                             if (r.quit) { r.popupClose(); return; }
                             r.popupClose();
-                            r.fillRect(293, 47, 319 - 293 + 1, 70 - 47 + 1, 0);
+                            if (!eventStopRequested)
+                                r.fillRect(293, 47, 319 - 293 + 1, 70 - 47 + 1, 0);
                             r.present();
                         } else {
                             // Nothing was stolen; no popup is shown.
@@ -4126,7 +4134,8 @@ struct App {
                 }
                 drawTravelScreen();
                 r.present();
-                std::string travelIn = readMenuInput(170, 192, game.atFort ? "123456789" : "12345678");
+                std::string travelIn = readMenuInput(170, 192,
+                    (landmarkTalk && landmarkHasStore(game.currentLandmark)) ? "123456789" : "12345678");
                 if (r.quit) return;
                 int k = travelIn.empty() ? SDLK_ESCAPE : (int)travelIn[0];
                 if (k == SDLK_ESCAPE) {
@@ -4144,11 +4153,17 @@ struct App {
                 else if (k == '6') restPrompt();
                 else if (k == '7') doTrade();
                 else if (k == '8') {
-                    if (game.atFort) talkToPeople();
+                    // 0x320:0x3f2e checks DS:0x1729 (landmark talk flag),
+                    // not the store-location flag: after a day/event stop at
+                    // a fort the menu shows "8. Hunt for food" and must hunt.
+                    if (landmarkTalk) talkToPeople();
                     else handleHunt();
                 } else if (k == '9') {
-                    if (game.atFort) openFortStore();
-                    else handleHunt();
+                    // 0x320:0x3f50 dispatches option 9 to the fort store;
+                    // the menu only offers it when the talk option is active
+                    // at a store landmark.
+                    if (landmarkTalk && landmarkHasStore(game.currentLandmark))
+                        openFortStore();
                 }
                 if (r.quit) return;
             }
