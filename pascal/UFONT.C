@@ -2,8 +2,11 @@
  * UFONT.C -- reconstruction of original image module 0x150C0..0x182DF.
  *
  * The original module is the Genus Microprogramming font (GFT) loader and
- * rasteriser glue used by The Oregon Trail v2.0.  It was written as a
- * C/assembly hybrid:
+ * rasteriser glue used by The Oregon Trail v2.0.  It was compiled with
+ * Turbo C 2.x (2.0/2.01 are code-generation-identical for this module) and
+ * linked into a Turbo Pascal unit via the Borland C/Pascal (`{$L}`)
+ * interface, using the Pascal calling convention and TP-compatible segment
+ * names.  It was written as a C/assembly hybrid:
  *   - most entry points use a 16-bit C far-call prologue that saves
  *     DS/ES/SI/DI and sets DS to the game's data segment (0x3241);
  *   - the per-video-mode glyph rasterisers are assembly fragments which

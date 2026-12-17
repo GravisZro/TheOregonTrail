@@ -29,6 +29,19 @@ parity rebuilds of the remaining non-identical Pascal units.
 | `UPCX.PAS` | `TPC UPCX.PAS` (defaults, no flags) | File-scope, lines 8/9 before `interface`: `{$S-}` and `{$F+}`. No local directives. | **Improved**: original code span `0x4b2a` with `0x288` TP smart-link/init tail (compiled `0x4db2`); all 49/49 compiler-emitted MAP offsets exact and all 79 original entries present; 506/19242 prefix bytes differ (2.63%). |
 | `UMEM.PAS` | `TPC UMEM.PAS` (defaults, no flags) | File-scope line 1: `{$S-}`. No local directives. | **Residual compiler-ABI limitation**: by-value `ResolveFilePath(FileName, SearchPath: string)` is retained so UUI's original literal-argument calls compile; current code `0xc6` vs original `0x94` (original compact prologue/epilogue and copy-free value-string parameter access are not reproducible by TP5 source constructs). A `var` parameter experiment reduces UMEM to `0x9a` but breaks UUI literal calls/parity and the full source link, so it is not used. |
 
+## Original C/assembly UFONT module
+
+UFONT (`0x150C0`) is not compiled by `TPC`: its original code uses Turbo C
+2.x code generation (`8B EC` frames, `83 EC imm` stack allocation, `mov cl,imm`
+variable shifts) with Pascal callee-cleanup returns and is linked through a
+Turbo Pascal unit stub using the Borland CPASDEMO `{$L}` interface
+(small-model Pascal convention, `-p`, `-u-`, and TP-compatible segment names).
+The relevant Turbo C comparison used disks under `other/TC1.0`,
+`other/TC1.5`, `other/TC2.0`, and `other/TC2.01`; TC 1.0/1.5 are distinct,
+while TC 2.0/2.01 code generation is identical for the reconstructed module.
+See `pascal/README.md` for the full evidence and the unresolved TC 2.0-vs-2.01
+minor-version ambiguity.
+
 ## Directive/flag experiments
 
 All five units were tested with file-scope directive variants injected and

@@ -20,6 +20,15 @@ Evidence for TP 5.0:
 - TP 4.0 does not provide `InstallUserDriver`.
 - The original startup/CRT/System sequences match TP 5.0 output.
 
+The original `0x150C0` UFONT module (and the other high-level `8B EC` modules
+such as UPCX) is not a TP5 unit body: it is a Turbo C 2.x C/assembly object
+linked into a TP-style unit stub using Borland's `{$L}` C/Pascal interface
+(Pascal calling convention, TP-compatible segment names, no Turbo C runtime
+library dependencies). See `pascal/README.md` for the version evidence:
+Turbo C 1.0/1.5 are excluded by frame/shift code generation, while Turbo C
+2.0 and 2.01 produce identical code for the reconstructed UFONT module and
+cannot be separated from the binary alone.
+
 ## Original executable layout
 
 - Load segment used by the Unicorn harness: `0x1010`.
