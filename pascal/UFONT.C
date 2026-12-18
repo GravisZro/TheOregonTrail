@@ -38,8 +38,8 @@
  *   0x0F32 LoadFontData                0x1155 LoadFont
  *   0x1226 CreateBuiltinFont           0x13BE UnloadFont
  *   0x1427 SetFontColors               0x1471 SetFontStyle
- *   0x14BB SetFontLayoutFlags              0x14FE SetFontFlags
- *   0x1541 SetFontFixedAdvance              0x1584 SetFontSpacing
+ *   0x14BB SetFontLayoutFlags          0x14FE SetFontFlags
+ *   0x1541 SetFontFixedAdvance         0x1584 SetFontSpacing
  *   0x15C7 SetFontYAdjust              0x160A SetFontRenderMode
  *   0x164D DrawGlyph                   0x174A InstallDrivers
  *   0x191E callback mode 0 (CGA 4col)  0x1CDE callback mode 1 (CGA 2col)
@@ -80,6 +80,8 @@
 
 #include <stddef.h>
 #include <string.h>
+#define UFONT_LAYOUT_ASSERT(cond) ((cond) ? 1 : -1)
+
 typedef unsigned char  u8;
 typedef signed char    s8;
 typedef unsigned short uint16_t;
@@ -194,15 +196,15 @@ typedef struct UFONT_PACKED {
 extern UFontData U;
 
 /* Compile-time layout checks (C89-compatible typedef trick). */
-typedef char ufont_assert_slot_size[(sizeof(TSlotRec) == 0x18) ? 1 : -1];
-typedef char ufont_assert_driver_size[(sizeof(TDriverRec) == 0x28) ? 1 : -1];
-typedef char ufont_assert_handle_size[(sizeof(TMemHandle) == 4) ? 1 : -1];
-typedef char ufont_assert_farptr_size[(sizeof(FarPtr) == 4) ? 1 : -1];
-typedef char ufont_assert_data_size[(sizeof(UFontData) == 0xC6E) ? 1 : -1];
-typedef char ufont_assert_offs_slots[(offsetof(UFontData, font_slots) == 0x41E) ? 1 : -1];
-typedef char ufont_assert_offs_modes[(offsetof(UFontData, mode_table) == 0x8E6) ? 1 : -1];
-typedef char ufont_assert_offs_crtca[(offsetof(UFontData, crtc_table_a) == 0xC56) ? 1 : -1];
-typedef char ufont_assert_offs_crtcb[(offsetof(UFontData, crtc_table_b) == 0xC62) ? 1 : -1];
+typedef char ufont_assert_slot_size[UFONT_LAYOUT_ASSERT((sizeof(TSlotRec) == 0x18))];
+typedef char ufont_assert_driver_size[UFONT_LAYOUT_ASSERT((sizeof(TDriverRec) == 0x28))];
+typedef char ufont_assert_handle_size[UFONT_LAYOUT_ASSERT((sizeof(TMemHandle) == 4))];
+typedef char ufont_assert_farptr_size[UFONT_LAYOUT_ASSERT((sizeof(FarPtr) == 4))];
+typedef char ufont_assert_data_size[UFONT_LAYOUT_ASSERT((sizeof(UFontData) == 0xC6E))];
+typedef char ufont_assert_offs_slots[UFONT_LAYOUT_ASSERT((offsetof(UFontData, font_slots) == 0x41E))];
+typedef char ufont_assert_offs_modes[UFONT_LAYOUT_ASSERT((offsetof(UFontData, mode_table) == 0x8E6))];
+typedef char ufont_assert_offs_crtca[UFONT_LAYOUT_ASSERT((offsetof(UFontData, crtc_table_a) == 0xC56))];
+typedef char ufont_assert_offs_crtcb[UFONT_LAYOUT_ASSERT((offsetof(UFontData, crtc_table_b) == 0xC62))];
 
 /* Constant bytes emitted as code, not as a C data segment, so TP5 can link
    the object (TPC cannot merge Turbo C data segments/groups). */
@@ -480,21 +482,21 @@ typedef struct {
 } GlyphContext;
 
 /* Layout contract consumed by UFONTASM.ASM's raw-callback dispatcher. */
-typedef char ufont_assert_ctx_size[(sizeof(GlyphContext) == 0x35) ? 1 : -1];
-typedef char ufont_assert_ctx_x[(offsetof(GlyphContext, x) == 0) ? 1 : -1];
-typedef char ufont_assert_ctx_y[(offsetof(GlyphContext, y) == 2) ? 1 : -1];
-typedef char ufont_assert_ctx_ch[(offsetof(GlyphContext, ch) == 4) ? 1 : -1];
-typedef char ufont_assert_ctx_fg[(offsetof(GlyphContext, fg_word) == 6) ? 1 : -1];
-typedef char ufont_assert_ctx_bg[(offsetof(GlyphContext, bg_word) == 8) ? 1 : -1];
-typedef char ufont_assert_ctx_flags[(offsetof(GlyphContext, flags) == 10) ? 1 : -1];
-typedef char ufont_assert_ctx_style[(offsetof(GlyphContext, style) == 12) ? 1 : -1];
-typedef char ufont_assert_ctx_wbits[(offsetof(GlyphContext, width_bits) == 14) ? 1 : -1];
-typedef char ufont_assert_ctx_bmofs[(offsetof(GlyphContext, bitmap_ofs) == 16) ? 1 : -1];
-typedef char ufont_assert_ctx_hoff[(offsetof(GlyphContext, height_offset) == 22) ? 1 : -1];
-typedef char ufont_assert_ctx_slot[(offsetof(GlyphContext, slot) == 24) ? 1 : -1];
-typedef char ufont_assert_ctx_page[(offsetof(GlyphContext, page) == 26) ? 1 : -1];
-typedef char ufont_assert_ctx_font[(offsetof(GlyphContext, font_data) == 34) ? 1 : -1];
-typedef char ufont_assert_ctx_drv[(offsetof(GlyphContext, drv) == 42) ? 1 : -1];
+typedef char ufont_assert_ctx_size[UFONT_LAYOUT_ASSERT((sizeof(GlyphContext) == 0x35))];
+typedef char ufont_assert_ctx_x[UFONT_LAYOUT_ASSERT((offsetof(GlyphContext, x) == 0))];
+typedef char ufont_assert_ctx_y[UFONT_LAYOUT_ASSERT((offsetof(GlyphContext, y) == 2))];
+typedef char ufont_assert_ctx_ch[UFONT_LAYOUT_ASSERT((offsetof(GlyphContext, ch) == 4))];
+typedef char ufont_assert_ctx_fg[UFONT_LAYOUT_ASSERT((offsetof(GlyphContext, fg_word) == 6))];
+typedef char ufont_assert_ctx_bg[UFONT_LAYOUT_ASSERT((offsetof(GlyphContext, bg_word) == 8))];
+typedef char ufont_assert_ctx_flags[UFONT_LAYOUT_ASSERT((offsetof(GlyphContext, flags) == 10))];
+typedef char ufont_assert_ctx_style[UFONT_LAYOUT_ASSERT((offsetof(GlyphContext, style) == 12))];
+typedef char ufont_assert_ctx_wbits[UFONT_LAYOUT_ASSERT((offsetof(GlyphContext, width_bits) == 14))];
+typedef char ufont_assert_ctx_bmofs[UFONT_LAYOUT_ASSERT((offsetof(GlyphContext, bitmap_ofs) == 16))];
+typedef char ufont_assert_ctx_hoff[UFONT_LAYOUT_ASSERT((offsetof(GlyphContext, height_offset) == 22))];
+typedef char ufont_assert_ctx_slot[UFONT_LAYOUT_ASSERT((offsetof(GlyphContext, slot) == 24))];
+typedef char ufont_assert_ctx_page[UFONT_LAYOUT_ASSERT((offsetof(GlyphContext, page) == 26))];
+typedef char ufont_assert_ctx_font[UFONT_LAYOUT_ASSERT((offsetof(GlyphContext, font_data) == 34))];
+typedef char ufont_assert_ctx_drv[UFONT_LAYOUT_ASSERT((offsetof(GlyphContext, drv) == 42))];
 
 /* =========================================================================
  * Forward declarations (definitions follow in original module order).
