@@ -286,38 +286,47 @@ namespace re_graphics
       }
     }
   }
+  // BGI polygon API: count is the number of vertices, and pts holds
+  // count (x,y) integer pairs (2*count ints), e.g. FillPoly(4, points).
   void drawpoly(int count, const int* pts)
   {
-    for (int i = 0; i + 2 < count; i += 2)
-      line(pts[i], pts[i + 1], pts[(i + 2) % count], pts[(i + 3) % count]);
+    if (count < 2 || !pts)
+      return;
+    for (int i = 0; i < count; ++i)
+    {
+      int j = (i + 1) % count;
+      line(pts[2 * i], pts[2 * i + 1], pts[2 * j], pts[2 * j + 1]);
+    }
   }
   void fillpoly(int count, const int* pts)
   {
     if (count < 3 || !pts)
       return;
     int minY = pts[1], maxY = pts[1];
-    for (int i = 1; i < count; i += 2)
+    for (int i = 0; i < count; ++i)
     {
-      minY = std::min(minY, pts[i]);
-      maxY = std::max(maxY, pts[i]);
+      minY = std::min(minY, pts[2 * i + 1]);
+      maxY = std::max(maxY, pts[2 * i + 1]);
     }
     for (int y = std::max(0, minY); y <= std::min(kHeight - 1, maxY); ++y)
     {
       std::vector<int> xs;
-      for (int i = 0, j = count - 2; i < count; j = i, i += 2)
+      for (int i = 0, j = count - 1; i < count; j = i, ++i)
       {
-        int yi = pts[i + 1], yj = pts[j + 1];
+        int yi = pts[2 * i + 1], yj = pts[2 * j + 1];
         if ((yi <= y && yj > y) || (yj <= y && yi > y))
         {
-          int x = pts[i] + (int)((double)(y - yi) * (pts[j] - pts[i]) / (yj - yi));
+          int x = pts[2 * i] + (int)((double)(y - yi) * (pts[2 * j] - pts[2 * i]) / (yj - yi));
           xs.push_back(x);
         }
       }
       std::sort(xs.begin(), xs.end());
       for (size_t k = 0; k + 1 < xs.size(); k += 2)
         for (int x = xs[k]; x <= xs[k + 1]; ++x)
-          plot(x, y, g_fillColor);
+          if (fillPatternBit(g_fillStyle, x, y))
+            plot(x, y, g_fillColor);
     }
+    drawpoly(count, pts);
   }
   static const BitmapFont& gDebugFont()
   {

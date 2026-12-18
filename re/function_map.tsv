@@ -369,7 +369,7 @@ module_base	function_ip	image_offset	file	symbol	status	notes
 0x1ceb0	0x166d	0x01e51d	src/re_graphics.cpp	re_graphics::setpalette	library-replacement	BGI driver primitive; unused reference helper (active path uses render/helpers/savefmt)
 0x1ceb0	0x1679	0x01e529	src/re_graphics.cpp	re_graphics::setrgbpalette	library-replacement	BGI driver primitive; unused reference helper (active path uses render/helpers/savefmt)
 0x1ceb0	0x16a1	0x01e551	src/re_graphics.cpp	re_graphics::getpalette	library-replacement	BGI driver primitive; unused reference helper (active path uses render/helpers/savefmt)
-0x1ceb0	0x16d2	0x01e582	src/re_graphics.cpp	re_graphics::setfillstyle	library-replacement	BGI driver primitive; unused reference helper (active path uses render/helpers/savefmt)
+0x1ceb0	0x16d2	0x01e582	src/re_graphics.cpp	re_graphics::fillpoly	library-replacement	BGI FillPoly primitive; unused helper (active UI/raft paths use render scanline fills)
 0x1ceb0	0x16e9	0x01e599	src/re_graphics.cpp	re_graphics::setlinestyle	library-replacement	BGI driver primitive; unused reference helper (active path uses render/helpers/savefmt)
 0x1ceb0	0x1794	0x01e644	src/re_graphics.cpp	re_graphics::moveto	library-replacement	BGI driver primitive; unused reference helper (active path uses render/helpers/savefmt)
 0x1ceb0	0x17db	0x01e68b	src/re_graphics.cpp	re_graphics::lineto	library-replacement	BGI driver primitive; unused reference helper (active path uses render/helpers/savefmt)

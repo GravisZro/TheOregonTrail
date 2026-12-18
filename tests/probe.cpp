@@ -11,6 +11,7 @@
 #include "real48.h"
 #include "save_format.h"
 #include "helpers.h"
+#include "re_graphics.h"
 #include "uarrival.h"
 #include <fstream>
 
@@ -606,6 +607,28 @@ int main(int argc, char** argv) {
             rg.currentLandmark = 12; rg.resetRiver();
             check("river_snake_flags", !rg.riverHasFerry && rg.riverHasGuide &&
                   rg.guideClothingCost >= 2 && rg.guideClothingCost <= 3);
+        }
+        {
+            // BGI polygon helpers use point-count semantics like the original
+            // Graph.FillPoly / DrawPoly calls (count vertices, 2*count ints).
+            re_graphics::initgraph();
+            re_graphics::cleardevice();
+            int tri[6] = { 10, 0, 0, 10, 10, 10 };
+            re_graphics::setfillstyle(1, 7);
+            re_graphics::setcolor(9);
+            re_graphics::fillpoly(3, tri);
+            check("bgi_fillpoly", re_graphics::getpixel(8, 8) == 7 &&
+                  re_graphics::getpixel(2, 2) == 0 &&
+                  re_graphics::getpixel(10, 0) == 9);
+            re_graphics::cleardevice();
+            int quad[8] = { 2, 2, 12, 2, 12, 12, 2, 12 };
+            re_graphics::setcolor(9);
+            re_graphics::drawpoly(4, quad);
+            check("bgi_drawpoly", re_graphics::getpixel(2, 2) == 9 &&
+                  re_graphics::getpixel(12, 2) == 9 &&
+                  re_graphics::getpixel(12, 12) == 9 &&
+                  re_graphics::getpixel(2, 12) == 9 &&
+                  re_graphics::getpixel(7, 7) == 0);
         }
         if (fails == 0) std::printf("all unit tests passed\n");
         return fails ? 1 : 0;
