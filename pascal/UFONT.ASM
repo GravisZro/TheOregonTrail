@@ -80,7 +80,7 @@ CODE    segment byte public
         public  UNLOADFONT
         public  SETFONTCOLORS
         public  SETFONTSTYLE
-        public  SETFONTFIELD0C
+        public  SETFONTLAYOUTFLAGS
         public  SETFONTFLAGS
         public  SETFONTFIELD14
         public  SETFONTSPACING
@@ -1497,14 +1497,14 @@ SETFONTSTYLE_do_resolve_font_slot:
 SETFONTSTYLE_done:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 4
-SETFONTFIELD0C:
+SETFONTLAYOUTFLAGS:
         UFONT_PROLOGUE 2
         UFONT_FARCALL GETACTIVEFONT
         cmp ax, 0
-        jae short SETFONTFIELD0C_do_resolve_font_slot
+        jae short SETFONTLAYOUTFLAGS_do_resolve_font_slot
         mov word ptr [bp-2], ax
-        jmp short SETFONTFIELD0C_done
-SETFONTFIELD0C_do_resolve_font_slot:
+        jmp short SETFONTLAYOUTFLAGS_done
+SETFONTLAYOUTFLAGS_do_resolve_font_slot:
         push ax
         UFONT_FARCALL ResolveFontSlot
         mov di, bx
@@ -1513,7 +1513,7 @@ SETFONTFIELD0C_do_resolve_font_slot:
         mov ax, word ptr [bp+6]
         mov word ptr es:[di+0Ch], ax
         mov word ptr [bp-2], 0
-SETFONTFIELD0C_done:
+SETFONTLAYOUTFLAGS_done:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 2
 SETFONTFLAGS:

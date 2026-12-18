@@ -38,7 +38,7 @@
  *   0x0F32 LoadFontData                0x1155 LoadFont
  *   0x1226 CreateBuiltinFont           0x13BE UnloadFont
  *   0x1427 SetFontColors               0x1471 SetFontStyle
- *   0x14BB SetFontField0C              0x14FE SetFontFlags
+ *   0x14BB SetFontLayoutFlags              0x14FE SetFontFlags
  *   0x1541 SetFontField14              0x1584 SetFontSpacing
  *   0x15C7 SetFontYAdjust              0x160A SetFontRenderMode
  *   0x164D DrawGlyph                   0x174A InstallDrivers
@@ -130,7 +130,7 @@ typedef struct UFONT_PACKED {
     uint16_t attr06;      /* +0x06 */
     uint16_t color_fg;    /* +0x08 */
     uint16_t color_bg;    /* +0x0A */
-    uint16_t field_0c;    /* +0x0C */
+    uint16_t layout_flags;    /* +0x0C */
     uint16_t flags;       /* +0x0E */
     uint16_t style;       /* +0x10 */
     uint16_t y_adjust;    /* +0x12 */
@@ -530,7 +530,7 @@ int  CreateBuiltinFont(uint16_t mode, uint16_t font_type);
 int  UnloadFont(uint16_t handle);
 int  SetFontColors(uint16_t fg, uint16_t bg);
 int  SetFontStyle(uint16_t a, uint16_t b);
-int  SetFontField0C(uint16_t value);
+int  SetFontLayoutFlags(uint16_t value);
 int  SetFontFlags(uint16_t value);
 int  SetFontField14(uint16_t value);
 int  SetFontSpacing(uint16_t value);
@@ -1251,7 +1251,7 @@ close_file:
  * ========================================================================= */
 
 /* =========================================================================
- * 0x150C0:14BB -- SetFontField0C(value).
+ * 0x150C0:14BB -- SetFontLayoutFlags(value).
  * ========================================================================= */
 
 /* =========================================================================
@@ -1301,7 +1301,7 @@ close_file:
  * Copies the length-prefixed string to a 0x92-byte local buffer, scans for
  * NUL up to 0x80 bytes, measures width (respecting fixed advance, spacing
  * and alignment in attr06), renders each glyph with DrawGlyph and advances
- * X (or Y when field_0c bit 3 is set).
+ * X (or Y when layout_flags bit 3 is set).
  * ========================================================================= */
 #endif
 
@@ -1716,7 +1716,7 @@ void InitLibrary(void)
     p->attr06 = 0x0102;
     p->color_fg = 0x000F;
     p->color_bg = 0;
-    p->field_0c = 4;
+    p->layout_flags = 4;
     p->flags = 0;
     p->style = 0;
     p->y_adjust = 0;
@@ -4074,10 +4074,10 @@ void SetFontStyle(uint16_t StyleWord, uint16_t AttributeMask)
 
 
 #ifndef UFONT_C
-/* SetFontField0C */
+/* SetFontLayoutFlags */
 #endif
 #ifdef UFONT_C
-int SetFontField0C(uint16_t value)
+int SetFontLayoutFlags(uint16_t value)
 {
     int h;
     TSlotRec UFONT_FAR *rec;
@@ -4090,11 +4090,11 @@ int SetFontField0C(uint16_t value)
     err = ufont_resolve_font_slot((uint16_t)h, &rec);
     if (err != 0)
         { UFONT_LEAVE(); return err; }
-    rec->field_0c = value;
+    rec->layout_flags = value;
     { UFONT_LEAVE(); return 0; }
 }
 #else
-void SetFontField0C(uint16_t LayoutFlags)
+void SetFontLayoutFlags(uint16_t LayoutFlags)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -7956,7 +7956,7 @@ int DrawString(FarPtr str, uint16_t x, uint16_t y)
     int err;
     uint16_t first_char, last_char;
     uint16_t width_table_ofs;
-    uint16_t attr06, field0c;
+    uint16_t attr06, layout_flags;
     uint16_t fixed_advance, spacing;
     uint16_t total_width, adv;
     uint16_t ch;
@@ -7999,7 +7999,7 @@ int DrawString(FarPtr str, uint16_t x, uint16_t y)
     ascent_rows = block_rd16(base, 0x2A);
 
     attr06 = rec->attr06;
-    field0c = rec->field_0c;
+    layout_flags = rec->layout_flags;
     if ((rec->flags & 0x10) == 0)
         fixed_advance = 0;
     else
@@ -8055,7 +8055,7 @@ int DrawString(FarPtr str, uint16_t x, uint16_t y)
         ch = (uint16_t)(u8)buf[i];
         if (ch >= first_char && ch <= last_char) {
             (void)DrawGlyph(ch, x, y);
-            if (field0c & 8) {
+            if (layout_flags & 8) {
                 y = (uint16_t)(y + height_rows);
             } else {
                 if (fixed_advance != 0)

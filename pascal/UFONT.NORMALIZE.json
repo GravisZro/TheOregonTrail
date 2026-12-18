@@ -56,7 +56,7 @@
   "SetFontStyle": {
     "public": true
   },
-  "SetFontField0C": {
+  "SetFontLayoutFlags": {
     "public": true
   },
   "SetFontFlags": {
