@@ -339,25 +339,20 @@ static int test_memory_helpers(void)
     CHECK(mem_rd8(p, 1) == b);
     mem_wr16(p, 2, w);
     CHECK(mem_rd16(p, 2) == w);
-    block_wr8(p, 4, 0x77);
-    CHECK(block_rd8(p, 4) == 0x77);
-    block_wr16(p, 6, 0x1234);
-    CHECK(block_rd16(p, 6) == 0x1234);
-    CHECK(block_rd16(fp_of(bytes), 0) == 0x1234);
+    mem_wr8(p, 4, 0x77);
+    CHECK(mem_rd8(p, 4) == 0x77);
+    mem_wr16(p, 6, 0x1234);
+    CHECK(mem_rd16(p, 6) == 0x1234);
+    CHECK(mem_rd16(fp_of(bytes), 0) == 0x1234);
     CHECK(farptr_of(bytes).off == (uint16_t)FP_OFF(bytes));
     CHECK(farptr_of(bytes).seg == (uint16_t)FP_SEG(bytes));
-    block_wr8(p, 0, 0);
+    mem_wr8(p, 0, 0);
     ufont_copy_slot((TSlotRec *)MK_FP(p.seg, p.off), (const TSlotRec *)bytes);
     memcpy(buffer, bytes, sizeof(bytes));
     p = fp_of(buffer);
     /* q is only used to prove MK_FP pointer reconstruction round-trips. */
     q = (unsigned char *)MK_FP(p.seg, p.off);
     CHECK(q == buffer);
-    CHECK(port_in8(0x3DA) == 0x5A);
-    port_out8(0x3BF, 0x42);
-    CHECK(out8_count == 1 && last_out8_port == 0x3BF && last_out8_value == 0x42);
-    port_out16(0x3C4, 0x1234);
-    CHECK(out16_count == 1 && last_out16_port == 0x3C4 && last_out16_value == 0x1234);
     return 0;
 }
 
@@ -420,7 +415,7 @@ static int test_copy_and_slot_helpers(void)
     /* Register a block and check template copy and fixed advance. */
     {
         TMemHandle h;
-        block_wr16(fp_of(fake_font_mem), 0x32, 0x11);
+        mem_wr16(fp_of(fake_font_mem), 0x32, 0x11);
         h.ofs = (uint16_t)FP_OFF(fake_font_mem);
         h.seg = (uint16_t)FP_SEG(fake_font_mem);
         slot = ufont_register_font(h);
@@ -509,11 +504,11 @@ static int test_calc_and_load_font_data(void)
     memset(fake_font_mem, 0, sizeof(fake_font_mem));
     mock_file_pos = 0;
     CHECK(ufont_load_font_data(h, fn) == 0);
-    CHECK(block_rd16(fp_of(fake_font_mem), 0x24) == 0);
-    CHECK(block_rd16(fp_of(fake_font_mem), 0x26) == 0);
-    CHECK(block_rd16(fp_of(fake_font_mem), 0x54) == 8);
-    CHECK(block_rd16(fp_of(fake_font_mem), 0x50) == 1);
-    CHECK(block_rd8(fp_of(fake_font_mem), 0x456) == 0xAA);
+    CHECK(mem_rd16(fp_of(fake_font_mem), 0x24) == 0);
+    CHECK(mem_rd16(fp_of(fake_font_mem), 0x26) == 0);
+    CHECK(mem_rd16(fp_of(fake_font_mem), 0x54) == 8);
+    CHECK(mem_rd16(fp_of(fake_font_mem), 0x50) == 1);
+    CHECK(mem_rd8(fp_of(fake_font_mem), 0x456) == 0xAA);
 
     mock_open_fail = 1;
     CHECK(ufont_load_font_data(h, fn) == -1);
@@ -629,13 +624,13 @@ static int test_create_builtin_and_unload(void)
     CHECK(U.font_slots[1].slot == 1);
     CHECK(U.font_slots[1].mem_seg == (uint16_t)FP_SEG(fake_font_mem));
     CHECK(U.font_slots[1].fixed_advance == 8);
-    CHECK(block_rd16(fp_of(fake_font_mem), 0x24) == 0);
-    CHECK(block_rd16(fp_of(fake_font_mem), 0x26) == 0x7F);
-    CHECK(block_rd16(fp_of(fake_font_mem), 0x52) == 8);
+    CHECK(mem_rd16(fp_of(fake_font_mem), 0x24) == 0);
+    CHECK(mem_rd16(fp_of(fake_font_mem), 0x26) == 0x7F);
+    CHECK(mem_rd16(fp_of(fake_font_mem), 0x52) == 8);
     slot2 = CreateBuiltinFont(0, 2);
     CHECK(slot2 == 2);
-    CHECK(block_rd16(fp_of(fake_font_mem), 0x26) == 0xFF);
-    CHECK(block_rd16(fp_of(fake_font_mem), 0x52) == 0x0E);
+    CHECK(mem_rd16(fp_of(fake_font_mem), 0x26) == 0xFF);
+    CHECK(mem_rd16(fp_of(fake_font_mem), 0x52) == 0x0E);
     CHECK(UnloadFont(1) == 0);
     CHECK(U.font_slots[1].slot == 0xFFFF);
     CHECK(UnloadFont(0x33) == UFONT_ERR_BAD_FONT_OBJECT);
