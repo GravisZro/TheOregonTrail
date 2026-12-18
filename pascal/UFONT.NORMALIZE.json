@@ -1,0 +1,185 @@
+{
+  "INITIALIZE": {
+    "stack": 2,
+    "cleanup": 2,
+    "public": true
+  },
+  "GETCURRENTMODE": {
+    "stack": 2,
+    "cleanup": 0,
+    "public": true
+  },
+  "SETDISPLAYMODE": {
+    "stack": 2,
+    "cleanup": 2,
+    "public": true
+  },
+  "L_010A": {
+    "stack": 2,
+    "cleanup": 2
+  },
+  "GETVERSIONSTRING": {
+    "stack": 2,
+    "cleanup": 4,
+    "public": true
+  },
+  "L_019D": {
+    "stack": 2,
+    "cleanup": 2
+  },
+  "SETPAGE": {
+    "stack": 2,
+    "cleanup": 2,
+    "public": true
+  },
+  "INITLIBRARY": {
+    "stack": 2,
+    "cleanup": 0,
+    "public": true
+  },
+  "L_0922": {
+    "raw": true
+  },
+  "L_0976": {
+    "stack": 2,
+    "cleanup": 2
+  },
+  "SELECTFONT": {
+    "stack": 2,
+    "cleanup": 2,
+    "public": true
+  },
+  "GETACTIVEFONT": {
+    "stack": 2,
+    "cleanup": 0,
+    "public": true
+  },
+  "L_0A26": {
+    "stack": 2,
+    "cleanup": 6
+  },
+  "L_0A6E": {
+    "stack": 2,
+    "cleanup": 0
+  },
+  "L_0AAD": {
+    "stack": 4,
+    "cleanup": 4
+  },
+  "L_0B3F": {
+    "stack": 4,
+    "cleanup": 2
+  },
+  "L_0BA8": {
+    "stack": 2,
+    "cleanup": 2
+  },
+  "L_0BE7": {
+    "stack": 2,
+    "cleanup": 0
+  },
+  "L_0C44": {
+    "stack": 138,
+    "cleanup": 4
+  },
+  "L_0D3D": {
+    "stack": 2,
+    "cleanup": 2
+  },
+  "L_0D98": {
+    "stack": 4,
+    "cleanup": 10
+  },
+  "L_0E55": {
+    "stack": 2,
+    "cleanup": 4
+  },
+  "L_0EA4": {
+    "stack": 8,
+    "cleanup": 4
+  },
+  "L_0F32": {
+    "stack": 150,
+    "cleanup": 8
+  },
+  "LOADFONT": {
+    "stack": 16,
+    "cleanup": 6,
+    "public": true
+  },
+  "CREATEBUILTINFONT": {
+    "stack": 12,
+    "cleanup": 4,
+    "public": true
+  },
+  "UNLOADFONT": {
+    "stack": 2,
+    "cleanup": 2,
+    "public": true
+  },
+  "SETFONTCOLORS": {
+    "stack": 2,
+    "cleanup": 4,
+    "public": true
+  },
+  "SETFONTSTYLE": {
+    "stack": 2,
+    "cleanup": 4,
+    "public": true
+  },
+  "SETFONTFIELD0C": {
+    "stack": 2,
+    "cleanup": 2,
+    "public": true
+  },
+  "SETFONTFLAGS": {
+    "stack": 2,
+    "cleanup": 2,
+    "public": true
+  },
+  "SETFONTFIELD14": {
+    "stack": 2,
+    "cleanup": 2,
+    "public": true
+  },
+  "SETFONTSPACING": {
+    "stack": 2,
+    "cleanup": 2,
+    "public": true
+  },
+  "SETFONTYADJUST": {
+    "stack": 2,
+    "cleanup": 2,
+    "public": true
+  },
+  "SETFONTRENDERMODE": {
+    "stack": 2,
+    "cleanup": 2,
+    "public": true
+  },
+  "DRAWGLYPH": {
+    "stack": 54,
+    "cleanup": 6,
+    "public": true
+  },
+  "INSTALLDRIVERS": {
+    "raw": true,
+    "public": true
+  },
+  "L_2A10": {
+    "raw": true
+  },
+  "L_2C87": {
+    "raw": true
+  },
+  "SETFONTSCALE": {
+    "stack": 2,
+    "cleanup": 4,
+    "public": true
+  },
+  "DRAWSTRING": {
+    "stack": 146,
+    "cleanup": 8,
+    "public": true
+  }
+}

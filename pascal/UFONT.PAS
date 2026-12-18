@@ -1,9 +1,9 @@
 unit UFONT;
 
 { Turbo Pascal 5.0 invocation stub for the original C/assembly module at
-  0x150C0..0x182DE.  The implementation is the complete raw assembly
-  reconstruction in UFONTASM.ASM, assembled with TASM 2.01 into UFONTASM.OBJ
-  and linked here with the L directive.
+  0x150C0..0x182DE.  UFONT.C is compiled with Turbo C 2.01 to UFONT.ASM,
+  normalized to UFONTASM.ASM with normalize_tc_asm.py, assembled with TASM
+  2.01 into UFONTASM.OBJ, and linked here with the L directive.
   The F+ directive makes the unit initialization call InitLibrary far, producing the
   original 11-byte unit-init stub:
     push bp; mov bp,sp; push cs; call InitLibrary; mov sp,bp; pop bp; retf

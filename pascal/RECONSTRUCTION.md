@@ -25,10 +25,12 @@ such as UPCX) is not a TP5 unit body: it is a **Turbo C 2.01** C/assembly
 object linked into a TP-style unit stub using Borland's `{$L}` C/Pascal
 interface (Pascal calling convention, TP-compatible segment names, no Turbo C
 runtime library dependencies). `UFONT.PAS` implements that invocation
-stub, and the complete module is now reconstructed as raw assembly in
-`UFONTASM.ASM` (assembled with TASM 2.01) with original instruction bytes and
-offsets modulo relocated data/code-segment operands; `UFONT.C` is retained
-only as a high-level semantic reference.
+stub. The UFONT module is reconstructed as codegen-exact C in `UFONT.C`,
+compiled with Turbo C 2.01, normalized to `UFONTASM.ASM` by
+`normalize_tc_asm.py` (using `UFONT.NORMALIZE.json`), and assembled with TASM
+2.01, preserving original instruction bytes and offsets modulo relocated
+data/code-segment operands. The previous raw `UFONTASM.ASM` is no longer
+checked in.
 See `pascal/README.md` for the version evidence: Turbo C 1.0/1.5 are excluded
 by frame/shift code generation, Turbo C 2.0 and 2.01 produce identical code
 for the reconstructed UFONT module, and the external source report identifies
@@ -67,7 +69,7 @@ The Pascal source lives in `pascal/` by original module (see
 | Joystick / options | `0x0f340` | `UOPTIONS.PAS` (reconstructed) |
 | UI/text wrappers | `0x10490` | `UUI.PAS` |
 | Image loader | `0x14c60` | `UIMAGE.PAS` (in progress) |
-| Font library | `0x150c0` | `UFONTASM.ASM` (complete raw assembly) + `UFONT.PAS` (TP5 invocation stub); `UFONT.C` retained as semantic reference |
+| Font library | `0x150c0` | `UFONT.C` (compiled by Turbo C 2.01, normalized to `UFONTASM.ASM`, assembled by TASM) + `UFONT.PAS` (TP5 invocation stub) |
 | PCX library | `0x182e0` | `UPCXASM.ASM` (complete raw assembly) + `UPCX.PAS` (TP5 invocation stub) |
 | Memory/interrupt helpers | `0x1ce10` | `UMEM.PAS` |
 | Game data tables | shared DS | `UGDATA.PAS` |
@@ -110,7 +112,7 @@ segment addresses and external far-call link targets were allowed to differ.
 | UOPTIONS | `0x0f340` | `0x114d / 0x114d` | `7/7` | Match modulo DS addresses |
 | UUI | `0x10490` | `0x47c5 / 0x47c5` | `82/82` starts + interrupt wrapper | **Match** modulo allowed DS/link addresses; 83/83 functions, 6575/6575 instructions, zero data/string-gap differences; PlayNote uses the original Real48 division target (`Round(Freq / 2.0)` at `0x10490:0445`) |
 | UIMAGE | `0x14c60` | `0x45e / 0x45e` | `6/6` | Match modulo DS/code-segment addresses after fixing `TPCXHeader` to 128 bytes, parameter order and reserved local frame layout |
-| UFONT (`UFONTASM.ASM` + TP `UFONT.PAS` stub) | `0x150c0` | original `0x321e` / U data `0xc6e`; reconstruction code `0x321e` / U data `0xc6e` (+6 bytes VersionChars unit data) | all 23 public entries and internal offsets match; TP-init stub exact | **Instruction-identical modulo relocated operands**: complete original module reconstructed as raw assembly in `UFONTASM.ASM` (5144 instructions, original order/encodings). Code span exact `0x321e`; differences limited to relocated U/VersionChars offsets and code-segment operands in far calls/callback tables. Full project builds `OREGON.EXE` |
+| UFONT (`UFONT.C` -> `UFONTASM.ASM` + TP `UFONT.PAS` stub) | `0x150c0` | original `0x321e` / U data `0xc6e`; reconstruction code `0x321e` / U data `0xc6e` (+6 bytes VersionChars unit data) | all 23 public entries and internal offsets match; TP-init stub exact | **Instruction-identical modulo relocated operands**: Turbo C 2.01 compiles `UFONT.C` to assembly, `normalize_tc_asm.py` rewrites prologues/epilogues to the original wrapper, and TASM assembles the normalized `UFONTASM.ASM` (5144 instructions, original order/encodings). Normalized object code is byte-identical to the prior raw-assembly object; differences from the original binary are limited to relocated U/VersionChars offsets and code-segment operands in far calls/callback tables. Full project builds `OREGON.EXE` |
 | UPCX (`UPCXASM.ASM` + TP `UPCX.PAS` stub) | `0x182e0` | original `0x4b2a`; reconstruction code `0x4b2a` | 49/49 public entries and internal offsets match; TP-init wrapper exact | **Instruction-identical modulo relocated operands**: complete original module code span reconstructed as raw assembly in `UPCXASM.ASM`; linked code segment is exactly `0x4b2a` bytes, all 7566 original instructions/offsets preserved, and the 948 differing bytes are only relocated `CDATA`/`BDATA` data offsets and data/code-segment words in `mov ax, seg`/`lcall`/callback immediates. Full project produces a runnable `OREGON.EXE` |
 | UMEM | `0x1ce10` | `0x94 / 0xc6` | first offset `0` matches | **Residual compiler-ABI limitation**: original compact prologue/epilogue (`8bec`/no `mov sp,bp`) and copy-free value-string access cannot be emitted by TP5 source constructs while retaining the UUI literal-call interface; `var` experiment reached `0x9a` but broke UUI/full build |
 | UGDATA | shared DS | data-only | n/a | No code segment generated; constants are reconstructed DS tables |
@@ -118,7 +120,7 @@ segment addresses and external far-call link targets were allowed to differ.
 The fixes in `UIMAGE.PAS`, `USAVE.PAS`, `USETUP.PAS`, `UARRIVAL.PAS` and
 `UUI.PAS` bring those modules to instruction-level parity modulo allowed
 absolute/link addresses. `UFONT` and `UPCX` are linked as complete raw assembly
-reconstructions in `UFONTASM.ASM` and `UPCXASM.ASM` through their `UFONT.PAS`
+reconstructions (`UFONT.C` -> normalized `UFONTASM.ASM`, and `UPCXASM.ASM`) through their `UFONT.PAS`
 and `UPCX.PAS` invocation stubs, with exact original code spans, instruction
 encodings and offsets modulo relocated data/code-segment operands. `UMEM.PAS`
 retains a TP5 prologue/value-string ABI limitation. Runtime fixes include the

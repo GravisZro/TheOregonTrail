@@ -31,6 +31,7 @@ must compile to the same instructions as the original module.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from dataclasses import dataclass, field
@@ -175,8 +176,10 @@ def split_prologue_epilogue(
 
     # Turbo C may save SI/DI in the prologue.  The original wrapper always
     # saves DS/ES/SI/DI, so these compiler-specific saves are dropped here.
+    # Do not strip a standalone "push ds": stock TC -mm -p does not emit one,
+    # so it may be the first real body instruction of an inline-asm function.
     while True:
-        line = take_exact("push si") or take_exact("push di") or take_exact("push ds")
+        line = take_exact("push si") or take_exact("push di")
         if not line:
             break
         removed_pro.append(line)
@@ -248,8 +251,13 @@ def normalize(
     ds_symbol: str = "U",
     strip_debug: bool = True,
     strict: bool = True,
+    manifest: dict | None = None,
+    externs: list[str] | None = None,
 ) -> NormalizeResult:
     funcs = parse_functions(lines)
+    meta_by_name = {}
+    if manifest:
+        meta_by_name = {str(k).lower(): v for k, v in manifest.items()}
     out: list[str] = []
     result_funcs: list[Function] = []
     cursor = 0
@@ -259,23 +267,38 @@ def normalize(
         out.extend(lines[cursor:start])
 
         fn = split_prologue_epilogue(name, model, start, raw, strict=strict)
+        meta = meta_by_name.get(name.lower(), {})
+
+        stack_override = meta.get("stack") if "stack" in meta else None
+        cleanup_override = meta.get("cleanup") if "cleanup" in meta else None
+        is_raw = bool(meta.get("raw", False))
+        if isinstance(stack_override, str):
+            stack_override = int(stack_override, 0)
+        if isinstance(cleanup_override, str):
+            cleanup_override = int(cleanup_override, 0)
+
+        if stack_override is not None:
+            fn.stack_bytes = stack_override
+        if cleanup_override is not None:
+            fn.cleanup = cleanup_override
         result_funcs.append(fn)
 
         # Function header.
         header = raw[0].rstrip()
         out.append(header)
 
-        # Standard original ABI prologue.
-        out.append("\tpush\tbp")
-        out.append("\tmov\tbp, sp")
-        if fn.stack_bytes is not None:
-            out.append(f"\tsub\tsp, {fn.stack_bytes}")
-        out.append("\tpush\tds")
-        out.append("\tpush\tes")
-        out.append("\tpush\tsi")
-        out.append("\tpush\tdi")
-        out.append(f"\tmov\tax, seg {ds_symbol}")
-        out.append("\tmov\tds, ax")
+        if not is_raw:
+            # Standard original ABI prologue.
+            out.append("\tpush\tbp")
+            out.append("\tmov\tbp, sp")
+            if fn.stack_bytes is not None:
+                out.append(f"\tsub\tsp, {fn.stack_bytes}")
+            out.append("\tpush\tds")
+            out.append("\tpush\tes")
+            out.append("\tpush\tsi")
+            out.append("\tpush\tdi")
+            out.append(f"\tmov\tax, seg {ds_symbol}")
+            out.append("\tmov\tds, ax")
 
         # Body, rewriting Turbo C DGROUP references to the original DS symbol.
         for line in fn.body:
@@ -286,25 +309,45 @@ def normalize(
             line = re.sub(rf"\bDGROUP:{re.escape(ds_symbol)}\b", ds_symbol, line)
             out.append(line.rstrip())
 
-        # Original ABI epilogue.
-        out.append("\tpop\tdi")
-        out.append("\tpop\tsi")
-        out.append("\tpop\tes")
-        out.append("\tpop\tds")
-        out.append("\tmov\tsp, bp")
-        out.append("\tpop\tbp")
-        if fn.cleanup:
-            out.append(f"\tretf\t{fn.cleanup}")
-        else:
-            out.append("\tretf")
+        if not is_raw:
+            # Original ABI epilogue.
+            out.append("\tpop\tdi")
+            out.append("\tpop\tsi")
+            out.append("\tpop\tes")
+            out.append("\tpop\tds")
+            out.append("\tmov\tsp, bp")
+            out.append("\tpop\tbp")
+            if fn.cleanup:
+                out.append(f"\tretf\t{fn.cleanup}")
+            else:
+                out.append("\tretf")
 
         out.append(raw[-1].rstrip())
         cursor = end + 1
 
     out.extend(lines[cursor:])
 
+    # If the manifest explicitly marks exports, drop Turbo C's public
+    # declarations for internal labels/helpers.  Turbo Pascal's linker
+    # rejects hidden local names such as L_0EA4 as invalid PUBLIC definitions.
+    public_names = {
+        name for name, meta in meta_by_name.items() if isinstance(meta, dict) and meta.get("public")
+    }
+    if public_names:
+        filtered = []
+        for line in out:
+            m = re.match(r"^\s*public\s+([A-Za-z_@][A-Za-z0-9_@]*)\s*$", line, re.I)
+            if m and m.group(1).lower() not in public_names:
+                continue
+            filtered.append(line)
+        out = filtered
+
     if strip_debug:
         out = [line for line in out if not is_debug_line(line)]
+
+    if externs:
+        prefix = [f"\textrn\t{x}" for x in externs]
+        out = prefix + out
 
     # TASM source is normally consumed from DOS; emit CRLF for portability.
     return NormalizeResult(functions=result_funcs, output_lines=out)
@@ -334,6 +377,18 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         action="store_true",
         help="accept non-standard frames without failing",
     )
+    p.add_argument(
+        "--manifest",
+        type=Path,
+        help="JSON mapping function names to {raw:true} or {stack:N, cleanup:N}",
+    )
+    p.add_argument(
+        "--extern",
+        action="append",
+        default=[],
+        metavar="SYM:TYPE",
+        help="inject an extrn declaration at the top of the output (repeatable)",
+    )
     return p.parse_args(argv)
 
 
@@ -341,12 +396,18 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(sys.argv[1:] if argv is None else argv)
     text = args.input.read_text(encoding="latin1")
     lines = text.splitlines()
+    manifest = None
+    if args.manifest:
+        manifest = json.loads(args.manifest.read_text())
+
     try:
         res = normalize(
             lines,
             ds_symbol=args.ds_symbol,
             strip_debug=not args.keep_debug,
             strict=not args.lenient,
+            manifest=manifest,
+            externs=args.extern,
         )
     except ValueError as exc:
         print(f"error: {exc}", file=sys.stderr)
