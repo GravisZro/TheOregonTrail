@@ -1,11 +1,17 @@
+typedef unsigned short u16;
+
 /* UFONT.C -- codegen-exact C wrapper around original UFONT body code.
  * Compiled by Turbo C 2.01 to assembly, then normalized by tools/normalize_tc_asm.py.
  * Bodies use inline assembly to preserve the original instruction layout/relocations.
  */
 
 /* INITIALIZE */
-void INITIALIZE(void)
+void INITIALIZE(u16 p1)
 {
+    asm db 083h, 0ECh, 002h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm mov ax, word ptr [bp+6];
     asm cmp ax, 0;
     asm db 072h;
@@ -19,11 +25,17 @@ void INITIALIZE(void)
     asm mov word ptr [U], ax;
     asm mov word ptr [bp-2], 0;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* GETCURRENTMODE */
-void GETCURRENTMODE(void)
+void GETCURRENTMODE()
 {
+    asm db 083h, 0ECh, 002h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm mov ax, word ptr [U];
     asm mov word ptr [bp-2], ax;
     asm cmp ax, 0;
@@ -34,11 +46,17 @@ void GETCURRENTMODE(void)
     asm db 005h;
     asm mov word ptr [bp-2], 0FFFAh;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* SETDISPLAYMODE */
-void SETDISPLAYMODE(void)
+void SETDISPLAYMODE(u16 p1)
 {
+    asm db 083h, 0ECh, 002h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm mov word ptr [bp-2], 0;
     asm mov ax, word ptr [U];
     asm push ax;
@@ -106,11 +124,17 @@ void SETDISPLAYMODE(void)
     asm db 005h;
     asm mov word ptr [bp-2], 0FFF9h;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* L_010A */
-void L_010A(void)
+void L_010A(u16 p1)
 {
+    asm db 083h, 0ECh, 002h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm mov ax, word ptr [bp+6];
     asm cmp ax, 0;
     asm db 072h;
@@ -139,11 +163,17 @@ void L_010A(void)
     asm db 003h;
     asm mov word ptr [bp-2], ax;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* GETVERSIONSTRING */
-void GETVERSIONSTRING(void)
+void GETVERSIONSTRING(u16 p1, u16 p2)
 {
+    asm db 083h, 0ECh, 002h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm mov ax, word ptr [bp+8];
     asm mov es, ax;
     asm mov di, word ptr [bp+6];
@@ -156,11 +186,17 @@ void GETVERSIONSTRING(void)
     asm mov byte ptr es:[di], 0;
     asm mov word ptr [bp-2], 0;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* L_019D */
-void L_019D(void)
+void L_019D(u16 p1)
 {
+    asm db 083h, 0ECh, 002h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm mov ax, word ptr [bp+6];
     asm cmp ax, 0;
     asm db 072h;
@@ -182,11 +218,17 @@ void L_019D(void)
     asm mov dx, es;
     asm mov word ptr [bp-2], 0;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* SETPAGE */
-void SETPAGE(void)
+void SETPAGE(u16 p1)
 {
+    asm db 083h, 0ECh, 002h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm mov ax, word ptr [U];
     asm push ax;
     asm db 9Ah;
@@ -212,11 +254,17 @@ void SETPAGE(void)
     asm mov word ptr [U+4h], ax;
     asm mov word ptr [bp-2], 0;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* INITLIBRARY */
-void INITLIBRARY(void)
+void INITLIBRARY()
 {
+    asm db 083h, 0ECh, 002h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm mov word ptr [bp-2], 0;
     asm mov word ptr [U], 0FFFFh;
     asm mov word ptr [U+2h], 0FFFFh;
@@ -689,6 +737,8 @@ void INITLIBRARY(void)
     asm mov byte ptr [si], 0Ch;
     asm inc si;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* L_0922 */
@@ -743,8 +793,12 @@ void L_0922(void)
 }
 
 /* L_0976 */
-void L_0976(void)
+void L_0976(u16 p1)
 {
+    asm db 083h, 0ECh, 002h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm mov ax, word ptr [bp+6];
     asm cmp ax, 3;
     asm db 074h;
@@ -757,11 +811,17 @@ void L_0976(void)
     asm out dx, al;
     asm mov word ptr [bp-2], 0;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* SELECTFONT */
-void SELECTFONT(void)
+void SELECTFONT(u16 p1)
 {
+    asm db 083h, 0ECh, 002h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm mov ax, word ptr [bp+6];
     asm push ax;
     asm db 9Ah;
@@ -786,11 +846,17 @@ void SELECTFONT(void)
     asm mov word ptr [U+41Ah], ax;
     asm mov word ptr [bp-2], 0;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* GETACTIVEFONT */
-void GETACTIVEFONT(void)
+void GETACTIVEFONT()
 {
+    asm db 083h, 0ECh, 002h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm mov ax, word ptr [U+41Ah];
     asm mov word ptr [bp-2], ax;
     asm cmp ax, 0;
@@ -801,11 +867,17 @@ void GETACTIVEFONT(void)
     asm db 005h;
     asm mov word ptr [bp-2], 0F82Fh;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* L_0A26 */
-void L_0A26(void)
+void L_0A26(u16 p1, u16 p2, u16 p3)
 {
+    asm db 083h, 0ECh, 002h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm mov ax, word ptr [bp+0Ah];
     asm push ax;
     asm db 9Ah;
@@ -828,11 +900,17 @@ void L_0A26(void)
     asm rep movsb;
     asm mov word ptr [bp-2], 0;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* L_0A6E */
-void L_0A6E(void)
+void L_0A6E()
 {
+    asm db 083h, 0ECh, 002h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm xor ax, ax;
     asm push ax;
     asm db 9Ah;
@@ -853,11 +931,17 @@ void L_0A6E(void)
     asm db 003h;
     asm mov word ptr [bp-2], bx;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* L_0AAD */
-void L_0AAD(void)
+void L_0AAD(u16 p1, u16 p2)
 {
+    asm db 083h, 0ECh, 004h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm db 9Ah;
     asm dw offset L_0A6E;
     asm dw seg CODE;
@@ -913,11 +997,17 @@ void L_0AAD(void)
     asm mov ax, word ptr [bp-4];
     asm mov word ptr [bp-2], ax;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* L_0B3F */
-void L_0B3F(void)
+void L_0B3F(u16 p1)
 {
+    asm db 083h, 0ECh, 004h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm db 9Ah;
     asm dw offset L_0A6E;
     asm dw seg CODE;
@@ -959,11 +1049,17 @@ void L_0B3F(void)
     asm mov ax, word ptr [bp-4];
     asm mov word ptr [bp-2], ax;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* L_0BA8 */
-void L_0BA8(void)
+void L_0BA8(u16 p1)
 {
+    asm db 083h, 0ECh, 002h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm mov ax, word ptr [bp+6];
     asm push ax;
     asm db 9Ah;
@@ -981,11 +1077,17 @@ void L_0BA8(void)
     asm mov word ptr es:[di], 0FFFFh;
     asm mov word ptr [bp-2], 0;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* L_0BE7 */
-void L_0BE7(void)
+void L_0BE7()
 {
+    asm db 083h, 0ECh, 002h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm mov si, offset U+6h;
     asm mov byte ptr [si], 45h;
     asm inc si;
@@ -1018,11 +1120,17 @@ void L_0BE7(void)
     asm db 005h;
     asm mov word ptr [bp-2], 0;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* L_0C44 */
-void L_0C44(void)
+void L_0C44(u16 p1, u16 p2)
 {
+    asm db 081h, 0ECh, 08Ah, 000h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm push ds;
     asm cld;
     asm mov ax, word ptr [bp+8];
@@ -1128,11 +1236,17 @@ void L_0C44(void)
     asm pop bx;
     asm pop dx;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* L_0D3D */
-void L_0D3D(void)
+void L_0D3D(u16 p1)
 {
+    asm db 083h, 0ECh, 002h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm mov bx, word ptr [bp+6];
     asm cmp bx, 0;
     asm db 074h;
@@ -1164,11 +1278,17 @@ void L_0D3D(void)
     asm mul bx;
     asm mov word ptr [bp-2], ax;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* L_0D98 */
-void L_0D98(void)
+void L_0D98(u16 p1, u16 p2, u16 p3, u16 p4, u16 p5)
 {
+    asm db 083h, 0ECh, 004h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm mov dx, word ptr [bp+8];
     asm mov ax, word ptr [bp+6];
     asm mov bx, word ptr [bp+0Eh];
@@ -1244,11 +1364,17 @@ void L_0D98(void)
     asm mov word ptr es:[di+2], dx;
     asm mov word ptr [bp-2], 0;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* L_0E55 */
-void L_0E55(void)
+void L_0E55(u16 p1, u16 p2)
 {
+    asm db 083h, 0ECh, 002h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm mov ax, word ptr [bp+8];
     asm cmp ax, 0;
     asm db 074h;
@@ -1275,11 +1401,17 @@ void L_0E55(void)
     asm db 005h;
     asm mov word ptr [bp-2], 0;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* L_0EA4 */
-void L_0EA4(void)
+void L_0EA4(u16 p1, u16 p2)
 {
+    asm db 083h, 0ECh, 008h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm mov ax, word ptr [bp+8];
     asm cmp ax, 0;
     asm db 074h;
@@ -1337,11 +1469,17 @@ void L_0EA4(void)
     asm mov bx, word ptr [bp+6];
     asm mov word ptr [bp-2], 0;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* L_0F32 */
-void L_0F32(void)
+void L_0F32(u16 p1, u16 p2, u16 p3, u16 p4)
 {
+    asm db 081h, 0ECh, 096h, 000h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm push ds;
     asm cld;
     asm mov ax, word ptr [bp+0Ch];
@@ -1581,11 +1719,17 @@ void L_0F32(void)
     asm mov ah, 3Eh;
     asm int 21h;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* LOADFONT */
-void LOADFONT(void)
+void LOADFONT(u16 p1, u16 p2, u16 p3)
 {
+    asm db 083h, 0ECh, 010h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm db 9Ah;
     asm dw offset L_0A6E;
     asm dw seg CODE;
@@ -1685,11 +1829,17 @@ void LOADFONT(void)
     asm dw offset L_0E55;
     asm dw seg CODE;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* CREATEBUILTINFONT */
-void CREATEBUILTINFONT(void)
+void CREATEBUILTINFONT(u16 p1, u16 p2)
 {
+    asm db 083h, 0ECh, 00Ch;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm db 9Ah;
     asm dw offset L_0A6E;
     asm dw seg CODE;
@@ -1838,11 +1988,17 @@ void CREATEBUILTINFONT(void)
     asm dw offset L_0E55;
     asm dw seg CODE;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* UNLOADFONT */
-void UNLOADFONT(void)
+void UNLOADFONT(u16 p1)
 {
+    asm db 083h, 0ECh, 002h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm mov ax, word ptr [bp+6];
     asm push ax;
     asm db 9Ah;
@@ -1884,11 +2040,17 @@ void UNLOADFONT(void)
     asm dw seg CODE;
     asm mov word ptr [bp-2], ax;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* SETFONTCOLORS */
-void SETFONTCOLORS(void)
+void SETFONTCOLORS(u16 p1, u16 p2)
 {
+    asm db 083h, 0ECh, 002h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm db 9Ah;
     asm dw offset GETACTIVEFONT;
     asm dw seg CODE;
@@ -1911,11 +2073,17 @@ void SETFONTCOLORS(void)
     asm mov word ptr es:[di+0Ah], ax;
     asm mov word ptr [bp-2], 0;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* SETFONTSTYLE */
-void SETFONTSTYLE(void)
+void SETFONTSTYLE(u16 p1, u16 p2)
 {
+    asm db 083h, 0ECh, 002h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm db 9Ah;
     asm dw offset GETACTIVEFONT;
     asm dw seg CODE;
@@ -1939,11 +2107,17 @@ void SETFONTSTYLE(void)
     asm mov word ptr es:[di+6], ax;
     asm mov word ptr [bp-2], 0;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* SETFONTFIELD0C */
-void SETFONTFIELD0C(void)
+void SETFONTFIELD0C(u16 p1)
 {
+    asm db 083h, 0ECh, 002h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm db 9Ah;
     asm dw offset GETACTIVEFONT;
     asm dw seg CODE;
@@ -1964,11 +2138,17 @@ void SETFONTFIELD0C(void)
     asm mov word ptr es:[di+0Ch], ax;
     asm mov word ptr [bp-2], 0;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* SETFONTFLAGS */
-void SETFONTFLAGS(void)
+void SETFONTFLAGS(u16 p1)
 {
+    asm db 083h, 0ECh, 002h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm db 9Ah;
     asm dw offset GETACTIVEFONT;
     asm dw seg CODE;
@@ -1989,11 +2169,17 @@ void SETFONTFLAGS(void)
     asm mov word ptr es:[di+0Eh], ax;
     asm mov word ptr [bp-2], 0;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* SETFONTFIELD14 */
-void SETFONTFIELD14(void)
+void SETFONTFIELD14(u16 p1)
 {
+    asm db 083h, 0ECh, 002h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm db 9Ah;
     asm dw offset GETACTIVEFONT;
     asm dw seg CODE;
@@ -2014,11 +2200,17 @@ void SETFONTFIELD14(void)
     asm mov word ptr es:[di+14h], ax;
     asm mov word ptr [bp-2], 0;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* SETFONTSPACING */
-void SETFONTSPACING(void)
+void SETFONTSPACING(u16 p1)
 {
+    asm db 083h, 0ECh, 002h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm db 9Ah;
     asm dw offset GETACTIVEFONT;
     asm dw seg CODE;
@@ -2039,11 +2231,17 @@ void SETFONTSPACING(void)
     asm mov word ptr es:[di+16h], ax;
     asm mov word ptr [bp-2], 0;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* SETFONTYADJUST */
-void SETFONTYADJUST(void)
+void SETFONTYADJUST(u16 p1)
 {
+    asm db 083h, 0ECh, 002h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm db 9Ah;
     asm dw offset GETACTIVEFONT;
     asm dw seg CODE;
@@ -2064,11 +2262,17 @@ void SETFONTYADJUST(void)
     asm mov word ptr es:[di+12h], ax;
     asm mov word ptr [bp-2], 0;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* SETFONTRENDERMODE */
-void SETFONTRENDERMODE(void)
+void SETFONTRENDERMODE(u16 p1)
 {
+    asm db 083h, 0ECh, 002h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm db 9Ah;
     asm dw offset GETACTIVEFONT;
     asm dw seg CODE;
@@ -2089,11 +2293,17 @@ void SETFONTRENDERMODE(void)
     asm mov word ptr es:[di+10h], ax;
     asm mov word ptr [bp-2], 0;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* DRAWGLYPH */
-void DRAWGLYPH(void)
+void DRAWGLYPH(u16 p1, u16 p2, u16 p3)
 {
+    asm db 083h, 0ECh, 036h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm cmp byte ptr [U+41Ch], 1;
     asm db 074h;
     asm db 005h;
@@ -2203,6 +2413,8 @@ void DRAWGLYPH(void)
     asm db 06Dh;
     asm db 024h;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* INSTALLDRIVERS */
@@ -5406,8 +5618,12 @@ void CB_TSENG(void)
 
 
 /* SETFONTSCALE */
-void SETFONTSCALE(void)
+void SETFONTSCALE(u16 p1, u16 p2)
 {
+    asm db 083h, 0ECh, 002h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm mov ax, word ptr [bp+8];
     asm mov word ptr [U+410h], ax;
     asm mov bx, word ptr [bp+6];
@@ -5422,11 +5638,17 @@ void SETFONTSCALE(void)
     asm mov word ptr [U+414h], 0;
     asm mov word ptr [bp-2], 0;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 /* DRAWSTRING */
-void DRAWSTRING(void)
+void DRAWSTRING(u16 p1, u16 p2, u16 p3, u16 p4)
 {
+    asm db 081h, 0ECh, 092h, 000h;
+    asm db 01Eh, 006h, 056h, 057h;
+    asm mov ax, seg U;
+    asm mov ds, ax;
     asm push ds;
     asm cld;
     asm mov ax, word ptr [bp+0Ch];
@@ -5650,6 +5872,8 @@ void DRAWSTRING(void)
     asm db 0A8h;
     asm mov word ptr [bp-2], 0;
     asm mov ax, word ptr [bp-2];
+    asm db 05Fh, 05Eh, 007h, 01Fh;
+    asm db 08Bh, 0E5h;
 }
 
 

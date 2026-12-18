@@ -74,20 +74,23 @@ The game logic is in the `.PAS` files:
 The UFONT and UPCX modules were originally produced from C/assembly tooling.
 UFONT now uses a C-to-assembly normalization pipeline:
 
-- `UFONT.C` is compiled by Turbo C 2.01 (`-mm -p ... -S`) to `UFONT.ASM`.
-  Its function bodies are inline assembly implementing the original
-  `0x150C0` UFONT code, so relocation and instruction layout are preserved.
+- `UFONT.C` is compiled by Turbo C 2.01 (`-mm -p -r- -k -u- -zCCODE -S`)
+  to `UFONT.ASM`. Its normal C function signatures let Turbo C generate
+  `push bp; mov bp,sp` and `pop bp; ret N`; each function emits the ordered
+  wrapper bytes (`sub sp,N`, `push ds/es/si/di`, `mov ax,seg U; mov ds,ax`,
+  and matching restores) directly via `asm db`. This preserves the original
+  `0x150C0` instruction layout and relocations.
   Internal rasterizer callbacks and bank-switch helpers are named
   (`CB_MODE0`, `CB_MODE1`, `CB_EGA_PLANAR`, `CB_VGA256`, `CB_HERCULES`,
   `CB_BANKED_3CD`, `CB_GCREG9`, `CB_TSENG`, `HELPER_2A10`, `HELPER_2C87`),
   and `InstallDrivers` installs them by symbolic `offset` expressions rather
   than numeric addresses.
-- `normalize_tc_asm.py` rewrites each Turbo C frame prologue/epilogue into the
-  original UFONT far-call wrapper (`push bp; mov bp,sp; sub sp,N; push ds; push
-  es; push si; push di; mov ax,seg U; mov ds,ax` and the matching
-  `pop di/si/es/ds; mov sp,bp; pop bp; retf N`).  `UFONT.NORMALIZE.json`
-  supplies each function's stack size, `retf` cleanup count, and marks the
-  raw callback/helper blocks that must not get a wrapper.
+- `normalize_tc_asm.py` is intentionally minimal: it removes only the
+  Turbo C-generated SI/DI saves caused by register names in inline-assembly
+  bodies, strips the compiler frame from raw callback/helper blocks, and
+  filters non-exported `public` declarations. `UFONT.NORMALIZE.json` lists the
+  raw blocks and real exports. The ordered wrapper itself is already emitted
+  by `UFONT.C`.
 - The normalized `UFONTASM.ASM` contains the original `0x000B..0x321D` code
   span (linked segment `0x321E` bytes including the TP5 init stub), and TASM
   assembles it to `UFONTASM.OBJ` for `UFONT.PAS` to link with `{$L UFONTASM.OBJ}`.
@@ -161,7 +164,7 @@ Compile `UFONT.C` to `UFONT.ASM` inside DOSBox (create `BUILD_UFONT.BAT`):
 
 ```bat
 @echo off
-TCC -mm -p -k- -r- -u- -zCCODE -zP -zA -zRCONST -zS -zT -zDDATA -zG -zB -S UFONT.C > TCC_UFONT.LOG
+TCC -mm -p -r- -k -u- -zCCODE -S UFONT.C > TCC_UFONT.LOG
 IF ERRORLEVEL 1 GOTO fail
 echo UFONT_C_OK
 GOTO done
