@@ -1,90 +1,90 @@
 {
-  "INITIALIZE": {
+  "Initialize": {
     "public": true
   },
-  "GETCURRENTMODE": {
+  "GetCurrentMode": {
     "public": true
   },
-  "SETDISPLAYMODE": {
+  "SetDisplayMode": {
     "public": true
   },
-  "L_010A": {},
-  "GETVERSIONSTRING": {
+  "ResolveDriverRecord": {},
+  "GetVersionString": {
     "public": true
   },
-  "L_019D": {},
-  "SETPAGE": {
+  "ResolveFontSlot": {},
+  "SetPage": {
     "public": true
   },
-  "INITLIBRARY": {
+  "InitLibrary": {
     "public": true
   },
-  "L_0922": {
+  "SetMdaCrtcMode": {
     "raw": true
   },
-  "L_0976": {},
-  "SELECTFONT": {
+  "SetVideoControl": {},
+  "SelectFont": {
     "public": true
   },
-  "GETACTIVEFONT": {
+  "GetActiveFont": {
     "public": true
   },
-  "L_0A26": {},
-  "L_0A6E": {},
-  "L_0AAD": {},
-  "L_0B3F": {},
-  "L_0BA8": {},
-  "L_0BE7": {},
-  "L_0C44": {},
-  "L_0D3D": {},
-  "L_0D98": {},
-  "L_0E55": {},
-  "L_0EA4": {},
-  "L_0F32": {},
-  "LOADFONT": {
+  "CopyFontRecord": {},
+  "FindFreeFontSlot": {},
+  "RegisterFont": {},
+  "CloneFontSlot": {},
+  "UnregisterFont": {},
+  "CheckEmsDriver": {},
+  "CalcFontFileSize": {},
+  "GetAvailableMemory": {},
+  "AllocateBlock": {},
+  "FreeBlock": {},
+  "LockBlock": {},
+  "LoadFontData": {},
+  "LoadFont": {
     "public": true
   },
-  "CREATEBUILTINFONT": {
+  "CreateBuiltinFont": {
     "public": true
   },
-  "UNLOADFONT": {
+  "UnloadFont": {
     "public": true
   },
-  "SETFONTCOLORS": {
+  "SetFontColors": {
     "public": true
   },
-  "SETFONTSTYLE": {
+  "SetFontStyle": {
     "public": true
   },
-  "SETFONTFIELD0C": {
+  "SetFontField0C": {
     "public": true
   },
-  "SETFONTFLAGS": {
+  "SetFontFlags": {
     "public": true
   },
-  "SETFONTFIELD14": {
+  "SetFontField14": {
     "public": true
   },
-  "SETFONTSPACING": {
+  "SetFontSpacing": {
     "public": true
   },
-  "SETFONTYADJUST": {
+  "SetFontYAdjust": {
     "public": true
   },
-  "SETFONTRENDERMODE": {
+  "SetFontRenderMode": {
     "public": true
   },
-  "DRAWGLYPH": {
+  "DrawGlyph": {
     "public": true
   },
-  "INSTALLDRIVERS": {
+  "InstallDrivers": {
     "raw": true,
     "public": true
   },
-  "SETFONTSCALE": {
+  "SetFontScale": {
     "public": true
   },
-  "DRAWSTRING": {
+  "DrawString": {
     "public": true
   },
   "CB_MODE0": {

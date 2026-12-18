@@ -5,8 +5,8 @@ typedef unsigned short u16;
  * Bodies use inline assembly to preserve the original instruction layout/relocations.
  */
 
-/* INITIALIZE */
-void INITIALIZE(u16 p1)
+/* Initialize */
+void Initialize(u16 p1)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -29,8 +29,8 @@ void INITIALIZE(u16 p1)
     asm db 08Bh, 0E5h;
 }
 
-/* GETCURRENTMODE */
-void GETCURRENTMODE()
+/* GetCurrentMode */
+void GetCurrentMode()
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -50,8 +50,8 @@ void GETCURRENTMODE()
     asm db 08Bh, 0E5h;
 }
 
-/* SETDISPLAYMODE */
-void SETDISPLAYMODE(u16 p1)
+/* SetDisplayMode */
+void SetDisplayMode(u16 p1)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -61,7 +61,7 @@ void SETDISPLAYMODE(u16 p1)
     asm mov ax, word ptr [U];
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_010A;
+    asm dw offset RESOLVEDRIVERRECORD;
     asm dw seg CODE;
     asm cmp ax, 0;
     asm db 073h;
@@ -98,7 +98,7 @@ void SETDISPLAYMODE(u16 p1)
     asm db 032h;
     asm mov ax, 2;
     asm db 9Ah;
-    asm dw offset L_0922;
+    asm dw offset SETMDACRTCMODE;
     asm dw seg CODE;
     asm db 0EBh;
     asm db 028h;
@@ -118,7 +118,7 @@ void SETDISPLAYMODE(u16 p1)
     asm db 00Fh;
     asm mov ax, 20h;
     asm db 9Ah;
-    asm dw offset L_0922;
+    asm dw offset SETMDACRTCMODE;
     asm dw seg CODE;
     asm db 0EBh;
     asm db 005h;
@@ -128,8 +128,8 @@ void SETDISPLAYMODE(u16 p1)
     asm db 08Bh, 0E5h;
 }
 
-/* L_010A */
-void L_010A(u16 p1)
+/* ResolveDriverRecord */
+void ResolveDriverRecord(u16 p1)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -167,8 +167,8 @@ void L_010A(u16 p1)
     asm db 08Bh, 0E5h;
 }
 
-/* GETVERSIONSTRING */
-void GETVERSIONSTRING(u16 p1, u16 p2)
+/* GetVersionString */
+void GetVersionString(u16 p1, u16 p2)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -190,8 +190,8 @@ void GETVERSIONSTRING(u16 p1, u16 p2)
     asm db 08Bh, 0E5h;
 }
 
-/* L_019D */
-void L_019D(u16 p1)
+/* ResolveFontSlot */
+void ResolveFontSlot(u16 p1)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -222,8 +222,8 @@ void L_019D(u16 p1)
     asm db 08Bh, 0E5h;
 }
 
-/* SETPAGE */
-void SETPAGE(u16 p1)
+/* SetPage */
+void SetPage(u16 p1)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -232,7 +232,7 @@ void SETPAGE(u16 p1)
     asm mov ax, word ptr [U];
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_010A;
+    asm dw offset RESOLVEDRIVERRECORD;
     asm dw seg CODE;
     asm cmp ax, 0;
     asm db 073h;
@@ -258,8 +258,8 @@ void SETPAGE(u16 p1)
     asm db 08Bh, 0E5h;
 }
 
-/* INITLIBRARY */
-void INITLIBRARY()
+/* InitLibrary */
+void InitLibrary()
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -741,8 +741,8 @@ void INITLIBRARY()
     asm db 08Bh, 0E5h;
 }
 
-/* L_0922 */
-void L_0922(void)
+/* SetMdaCrtcMode */
+void SetMdaCrtcMode(void)
 {
     asm push ax;
     asm cmp al, 2;
@@ -792,8 +792,8 @@ void L_0922(void)
     asm retf;
 }
 
-/* L_0976 */
-void L_0976(u16 p1)
+/* SetVideoControl */
+void SetVideoControl(u16 p1)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -815,8 +815,8 @@ void L_0976(u16 p1)
     asm db 08Bh, 0E5h;
 }
 
-/* SELECTFONT */
-void SELECTFONT(u16 p1)
+/* SelectFont */
+void SelectFont(u16 p1)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -825,7 +825,7 @@ void SELECTFONT(u16 p1)
     asm mov ax, word ptr [bp+6];
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_019D;
+    asm dw offset RESOLVEFONTSLOT;
     asm dw seg CODE;
     asm cmp ax, 0;
     asm db 074h;
@@ -850,8 +850,8 @@ void SELECTFONT(u16 p1)
     asm db 08Bh, 0E5h;
 }
 
-/* GETACTIVEFONT */
-void GETACTIVEFONT()
+/* GetActiveFont */
+void GetActiveFont()
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -871,8 +871,8 @@ void GETACTIVEFONT()
     asm db 08Bh, 0E5h;
 }
 
-/* L_0A26 */
-void L_0A26(u16 p1, u16 p2, u16 p3)
+/* CopyFontRecord */
+void CopyFontRecord(u16 p1, u16 p2, u16 p3)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -881,7 +881,7 @@ void L_0A26(u16 p1, u16 p2, u16 p3)
     asm mov ax, word ptr [bp+0Ah];
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_019D;
+    asm dw offset RESOLVEFONTSLOT;
     asm dw seg CODE;
     asm cmp ax, 0;
     asm db 074h;
@@ -904,8 +904,8 @@ void L_0A26(u16 p1, u16 p2, u16 p3)
     asm db 08Bh, 0E5h;
 }
 
-/* L_0A6E */
-void L_0A6E()
+/* FindFreeFontSlot */
+void FindFreeFontSlot()
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -914,7 +914,7 @@ void L_0A6E()
     asm xor ax, ax;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_019D;
+    asm dw offset RESOLVEFONTSLOT;
     asm dw seg CODE;
     asm mov si, bx;
     asm mov bx, 1;
@@ -935,15 +935,15 @@ void L_0A6E()
     asm db 08Bh, 0E5h;
 }
 
-/* L_0AAD */
-void L_0AAD(u16 p1, u16 p2)
+/* RegisterFont */
+void RegisterFont(u16 p1, u16 p2)
 {
     asm db 083h, 0ECh, 004h;
     asm db 01Eh, 006h, 056h, 057h;
     asm mov ax, seg U;
     asm mov ds, ax;
     asm db 9Ah;
-    asm dw offset L_0A6E;
+    asm dw offset FINDFREEFONTSLOT;
     asm dw seg CODE;
     asm cmp ax, 0;
     asm db 07Fh;
@@ -954,7 +954,7 @@ void L_0AAD(u16 p1, u16 p2)
     asm mov word ptr [bp-4], ax;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_019D;
+    asm dw offset RESOLVEFONTSLOT;
     asm dw seg CODE;
     asm push bx;
     asm mov di, bx;
@@ -963,7 +963,7 @@ void L_0AAD(u16 p1, u16 p2)
     asm xor ax, ax;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_019D;
+    asm dw offset RESOLVEFONTSLOT;
     asm dw seg CODE;
     asm mov si, bx;
     asm mov cx, 18h;
@@ -979,7 +979,7 @@ void L_0AAD(u16 p1, u16 p2)
     asm push ax;
     asm push bx;
     asm db 9Ah;
-    asm dw offset L_0EA4;
+    asm dw offset LOCKBLOCK;
     asm dw seg CODE;
     asm cmp ax, 0;
     asm db 074h;
@@ -1001,15 +1001,15 @@ void L_0AAD(u16 p1, u16 p2)
     asm db 08Bh, 0E5h;
 }
 
-/* L_0B3F */
-void L_0B3F(u16 p1)
+/* CloneFontSlot */
+void CloneFontSlot(u16 p1)
 {
     asm db 083h, 0ECh, 004h;
     asm db 01Eh, 006h, 056h, 057h;
     asm mov ax, seg U;
     asm mov ds, ax;
     asm db 9Ah;
-    asm dw offset L_0A6E;
+    asm dw offset FINDFREEFONTSLOT;
     asm dw seg CODE;
     asm cmp ax, 0;
     asm db 07Fh;
@@ -1020,7 +1020,7 @@ void L_0B3F(u16 p1)
     asm mov word ptr [bp-4], ax;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_019D;
+    asm dw offset RESOLVEFONTSLOT;
     asm dw seg CODE;
     asm push bx;
     asm mov di, bx;
@@ -1029,7 +1029,7 @@ void L_0B3F(u16 p1)
     asm mov ax, word ptr [bp+6];
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_019D;
+    asm dw offset RESOLVEFONTSLOT;
     asm dw seg CODE;
     asm cmp ax, 0;
     asm db 074h;
@@ -1053,8 +1053,8 @@ void L_0B3F(u16 p1)
     asm db 08Bh, 0E5h;
 }
 
-/* L_0BA8 */
-void L_0BA8(u16 p1)
+/* UnregisterFont */
+void UnregisterFont(u16 p1)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -1063,7 +1063,7 @@ void L_0BA8(u16 p1)
     asm mov ax, word ptr [bp+6];
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_019D;
+    asm dw offset RESOLVEFONTSLOT;
     asm dw seg CODE;
     asm cmp ax, 0;
     asm db 074h;
@@ -1081,8 +1081,8 @@ void L_0BA8(u16 p1)
     asm db 08Bh, 0E5h;
 }
 
-/* L_0BE7 */
-void L_0BE7()
+/* CheckEmsDriver */
+void CheckEmsDriver()
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -1124,8 +1124,8 @@ void L_0BE7()
     asm db 08Bh, 0E5h;
 }
 
-/* L_0C44 */
-void L_0C44(u16 p1, u16 p2)
+/* CalcFontFileSize */
+void CalcFontFileSize(u16 p1, u16 p2)
 {
     asm db 081h, 0ECh, 08Ah, 000h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -1240,8 +1240,8 @@ void L_0C44(u16 p1, u16 p2)
     asm db 08Bh, 0E5h;
 }
 
-/* L_0D3D */
-void L_0D3D(u16 p1)
+/* GetAvailableMemory */
+void GetAvailableMemory(u16 p1)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -1282,8 +1282,8 @@ void L_0D3D(u16 p1)
     asm db 08Bh, 0E5h;
 }
 
-/* L_0D98 */
-void L_0D98(u16 p1, u16 p2, u16 p3, u16 p4, u16 p5)
+/* AllocateBlock */
+void AllocateBlock(u16 p1, u16 p2, u16 p3, u16 p4, u16 p5)
 {
     asm db 083h, 0ECh, 004h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -1368,8 +1368,8 @@ void L_0D98(u16 p1, u16 p2, u16 p3, u16 p4, u16 p5)
     asm db 08Bh, 0E5h;
 }
 
-/* L_0E55 */
-void L_0E55(u16 p1, u16 p2)
+/* FreeBlock */
+void FreeBlock(u16 p1, u16 p2)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -1405,8 +1405,8 @@ void L_0E55(u16 p1, u16 p2)
     asm db 08Bh, 0E5h;
 }
 
-/* L_0EA4 */
-void L_0EA4(u16 p1, u16 p2)
+/* LockBlock */
+void LockBlock(u16 p1, u16 p2)
 {
     asm db 083h, 0ECh, 008h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -1473,8 +1473,8 @@ void L_0EA4(u16 p1, u16 p2)
     asm db 08Bh, 0E5h;
 }
 
-/* L_0F32 */
-void L_0F32(u16 p1, u16 p2, u16 p3, u16 p4)
+/* LoadFontData */
+void LoadFontData(u16 p1, u16 p2, u16 p3, u16 p4)
 {
     asm db 081h, 0ECh, 096h, 000h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -1517,7 +1517,7 @@ void L_0F32(u16 p1, u16 p2, u16 p3, u16 p4)
     asm mov ax, word ptr [bp+6];
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_0EA4;
+    asm dw offset LOCKBLOCK;
     asm dw seg CODE;
     asm cmp ax, 0;
     asm db 074h;
@@ -1723,15 +1723,15 @@ void L_0F32(u16 p1, u16 p2, u16 p3, u16 p4)
     asm db 08Bh, 0E5h;
 }
 
-/* LOADFONT */
-void LOADFONT(u16 p1, u16 p2, u16 p3)
+/* LoadFont */
+void LoadFont(u16 p1, u16 p2, u16 p3)
 {
     asm db 083h, 0ECh, 010h;
     asm db 01Eh, 006h, 056h, 057h;
     asm mov ax, seg U;
     asm mov ds, ax;
     asm db 9Ah;
-    asm dw offset L_0A6E;
+    asm dw offset FINDFREEFONTSLOT;
     asm dw seg CODE;
     asm cmp ax, 0;
     asm db 07Fh;
@@ -1743,7 +1743,7 @@ void LOADFONT(u16 p1, u16 p2, u16 p3)
     asm mov ax, word ptr [bp+0Ah];
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_0D3D;
+    asm dw offset GETAVAILABLEMEMORY;
     asm dw seg CODE;
     asm mov word ptr [bp-6], dx;
     asm mov word ptr [bp-8], ax;
@@ -1752,7 +1752,7 @@ void LOADFONT(u16 p1, u16 p2, u16 p3)
     asm mov ax, word ptr [bp+6];
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_0C44;
+    asm dw offset CALCFONTFILESIZE;
     asm dw seg CODE;
     asm mov si, ax;
     asm mov di, dx;
@@ -1785,7 +1785,7 @@ void LOADFONT(u16 p1, u16 p2, u16 p3)
     asm push di;
     asm push si;
     asm db 9Ah;
-    asm dw offset L_0D98;
+    asm dw offset ALLOCATEBLOCK;
     asm dw seg CODE;
     asm cmp ax, 0;
     asm db 074h;
@@ -1802,7 +1802,7 @@ void LOADFONT(u16 p1, u16 p2, u16 p3)
     asm mov ax, word ptr [bp-10h];
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_0F32;
+    asm dw offset LOADFONTDATA;
     asm dw seg CODE;
     asm cmp ax, 0;
     asm db 074h;
@@ -1815,7 +1815,7 @@ void LOADFONT(u16 p1, u16 p2, u16 p3)
     asm mov ax, word ptr [bp-10h];
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_0AAD;
+    asm dw offset REGISTERFONT;
     asm dw seg CODE;
     asm mov word ptr [bp-2], ax;
     asm cmp ax, 0;
@@ -1826,22 +1826,22 @@ void LOADFONT(u16 p1, u16 p2, u16 p3)
     asm mov ax, word ptr [bp-10h];
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_0E55;
+    asm dw offset FREEBLOCK;
     asm dw seg CODE;
     asm mov ax, word ptr [bp-2];
     asm db 05Fh, 05Eh, 007h, 01Fh;
     asm db 08Bh, 0E5h;
 }
 
-/* CREATEBUILTINFONT */
-void CREATEBUILTINFONT(u16 p1, u16 p2)
+/* CreateBuiltinFont */
+void CreateBuiltinFont(u16 p1, u16 p2)
 {
     asm db 083h, 0ECh, 00Ch;
     asm db 01Eh, 006h, 056h, 057h;
     asm mov ax, seg U;
     asm mov ds, ax;
     asm db 9Ah;
-    asm dw offset L_0A6E;
+    asm dw offset FINDFREEFONTSLOT;
     asm dw seg CODE;
     asm cmp ax, 0;
     asm db 07Fh;
@@ -1860,7 +1860,7 @@ void CREATEBUILTINFONT(u16 p1, u16 p2)
     asm mov ax, 456h;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_0D98;
+    asm dw offset ALLOCATEBLOCK;
     asm dw seg CODE;
     asm cmp ax, 0;
     asm db 074h;
@@ -1874,7 +1874,7 @@ void CREATEBUILTINFONT(u16 p1, u16 p2)
     asm mov ax, word ptr [bp-0Ch];
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_0EA4;
+    asm dw offset LOCKBLOCK;
     asm dw seg CODE;
     asm mov ax, dx;
     asm mov ds, ax;
@@ -1974,7 +1974,7 @@ void CREATEBUILTINFONT(u16 p1, u16 p2)
     asm mov ax, word ptr [bp-0Ch];
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_0AAD;
+    asm dw offset REGISTERFONT;
     asm dw seg CODE;
     asm mov word ptr [bp-2], ax;
     asm cmp ax, 0;
@@ -1985,15 +1985,15 @@ void CREATEBUILTINFONT(u16 p1, u16 p2)
     asm mov ax, word ptr [bp-0Ch];
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_0E55;
+    asm dw offset FREEBLOCK;
     asm dw seg CODE;
     asm mov ax, word ptr [bp-2];
     asm db 05Fh, 05Eh, 007h, 01Fh;
     asm db 08Bh, 0E5h;
 }
 
-/* UNLOADFONT */
-void UNLOADFONT(u16 p1)
+/* UnloadFont */
+void UnloadFont(u16 p1)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -2002,7 +2002,7 @@ void UNLOADFONT(u16 p1)
     asm mov ax, word ptr [bp+6];
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_019D;
+    asm dw offset RESOLVEFONTSLOT;
     asm dw seg CODE;
     asm cmp ax, 0;
     asm db 074h;
@@ -2025,7 +2025,7 @@ void UNLOADFONT(u16 p1)
     asm mov ax, word ptr es:[di+2];
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_0E55;
+    asm dw offset FREEBLOCK;
     asm dw seg CODE;
     asm cmp ax, 0;
     asm db 074h;
@@ -2036,7 +2036,7 @@ void UNLOADFONT(u16 p1)
     asm mov ax, word ptr [bp+6];
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_0BA8;
+    asm dw offset UNREGISTERFONT;
     asm dw seg CODE;
     asm mov word ptr [bp-2], ax;
     asm mov ax, word ptr [bp-2];
@@ -2044,8 +2044,8 @@ void UNLOADFONT(u16 p1)
     asm db 08Bh, 0E5h;
 }
 
-/* SETFONTCOLORS */
-void SETFONTCOLORS(u16 p1, u16 p2)
+/* SetFontColors */
+void SetFontColors(u16 p1, u16 p2)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -2062,7 +2062,7 @@ void SETFONTCOLORS(u16 p1, u16 p2)
     asm db 01Fh;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_019D;
+    asm dw offset RESOLVEFONTSLOT;
     asm dw seg CODE;
     asm mov di, bx;
     asm mov ax, dx;
@@ -2077,8 +2077,8 @@ void SETFONTCOLORS(u16 p1, u16 p2)
     asm db 08Bh, 0E5h;
 }
 
-/* SETFONTSTYLE */
-void SETFONTSTYLE(u16 p1, u16 p2)
+/* SetFontStyle */
+void SetFontStyle(u16 p1, u16 p2)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -2095,7 +2095,7 @@ void SETFONTSTYLE(u16 p1, u16 p2)
     asm db 01Fh;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_019D;
+    asm dw offset RESOLVEFONTSLOT;
     asm dw seg CODE;
     asm mov di, bx;
     asm mov ax, dx;
@@ -2111,8 +2111,8 @@ void SETFONTSTYLE(u16 p1, u16 p2)
     asm db 08Bh, 0E5h;
 }
 
-/* SETFONTFIELD0C */
-void SETFONTFIELD0C(u16 p1)
+/* SetFontField0C */
+void SetFontField0C(u16 p1)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -2129,7 +2129,7 @@ void SETFONTFIELD0C(u16 p1)
     asm db 018h;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_019D;
+    asm dw offset RESOLVEFONTSLOT;
     asm dw seg CODE;
     asm mov di, bx;
     asm mov ax, dx;
@@ -2142,8 +2142,8 @@ void SETFONTFIELD0C(u16 p1)
     asm db 08Bh, 0E5h;
 }
 
-/* SETFONTFLAGS */
-void SETFONTFLAGS(u16 p1)
+/* SetFontFlags */
+void SetFontFlags(u16 p1)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -2160,7 +2160,7 @@ void SETFONTFLAGS(u16 p1)
     asm db 018h;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_019D;
+    asm dw offset RESOLVEFONTSLOT;
     asm dw seg CODE;
     asm mov di, bx;
     asm mov ax, dx;
@@ -2173,8 +2173,8 @@ void SETFONTFLAGS(u16 p1)
     asm db 08Bh, 0E5h;
 }
 
-/* SETFONTFIELD14 */
-void SETFONTFIELD14(u16 p1)
+/* SetFontField14 */
+void SetFontField14(u16 p1)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -2191,7 +2191,7 @@ void SETFONTFIELD14(u16 p1)
     asm db 018h;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_019D;
+    asm dw offset RESOLVEFONTSLOT;
     asm dw seg CODE;
     asm mov di, bx;
     asm mov ax, dx;
@@ -2204,8 +2204,8 @@ void SETFONTFIELD14(u16 p1)
     asm db 08Bh, 0E5h;
 }
 
-/* SETFONTSPACING */
-void SETFONTSPACING(u16 p1)
+/* SetFontSpacing */
+void SetFontSpacing(u16 p1)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -2222,7 +2222,7 @@ void SETFONTSPACING(u16 p1)
     asm db 018h;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_019D;
+    asm dw offset RESOLVEFONTSLOT;
     asm dw seg CODE;
     asm mov di, bx;
     asm mov ax, dx;
@@ -2235,8 +2235,8 @@ void SETFONTSPACING(u16 p1)
     asm db 08Bh, 0E5h;
 }
 
-/* SETFONTYADJUST */
-void SETFONTYADJUST(u16 p1)
+/* SetFontYAdjust */
+void SetFontYAdjust(u16 p1)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -2253,7 +2253,7 @@ void SETFONTYADJUST(u16 p1)
     asm db 018h;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_019D;
+    asm dw offset RESOLVEFONTSLOT;
     asm dw seg CODE;
     asm mov di, bx;
     asm mov ax, dx;
@@ -2266,8 +2266,8 @@ void SETFONTYADJUST(u16 p1)
     asm db 08Bh, 0E5h;
 }
 
-/* SETFONTRENDERMODE */
-void SETFONTRENDERMODE(u16 p1)
+/* SetFontRenderMode */
+void SetFontRenderMode(u16 p1)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -2284,7 +2284,7 @@ void SETFONTRENDERMODE(u16 p1)
     asm db 018h;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_019D;
+    asm dw offset RESOLVEFONTSLOT;
     asm dw seg CODE;
     asm mov di, bx;
     asm mov ax, dx;
@@ -2297,8 +2297,8 @@ void SETFONTRENDERMODE(u16 p1)
     asm db 08Bh, 0E5h;
 }
 
-/* DRAWGLYPH */
-void DRAWGLYPH(u16 p1, u16 p2, u16 p3)
+/* DrawGlyph */
+void DrawGlyph(u16 p1, u16 p2, u16 p3)
 {
     asm db 083h, 0ECh, 036h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -2325,7 +2325,7 @@ void DRAWGLYPH(u16 p1, u16 p2, u16 p3)
     asm mov word ptr [bp-36h], bx;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_019D;
+    asm dw offset RESOLVEFONTSLOT;
     asm dw seg CODE;
     asm mov di, bx;
     asm mov ax, dx;
@@ -2335,7 +2335,7 @@ void DRAWGLYPH(u16 p1, u16 p2, u16 p3)
     asm mov ax, word ptr es:[di+2];
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_0EA4;
+    asm dw offset LOCKBLOCK;
     asm dw seg CODE;
     asm cmp ax, 0;
     asm db 074h;
@@ -2397,7 +2397,7 @@ void DRAWGLYPH(u16 p1, u16 p2, u16 p3)
     asm db 01Ch;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_010A;
+    asm dw offset RESOLVEDRIVERRECORD;
     asm dw seg CODE;
     asm cmp ax, 0;
     asm db 073h;
@@ -2417,14 +2417,14 @@ void DRAWGLYPH(u16 p1, u16 p2, u16 p3)
     asm db 08Bh, 0E5h;
 }
 
-/* INSTALLDRIVERS */
-/* INSTALLDRIVERS */
-void INSTALLDRIVERS(void)
+/* InstallDrivers */
+/* InstallDrivers */
+void InstallDrivers(void)
 {
     asm mov ax, 0;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_010A;
+    asm dw offset RESOLVEDRIVERRECORD;
     asm dw seg CODE;
     asm mov bx, ax;
     asm mov word ptr [bx+24h], offset CB_MODE0;
@@ -2432,7 +2432,7 @@ void INSTALLDRIVERS(void)
     asm mov ax, 1;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_010A;
+    asm dw offset RESOLVEDRIVERRECORD;
     asm dw seg CODE;
     asm mov bx, ax;
     asm mov word ptr [bx+24h], offset CB_MODE1;
@@ -2440,7 +2440,7 @@ void INSTALLDRIVERS(void)
     asm mov ax, 2;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_010A;
+    asm dw offset RESOLVEDRIVERRECORD;
     asm dw seg CODE;
     asm mov bx, ax;
     asm mov word ptr [bx+24h], offset CB_EGA_PLANAR;
@@ -2448,7 +2448,7 @@ void INSTALLDRIVERS(void)
     asm mov ax, 3;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_010A;
+    asm dw offset RESOLVEDRIVERRECORD;
     asm dw seg CODE;
     asm mov bx, ax;
     asm mov word ptr [bx+24h], offset CB_EGA_PLANAR;
@@ -2456,7 +2456,7 @@ void INSTALLDRIVERS(void)
     asm mov ax, 4;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_010A;
+    asm dw offset RESOLVEDRIVERRECORD;
     asm dw seg CODE;
     asm mov bx, ax;
     asm mov word ptr [bx+24h], offset CB_EGA_PLANAR;
@@ -2464,7 +2464,7 @@ void INSTALLDRIVERS(void)
     asm mov ax, 5;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_010A;
+    asm dw offset RESOLVEDRIVERRECORD;
     asm dw seg CODE;
     asm mov bx, ax;
     asm mov word ptr [bx+24h], offset CB_EGA_PLANAR;
@@ -2472,7 +2472,7 @@ void INSTALLDRIVERS(void)
     asm mov ax, 6;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_010A;
+    asm dw offset RESOLVEDRIVERRECORD;
     asm dw seg CODE;
     asm mov bx, ax;
     asm mov word ptr [bx+24h], offset CB_EGA_PLANAR;
@@ -2480,7 +2480,7 @@ void INSTALLDRIVERS(void)
     asm mov ax, 7;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_010A;
+    asm dw offset RESOLVEDRIVERRECORD;
     asm dw seg CODE;
     asm mov bx, ax;
     asm mov word ptr [bx+24h], offset CB_EGA_PLANAR;
@@ -2488,7 +2488,7 @@ void INSTALLDRIVERS(void)
     asm mov ax, 8;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_010A;
+    asm dw offset RESOLVEDRIVERRECORD;
     asm dw seg CODE;
     asm mov bx, ax;
     asm mov word ptr [bx+24h], offset CB_VGA256;
@@ -2496,7 +2496,7 @@ void INSTALLDRIVERS(void)
     asm mov ax, 9;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_010A;
+    asm dw offset RESOLVEDRIVERRECORD;
     asm dw seg CODE;
     asm mov bx, ax;
     asm mov word ptr [bx+24h], offset CB_HERCULES;
@@ -2504,7 +2504,7 @@ void INSTALLDRIVERS(void)
     asm mov ax, 0Ah;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_010A;
+    asm dw offset RESOLVEDRIVERRECORD;
     asm dw seg CODE;
     asm mov bx, ax;
     asm mov word ptr [bx+24h], offset CB_EGA_PLANAR;
@@ -2512,7 +2512,7 @@ void INSTALLDRIVERS(void)
     asm mov ax, 0Bh;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_010A;
+    asm dw offset RESOLVEDRIVERRECORD;
     asm dw seg CODE;
     asm mov bx, ax;
     asm mov word ptr [bx+24h], offset CB_BANKED_3CD;
@@ -2520,7 +2520,7 @@ void INSTALLDRIVERS(void)
     asm mov ax, 0Ch;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_010A;
+    asm dw offset RESOLVEDRIVERRECORD;
     asm dw seg CODE;
     asm mov bx, ax;
     asm mov word ptr [bx+24h], offset CB_BANKED_3CD;
@@ -2528,7 +2528,7 @@ void INSTALLDRIVERS(void)
     asm mov ax, 0Dh;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_010A;
+    asm dw offset RESOLVEDRIVERRECORD;
     asm dw seg CODE;
     asm mov bx, ax;
     asm mov word ptr [bx+24h], offset CB_BANKED_3CD;
@@ -2536,7 +2536,7 @@ void INSTALLDRIVERS(void)
     asm mov ax, 0Eh;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_010A;
+    asm dw offset RESOLVEDRIVERRECORD;
     asm dw seg CODE;
     asm mov bx, ax;
     asm mov word ptr [bx+24h], offset CB_EGA_PLANAR;
@@ -2544,7 +2544,7 @@ void INSTALLDRIVERS(void)
     asm mov ax, 0Fh;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_010A;
+    asm dw offset RESOLVEDRIVERRECORD;
     asm dw seg CODE;
     asm mov bx, ax;
     asm mov word ptr [bx+24h], offset CB_EGA_PLANAR;
@@ -2552,7 +2552,7 @@ void INSTALLDRIVERS(void)
     asm mov ax, 10h;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_010A;
+    asm dw offset RESOLVEDRIVERRECORD;
     asm dw seg CODE;
     asm mov bx, ax;
     asm mov word ptr [bx+24h], offset CB_GCREG9;
@@ -2560,7 +2560,7 @@ void INSTALLDRIVERS(void)
     asm mov ax, 11h;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_010A;
+    asm dw offset RESOLVEDRIVERRECORD;
     asm dw seg CODE;
     asm mov bx, ax;
     asm mov word ptr [bx+24h], offset CB_GCREG9;
@@ -2568,7 +2568,7 @@ void INSTALLDRIVERS(void)
     asm mov ax, 12h;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_010A;
+    asm dw offset RESOLVEDRIVERRECORD;
     asm dw seg CODE;
     asm mov bx, ax;
     asm mov word ptr [bx+24h], offset CB_EGA_PLANAR;
@@ -2576,7 +2576,7 @@ void INSTALLDRIVERS(void)
     asm mov ax, 13h;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_010A;
+    asm dw offset RESOLVEDRIVERRECORD;
     asm dw seg CODE;
     asm mov bx, ax;
     asm mov word ptr [bx+24h], offset CB_TSENG;
@@ -2584,7 +2584,7 @@ void INSTALLDRIVERS(void)
     asm mov ax, 14h;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_010A;
+    asm dw offset RESOLVEDRIVERRECORD;
     asm dw seg CODE;
     asm mov bx, ax;
     asm mov word ptr [bx+24h], offset CB_TSENG;
@@ -2592,7 +2592,7 @@ void INSTALLDRIVERS(void)
     asm mov ax, 15h;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_010A;
+    asm dw offset RESOLVEDRIVERRECORD;
     asm dw seg CODE;
     asm mov bx, ax;
     asm mov word ptr [bx+24h], offset CB_TSENG;
@@ -2987,7 +2987,7 @@ void CB_MODE0(void)
     asm mov ax, word ptr [bp-28h];
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_019D;
+    asm dw offset RESOLVEFONTSLOT;
     asm dw seg CODE;
     asm mov si, bx;
     asm mov ax, dx;
@@ -3321,7 +3321,7 @@ void CB_MODE1(void)
     asm mov ax, word ptr [bp-28h];
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_019D;
+    asm dw offset RESOLVEFONTSLOT;
     asm dw seg CODE;
     asm mov si, bx;
     asm mov ax, dx;
@@ -3669,7 +3669,7 @@ void CB_EGA_PLANAR(void)
     asm mov ax, word ptr [bp-28h];
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_019D;
+    asm dw offset RESOLVEFONTSLOT;
     asm dw seg CODE;
     asm mov si, bx;
     asm mov ax, dx;
@@ -3971,7 +3971,7 @@ void CB_VGA256(void)
     asm mov ax, word ptr [bp-28h];
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_019D;
+    asm dw offset RESOLVEFONTSLOT;
     asm dw seg CODE;
     asm mov si, bx;
     asm mov ax, dx;
@@ -4289,7 +4289,7 @@ void CB_HERCULES(void)
     asm mov ax, word ptr [bp-28h];
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_019D;
+    asm dw offset RESOLVEFONTSLOT;
     asm dw seg CODE;
     asm mov si, bx;
     asm mov ax, dx;
@@ -4720,7 +4720,7 @@ void CB_BANKED_3CD(void)
     asm mov ax, word ptr [bp-28h];
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_019D;
+    asm dw offset RESOLVEFONTSLOT;
     asm dw seg CODE;
     asm mov si, bx;
     asm mov ax, dx;
@@ -5077,7 +5077,7 @@ void CB_GCREG9(void)
     asm mov ax, word ptr [bp-28h];
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_019D;
+    asm dw offset RESOLVEFONTSLOT;
     asm dw seg CODE;
     asm mov si, bx;
     asm mov ax, dx;
@@ -5479,7 +5479,7 @@ void CB_TSENG(void)
     asm mov ax, word ptr [bp-28h];
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_019D;
+    asm dw offset RESOLVEFONTSLOT;
     asm dw seg CODE;
     asm mov si, bx;
     asm mov ax, dx;
@@ -5617,8 +5617,8 @@ void CB_TSENG(void)
 }
 
 
-/* SETFONTSCALE */
-void SETFONTSCALE(u16 p1, u16 p2)
+/* SetFontScale */
+void SetFontScale(u16 p1, u16 p2)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -5642,8 +5642,8 @@ void SETFONTSCALE(u16 p1, u16 p2)
     asm db 08Bh, 0E5h;
 }
 
-/* DRAWSTRING */
-void DRAWSTRING(u16 p1, u16 p2, u16 p3, u16 p4)
+/* DrawString */
+void DrawString(u16 p1, u16 p2, u16 p3, u16 p4)
 {
     asm db 081h, 0ECh, 092h, 000h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -5678,7 +5678,7 @@ void DRAWSTRING(u16 p1, u16 p2, u16 p3, u16 p4)
     asm db 001h;
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_019D;
+    asm dw offset RESOLVEFONTSLOT;
     asm dw seg CODE;
     asm mov di, bx;
     asm mov ax, dx;
@@ -5709,7 +5709,7 @@ void DRAWSTRING(u16 p1, u16 p2, u16 p3, u16 p4)
     asm mov ax, word ptr es:[di+2];
     asm push ax;
     asm db 9Ah;
-    asm dw offset L_0EA4;
+    asm dw offset LOCKBLOCK;
     asm dw seg CODE;
     asm mov word ptr [bp-4], dx;
     asm mov word ptr [bp-6], bx;
