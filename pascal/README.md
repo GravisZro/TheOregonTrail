@@ -62,7 +62,7 @@ The game logic is in the `.PAS` files:
 | `UUI.PAS` | `0x10490` | Shared UI, text/input, PRNG, daily update, resource loss, save, high-score, and tombstone helpers. |
 | `UIMAGE.PAS` | `0x14c60` | Graphics bootstrap and image loading/display wrappers. Shares `UUI.GraphicsColourFlag` so CGA fallback uses `LOGO.004`/`OTCGA.PCL` consistently. |
 | `UFONT.C` | `0x150c0` | Preprocessor-gated UFONT implementations: each function has `#ifdef UFONT_C` C body / `#else` byte-exact assembly-backed body / `#endif`. Default selects the assembly branch; `-DUFONT_C` selects the high-level C bodies. Compiled to `UFONT.ASM`, normalized to `UFONTASM.ASM`, then assembled to `UFONTASM.OBJ`. |
-| `UFONT.ASM` | `0x150c0` | Clean readable Turbo Assembler source for the UFONT module using macros for the wrapper, far calls, and long jumps. Can be assembled directly with `TASM /ml UFONT.ASM,UFONTASM.OBJ`. |
+| `UFONT.ASM` | `0x150c0` | Clean readable Turbo Assembler source for the UFONT module using macros for the wrapper, far calls, long jumps, and display-mode record initialization (`UFONT_MODE_RECORD`). Can be assembled directly with `TASM /ml UFONT.ASM,UFONTASM.OBJ`. |
 | `UFONT.PAS` | `0x150c0` | Turbo Pascal invocation stub for `UFONTASM.OBJ`: interfaces, `VersionChars`/`U` data, external declarations, and `InitLibrary` initialization. |
 | `UPCX.PAS` | `0x182e0` | Turbo Pascal invocation stub for `UPCXASM.OBJ`: interfaces, `CDATA`/`BDATA` shared-data blocks, external declarations, and `InternalInit; InitPrinterDefaults` initialization. |
 | `USOUND.PAS` | external | Minimal interface stub for `SoundCommand`. |

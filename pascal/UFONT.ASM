@@ -40,6 +40,27 @@ UFONT_LONGJMP   MACRO   target
 ENDM
 
 
+
+UFONT_MODE_RECORD MACRO index, mode, field17, width, height, bpp, pages, videoSeg, pageSize, modeKind, callbackOfs, callbackSeg
+        mov     bx, offset U+8E6h
+        mov     ax, 28h
+        mov     cx, index
+        mul     cx
+        add     bx, ax
+        mov     byte ptr [bx], index
+        mov     byte ptr [bx+16h], mode
+        mov     byte ptr [bx+17h], field17
+        mov     word ptr [bx+18h], width
+        mov     word ptr [bx+1Ah], height
+        mov     byte ptr [bx+1Ch], bpp
+        mov     byte ptr [bx+1Dh], pages
+        mov     word ptr [bx+1Eh], videoSeg
+        mov     word ptr [bx+20h], pageSize
+        mov     word ptr [bx+22h], modeKind
+        mov     word ptr [bx+24h], callbackOfs
+        mov     word ptr [bx+26h], callbackSeg
+ENDM
+
         extrn   U:word
         extrn   VERSIONCHARS:byte
 
@@ -284,380 +305,28 @@ INITLIBRARY_loop:
         mov byte ptr [si+1], 55h
         mov byte ptr [si+2], 0AAh
         mov byte ptr [si+3], 0FFh
-        mov bx, offset U+8E6h
-        mov ax, 28h
-        mov cx, 0
-        mul cx
-        add bx, ax
-        mov byte ptr [bx], 0
-        mov byte ptr [bx+16h], 4
-        mov byte ptr [bx+17h], 2
-        mov word ptr [bx+18h], 140h
-        mov word ptr [bx+1Ah], 0C8h
-        mov byte ptr [bx+1Ch], 1
-        mov byte ptr [bx+1Dh], 1
-        mov word ptr [bx+1Eh], 0B800h
-        mov word ptr [bx+20h], 0
-        mov word ptr [bx+22h], 1
-        mov word ptr [bx+24h], 0
-        mov word ptr [bx+26h], 0
-        mov bx, offset U+8E6h
-        mov ax, 28h
-        mov cx, 1
-        mul cx
-        add bx, ax
-        mov byte ptr [bx], 1
-        mov byte ptr [bx+16h], 6
-        mov byte ptr [bx+17h], 1
-        mov word ptr [bx+18h], 280h
-        mov word ptr [bx+1Ah], 0C8h
-        mov byte ptr [bx+1Ch], 1
-        mov byte ptr [bx+1Dh], 1
-        mov word ptr [bx+1Eh], 0B800h
-        mov word ptr [bx+20h], 0
-        mov word ptr [bx+22h], 2
-        mov word ptr [bx+24h], 0
-        mov word ptr [bx+26h], 0
-        mov bx, offset U+8E6h
-        mov ax, 28h
-        mov cx, 2
-        mul cx
-        add bx, ax
-        mov byte ptr [bx], 2
-        mov byte ptr [bx+16h], 0Dh
-        mov byte ptr [bx+17h], 1
-        mov word ptr [bx+18h], 140h
-        mov word ptr [bx+1Ah], 0C8h
-        mov byte ptr [bx+1Ch], 4
-        mov byte ptr [bx+1Dh], 8
-        mov word ptr [bx+1Eh], 0A000h
-        mov word ptr [bx+20h], 2000h
-        mov word ptr [bx+22h], 3
-        mov word ptr [bx+24h], 0
-        mov word ptr [bx+26h], 0
-        mov bx, offset U+8E6h
-        mov ax, 28h
-        mov cx, 3
-        mul cx
-        add bx, ax
-        mov byte ptr [bx], 3
-        mov byte ptr [bx+16h], 0Eh
-        mov byte ptr [bx+17h], 1
-        mov word ptr [bx+18h], 280h
-        mov word ptr [bx+1Ah], 0C8h
-        mov byte ptr [bx+1Ch], 4
-        mov byte ptr [bx+1Dh], 4
-        mov word ptr [bx+1Eh], 0A000h
-        mov word ptr [bx+20h], 4000h
-        mov word ptr [bx+22h], 3
-        mov word ptr [bx+24h], 0
-        mov word ptr [bx+26h], 0
-        mov bx, offset U+8E6h
-        mov ax, 28h
-        mov cx, 4
-        mul cx
-        add bx, ax
-        mov byte ptr [bx], 4
-        mov byte ptr [bx+16h], 0Fh
-        mov byte ptr [bx+17h], 1
-        mov word ptr [bx+18h], 280h
-        mov word ptr [bx+1Ah], 15Eh
-        mov byte ptr [bx+1Ch], 1
-        mov byte ptr [bx+1Dh], 2
-        mov word ptr [bx+1Eh], 0A000h
-        mov word ptr [bx+20h], 8000h
-        mov word ptr [bx+22h], 0
-        mov word ptr [bx+24h], 0
-        mov word ptr [bx+26h], 0
-        mov bx, offset U+8E6h
-        mov ax, 28h
-        mov cx, 5
-        mul cx
-        add bx, ax
-        mov byte ptr [bx], 5
-        mov byte ptr [bx+16h], 10h
-        mov byte ptr [bx+17h], 1
-        mov word ptr [bx+18h], 280h
-        mov word ptr [bx+1Ah], 15Eh
-        mov byte ptr [bx+1Ch], 4
-        mov byte ptr [bx+1Dh], 2
-        mov word ptr [bx+1Eh], 0A000h
-        mov word ptr [bx+20h], 8000h
-        mov word ptr [bx+22h], 3
-        mov word ptr [bx+24h], 0
-        mov word ptr [bx+26h], 0
-        mov bx, offset U+8E6h
-        mov ax, 28h
-        mov cx, 6
-        mul cx
-        add bx, ax
-        mov byte ptr [bx], 6
-        mov byte ptr [bx+16h], 11h
-        mov byte ptr [bx+17h], 1
-        mov word ptr [bx+18h], 280h
-        mov word ptr [bx+1Ah], 1E0h
-        mov byte ptr [bx+1Ch], 1
-        mov byte ptr [bx+1Dh], 1
-        mov word ptr [bx+1Eh], 0A000h
-        mov word ptr [bx+20h], 0
-        mov word ptr [bx+22h], 0
-        mov word ptr [bx+24h], 0
-        mov word ptr [bx+26h], 0
-        mov bx, offset U+8E6h
-        mov ax, 28h
-        mov cx, 7
-        mul cx
-        add bx, ax
-        mov byte ptr [bx], 7
-        mov byte ptr [bx+16h], 12h
-        mov byte ptr [bx+17h], 1
-        mov word ptr [bx+18h], 280h
-        mov word ptr [bx+1Ah], 1E0h
-        mov byte ptr [bx+1Ch], 4
-        mov byte ptr [bx+1Dh], 1
-        mov word ptr [bx+1Eh], 0A000h
-        mov word ptr [bx+20h], 0
-        mov word ptr [bx+22h], 4
-        mov word ptr [bx+24h], 0
-        mov word ptr [bx+26h], 0
-        mov bx, offset U+8E6h
-        mov ax, 28h
-        mov cx, 8
-        mul cx
-        add bx, ax
-        mov byte ptr [bx], 8
-        mov byte ptr [bx+16h], 13h
-        mov byte ptr [bx+17h], 8
-        mov word ptr [bx+18h], 140h
-        mov word ptr [bx+1Ah], 0C8h
-        mov byte ptr [bx+1Ch], 1
-        mov byte ptr [bx+1Dh], 1
-        mov word ptr [bx+1Eh], 0A000h
-        mov word ptr [bx+20h], 0
-        mov word ptr [bx+22h], 5
-        mov word ptr [bx+24h], 0
-        mov word ptr [bx+26h], 0
-        mov bx, offset U+8E6h
-        mov ax, 28h
-        mov cx, 9
-        mul cx
-        add bx, ax
-        mov byte ptr [bx], 9
-        mov byte ptr [bx+16h], 0
-        mov byte ptr [bx+17h], 1
-        mov word ptr [bx+18h], 2D0h
-        mov word ptr [bx+1Ah], 15Ch
-        mov byte ptr [bx+1Ch], 1
-        mov byte ptr [bx+1Dh], 2
-        mov word ptr [bx+1Eh], 0B000h
-        mov word ptr [bx+20h], 8000h
-        mov word ptr [bx+22h], 0
-        mov word ptr [bx+24h], 0
-        mov word ptr [bx+26h], 0
-        mov bx, offset U+8E6h
-        mov ax, 28h
-        mov cx, 0Ah
-        mul cx
-        add bx, ax
-        mov byte ptr [bx], 0Ah
-        mov byte ptr [bx+16h], 29h
-        mov byte ptr [bx+17h], 1
-        mov word ptr [bx+18h], 320h
-        mov word ptr [bx+1Ah], 258h
-        mov byte ptr [bx+1Ch], 4
-        mov byte ptr [bx+1Dh], 1
-        mov word ptr [bx+1Eh], 0A000h
-        mov word ptr [bx+20h], 0
-        mov word ptr [bx+22h], 4
-        mov word ptr [bx+24h], 0
-        mov word ptr [bx+26h], 0
-        mov bx, offset U+8E6h
-        mov ax, 28h
-        mov cx, 0Bh
-        mul cx
-        add bx, ax
-        mov byte ptr [bx], 0Bh
-        mov byte ptr [bx+16h], 2Dh
-        mov byte ptr [bx+17h], 8
-        mov word ptr [bx+18h], 280h
-        mov word ptr [bx+1Ah], 15Eh
-        mov byte ptr [bx+1Ch], 1
-        mov byte ptr [bx+1Dh], 1
-        mov word ptr [bx+1Eh], 0A000h
-        mov word ptr [bx+20h], 0
-        mov word ptr [bx+22h], 5
-        mov word ptr [bx+24h], 0
-        mov word ptr [bx+26h], 0
-        mov bx, offset U+8E6h
-        mov ax, 28h
-        mov cx, 0Ch
-        mul cx
-        add bx, ax
-        mov byte ptr [bx], 0Ch
-        mov byte ptr [bx+16h], 2Eh
-        mov byte ptr [bx+17h], 8
-        mov word ptr [bx+18h], 280h
-        mov word ptr [bx+1Ah], 1E0h
-        mov byte ptr [bx+1Ch], 1
-        mov byte ptr [bx+1Dh], 1
-        mov word ptr [bx+1Eh], 0A000h
-        mov word ptr [bx+20h], 0
-        mov word ptr [bx+22h], 5
-        mov word ptr [bx+24h], 0
-        mov word ptr [bx+26h], 0
-        mov bx, offset U+8E6h
-        mov ax, 28h
-        mov cx, 0Dh
-        mul cx
-        add bx, ax
-        mov byte ptr [bx], 0Dh
-        mov byte ptr [bx+16h], 30h
-        mov byte ptr [bx+17h], 8
-        mov word ptr [bx+18h], 320h
-        mov word ptr [bx+1Ah], 258h
-        mov byte ptr [bx+1Ch], 1
-        mov byte ptr [bx+1Dh], 1
-        mov word ptr [bx+1Eh], 0A000h
-        mov word ptr [bx+20h], 0
-        mov word ptr [bx+22h], 5
-        mov word ptr [bx+24h], 0
-        mov word ptr [bx+26h], 0
-        mov bx, offset U+8E6h
-        mov ax, 28h
-        mov cx, 0Eh
-        mul cx
-        add bx, ax
-        mov byte ptr [bx], 0Eh
-        mov byte ptr [bx+16h], 58h
-        mov byte ptr [bx+17h], 1
-        mov word ptr [bx+18h], 320h
-        mov word ptr [bx+1Ah], 258h
-        mov byte ptr [bx+1Ch], 4
-        mov byte ptr [bx+1Dh], 1
-        mov word ptr [bx+1Eh], 0A000h
-        mov word ptr [bx+20h], 0
-        mov word ptr [bx+22h], 4
-        mov word ptr [bx+24h], 0
-        mov word ptr [bx+26h], 0
-        mov bx, offset U+8E6h
-        mov ax, 28h
-        mov cx, 0Fh
-        mul cx
-        add bx, ax
-        mov byte ptr [bx], 0Fh
-        mov byte ptr [bx+16h], 59h
-        mov byte ptr [bx+17h], 1
-        mov word ptr [bx+18h], 320h
-        mov word ptr [bx+1Ah], 258h
-        mov byte ptr [bx+1Ch], 1
-        mov byte ptr [bx+1Dh], 1
-        mov word ptr [bx+1Eh], 0A000h
-        mov word ptr [bx+20h], 0
-        mov word ptr [bx+22h], 0
-        mov word ptr [bx+24h], 0
-        mov word ptr [bx+26h], 0
-        mov bx, offset U+8E6h
-        mov ax, 28h
-        mov cx, 10h
-        mul cx
-        add bx, ax
-        mov byte ptr [bx], 10h
-        mov byte ptr [bx+16h], 5Eh
-        mov byte ptr [bx+17h], 8
-        mov word ptr [bx+18h], 280h
-        mov word ptr [bx+1Ah], 190h
-        mov byte ptr [bx+1Ch], 1
-        mov byte ptr [bx+1Dh], 1
-        mov word ptr [bx+1Eh], 0A000h
-        mov word ptr [bx+20h], 0
-        mov word ptr [bx+22h], 5
-        mov word ptr [bx+24h], 0
-        mov word ptr [bx+26h], 0
-        mov bx, offset U+8E6h
-        mov ax, 28h
-        mov cx, 11h
-        mul cx
-        add bx, ax
-        mov byte ptr [bx], 11h
-        mov byte ptr [bx+16h], 5Fh
-        mov byte ptr [bx+17h], 8
-        mov word ptr [bx+18h], 280h
-        mov word ptr [bx+1Ah], 1E0h
-        mov byte ptr [bx+1Ch], 1
-        mov byte ptr [bx+1Dh], 1
-        mov word ptr [bx+1Eh], 0A000h
-        mov word ptr [bx+20h], 0
-        mov word ptr [bx+22h], 5
-        mov word ptr [bx+24h], 0
-        mov word ptr [bx+26h], 0
-        mov bx, offset U+8E6h
-        mov ax, 28h
-        mov cx, 12h
-        mul cx
-        add bx, ax
-        mov byte ptr [bx], 12h
-        mov byte ptr [bx+16h], 16h
-        mov byte ptr [bx+17h], 1
-        mov word ptr [bx+18h], 320h
-        mov word ptr [bx+1Ah], 258h
-        mov byte ptr [bx+1Ch], 4
-        mov byte ptr [bx+1Dh], 1
-        mov word ptr [bx+1Eh], 0A000h
-        mov word ptr [bx+20h], 0
-        mov word ptr [bx+22h], 4
-        mov word ptr [bx+24h], 0
-        mov word ptr [bx+26h], 0
-        mov bx, offset U+8E6h
-        mov ax, 28h
-        mov cx, 13h
-        mul cx
-        add bx, ax
-        mov byte ptr [bx], 13h
-        mov byte ptr [bx+16h], 1Ah
-        mov byte ptr [bx+17h], 8
-        mov word ptr [bx+18h], 280h
-        mov word ptr [bx+1Ah], 190h
-        mov byte ptr [bx+1Ch], 1
-        mov byte ptr [bx+1Dh], 1
-        mov word ptr [bx+1Eh], 0A000h
-        mov word ptr [bx+20h], 0
-        mov word ptr [bx+22h], 5
-        mov word ptr [bx+24h], 0
-        mov word ptr [bx+26h], 0
-        mov bx, offset U+8E6h
-        mov ax, 28h
-        mov cx, 14h
-        mul cx
-        add bx, ax
-        mov byte ptr [bx], 14h
-        mov byte ptr [bx+16h], 1Bh
-        mov byte ptr [bx+17h], 8
-        mov word ptr [bx+18h], 280h
-        mov word ptr [bx+1Ah], 1E0h
-        mov byte ptr [bx+1Ch], 1
-        mov byte ptr [bx+1Dh], 1
-        mov word ptr [bx+1Eh], 0A000h
-        mov word ptr [bx+20h], 0
-        mov word ptr [bx+22h], 5
-        mov word ptr [bx+24h], 0
-        mov word ptr [bx+26h], 0
-        mov bx, offset U+8E6h
-        mov ax, 28h
-        mov cx, 15h
-        mul cx
-        add bx, ax
-        mov byte ptr [bx], 15h
-        mov byte ptr [bx+16h], 1Dh
-        mov byte ptr [bx+17h], 8
-        mov word ptr [bx+18h], 320h
-        mov word ptr [bx+1Ah], 258h
-        mov byte ptr [bx+1Ch], 1
-        mov byte ptr [bx+1Dh], 1
-        mov word ptr [bx+1Eh], 0A000h
-        mov word ptr [bx+20h], 0
-        mov word ptr [bx+22h], 5
-        mov word ptr [bx+24h], 0
-        mov word ptr [bx+26h], 0
+        UFONT_MODE_RECORD 0, 4, 2, 140h, 0C8h, 1, 1, 0B800h, 0, 1, 0, 0
+        UFONT_MODE_RECORD 1, 6, 1, 280h, 0C8h, 1, 1, 0B800h, 0, 2, 0, 0
+        UFONT_MODE_RECORD 2, 0Dh, 1, 140h, 0C8h, 4, 8, 0A000h, 2000h, 3, 0, 0
+        UFONT_MODE_RECORD 3, 0Eh, 1, 280h, 0C8h, 4, 4, 0A000h, 4000h, 3, 0, 0
+        UFONT_MODE_RECORD 4, 0Fh, 1, 280h, 15Eh, 1, 2, 0A000h, 8000h, 0, 0, 0
+        UFONT_MODE_RECORD 5, 10h, 1, 280h, 15Eh, 4, 2, 0A000h, 8000h, 3, 0, 0
+        UFONT_MODE_RECORD 6, 11h, 1, 280h, 1E0h, 1, 1, 0A000h, 0, 0, 0, 0
+        UFONT_MODE_RECORD 7, 12h, 1, 280h, 1E0h, 4, 1, 0A000h, 0, 4, 0, 0
+        UFONT_MODE_RECORD 8, 13h, 8, 140h, 0C8h, 1, 1, 0A000h, 0, 5, 0, 0
+        UFONT_MODE_RECORD 9, 0, 1, 2D0h, 15Ch, 1, 2, 0B000h, 8000h, 0, 0, 0
+        UFONT_MODE_RECORD 0Ah, 29h, 1, 320h, 258h, 4, 1, 0A000h, 0, 4, 0, 0
+        UFONT_MODE_RECORD 0Bh, 2Dh, 8, 280h, 15Eh, 1, 1, 0A000h, 0, 5, 0, 0
+        UFONT_MODE_RECORD 0Ch, 2Eh, 8, 280h, 1E0h, 1, 1, 0A000h, 0, 5, 0, 0
+        UFONT_MODE_RECORD 0Dh, 30h, 8, 320h, 258h, 1, 1, 0A000h, 0, 5, 0, 0
+        UFONT_MODE_RECORD 0Eh, 58h, 1, 320h, 258h, 4, 1, 0A000h, 0, 4, 0, 0
+        UFONT_MODE_RECORD 0Fh, 59h, 1, 320h, 258h, 1, 1, 0A000h, 0, 0, 0, 0
+        UFONT_MODE_RECORD 10h, 5Eh, 8, 280h, 190h, 1, 1, 0A000h, 0, 5, 0, 0
+        UFONT_MODE_RECORD 11h, 5Fh, 8, 280h, 1E0h, 1, 1, 0A000h, 0, 5, 0, 0
+        UFONT_MODE_RECORD 12h, 16h, 1, 320h, 258h, 4, 1, 0A000h, 0, 4, 0, 0
+        UFONT_MODE_RECORD 13h, 1Ah, 8, 280h, 190h, 1, 1, 0A000h, 0, 5, 0, 0
+        UFONT_MODE_RECORD 14h, 1Bh, 8, 280h, 1E0h, 1, 1, 0A000h, 0, 5, 0, 0
+        UFONT_MODE_RECORD 15h, 1Dh, 8, 320h, 258h, 1, 1, 0A000h, 0, 5, 0, 0
         mov si, offset U+6h
         mov byte ptr [si], 45h
         inc si
