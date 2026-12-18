@@ -94,18 +94,6 @@ typedef signed long    int32_t;
 #define UFONT_PACKED
 
 #define UFONT_FAR far
-#define UFONT_ENTER() \
-    asm db 30; \
-    asm db 6; \
-    asm db 86; \
-    asm db 87; \
-    asm mov ax, seg U; \
-    asm mov ds, ax
-#define UFONT_LEAVE() \
-    asm db 95; \
-    asm db 94; \
-    asm db 7; \
-    asm db 31
 
 /* Error codes used by the original module. */
 #define UFONT_ERR_INVALID_MODE     (-6)     /* 0xFFFA */
@@ -566,14 +554,13 @@ int  DrawString(FarPtr str, uint16_t x, uint16_t y);
 static int ufont_resolve_driver_record(uint16_t index, TDriverRec UFONT_FAR * UFONT_FAR *out)
 {
     TDriverRec UFONT_FAR *p;
-    UFONT_ENTER();
     if (index > 0x0015)
-        { UFONT_LEAVE(); return UFONT_ERR_INVALID_MODE; }
+        { return UFONT_ERR_INVALID_MODE; }
     p = &U.mode_table[index];
     if (p->index_byte != (uint8_t)index)
-        { UFONT_LEAVE(); return UFONT_ERR_FONT_RANGE; }
+        { return UFONT_ERR_FONT_RANGE; }
     *out = p;
-    { UFONT_LEAVE(); return 0; }
+    { return 0; }
 }
 
 /* =========================================================================
@@ -585,11 +572,10 @@ static int ufont_resolve_driver_record(uint16_t index, TDriverRec UFONT_FAR * UF
  * ========================================================================= */
 static int ufont_resolve_font_slot(uint16_t slot, TSlotRec UFONT_FAR * UFONT_FAR *out)
 {
-    UFONT_ENTER();
     if (slot > 0x0032)
-        { UFONT_LEAVE(); return UFONT_ERR_BAD_FONT_OBJECT; }
+        { return UFONT_ERR_BAD_FONT_OBJECT; }
     *out = &U.font_slots[slot];
-    { UFONT_LEAVE(); return 0; }
+    { return 0; }
 }
 
 /* =========================================================================
@@ -613,12 +599,11 @@ static int ufont_resolve_font_slot(uint16_t slot, TSlotRec UFONT_FAR * UFONT_FAR
 static int ufont_set_video_control(uint16_t value)
 {
     uint16_t v;
-    UFONT_ENTER();
     v = value;
     if (v != 3 && v != 1)
         v = 1;
     port_out8(0x03BF, (uint8_t)v);
-    { UFONT_LEAVE(); return 0; }
+    { return 0; }
 }
 
 /* =========================================================================
@@ -638,15 +623,14 @@ static int ufont_copy_font_record(uint16_t slot, FarPtr dest)
     const uint8_t *src;
     int err;
     uint16_t i;
-    UFONT_ENTER();
 
     err = ufont_resolve_font_slot(slot, &rec);
     if (err != 0)
-        { UFONT_LEAVE(); return err; }
+        { return err; }
     src = (const uint8_t *)rec;
     for (i = 0; i < 0x18; i++)
         mem_wr8(dest, i, src[i]);
-    { UFONT_LEAVE(); return 0; }
+    { return 0; }
 }
 
 /* =========================================================================
@@ -655,12 +639,11 @@ static int ufont_copy_font_record(uint16_t slot, FarPtr dest)
 static int ufont_find_free_font_slot(void)
 {
     int i;
-    UFONT_ENTER();
     for (i = 1; i <= 0x32; i++) {
         if (U.font_slots[i].slot == 0xFFFF)
-            { UFONT_LEAVE(); return i; }
+            { return i; }
     }
-    { UFONT_LEAVE(); return UFONT_ERR_NO_FONT_SLOT; }
+    { return UFONT_ERR_NO_FONT_SLOT; }
 }
 
 /* =========================================================================
@@ -673,11 +656,10 @@ static int ufont_register_font(TMemHandle h)
     TSlotRec UFONT_FAR *dst;
     FarPtr base;
     int err;
-    UFONT_ENTER();
 
     slot = ufont_find_free_font_slot();
     if (slot <= 0)
-        { UFONT_LEAVE(); return UFONT_ERR_NO_FONT_SLOT; }
+        { return UFONT_ERR_NO_FONT_SLOT; }
 
     dst = &U.font_slots[slot];
     ufont_copy_slot(dst, &U.font_slots[0]); /* rep movsb: 0x18-byte template copy */
@@ -687,12 +669,12 @@ static int ufont_register_font(TMemHandle h)
 
     err = ufont_lock_block(h, &base);
     if (err != 0)
-        { UFONT_LEAVE(); return err; }
+        { return err; }
 
     dst->fixed_advance = block_rd16(base, 0x32);
     dst->y_adjust = 0;
     dst->spacing = 0;
-    { UFONT_LEAVE(); return slot; }
+    { return slot; }
 }
 
 /* =========================================================================
@@ -705,20 +687,19 @@ static int ufont_clone_font_slot(uint16_t source_slot)
     TSlotRec UFONT_FAR *dst;
     TSlotRec UFONT_FAR *src;
     int err;
-    UFONT_ENTER();
 
     new_slot = ufont_find_free_font_slot();
     if (new_slot <= 0)
-        { UFONT_LEAVE(); return UFONT_ERR_NO_FONT_SLOT; }
+        { return UFONT_ERR_NO_FONT_SLOT; }
 
     dst = &U.font_slots[new_slot];
     err = ufont_resolve_font_slot(source_slot, &src);
     if (err != 0)
-        { UFONT_LEAVE(); return err; }
+        { return err; }
 
     ufont_copy_slot(dst, src);
     dst->slot = (uint16_t)new_slot;
-    { UFONT_LEAVE(); return new_slot; }
+    { return new_slot; }
 }
 
 /* =========================================================================
@@ -728,12 +709,11 @@ static int ufont_unregister_font(uint16_t handle)
 {
     TSlotRec UFONT_FAR *rec;
     int err;
-    UFONT_ENTER();
     err = ufont_resolve_font_slot(handle, &rec);
     if (err != 0)
-        { UFONT_LEAVE(); return err; }
+        { return err; }
     rec->slot = 0xFFFF;
-    { UFONT_LEAVE(); return 0; }
+    { return 0; }
 }
 
 /* =========================================================================
@@ -745,7 +725,6 @@ static int ufont_check_ems_driver(void)
     X86Regs r;
     int i;
     int same;
-    UFONT_ENTER();
     same = 1;
 
     for (i = 0; i < 8; i++)
@@ -759,7 +738,7 @@ static int ufont_check_ems_driver(void)
         if (mem_rd8(make_far(r.es, 0x000A), (uint16_t)i) != ems_byte(i))
             same = 0;
     }
-    { UFONT_LEAVE(); return same ? 0 : UFONT_ERR_NO_EMS_DRIVER; }
+    { return same ? 0 : UFONT_ERR_NO_EMS_DRIVER; }
 }
 
 /* =========================================================================
@@ -781,7 +760,6 @@ static int32_t ufont_calc_font_file_size(FarPtr filename)
     uint16_t seek_lo, seek_hi;
     int32_t result;
     X86Regs r;
-    UFONT_ENTER();
 
     copy_pascal_name(filename, name_buf, 0x89);
 
@@ -795,7 +773,7 @@ static int32_t ufont_calc_font_file_size(FarPtr filename)
     ufont_x86_int(0x21, &r);
     handle = r.ax;
     if (REG_CF(r))
-        { UFONT_LEAVE(); return -1; }
+        { return -1; }
 
     /* Read 0x54-byte GFT header into the shared scratch buffer. */
     ufont_zero(&r, sizeof(r));
@@ -861,7 +839,7 @@ close_file:
     r.ax = 0x3E00;                    /* close */
     r.bx = handle;
     ufont_x86_int(0x21, &r);
-    { UFONT_LEAVE(); return result; }
+    { return result; }
 }
 
 /* =========================================================================
@@ -871,22 +849,21 @@ close_file:
 static int32_t ufont_get_available_memory(uint16_t mode)
 {
     X86Regs r;
-    UFONT_ENTER();
 
     ufont_zero(&r, sizeof(r));
     if (mode == 0) {
         r.ax = 0x4200;                /* EMS available pages -> BX */
         ufont_x86_int(0x67, &r);
         if (REG_AH(r) != 0)
-            { UFONT_LEAVE(); return UFONT_ERR_EMS_STATUS; }
-        { UFONT_LEAVE(); return (int32_t)ufont_shl_u16(r.bx, 14); }
+            { return UFONT_ERR_EMS_STATUS; }
+        { return (int32_t)ufont_shl_u16(r.bx, 14); }
     } else if (mode == 1) {
         r.bx = 0xFFFF;
         r.ax = 0x4800;                /* DOS allocate probe */
         ufont_x86_int(0x21, &r);
-        { UFONT_LEAVE(); return (int32_t)ufont_shl_u16(r.bx, 4); }
+        { return (int32_t)ufont_shl_u16(r.bx, 4); }
     }
-    { UFONT_LEAVE(); return UFONT_ERR_INVALID_MEM_MODE; }
+    { return UFONT_ERR_INVALID_MEM_MODE; }
 }
 
 /* =========================================================================
@@ -899,7 +876,6 @@ static int ufont_allocate_block(uint32_t size, TMemHandle UFONT_FAR *h, uint16_t
     X86Regs r;
     uint16_t pages;
     uint16_t paras;
-    UFONT_ENTER();
 
     ufont_zero(&r, sizeof(r));
     if (mode == 0) {
@@ -912,34 +888,34 @@ static int ufont_allocate_block(uint32_t size, TMemHandle UFONT_FAR *h, uint16_t
         r.ax = 0x4200;                /* EMS available pages -> BX */
         ufont_x86_int(0x67, &r);
         if (REG_AH(r) != 0)
-            { UFONT_LEAVE(); return UFONT_ERR_EMS_STATUS; }
+            { return UFONT_ERR_EMS_STATUS; }
         if (pages > r.bx)
-            { UFONT_LEAVE(); return UFONT_ERR_EMS_NO_PAGES; }
+            { return UFONT_ERR_EMS_NO_PAGES; }
 
         r.bx = pages;
         r.ax = 0x4300;                /* EMS allocate pages -> DX handle */
         ufont_x86_int(0x67, &r);
         if (REG_AH(r) != 0)
-            { UFONT_LEAVE(); return UFONT_ERR_EMS_STATUS; }
+            { return UFONT_ERR_EMS_STATUS; }
         h->ofs = r.dx;
         h->seg = 0;
-        { UFONT_LEAVE(); return 0; }
+        { return 0; }
     } else if (mode == 1) {
         uint16_t sz_hi = ufont_hi16(size);
         uint16_t sz_lo = ufont_lo16(size);
         if (sz_hi >= 0x0010)
-            { UFONT_LEAVE(); return UFONT_ERR_OUT_OF_MEMORY; }
+            { return UFONT_ERR_OUT_OF_MEMORY; }
         paras = (uint16_t)(((sz_hi << 12) | (sz_lo >> 4)) + 1);
         r.bx = paras;
         r.ax = 0x4800;                /* DOS allocate paragraphs -> AX */
         ufont_x86_int(0x21, &r);
         if (REG_CF(r))
-            { UFONT_LEAVE(); return UFONT_ERR_OUT_OF_MEMORY; }
+            { return UFONT_ERR_OUT_OF_MEMORY; }
         h->ofs = 0;
         h->seg = r.ax;
-        { UFONT_LEAVE(); return 0; }
+        { return 0; }
     }
-    { UFONT_LEAVE(); return UFONT_ERR_INVALID_MEM_MODE; }
+    { return UFONT_ERR_INVALID_MEM_MODE; }
 }
 
 /* =========================================================================
@@ -949,22 +925,21 @@ static int ufont_allocate_block(uint32_t size, TMemHandle UFONT_FAR *h, uint16_t
 static int ufont_free_block(TMemHandle h)
 {
     X86Regs r;
-    UFONT_ENTER();
     ufont_zero(&r, sizeof(r));
     if (h.seg == 0) {
         r.dx = h.ofs;
         r.ax = 0x4500;                /* EMS release handle */
         ufont_x86_int(0x67, &r);
         if (REG_AH(r) != 0)
-            { UFONT_LEAVE(); return UFONT_ERR_EMS_STATUS; }
-        { UFONT_LEAVE(); return 0; }
+            { return UFONT_ERR_EMS_STATUS; }
+        { return 0; }
     } else {
         r.es = h.seg;
         r.ax = 0x4900;                /* DOS free memory */
         ufont_x86_int(0x21, &r);
         if (REG_CF(r))
-            { UFONT_LEAVE(); return UFONT_ERR_FREE_FAILED; }
-        { UFONT_LEAVE(); return 0; }
+            { return UFONT_ERR_FREE_FAILED; }
+        { return 0; }
     }
 }
 
@@ -983,7 +958,6 @@ static int ufont_lock_block(TMemHandle h, FarPtr UFONT_FAR *out)
     uint16_t i;
     int failed;
     int ems;
-    UFONT_ENTER();
 
     ufont_zero(&r, sizeof(r));
     if (h.seg == 0) {
@@ -992,7 +966,7 @@ static int ufont_lock_block(TMemHandle h, FarPtr UFONT_FAR *out)
         r.ax = 0x4C00;                /* EMS get handle page count -> BX */
         ufont_x86_int(0x67, &r);
         if (REG_AH(r) != 0)
-            { UFONT_LEAVE(); return UFONT_ERR_EMS_STATUS; }
+            { return UFONT_ERR_EMS_STATUS; }
 
         count = r.bx;
         limit = count;
@@ -1011,21 +985,21 @@ static int ufont_lock_block(TMemHandle h, FarPtr UFONT_FAR *out)
             }
         }
         if (failed)
-            { UFONT_LEAVE(); return UFONT_ERR_EMS_STATUS; }
+            { return UFONT_ERR_EMS_STATUS; }
 
         r.ax = 0x4100;                /* EMS get page frame segment -> BX */
         ufont_x86_int(0x67, &r);
         if (REG_AH(r) != 0)
-            { UFONT_LEAVE(); return UFONT_ERR_EMS_STATUS; }
+            { return UFONT_ERR_EMS_STATUS; }
         out->off = 0;
         out->seg = r.bx;
         ems = 1;
         (void)ems;
-        { UFONT_LEAVE(); return 0; }
+        { return 0; }
     } else {
         out->off = h.ofs;
         out->seg = h.seg;
-        { UFONT_LEAVE(); return 0; }
+        { return 0; }
     }
 }
 
@@ -1054,7 +1028,6 @@ static int ufont_load_font_data(TMemHandle h, FarPtr filename)
     int result;
     int lock_err;
     X86Regs r;
-    UFONT_ENTER();
 
     copy_pascal_name(filename, name_buf, 0x95);
 
@@ -1068,7 +1041,7 @@ static int ufont_load_font_data(TMemHandle h, FarPtr filename)
     ufont_x86_int(0x21, &r);
     handle = r.ax;
     if (REG_CF(r))
-        { UFONT_LEAVE(); return -1; }
+        { return -1; }
 
     result = 0;
     lock_err = ufont_lock_block(h, &base);
@@ -1223,7 +1196,7 @@ close_file:
     r.ax = 0x3E00;
     r.bx = handle;
     ufont_x86_int(0x21, &r);
-    { UFONT_LEAVE(); return result; }
+    { return result; }
 }
 
 /* =========================================================================
@@ -1331,11 +1304,10 @@ typedef unsigned short uint16_t;
 #ifdef UFONT_C
 int Initialize(uint16_t handle)
 {
-    UFONT_ENTER();
     if (handle > 0x0015)
-        { UFONT_LEAVE(); return UFONT_ERR_INVALID_MODE; }
+        { return UFONT_ERR_INVALID_MODE; }
     U.current_mode = handle;
-    { UFONT_LEAVE(); return 0; }
+    { return 0; }
 }
 #else
 void Initialize(uint16_t Mode)
@@ -1370,11 +1342,10 @@ void Initialize(uint16_t Mode)
 int GetCurrentMode(void)
 {
     int16_t m;
-    UFONT_ENTER();
     m = (int16_t)U.current_mode;
     if (m < 0 || m > 0x15)
-        { UFONT_LEAVE(); return UFONT_ERR_INVALID_MODE; }
-    { UFONT_LEAVE(); return (int)m; }
+        { return UFONT_ERR_INVALID_MODE; }
+    { return (int)m; }
 }
 #else
 void GetCurrentMode()
@@ -1408,11 +1379,10 @@ int SetDisplayMode(uint16_t mode)
     TDriverRec UFONT_FAR *drv;
     int err;
     X86Regs r;
-    UFONT_ENTER();
 
     err = ufont_resolve_driver_record(U.current_mode, &drv);
     if (err != 0)
-        { UFONT_LEAVE(); return err; }
+        { return err; }
 
     if (mode == 1) {
         U.display_active = 1;
@@ -1437,9 +1407,9 @@ int SetDisplayMode(uint16_t mode)
             ufont_x86_int(0x10, &r);
         }
     } else {
-        { UFONT_LEAVE(); return UFONT_ERR_INVALID_ARG; }
+        { return UFONT_ERR_INVALID_ARG; }
     }
-    { UFONT_LEAVE(); return 0; }
+    { return 0; }
 }
 #else
 void SetDisplayMode(uint16_t Mode)
@@ -1572,10 +1542,9 @@ void ResolveDriverRecord(uint16_t Mode)
 int GetVersionString(FarPtr buffer)
 {
     uint16_t i;
-    UFONT_ENTER();
     for (i = 0; i < 5; i++)
         mem_wr8(buffer, i, version_byte(i));
-    { UFONT_LEAVE(); return 0; }
+    { return 0; }
 }
 #else
 void GetVersionString(uint16_t DestinationOffset, uint16_t DestinationSegment)
@@ -1647,14 +1616,13 @@ int SetPage(uint16_t page)
 {
     TDriverRec UFONT_FAR *drv;
     int err;
-    UFONT_ENTER();
     err = ufont_resolve_driver_record(U.current_mode, &drv);
     if (err != 0)
-        { UFONT_LEAVE(); return err; }
+        { return err; }
     if ((uint8_t)page > drv->pages)
-        { UFONT_LEAVE(); return UFONT_ERR_INVALID_PAGE; }
+        { return UFONT_ERR_INVALID_PAGE; }
     U.current_page = (uint16_t)(page & 0x00FF);
-    { UFONT_LEAVE(); return 0; }
+    { return 0; }
 }
 #else
 void SetPage(uint16_t Page)
@@ -1703,7 +1671,6 @@ void InitLibrary(void)
     int i;
     TSlotRec UFONT_FAR *p;
     TDriverRec UFONT_FAR *d;
-    UFONT_ENTER();
 
     U.current_mode = 0xFFFF;
     U.display_active = 0xFFFF;
@@ -1886,7 +1853,6 @@ void InitLibrary(void)
         U.crtc_table_a[i] = crtc_a_byte(i);
         U.crtc_table_b[i] = crtc_b_byte(i);
     }
-    UFONT_LEAVE();
 }
 #else
 void InitLibrary()
@@ -2465,14 +2431,13 @@ int SelectFont(uint16_t handle)
 {
     TSlotRec UFONT_FAR *rec;
     int err;
-    UFONT_ENTER();
     err = ufont_resolve_font_slot(handle, &rec);
     if (err != 0)
-        { UFONT_LEAVE(); return err; }
+        { return err; }
     if (rec->slot != handle)
-        { UFONT_LEAVE(); return UFONT_ERR_BAD_FONT_OBJECT; }
+        { return UFONT_ERR_BAD_FONT_OBJECT; }
     U.active_font_handle = handle;
-    { UFONT_LEAVE(); return 0; }
+    { return 0; }
 }
 #else
 void SelectFont(uint16_t FontHandle)
@@ -2518,11 +2483,10 @@ void SelectFont(uint16_t FontHandle)
 int GetActiveFont(void)
 {
     int16_t h;
-    UFONT_ENTER();
     h = (int16_t)U.active_font_handle;
     if (h < 0 || h > 0x32)
-        { UFONT_LEAVE(); return UFONT_ERR_BAD_FONT_OBJECT; }
-    { UFONT_LEAVE(); return (int)h; }
+        { return UFONT_ERR_BAD_FONT_OBJECT; }
+    { return (int)h; }
 }
 #else
 void GetActiveFont()
@@ -3470,35 +3434,34 @@ int LoadFont(uint16_t mode, FarPtr filename)
     int32_t avail;
     int32_t size;
     TMemHandle h;
-    UFONT_ENTER();
 
     slot = ufont_find_free_font_slot();
     if (slot <= 0)
-        { UFONT_LEAVE(); return UFONT_ERR_NO_FONT_SLOT; }
+        { return UFONT_ERR_NO_FONT_SLOT; }
 
     avail = ufont_get_available_memory(mode);
     size = ufont_calc_font_file_size(filename);
     if (size < 0)
-        { UFONT_LEAVE(); return (int)size; }
+        { return (int)size; }
 
     if ((uint32_t)size > (uint32_t)avail) {
         if (mode == 0)
-            { UFONT_LEAVE(); return UFONT_ERR_EMS_NO_PAGES; }
-        { UFONT_LEAVE(); return UFONT_ERR_OUT_OF_MEMORY; }
+            { return UFONT_ERR_EMS_NO_PAGES; }
+        { return UFONT_ERR_OUT_OF_MEMORY; }
     }
 
     err = ufont_allocate_block((uint32_t)size, &h, mode);
     if (err != 0)
-        { UFONT_LEAVE(); return err; }
+        { return err; }
 
     err = ufont_load_font_data(h, filename);
     if (err != 0)
-        { UFONT_LEAVE(); return err; }
+        { return err; }
 
     slot = ufont_register_font(h);
     if (slot < 0)
         ufont_free_block(h);
-    { UFONT_LEAVE(); return slot; }
+    { return slot; }
 }
 #else
 void LoadFont(uint16_t Mode, uint16_t FilenameOffset, uint16_t FilenameSegment)
@@ -3627,19 +3590,18 @@ int CreateBuiltinFont(uint16_t mode, uint16_t font_type)
     int i;
     uint16_t new_ax;
     X86Regs r;
-    UFONT_ENTER();
 
     slot = ufont_find_free_font_slot();
     if (slot <= 0)
-        { UFONT_LEAVE(); return UFONT_ERR_NO_FONT_SLOT; }
+        { return UFONT_ERR_NO_FONT_SLOT; }
 
     err = ufont_allocate_block(0x0456UL, &h, mode);
     if (err != 0)
-        { UFONT_LEAVE(); return err; }
+        { return err; }
 
     err = ufont_lock_block(h, &base);
     if (err != 0)
-        { UFONT_LEAVE(); return err; }
+        { return err; }
 
     block_wr16(base, 0x46, 0);
     block_wr16(base, 0x44, 0x0054);
@@ -3723,7 +3685,7 @@ int CreateBuiltinFont(uint16_t mode, uint16_t font_type)
     slot = ufont_register_font(h);
     if (slot < 0)
         ufont_free_block(h);
-    { UFONT_LEAVE(); return slot; }
+    { return slot; }
 }
 #else
 void CreateBuiltinFont(uint16_t Mode, uint16_t FontType)
@@ -3895,20 +3857,19 @@ int UnloadFont(uint16_t handle)
     TSlotRec UFONT_FAR *rec;
     TMemHandle h;
     int err;
-    UFONT_ENTER();
 
     err = ufont_resolve_font_slot(handle, &rec);
     if (err != 0)
-        { UFONT_LEAVE(); return err; }
+        { return err; }
     if (rec->slot != handle)
-        { UFONT_LEAVE(); return UFONT_ERR_BAD_FONT_OBJECT; }
+        { return UFONT_ERR_BAD_FONT_OBJECT; }
 
     h.ofs = rec->mem_ofs;
     h.seg = rec->mem_seg;
     err = ufont_free_block(h);
     if (err != 0)
-        { UFONT_LEAVE(); return err; }
-    { UFONT_LEAVE(); return ufont_unregister_font(handle); }
+        { return err; }
+    { return ufont_unregister_font(handle); }
 }
 #else
 void UnloadFont(uint16_t FontHandle)
@@ -3973,17 +3934,16 @@ int SetFontColors(uint16_t ForegroundColor, uint16_t BackgroundColor)
     int h;
     TSlotRec UFONT_FAR *rec;
     int err;
-    UFONT_ENTER();
 
     h = GetActiveFont();
     if (h < 0)
-        { UFONT_LEAVE(); return h; }
+        { return h; }
     err = ufont_resolve_font_slot((uint16_t)h, &rec);
     if (err != 0)
-        { UFONT_LEAVE(); return err; }
+        { return err; }
     rec->color_fg = ForegroundColor;
     rec->color_bg = BackgroundColor;
-    { UFONT_LEAVE(); return 0; }
+    { return 0; }
 }
 #else
 void SetFontColors(uint16_t ForegroundColor, uint16_t BackgroundColor)
@@ -4029,16 +3989,15 @@ int SetFontStyle(uint16_t StyleWord, uint16_t AttributeMask)
     int h;
     TSlotRec UFONT_FAR *rec;
     int err;
-    UFONT_ENTER();
 
     h = GetActiveFont();
     if (h < 0)
-        { UFONT_LEAVE(); return h; }
+        { return h; }
     err = ufont_resolve_font_slot((uint16_t)h, &rec);
     if (err != 0)
-        { UFONT_LEAVE(); return err; }
+        { return err; }
     rec->alignment_flags = (uint16_t)((((StyleWord << 8) | (StyleWord >> 8)) & 0xFFFF) | AttributeMask);
-    { UFONT_LEAVE(); return 0; }
+    { return 0; }
 }
 #else
 void SetFontStyle(uint16_t StyleWord, uint16_t AttributeMask)
@@ -4085,16 +4044,15 @@ int SetFontLayoutFlags(uint16_t LayoutFlags)
     int h;
     TSlotRec UFONT_FAR *rec;
     int err;
-    UFONT_ENTER();
 
     h = GetActiveFont();
     if (h < 0)
-        { UFONT_LEAVE(); return h; }
+        { return h; }
     err = ufont_resolve_font_slot((uint16_t)h, &rec);
     if (err != 0)
-        { UFONT_LEAVE(); return err; }
+        { return err; }
     rec->layout_flags = LayoutFlags;
-    { UFONT_LEAVE(); return 0; }
+    { return 0; }
 }
 #else
 void SetFontLayoutFlags(uint16_t LayoutFlags)
@@ -4138,16 +4096,15 @@ int SetFontFlags(uint16_t FontFlags)
     int h;
     TSlotRec UFONT_FAR *rec;
     int err;
-    UFONT_ENTER();
 
     h = GetActiveFont();
     if (h < 0)
-        { UFONT_LEAVE(); return h; }
+        { return h; }
     err = ufont_resolve_font_slot((uint16_t)h, &rec);
     if (err != 0)
-        { UFONT_LEAVE(); return err; }
+        { return err; }
     rec->flags = FontFlags;
-    { UFONT_LEAVE(); return 0; }
+    { return 0; }
 }
 #else
 void SetFontFlags(uint16_t FontFlags)
@@ -4191,16 +4148,15 @@ int SetFontFixedAdvance(uint16_t FixedAdvance)
     int h;
     TSlotRec UFONT_FAR *rec;
     int err;
-    UFONT_ENTER();
 
     h = GetActiveFont();
     if (h < 0)
-        { UFONT_LEAVE(); return h; }
+        { return h; }
     err = ufont_resolve_font_slot((uint16_t)h, &rec);
     if (err != 0)
-        { UFONT_LEAVE(); return err; }
+        { return err; }
     rec->fixed_advance = FixedAdvance;
-    { UFONT_LEAVE(); return 0; }
+    { return 0; }
 }
 #else
 void SetFontFixedAdvance(uint16_t FixedAdvance)
@@ -4244,16 +4200,15 @@ int SetFontSpacing(uint16_t CharSpacing)
     int h;
     TSlotRec UFONT_FAR *rec;
     int err;
-    UFONT_ENTER();
 
     h = GetActiveFont();
     if (h < 0)
-        { UFONT_LEAVE(); return h; }
+        { return h; }
     err = ufont_resolve_font_slot((uint16_t)h, &rec);
     if (err != 0)
-        { UFONT_LEAVE(); return err; }
+        { return err; }
     rec->spacing = CharSpacing;
-    { UFONT_LEAVE(); return 0; }
+    { return 0; }
 }
 #else
 void SetFontSpacing(uint16_t CharSpacing)
@@ -4297,16 +4252,15 @@ int SetFontYAdjust(uint16_t YAdjust)
     int h;
     TSlotRec UFONT_FAR *rec;
     int err;
-    UFONT_ENTER();
 
     h = GetActiveFont();
     if (h < 0)
-        { UFONT_LEAVE(); return h; }
+        { return h; }
     err = ufont_resolve_font_slot((uint16_t)h, &rec);
     if (err != 0)
-        { UFONT_LEAVE(); return err; }
+        { return err; }
     rec->y_adjust = YAdjust;
-    { UFONT_LEAVE(); return 0; }
+    { return 0; }
 }
 #else
 void SetFontYAdjust(uint16_t YAdjust)
@@ -4350,16 +4304,15 @@ int SetFontRenderMode(uint16_t RenderMode)
     int h;
     TSlotRec UFONT_FAR *rec;
     int err;
-    UFONT_ENTER();
 
     h = GetActiveFont();
     if (h < 0)
-        { UFONT_LEAVE(); return h; }
+        { return h; }
     err = ufont_resolve_font_slot((uint16_t)h, &rec);
     if (err != 0)
-        { UFONT_LEAVE(); return err; }
+        { return err; }
     rec->style = RenderMode;
-    { UFONT_LEAVE(); return 0; }
+    { return 0; }
 }
 #else
 void SetFontRenderMode(uint16_t RenderMode)
@@ -4411,29 +4364,28 @@ int DrawGlyph(uint16_t ch, uint16_t x, uint16_t y)
     uint16_t glyph_width;
     uint16_t bitmap_ofs;
     GlyphContext ctx;
-    UFONT_ENTER();
 
     if (U.drivers_installed != 1)
         InstallDrivers();
 
     slot = GetActiveFont();
     if (slot <= 0)
-        { UFONT_LEAVE(); return slot; }
+        { return slot; }
 
     err = ufont_resolve_font_slot((uint16_t)slot, &rec);
     if (err != 0)
-        { UFONT_LEAVE(); return err; }
+        { return err; }
 
     h.ofs = rec->mem_ofs;
     h.seg = rec->mem_seg;
     err = ufont_lock_block(h, &base);
     if (err != 0)
-        { UFONT_LEAVE(); return err; }
+        { return err; }
 
     first_char = block_rd16(base, 0x24);
     last_char = block_rd16(base, 0x26);
     if (ch < first_char || ch > last_char)
-        { UFONT_LEAVE(); return UFONT_ERR_BAD_CHAR; }
+        { return UFONT_ERR_BAD_CHAR; }
 
     width_table_ofs = block_rd16(base, 0x44);
     offset_table_ofs = block_rd16(base, 0x48);
@@ -4442,13 +4394,13 @@ int DrawGlyph(uint16_t ch, uint16_t x, uint16_t y)
     glyph_offs = block_rd16(base, (uint16_t)(offset_table_ofs + glyph_offs));
     bitmap_ofs = (uint16_t)(block_rd16(base, 0x4C) + glyph_offs);
     if ((int16_t)glyph_width <= 0)
-        { UFONT_LEAVE(); return UFONT_ERR_BAD_CHAR; }
+        { return UFONT_ERR_BAD_CHAR; }
 
     err = GetCurrentMode();
     if (err < 0)
-        { UFONT_LEAVE(); return err; }
+        { return err; }
     if (ufont_resolve_driver_record((uint16_t)err, &drv) != 0)
-        { UFONT_LEAVE(); return UFONT_ERR_FONT_RANGE; }
+        { return UFONT_ERR_FONT_RANGE; }
 
     ufont_zero(&ctx, sizeof(ctx));
     ctx.x = x;
@@ -4488,7 +4440,7 @@ int DrawGlyph(uint16_t ch, uint16_t x, uint16_t y)
     default:
         break;
     }
-    { UFONT_LEAVE(); return 0; }
+    { return 0; }
 }
 #else
 void DrawGlyph(uint16_t CharacterCode, uint16_t XPos, uint16_t YPos)
@@ -4621,7 +4573,6 @@ void DrawGlyph(uint16_t CharacterCode, uint16_t XPos, uint16_t YPos)
 #ifdef UFONT_C
 void InstallDrivers(void)
 {
-    UFONT_ENTER();
     U.mode_table[0].callback_ofs = 0x191E;  U.mode_table[0].callback_seg = 0x251C;
     U.mode_table[1].callback_ofs = 0x1CDE;  U.mode_table[1].callback_seg = 0x251C;
     U.mode_table[2].callback_ofs = 0x1F7C;  U.mode_table[2].callback_seg = 0x251C;
@@ -4645,7 +4596,6 @@ void InstallDrivers(void)
     U.mode_table[0x14].callback_ofs = 0x2CD7; U.mode_table[0x14].callback_seg = 0x251C;
     U.mode_table[0x15].callback_ofs = 0x2CD7; U.mode_table[0x15].callback_seg = 0x251C;
     U.drivers_installed = 1;
-    UFONT_LEAVE();
 }
 #else
 void InstallDrivers(void)
@@ -7908,13 +7858,12 @@ void CallbackTsengBank(void)
 #ifdef UFONT_C
 int SetFontScale(uint16_t x_scale, uint16_t y_scale)
 {
-    UFONT_ENTER();
     U.scale_x = x_scale;
     U.scale_y = y_scale;
     U.aspect_active = 1;
     if (x_scale == 1 && y_scale == 1)
         U.aspect_active = 0;
-    { UFONT_LEAVE(); return 0; }
+    { return 0; }
 }
 #else
 void SetFontScale(uint16_t HorizontalScale, uint16_t VerticalScale)
@@ -7965,7 +7914,6 @@ int DrawString(FarPtr str, uint16_t x, uint16_t y)
     uint16_t ch;
     uint16_t height_rows, ascent_rows;
     int i;
-    UFONT_ENTER();
 
     len = mem_rd8(str, 0);
     if (len > 0x91)
@@ -7979,22 +7927,22 @@ int DrawString(FarPtr str, uint16_t x, uint16_t y)
     while (scan < 0x80 && buf[scan] != '\0')
         scan++;
     if (scan == 0)
-        { UFONT_LEAVE(); return 0; }
+        { return 0; }
     len = scan;
 
     h = GetActiveFont();
     if (h < 0)
-        { UFONT_LEAVE(); return h; }
+        { return h; }
 
     err = ufont_resolve_font_slot((uint16_t)h, &rec);
     if (err != 0)
-        { UFONT_LEAVE(); return err; }
+        { return err; }
 
     mem_handle.ofs = rec->mem_ofs;
     mem_handle.seg = rec->mem_seg;
     err = ufont_lock_block(mem_handle, &base);
     if (err != 0)
-        { UFONT_LEAVE(); return err; }
+        { return err; }
 
     first_char = block_rd16(base, 0x24);
     last_char = block_rd16(base, 0x26);
@@ -8072,7 +8020,7 @@ int DrawString(FarPtr str, uint16_t x, uint16_t y)
             }
         }
     }
-    { UFONT_LEAVE(); return 0; }
+    { return 0; }
 }
 #else
 void DrawString(uint16_t TextOffset, uint16_t TextSegment, uint16_t XPos, uint16_t YPos)
