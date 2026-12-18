@@ -6,10 +6,10 @@ reconstructed from the original disassembly, unpacked program image, and
 resource data.  They are kept separate from the C++/SDL interpretation of the
 game.
 
-The executable is built from the `.PAS` units, the codegen-exact `UFONT.C`
-C source (compiled with Turbo C 2.01, normalized to assembly, and assembled
-with TASM), and the raw-assembly `UPCXASM.ASM` module.  `UFONTASM.ASM` is a
-generated build artifact produced from `UFONT.C`, not a checked-in source file.
+The executable is built from the `.PAS` units, the readable byte-exact
+assembly `UFONT.ASM`, and the raw-assembly `UPCXASM.ASM` module.  `UFONT.C`
+contains the plain high-level C implementation of UFONT for reference and C
+work; it is not the byte-exact build path.
 
 ## What you need
 
@@ -20,12 +20,12 @@ available in the build directory (or on the DOS path):
 TPC.EXE        Turbo Pascal 5.0 command-line compiler
 TURBO.TPL      Turbo Pascal 5.0 standard units
 GRAPH.TPU      Turbo Pascal 5.0 Graph unit used by the game
-TCC.EXE        Turbo C 2.01 command-line compiler (for UFONT.C)
-TASM.EXE       Turbo Assembler 2.01 (for generated UFONTASM.ASM and UPCXASM.ASM)
+TCC.EXE        Turbo C 2.01 command-line compiler (optional, for UFONT.C)
+TASM.EXE       Turbo Assembler 2.01 (for UFONT.ASM and UPCXASM.ASM)
 ```
 
-You also need MS-DOS, FreeDOS, or DOSBox to run `TPC.EXE`, `TCC.EXE`, and
-`TASM.EXE`.  The host needs Python 3 to run `normalize_tc_asm.py`.
+You also need MS-DOS, FreeDOS, or DOSBox to run `TPC.EXE` and `TASM.EXE`
+(plus `TCC.EXE` if compiling the plain C UFONT.C implementation).
 For a headless DOSBox build on Linux or macOS, use `SDL_VIDEODRIVER=dummy`
 and run a batch file inside the mounted build directory:
 
@@ -38,8 +38,8 @@ SDL_VIDEODRIVER=dummy dosbox -conf /dev/null \
 ```
 
 The build directory `/tmp/tp-build` must contain the toolchain files listed
-above, every `.PAS` file, `UFONT.C`, `UFONT.NORMALIZE.json`, `UPCXASM.ASM`,
-and the temporary `UIMSTUB.PAS` file described below.
+above, every `.PAS` file, `UFONT.ASM`, `UPCXASM.ASM`, and the temporary
+`UIMSTUB.PAS` file described below.
 
 ## Source layout
 
@@ -61,7 +61,7 @@ The game logic is in the `.PAS` files:
 | `UOPTIONS.PAS` | `0x0f340` | Management options, erase dialogs, joystick toggle/calibration. |
 | `UUI.PAS` | `0x10490` | Shared UI, text/input, PRNG, daily update, resource loss, save, high-score, and tombstone helpers. |
 | `UIMAGE.PAS` | `0x14c60` | Graphics bootstrap and image loading/display wrappers. Shares `UUI.GraphicsColourFlag` so CGA fallback uses `LOGO.004`/`OTCGA.PCL` consistently. |
-| `UFONT.C` | `0x150c0` | Preprocessor-gated UFONT implementations: each function has `#ifdef UFONT_C` C body / `#else` byte-exact assembly-backed body / `#endif`. Default selects the assembly branch; `-DUFONT_C` selects the high-level C bodies. Compiled to `UFONT.ASM`, normalized to `UFONTASM.ASM`, then assembled to `UFONTASM.OBJ`. |
+| `UFONT.C` | `0x150c0` | Plain high-level C implementation of the UFONT module; no preprocessor implementation gate. |
 | `UFONT.ASM` | `0x150c0` | Clean readable Turbo Assembler source for the UFONT module using macros for the wrapper, far calls, long jumps, and display-mode record initialization (`UFONT_MODE_RECORD`). Can be assembled directly with `TASM /ml UFONT.ASM,UFONTASM.OBJ`. |
 | `UFONT.PAS` | `0x150c0` | Turbo Pascal invocation stub for `UFONTASM.OBJ`: interfaces, `VersionChars`/`U` data, external declarations, and `InitLibrary` initialization. |
 | `UPCX.PAS` | `0x182e0` | Turbo Pascal invocation stub for `UPCXASM.OBJ`: interfaces, `CDATA`/`BDATA` shared-data blocks, external declarations, and `InternalInit; InitPrinterDefaults` initialization. |
@@ -70,40 +70,20 @@ The game logic is in the `.PAS` files:
 | `UGDATA.PAS` | shared `DS` | Data-only constants and tables. |
 | `UGLOBALS.PAS` | shared `DS` | Canonical storage for all mutable shared globals, initialized from the original initialized DS image; provides save-state pack/unpack and event-threshold helpers. |
 
-### UFONT C-to-assembly pipeline and UPCX raw assembly
+### UFONT C implementation and assembly
 
 The UFONT and UPCX modules were originally produced from C/assembly tooling.
-UFONT now uses a C-to-assembly normalization pipeline:
+UFONT is provided in two forms:
 
-- `UFONT.C` is compiled by Turbo C 2.01 (`-mm -p -r- -k -u- -zCCODE -zP -zA -zRCONST -zS -zT -zDDATA -zG -zB -S`)
-  to `UFONT.ASM`. Function names and parameters match the Pascal-facing
-  declarations in `UFONT.PAS`, while internal subroutines use descriptive
-  names (`ResolveDriverRecord`, `ResolveFontSlot`, `CallbackEgaPlanar`, etc.).
-  Its normal C function signatures let Turbo C generate
-  `push bp; mov bp,sp` and `pop bp; ret N`; each function emits the ordered
-  wrapper bytes (`sub sp,N`, `push ds/es/si/di`, `mov ax,seg U; mov ds,ax`,
-  and matching restores) directly via `asm db`. This preserves the original
-  `0x150C0` instruction layout and relocations.
-  Internal rasterizer callbacks and bank-switch helpers are named
-  (`CB_MODE0`, `CB_MODE1`, `CB_EGA_PLANAR`, `CB_VGA256`, `CB_HERCULES`,
-  `CB_BANKED_3CD`, `CB_GCREG9`, `CB_TSENG`, `HELPER_2A10`, `HELPER_2C87`),
-  and `InstallDrivers` installs them by symbolic `offset` expressions rather
-  than numeric addresses.
-- `normalize_tc_asm.py` is intentionally minimal: it removes only the
-  Turbo C-generated SI/DI saves caused by register names in inline-assembly
-  bodies, strips the compiler frame from raw callback/helper blocks, and
-  filters non-exported `public` declarations. `UFONT.NORMALIZE.json` lists the
-  raw blocks and real exports. The ordered wrapper itself is already emitted
-  by `UFONT.C`.
-- The normalized `UFONTASM.ASM` contains the original `0x000B..0x321D` code
-  span (linked segment `0x321E` bytes including the TP5 init stub), and TASM
-  assembles it to `UFONTASM.OBJ` for `UFONT.PAS` to link with `{$L UFONTASM.OBJ}`.
-- `UPCXASM.ASM` remains a raw assembly reconstruction of the complete
-  `0x182E0` UPCX module code span (`0x000F..0x4B29`, linked segment `0x4B2A`
-  bytes).  The 15-byte TP5 unit-init wrapper at module offsets `0x0000..0x000E`
-  is generated by `TPC` from `UPCX.PAS`'s `begin InternalInit;
-  InitPrinterDefaults; end.` block.  TASM assembles it to `UPCXASM.OBJ`, linked
-  by `UPCX.PAS`.
+- `UFONT.C` is the plain high-level C implementation. It can be compiled with
+  Turbo C 2.01 for C development and comparison work.
+- `UFONT.ASM` is the readable macro-based Turbo Assembler reconstruction used
+  by the build. It contains the exact original `0x000B..0x321D` code span via
+  the `UFONT_PROLOGUE`/`UFONT_EPILOGUE`, `UFONT_FARCALL`, `UFONT_LONGJMP`, and
+  `UFONT_MODE_RECORD` macros, with descriptive function and branch labels.
+- `UPCXASM.ASM` remains the complete raw assembly reconstruction of the UPCX
+  module; the 15-byte TP5 unit-init wrapper is generated by `TPC` from
+  `UPCX.PAS`'s initialization block.
 
 `UGLOBALS.PAS` provides one canonical storage location for mutable data-segment
 variables shared by multiple original modules.  Each unit declares its original
@@ -122,10 +102,9 @@ rename `OREGON.EXE` to the executable name expected by your DOS launch script
 
 Create a clean build directory and copy into it:
 
-1. `TPC.EXE`, `TURBO.TPL`, `GRAPH.TPU`, `TCC.EXE`, and `TASM.EXE`
-2. All `.PAS` files, `UFONT.C`, `UFONT.NORMALIZE.json`, and `UPCXASM.ASM`
-3. `normalize_tc_asm.py` accessible on the host
-4. A temporary `UIMSTUB.PAS` containing the interface-only stub below
+1. `TPC.EXE`, `TURBO.TPL`, `GRAPH.TPU`, and `TASM.EXE`
+2. All `.PAS` files, `UFONT.ASM`, and `UPCXASM.ASM`
+3. A temporary `UIMSTUB.PAS` containing the interface-only stub below
    (or create it during the bootstrap step manually)
 
 `UIMSTUB.PAS`:
@@ -155,59 +134,17 @@ end.
 Do not delete `GRAPH.TPU` during cleanups: it is a compiler unit, not one of the
 game's generated `.TPU` files.
 
-### Step 2: Build the UFONT assembly from C and assemble the raw modules
-
-Turbo C 2.01 needs DOS CRLF line endings in `UFONT.C`.  Convert it in the build
-directory first:
-
-```sh
-unix2dos /tmp/tp-build/UFONT.C
-```
-
-Compile `UFONT.C` to `UFONT.ASM` inside DOSBox (create `BUILD_UFONT.BAT`):
+### Step 2: Assemble the UFONT and UPCX modules
 
 ```bat
-@echo off
-TCC -mm -p -r- -k -u- -zCCODE -zP -zA -zRCONST -zS -zT -zDDATA -zG -zB -S UFONT.C > TCC_UFONT.LOG
-IF ERRORLEVEL 1 GOTO fail
-echo UFONT_C_OK
-GOTO done
-:fail
-echo UFONT_C_FAIL
-:done
-exit
-```
-
-```sh
-SDL_VIDEODRIVER=dummy dosbox -conf /dev/null \
-  -c "mount c /tmp/tp-build" \
-  -c "c:" \
-  -c "BUILD_UFONT.BAT" \
-  -c "exit"
-```
-
-On the host, normalize `UFONT.ASM` into `UFONTASM.ASM`:
-
-```sh
-python3 normalize_tc_asm.py /tmp/tp-build/UFONT.ASM \
-  -o /tmp/tp-build/UFONTASM.ASM \
-  --manifest /tmp/tp-build/UFONT.NORMALIZE.json \
-  --extern U:word --extern VERSIONCHARS:byte
-```
-
-Then assemble the generated UFONT assembly and the UPCX assembly inside DOSBox
-(these commands are also at the top of `BUILD.BAT` below):
-
-```bat
-TASM /ml UFONTASM.ASM > TASM_UFONT.LOG
+TASM /ml UFONT.ASM,UFONTASM.OBJ > TASM_UFONT.LOG
 IF ERRORLEVEL 1 GOTO fail
 TASM UPCXASM.ASM > TASM_UPCX.LOG
 IF ERRORLEVEL 1 GOTO fail
 ```
 
-`/ml` is required because Turbo C emits mixed-case symbols.  Both commands
-must succeed and produce `UFONTASM.OBJ` and `UPCXASM.OBJ` before compiling
-`UFONT.PAS` and `UPCX.PAS`.
+Both commands must succeed and produce `UFONTASM.OBJ` and `UPCXASM.OBJ`
+before compiling `UFONT.PAS` and `UPCX.PAS`.
 
 ### Step 3: Compile the base units
 
@@ -270,7 +207,7 @@ A complete batch file for a clean build is:
 
 ```bat
 @echo off
-TASM /ml UFONTASM.ASM > TASM_UFONT.LOG
+TASM /ml UFONT.ASM,UFONTASM.OBJ > TASM_UFONT.LOG
 IF ERRORLEVEL 1 GOTO fail
 TASM UPCXASM.ASM > TASM_UPCX.LOG
 IF ERRORLEVEL 1 GOTO fail
@@ -378,10 +315,9 @@ Units not listed have no required compiler directives.  In particular:
   two-pass `UUI`/`UIMAGE` bootstrap above.
 - **`Error 15: File not found (GRAPH.TPU)`** — copy `GRAPH.TPU` into the build
   directory; do not delete it with a broad `*.TPU` cleanup.
-- **`Error 15: File not found (UFONTASM.OBJ)` or `(UPCXASM.OBJ)`** — run the
-  UFONT C compile/normalize/TASM pipeline and `TASM /ml UFONTASM.ASM`,
-  `TASM UPCXASM.ASM` first.  If TASM reports `Symbol already different kind`,
-  you omitted `/ml`.
+- **`Error 15: File not found (UFONTASM.OBJ)` or `(UPCXASM.OBJ)`** — run
+  `TASM /ml UFONT.ASM,UFONTASM.OBJ` and `TASM UPCXASM.ASM` first.  If TASM
+  reports `Symbol already different kind`, you omitted `/ml`.
 - **`Error 15: File not found (UGLOBALS.TPU)`** — compile `UGLOBALS.PAS`
   before the game units.
 - **`Error 20: Variable identifier expected` at `UMEM.ResolveFilePath`** — keep
@@ -410,10 +346,10 @@ allowed DS/link-address operands:
   the original `0x94` because TP5 emits its standard prologue/epilogue and
   value-string parameter copies instead of the original compact frames.
 
-The UFONT C-to-assembly pipeline preserves the exact original code span
-(`0x321E` bytes including the TP5 stub) and instruction offsets; the normalized
-`UFONTASM.OBJ` code bytes match the previous raw UFONT assembly object exactly.
-UPCX raw assembly likewise preserves its exact original code span and offsets;
+`UFONT.ASM` preserves the exact original code span (`0x321E` bytes including
+the TP5 stub), instruction offsets, and linked executable output; `UFONT.C` is
+the plain C implementation. UPCX raw assembly likewise preserves its exact
+original code span and offsets;
 differences from the original bytes are limited to relocated data offsets and
 code-segment operands in far calls and callback pointers.
 
