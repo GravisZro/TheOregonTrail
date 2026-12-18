@@ -74,8 +74,11 @@ The game logic is in the `.PAS` files:
 The UFONT and UPCX modules were originally produced from C/assembly tooling.
 UFONT now uses a C-to-assembly normalization pipeline:
 
-- `UFONT.C` is compiled by Turbo C 2.01 (`-mm -p -r- -k -u- -zCCODE -S`)
-  to `UFONT.ASM`. Its normal C function signatures let Turbo C generate
+- `UFONT.C` is compiled by Turbo C 2.01 (`-mm -p -r- -k -u- -zCCODE -zP -zA -zRCONST -zS -zT -zDDATA -zG -zB -S`)
+  to `UFONT.ASM`. Function names and parameters match the Pascal-facing
+  declarations in `UFONT.PAS`, while internal subroutines use descriptive
+  names (`ResolveDriverRecord`, `ResolveFontSlot`, `CallbackEgaPlanar`, etc.).
+  Its normal C function signatures let Turbo C generate
   `push bp; mov bp,sp` and `pop bp; ret N`; each function emits the ordered
   wrapper bytes (`sub sp,N`, `push ds/es/si/di`, `mov ax,seg U; mov ds,ax`,
   and matching restores) directly via `asm db`. This preserves the original
@@ -164,7 +167,7 @@ Compile `UFONT.C` to `UFONT.ASM` inside DOSBox (create `BUILD_UFONT.BAT`):
 
 ```bat
 @echo off
-TCC -mm -p -r- -k -u- -zCCODE -S UFONT.C > TCC_UFONT.LOG
+TCC -mm -p -r- -k -u- -zCCODE -zP -zA -zRCONST -zS -zT -zDDATA -zG -zB -S UFONT.C > TCC_UFONT.LOG
 IF ERRORLEVEL 1 GOTO fail
 echo UFONT_C_OK
 GOTO done

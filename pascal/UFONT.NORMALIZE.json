@@ -87,34 +87,34 @@
   "DrawString": {
     "public": true
   },
-  "CB_MODE0": {
+  "CallbackCga4": {
     "raw": true
   },
-  "CB_MODE1": {
+  "CallbackCga2": {
     "raw": true
   },
-  "CB_EGA_PLANAR": {
+  "CallbackEgaPlanar": {
     "raw": true
   },
-  "CB_VGA256": {
+  "CallbackVga256": {
     "raw": true
   },
-  "CB_HERCULES": {
+  "CallbackHercules": {
     "raw": true
   },
-  "CB_BANKED_3CD": {
+  "CallbackBanked3Cd": {
     "raw": true
   },
-  "HELPER_2A10": {
+  "HelperGcReg9Bank": {
     "raw": true
   },
-  "CB_GCREG9": {
+  "CallbackGcReg9Bank": {
     "raw": true
   },
-  "HELPER_2C87": {
+  "HelperTsengBankSwitch": {
     "raw": true
   },
-  "CB_TSENG": {
+  "CallbackTsengBank": {
     "raw": true
   }
 }
