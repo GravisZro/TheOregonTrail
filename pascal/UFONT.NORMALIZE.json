@@ -166,12 +166,6 @@
     "raw": true,
     "public": true
   },
-  "L_2A10": {
-    "raw": true
-  },
-  "L_2C87": {
-    "raw": true
-  },
   "SETFONTSCALE": {
     "stack": 2,
     "cleanup": 4,
@@ -181,5 +175,35 @@
     "stack": 146,
     "cleanup": 8,
     "public": true
+  },
+  "CB_MODE0": {
+    "raw": true
+  },
+  "CB_MODE1": {
+    "raw": true
+  },
+  "CB_EGA_PLANAR": {
+    "raw": true
+  },
+  "CB_VGA256": {
+    "raw": true
+  },
+  "CB_HERCULES": {
+    "raw": true
+  },
+  "CB_BANKED_3CD": {
+    "raw": true
+  },
+  "HELPER_2A10": {
+    "raw": true
+  },
+  "CB_GCREG9": {
+    "raw": true
+  },
+  "HELPER_2C87": {
+    "raw": true
+  },
+  "CB_TSENG": {
+    "raw": true
   }
 }

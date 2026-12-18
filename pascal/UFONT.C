@@ -2206,6 +2206,7 @@ void DRAWGLYPH(void)
 }
 
 /* INSTALLDRIVERS */
+/* INSTALLDRIVERS */
 void INSTALLDRIVERS(void)
 {
     asm mov ax, 0;
@@ -2214,7 +2215,7 @@ void INSTALLDRIVERS(void)
     asm dw offset L_010A;
     asm dw seg CODE;
     asm mov bx, ax;
-    asm mov word ptr [bx+24h], 191Eh;
+    asm mov word ptr [bx+24h], offset CB_MODE0;
     asm mov word ptr [bx+26h], seg CODE;
     asm mov ax, 1;
     asm push ax;
@@ -2222,7 +2223,7 @@ void INSTALLDRIVERS(void)
     asm dw offset L_010A;
     asm dw seg CODE;
     asm mov bx, ax;
-    asm mov word ptr [bx+24h], 1CDEh;
+    asm mov word ptr [bx+24h], offset CB_MODE1;
     asm mov word ptr [bx+26h], seg CODE;
     asm mov ax, 2;
     asm push ax;
@@ -2230,7 +2231,7 @@ void INSTALLDRIVERS(void)
     asm dw offset L_010A;
     asm dw seg CODE;
     asm mov bx, ax;
-    asm mov word ptr [bx+24h], 1F7Ch;
+    asm mov word ptr [bx+24h], offset CB_EGA_PLANAR;
     asm mov word ptr [bx+26h], seg CODE;
     asm mov ax, 3;
     asm push ax;
@@ -2238,7 +2239,7 @@ void INSTALLDRIVERS(void)
     asm dw offset L_010A;
     asm dw seg CODE;
     asm mov bx, ax;
-    asm mov word ptr [bx+24h], 1F7Ch;
+    asm mov word ptr [bx+24h], offset CB_EGA_PLANAR;
     asm mov word ptr [bx+26h], seg CODE;
     asm mov ax, 4;
     asm push ax;
@@ -2246,7 +2247,7 @@ void INSTALLDRIVERS(void)
     asm dw offset L_010A;
     asm dw seg CODE;
     asm mov bx, ax;
-    asm mov word ptr [bx+24h], 1F7Ch;
+    asm mov word ptr [bx+24h], offset CB_EGA_PLANAR;
     asm mov word ptr [bx+26h], seg CODE;
     asm mov ax, 5;
     asm push ax;
@@ -2254,7 +2255,7 @@ void INSTALLDRIVERS(void)
     asm dw offset L_010A;
     asm dw seg CODE;
     asm mov bx, ax;
-    asm mov word ptr [bx+24h], 1F7Ch;
+    asm mov word ptr [bx+24h], offset CB_EGA_PLANAR;
     asm mov word ptr [bx+26h], seg CODE;
     asm mov ax, 6;
     asm push ax;
@@ -2262,7 +2263,7 @@ void INSTALLDRIVERS(void)
     asm dw offset L_010A;
     asm dw seg CODE;
     asm mov bx, ax;
-    asm mov word ptr [bx+24h], 1F7Ch;
+    asm mov word ptr [bx+24h], offset CB_EGA_PLANAR;
     asm mov word ptr [bx+26h], seg CODE;
     asm mov ax, 7;
     asm push ax;
@@ -2270,7 +2271,7 @@ void INSTALLDRIVERS(void)
     asm dw offset L_010A;
     asm dw seg CODE;
     asm mov bx, ax;
-    asm mov word ptr [bx+24h], 1F7Ch;
+    asm mov word ptr [bx+24h], offset CB_EGA_PLANAR;
     asm mov word ptr [bx+26h], seg CODE;
     asm mov ax, 8;
     asm push ax;
@@ -2278,7 +2279,7 @@ void INSTALLDRIVERS(void)
     asm dw offset L_010A;
     asm dw seg CODE;
     asm mov bx, ax;
-    asm mov word ptr [bx+24h], 224Eh;
+    asm mov word ptr [bx+24h], offset CB_VGA256;
     asm mov word ptr [bx+26h], seg CODE;
     asm mov ax, 9;
     asm push ax;
@@ -2286,7 +2287,7 @@ void INSTALLDRIVERS(void)
     asm dw offset L_010A;
     asm dw seg CODE;
     asm mov bx, ax;
-    asm mov word ptr [bx+24h], 2416h;
+    asm mov word ptr [bx+24h], offset CB_HERCULES;
     asm mov word ptr [bx+26h], seg CODE;
     asm mov ax, 0Ah;
     asm push ax;
@@ -2294,7 +2295,7 @@ void INSTALLDRIVERS(void)
     asm dw offset L_010A;
     asm dw seg CODE;
     asm mov bx, ax;
-    asm mov word ptr [bx+24h], 1F7Ch;
+    asm mov word ptr [bx+24h], offset CB_EGA_PLANAR;
     asm mov word ptr [bx+26h], seg CODE;
     asm mov ax, 0Bh;
     asm push ax;
@@ -2302,7 +2303,7 @@ void INSTALLDRIVERS(void)
     asm dw offset L_010A;
     asm dw seg CODE;
     asm mov bx, ax;
-    asm mov word ptr [bx+24h], 26FDh;
+    asm mov word ptr [bx+24h], offset CB_BANKED_3CD;
     asm mov word ptr [bx+26h], seg CODE;
     asm mov ax, 0Ch;
     asm push ax;
@@ -2310,7 +2311,7 @@ void INSTALLDRIVERS(void)
     asm dw offset L_010A;
     asm dw seg CODE;
     asm mov bx, ax;
-    asm mov word ptr [bx+24h], 26FDh;
+    asm mov word ptr [bx+24h], offset CB_BANKED_3CD;
     asm mov word ptr [bx+26h], seg CODE;
     asm mov ax, 0Dh;
     asm push ax;
@@ -2318,7 +2319,7 @@ void INSTALLDRIVERS(void)
     asm dw offset L_010A;
     asm dw seg CODE;
     asm mov bx, ax;
-    asm mov word ptr [bx+24h], 26FDh;
+    asm mov word ptr [bx+24h], offset CB_BANKED_3CD;
     asm mov word ptr [bx+26h], seg CODE;
     asm mov ax, 0Eh;
     asm push ax;
@@ -2326,7 +2327,7 @@ void INSTALLDRIVERS(void)
     asm dw offset L_010A;
     asm dw seg CODE;
     asm mov bx, ax;
-    asm mov word ptr [bx+24h], 1F7Ch;
+    asm mov word ptr [bx+24h], offset CB_EGA_PLANAR;
     asm mov word ptr [bx+26h], seg CODE;
     asm mov ax, 0Fh;
     asm push ax;
@@ -2334,7 +2335,7 @@ void INSTALLDRIVERS(void)
     asm dw offset L_010A;
     asm dw seg CODE;
     asm mov bx, ax;
-    asm mov word ptr [bx+24h], 1F7Ch;
+    asm mov word ptr [bx+24h], offset CB_EGA_PLANAR;
     asm mov word ptr [bx+26h], seg CODE;
     asm mov ax, 10h;
     asm push ax;
@@ -2342,7 +2343,7 @@ void INSTALLDRIVERS(void)
     asm dw offset L_010A;
     asm dw seg CODE;
     asm mov bx, ax;
-    asm mov word ptr [bx+24h], 2A29h;
+    asm mov word ptr [bx+24h], offset CB_GCREG9;
     asm mov word ptr [bx+26h], seg CODE;
     asm mov ax, 11h;
     asm push ax;
@@ -2350,7 +2351,7 @@ void INSTALLDRIVERS(void)
     asm dw offset L_010A;
     asm dw seg CODE;
     asm mov bx, ax;
-    asm mov word ptr [bx+24h], 2A29h;
+    asm mov word ptr [bx+24h], offset CB_GCREG9;
     asm mov word ptr [bx+26h], seg CODE;
     asm mov ax, 12h;
     asm push ax;
@@ -2358,7 +2359,7 @@ void INSTALLDRIVERS(void)
     asm dw offset L_010A;
     asm dw seg CODE;
     asm mov bx, ax;
-    asm mov word ptr [bx+24h], 1F7Ch;
+    asm mov word ptr [bx+24h], offset CB_EGA_PLANAR;
     asm mov word ptr [bx+26h], seg CODE;
     asm mov ax, 13h;
     asm push ax;
@@ -2366,7 +2367,7 @@ void INSTALLDRIVERS(void)
     asm dw offset L_010A;
     asm dw seg CODE;
     asm mov bx, ax;
-    asm mov word ptr [bx+24h], 2CD7h;
+    asm mov word ptr [bx+24h], offset CB_TSENG;
     asm mov word ptr [bx+26h], seg CODE;
     asm mov ax, 14h;
     asm push ax;
@@ -2374,7 +2375,7 @@ void INSTALLDRIVERS(void)
     asm dw offset L_010A;
     asm dw seg CODE;
     asm mov bx, ax;
-    asm mov word ptr [bx+24h], 2CD7h;
+    asm mov word ptr [bx+24h], offset CB_TSENG;
     asm mov word ptr [bx+26h], seg CODE;
     asm mov ax, 15h;
     asm push ax;
@@ -2382,10 +2383,15 @@ void INSTALLDRIVERS(void)
     asm dw offset L_010A;
     asm dw seg CODE;
     asm mov bx, ax;
-    asm mov word ptr [bx+24h], 2CD7h;
+    asm mov word ptr [bx+24h], offset CB_TSENG;
     asm mov word ptr [bx+26h], seg CODE;
     asm mov byte ptr [U+41Ch], 1;
     asm retf;
+}
+
+/* CB_MODE0 (original callback 0x191E) */
+void CB_MODE0(void)
+{
     asm push ds;
     asm mov ax, seg U;
     asm mov ds, ax;
@@ -2854,6 +2860,11 @@ void INSTALLDRIVERS(void)
     asm mov sp, bp;
     asm pop bp;
     asm retf 6;
+}
+
+/* CB_MODE1 (original callback 0x1CDE) */
+void CB_MODE1(void)
+{
     asm mov word ptr [bp-8], 0FFFFh;
     asm cmp word ptr [bp-2Ch], 0;
     asm db 074h;
@@ -3183,6 +3194,11 @@ void INSTALLDRIVERS(void)
     asm mov sp, bp;
     asm pop bp;
     asm retf 6;
+}
+
+/* CB_EGA_PLANAR (original callback 0x1F7C) */
+void CB_EGA_PLANAR(void)
+{
     asm mov ax, word ptr es:[di+18h];
     asm mov cl, 3;
     asm shr ax, cl;
@@ -3549,6 +3565,11 @@ void INSTALLDRIVERS(void)
     asm mov sp, bp;
     asm pop bp;
     asm retf 6;
+}
+
+/* CB_VGA256 (original callback 0x224E) */
+void CB_VGA256(void)
+{
     asm mov ax, word ptr es:[di+18h];
     asm mov word ptr [bp-10h], ax;
     asm mov ax, word ptr [bp+6];
@@ -3785,6 +3806,11 @@ void INSTALLDRIVERS(void)
     asm mov sp, bp;
     asm pop bp;
     asm retf 6;
+}
+
+/* CB_HERCULES (original callback 0x2416) */
+void CB_HERCULES(void)
+{
     asm mov word ptr [bp-8], 0FFFFh;
     asm cmp word ptr [bp-2Ch], 0;
     asm db 074h;
@@ -4141,6 +4167,11 @@ void INSTALLDRIVERS(void)
     asm mov sp, bp;
     asm pop bp;
     asm retf 6;
+}
+
+/* CB_BANKED_3CD (original callback 0x26FD) */
+void CB_BANKED_3CD(void)
+{
     asm mov ax, word ptr es:[di+18h];
     asm mov word ptr [bp-10h], ax;
     asm mov ax, word ptr [bp-10h];
@@ -4565,8 +4596,10 @@ void INSTALLDRIVERS(void)
     asm retf 6;
 }
 
+
 /* L_2A10 */
-void L_2A10(void)
+/* HELPER_2A10 (original helper 0x2A10) */
+void HELPER_2A10(void)
 {
     asm push bx;
     asm push dx;
@@ -4581,6 +4614,11 @@ void L_2A10(void)
     asm pop bx;
     asm mov di, word ptr [bp+8];
     asm retf;
+}
+
+/* CB_GCREG9 (original callback 0x2A29) */
+void CB_GCREG9(void)
+{
     asm mov ax, word ptr es:[di+18h];
     asm mov word ptr [bp-10h], ax;
     asm mov ax, word ptr [bp+6];
@@ -4686,7 +4724,7 @@ void L_2A10(void)
     asm db 072h;
     asm db 005h;
     asm db 9Ah;
-    asm dw offset L_2A10;
+    asm dw offset HELPER_2A10;
     asm dw seg CODE;
     asm dec word ptr [bp-0Ch];
     asm db 075h;
@@ -4729,7 +4767,7 @@ void L_2A10(void)
     asm db 072h;
     asm db 005h;
     asm db 9Ah;
-    asm dw offset L_2A10;
+    asm dw offset HELPER_2A10;
     asm dw seg CODE;
     asm dec word ptr [bp-0Ch];
     asm db 075h;
@@ -4772,7 +4810,7 @@ void L_2A10(void)
     asm db 072h;
     asm db 005h;
     asm db 9Ah;
-    asm dw offset L_2A10;
+    asm dw offset HELPER_2A10;
     asm dw seg CODE;
     asm dec word ptr [bp-0Ch];
     asm db 075h;
@@ -4814,7 +4852,7 @@ void L_2A10(void)
     asm db 072h;
     asm db 005h;
     asm db 9Ah;
-    asm dw offset L_2A10;
+    asm dw offset HELPER_2A10;
     asm dw seg CODE;
     asm dec word ptr [bp-0Ch];
     asm db 075h;
@@ -4901,8 +4939,10 @@ void L_2A10(void)
     asm retf 6;
 }
 
+
 /* L_2C87 */
-void L_2C87(void)
+/* HELPER_2C87 (original helper 0x2C87) */
+void HELPER_2C87(void)
 {
     asm inc byte ptr [bp-14h];
     asm push dx;
@@ -4946,6 +4986,11 @@ void L_2C87(void)
     asm pop ax;
     asm pop dx;
     asm retf;
+}
+
+/* CB_TSENG (original callback 0x2CD7) */
+void CB_TSENG(void)
+{
     asm mov ax, word ptr es:[di+18h];
     asm mov word ptr [bp-10h], ax;
     asm mov ax, word ptr [bp-10h];
@@ -5058,7 +5103,7 @@ void L_2C87(void)
     asm db 075h;
     asm db 005h;
     asm db 9Ah;
-    asm dw offset L_2C87;
+    asm dw offset HELPER_2C87;
     asm dw seg CODE;
     asm db 0E2h;
     asm db 0E2h;
@@ -5074,7 +5119,7 @@ void L_2C87(void)
     asm db 073h;
     asm db 005h;
     asm db 9Ah;
-    asm dw offset L_2C87;
+    asm dw offset HELPER_2C87;
     asm dw seg CODE;
     asm dec word ptr [bp-0Ch];
     asm db 075h;
@@ -5103,7 +5148,7 @@ void L_2C87(void)
     asm db 075h;
     asm db 005h;
     asm db 9Ah;
-    asm dw offset L_2C87;
+    asm dw offset HELPER_2C87;
     asm dw seg CODE;
     asm db 0E2h;
     asm db 0E2h;
@@ -5119,7 +5164,7 @@ void L_2C87(void)
     asm db 073h;
     asm db 005h;
     asm db 9Ah;
-    asm dw offset L_2C87;
+    asm dw offset HELPER_2C87;
     asm dw seg CODE;
     asm dec word ptr [bp-0Ch];
     asm db 075h;
@@ -5148,7 +5193,7 @@ void L_2C87(void)
     asm db 075h;
     asm db 005h;
     asm db 9Ah;
-    asm dw offset L_2C87;
+    asm dw offset HELPER_2C87;
     asm dw seg CODE;
     asm db 0E2h;
     asm db 0E2h;
@@ -5164,7 +5209,7 @@ void L_2C87(void)
     asm db 073h;
     asm db 005h;
     asm db 9Ah;
-    asm dw offset L_2C87;
+    asm dw offset HELPER_2C87;
     asm dw seg CODE;
     asm dec word ptr [bp-0Ch];
     asm db 075h;
@@ -5192,7 +5237,7 @@ void L_2C87(void)
     asm db 073h;
     asm db 005h;
     asm db 9Ah;
-    asm dw offset L_2C87;
+    asm dw offset HELPER_2C87;
     asm dw seg CODE;
     asm db 0E2h;
     asm db 0E2h;
@@ -5208,7 +5253,7 @@ void L_2C87(void)
     asm db 073h;
     asm db 005h;
     asm db 9Ah;
-    asm dw offset L_2C87;
+    asm dw offset HELPER_2C87;
     asm dw seg CODE;
     asm dec word ptr [bp-0Ch];
     asm db 075h;
@@ -5284,7 +5329,7 @@ void L_2C87(void)
     asm db 073h;
     asm db 005h;
     asm db 9Ah;
-    asm dw offset L_2C87;
+    asm dw offset HELPER_2C87;
     asm dw seg CODE;
     asm db 0E2h;
     asm db 0F3h;
@@ -5358,6 +5403,7 @@ void L_2C87(void)
     asm pop bp;
     asm retf 6;
 }
+
 
 /* SETFONTSCALE */
 void SETFONTSCALE(void)

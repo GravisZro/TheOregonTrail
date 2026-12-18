@@ -77,6 +77,11 @@ UFONT now uses a C-to-assembly normalization pipeline:
 - `UFONT.C` is compiled by Turbo C 2.01 (`-mm -p ... -S`) to `UFONT.ASM`.
   Its function bodies are inline assembly implementing the original
   `0x150C0` UFONT code, so relocation and instruction layout are preserved.
+  Internal rasterizer callbacks and bank-switch helpers are named
+  (`CB_MODE0`, `CB_MODE1`, `CB_EGA_PLANAR`, `CB_VGA256`, `CB_HERCULES`,
+  `CB_BANKED_3CD`, `CB_GCREG9`, `CB_TSENG`, `HELPER_2A10`, `HELPER_2C87`),
+  and `InstallDrivers` installs them by symbolic `offset` expressions rather
+  than numeric addresses.
 - `normalize_tc_asm.py` rewrites each Turbo C frame prologue/epilogue into the
   original UFONT far-call wrapper (`push bp; mov bp,sp; sub sp,N; push ds; push
   es; push si; push di; mov ax,seg U; mov ds,ax` and the matching
