@@ -61,7 +61,9 @@ The game logic is in the `.PAS` files:
 | `UOPTIONS.PAS` | `0x0f340` | Management options, erase dialogs, joystick toggle/calibration. |
 | `UUI.PAS` | `0x10490` | Shared UI, text/input, PRNG, daily update, resource loss, save, high-score, and tombstone helpers. |
 | `UIMAGE.PAS` | `0x14c60` | Graphics bootstrap and image loading/display wrappers. Shares `UUI.GraphicsColourFlag` so CGA fallback uses `LOGO.004`/`OTCGA.PCL` consistently. |
-| `UFONT.C` | `0x150c0` | Turbo C 2.01 codegen source for UFONT; its inline-assembly bodies preserve the original instruction layout and relocations. Compiled to `UFONT.ASM`, normalized to `UFONTASM.ASM`, then assembled to `UFONTASM.OBJ`. |
+| `UFONT.C` | `0x150c0` | Preprocessor gate for UFONT: default includes `UFONT_A.C` (byte-exact codegen source with ordered wrapper bytes); `-DUFONT_C` selects the high-level C implementations in `UFONT_C.C`. Compiled to `UFONT.ASM`, normalized to `UFONTASM.ASM`, then assembled to `UFONTASM.OBJ`. |
+| `UFONT_A.C` | `0x150c0` | Default assembly-backed UFONT implementation included by `UFONT.C`. |
+| `UFONT_C.C` | `0x150c0` | High-level C UFONT implementations included when `UFONT_C` is defined. |
 | `UFONT.PAS` | `0x150c0` | Turbo Pascal invocation stub for `UFONTASM.OBJ`: interfaces, `VersionChars`/`U` data, external declarations, and `InitLibrary` initialization. |
 | `UPCX.PAS` | `0x182e0` | Turbo Pascal invocation stub for `UPCXASM.OBJ`: interfaces, `CDATA`/`BDATA` shared-data blocks, external declarations, and `InternalInit; InitPrinterDefaults` initialization. |
 | `USOUND.PAS` | external | Minimal interface stub for `SoundCommand`. |
@@ -122,7 +124,7 @@ rename `OREGON.EXE` to the executable name expected by your DOS launch script
 Create a clean build directory and copy into it:
 
 1. `TPC.EXE`, `TURBO.TPL`, `GRAPH.TPU`, `TCC.EXE`, and `TASM.EXE`
-2. All `.PAS` files, `UFONT.C`, `UFONT.NORMALIZE.json`, and `UPCXASM.ASM`
+2. All `.PAS` files, `UFONT.C`, `UFONT_A.C`, `UFONT_C.C`, `UFONT.NORMALIZE.json`, and `UPCXASM.ASM`
 3. `normalize_tc_asm.py` accessible on the host
 4. A temporary `UIMSTUB.PAS` containing the interface-only stub below
    (or create it during the bootstrap step manually)
