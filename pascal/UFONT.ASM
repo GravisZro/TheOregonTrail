@@ -1865,10 +1865,10 @@ CallbackCga4:
         mov bx, 2000h
         mov ax, word ptr [bp+6]
         test ax, 1
-        je short CallbackCga4_load_value
+        je short CallbackCga4_even_scanline
         add dx, bx
         mov bx, 0E050h
-CallbackCga4_load_value:
+CallbackCga4_even_scanline:
         mov word ptr [bp-4], bx
         mov word ptr [bp-34h], dx
         mov ax, word ptr [bp-24h]
