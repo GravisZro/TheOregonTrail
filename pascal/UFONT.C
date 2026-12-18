@@ -1,4 +1,4 @@
-typedef unsigned short u16;
+typedef unsigned short uint16_t;
 
 /* UFONT.C -- codegen-exact C wrapper around original UFONT body code.
  * Compiled by Turbo C 2.01 to assembly, then normalized by tools/normalize_tc_asm.py.
@@ -6,7 +6,7 @@ typedef unsigned short u16;
  */
 
 /* Initialize */
-void Initialize(u16 Mode)
+void Initialize(uint16_t Mode)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -51,7 +51,7 @@ void GetCurrentMode()
 }
 
 /* SetDisplayMode */
-void SetDisplayMode(u16 Mode)
+void SetDisplayMode(uint16_t Mode)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -129,7 +129,7 @@ void SetDisplayMode(u16 Mode)
 }
 
 /* ResolveDriverRecord */
-void ResolveDriverRecord(u16 Mode)
+void ResolveDriverRecord(uint16_t Mode)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -168,7 +168,7 @@ void ResolveDriverRecord(u16 Mode)
 }
 
 /* GetVersionString */
-void GetVersionString(u16 DestinationOffset, u16 DestinationSegment)
+void GetVersionString(uint16_t DestinationOffset, uint16_t DestinationSegment)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -191,7 +191,7 @@ void GetVersionString(u16 DestinationOffset, u16 DestinationSegment)
 }
 
 /* ResolveFontSlot */
-void ResolveFontSlot(u16 Slot)
+void ResolveFontSlot(uint16_t Slot)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -223,7 +223,7 @@ void ResolveFontSlot(u16 Slot)
 }
 
 /* SetPage */
-void SetPage(u16 Page)
+void SetPage(uint16_t Page)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -793,7 +793,7 @@ void SetMdaCrtcMode(void)
 }
 
 /* SetVideoControl */
-void SetVideoControl(u16 Value)
+void SetVideoControl(uint16_t Value)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -816,7 +816,7 @@ void SetVideoControl(u16 Value)
 }
 
 /* SelectFont */
-void SelectFont(u16 FontHandle)
+void SelectFont(uint16_t FontHandle)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -872,7 +872,7 @@ void GetActiveFont()
 }
 
 /* CopyFontRecord */
-void CopyFontRecord(u16 Slot, u16 DestinationOffset, u16 DestinationSegment)
+void CopyFontRecord(uint16_t Slot, uint16_t DestinationOffset, uint16_t DestinationSegment)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -936,7 +936,7 @@ void FindFreeFontSlot()
 }
 
 /* RegisterFont */
-void RegisterFont(u16 HandleOffset, u16 HandleSegment)
+void RegisterFont(uint16_t HandleOffset, uint16_t HandleSegment)
 {
     asm db 083h, 0ECh, 004h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -1002,7 +1002,7 @@ void RegisterFont(u16 HandleOffset, u16 HandleSegment)
 }
 
 /* CloneFontSlot */
-void CloneFontSlot(u16 SourceSlot)
+void CloneFontSlot(uint16_t SourceSlot)
 {
     asm db 083h, 0ECh, 004h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -1054,7 +1054,7 @@ void CloneFontSlot(u16 SourceSlot)
 }
 
 /* UnregisterFont */
-void UnregisterFont(u16 Handle)
+void UnregisterFont(uint16_t Handle)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -1125,7 +1125,7 @@ void CheckEmsDriver()
 }
 
 /* CalcFontFileSize */
-void CalcFontFileSize(u16 FilenameOffset, u16 FilenameSegment)
+void CalcFontFileSize(uint16_t FilenameOffset, uint16_t FilenameSegment)
 {
     asm db 081h, 0ECh, 08Ah, 000h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -1241,7 +1241,7 @@ void CalcFontFileSize(u16 FilenameOffset, u16 FilenameSegment)
 }
 
 /* GetAvailableMemory */
-void GetAvailableMemory(u16 Mode)
+void GetAvailableMemory(uint16_t Mode)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -1283,7 +1283,7 @@ void GetAvailableMemory(u16 Mode)
 }
 
 /* AllocateBlock */
-void AllocateBlock(u16 SizeLow, u16 SizeHigh, u16 HandleOffset, u16 HandleSegment, u16 Mode)
+void AllocateBlock(uint16_t SizeLow, uint16_t SizeHigh, uint16_t HandleOffset, uint16_t HandleSegment, uint16_t Mode)
 {
     asm db 083h, 0ECh, 004h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -1369,7 +1369,7 @@ void AllocateBlock(u16 SizeLow, u16 SizeHigh, u16 HandleOffset, u16 HandleSegmen
 }
 
 /* FreeBlock */
-void FreeBlock(u16 HandleOffset, u16 HandleSegment)
+void FreeBlock(uint16_t HandleOffset, uint16_t HandleSegment)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -1406,7 +1406,7 @@ void FreeBlock(u16 HandleOffset, u16 HandleSegment)
 }
 
 /* LockBlock */
-void LockBlock(u16 HandleOffset, u16 HandleSegment)
+void LockBlock(uint16_t HandleOffset, uint16_t HandleSegment)
 {
     asm db 083h, 0ECh, 008h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -1474,7 +1474,7 @@ void LockBlock(u16 HandleOffset, u16 HandleSegment)
 }
 
 /* LoadFontData */
-void LoadFontData(u16 HandleOffset, u16 HandleSegment, u16 FilenameOffset, u16 FilenameSegment)
+void LoadFontData(uint16_t HandleOffset, uint16_t HandleSegment, uint16_t FilenameOffset, uint16_t FilenameSegment)
 {
     asm db 081h, 0ECh, 096h, 000h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -1724,7 +1724,7 @@ void LoadFontData(u16 HandleOffset, u16 HandleSegment, u16 FilenameOffset, u16 F
 }
 
 /* LoadFont */
-void LoadFont(u16 Mode, u16 FilenameOffset, u16 FilenameSegment)
+void LoadFont(uint16_t Mode, uint16_t FilenameOffset, uint16_t FilenameSegment)
 {
     asm db 083h, 0ECh, 010h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -1834,7 +1834,7 @@ void LoadFont(u16 Mode, u16 FilenameOffset, u16 FilenameSegment)
 }
 
 /* CreateBuiltinFont */
-void CreateBuiltinFont(u16 Mode, u16 FontType)
+void CreateBuiltinFont(uint16_t Mode, uint16_t FontType)
 {
     asm db 083h, 0ECh, 00Ch;
     asm db 01Eh, 006h, 056h, 057h;
@@ -1993,7 +1993,7 @@ void CreateBuiltinFont(u16 Mode, u16 FontType)
 }
 
 /* UnloadFont */
-void UnloadFont(u16 FontHandle)
+void UnloadFont(uint16_t FontHandle)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -2045,7 +2045,7 @@ void UnloadFont(u16 FontHandle)
 }
 
 /* SetFontColors */
-void SetFontColors(u16 ForegroundColor, u16 BackgroundColor)
+void SetFontColors(uint16_t ForegroundColor, uint16_t BackgroundColor)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -2078,7 +2078,7 @@ void SetFontColors(u16 ForegroundColor, u16 BackgroundColor)
 }
 
 /* SetFontStyle */
-void SetFontStyle(u16 StyleWord, u16 AttributeMask)
+void SetFontStyle(uint16_t StyleWord, uint16_t AttributeMask)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -2112,7 +2112,7 @@ void SetFontStyle(u16 StyleWord, u16 AttributeMask)
 }
 
 /* SetFontField0C */
-void SetFontField0C(u16 LayoutFlags)
+void SetFontField0C(uint16_t LayoutFlags)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -2143,7 +2143,7 @@ void SetFontField0C(u16 LayoutFlags)
 }
 
 /* SetFontFlags */
-void SetFontFlags(u16 FontFlags)
+void SetFontFlags(uint16_t FontFlags)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -2174,7 +2174,7 @@ void SetFontFlags(u16 FontFlags)
 }
 
 /* SetFontField14 */
-void SetFontField14(u16 FixedAdvance)
+void SetFontField14(uint16_t FixedAdvance)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -2205,7 +2205,7 @@ void SetFontField14(u16 FixedAdvance)
 }
 
 /* SetFontSpacing */
-void SetFontSpacing(u16 CharSpacing)
+void SetFontSpacing(uint16_t CharSpacing)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -2236,7 +2236,7 @@ void SetFontSpacing(u16 CharSpacing)
 }
 
 /* SetFontYAdjust */
-void SetFontYAdjust(u16 YAdjust)
+void SetFontYAdjust(uint16_t YAdjust)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -2267,7 +2267,7 @@ void SetFontYAdjust(u16 YAdjust)
 }
 
 /* SetFontRenderMode */
-void SetFontRenderMode(u16 RenderMode)
+void SetFontRenderMode(uint16_t RenderMode)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -2298,7 +2298,7 @@ void SetFontRenderMode(u16 RenderMode)
 }
 
 /* DrawGlyph */
-void DrawGlyph(u16 CharacterCode, u16 XPos, u16 YPos)
+void DrawGlyph(uint16_t CharacterCode, uint16_t XPos, uint16_t YPos)
 {
     asm db 083h, 0ECh, 036h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -5618,7 +5618,7 @@ void CallbackTsengBank(void)
 
 
 /* SetFontScale */
-void SetFontScale(u16 HorizontalScale, u16 VerticalScale)
+void SetFontScale(uint16_t HorizontalScale, uint16_t VerticalScale)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -5643,7 +5643,7 @@ void SetFontScale(u16 HorizontalScale, u16 VerticalScale)
 }
 
 /* DrawString */
-void DrawString(u16 TextOffset, u16 TextSegment, u16 XPos, u16 YPos)
+void DrawString(uint16_t TextOffset, uint16_t TextSegment, uint16_t XPos, uint16_t YPos)
 {
     asm db 081h, 0ECh, 092h, 000h;
     asm db 01Eh, 006h, 056h, 057h;
