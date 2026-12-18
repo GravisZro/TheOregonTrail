@@ -15,28 +15,28 @@ unit UFONT;
 
 interface
 
-function Initialize(Handle: Word): Integer;
+function Initialize(Mode: Word): Integer;
 function GetCurrentMode: Integer;
 function SetDisplayMode(Mode: Word): Integer;
-function GetVersionString(var Buffer): Integer;
+function GetVersionString(var Destination): Integer;
 function SetPage(Page: Word): Integer;
-function SelectFont(Handle: Word): Integer;
+function SelectFont(FontHandle: Word): Integer;
 function GetActiveFont: Integer;
-function LoadFont(Mode: Word; var FileName: string): Integer;
+function LoadFont(Mode: Word; var FontFileName: string): Integer;
 function CreateBuiltinFont(Mode, FontType: Word): Integer;
-function UnloadFont(Handle: Word): Integer;
-function SetFontColors(FG, BG: Word): Integer;
-function SetFontStyle(A, B: Word): Integer;
-function SetFontField0C(Value: Word): Integer;
-function SetFontFlags(Value: Word): Integer;
-function SetFontField14(Value: Word): Integer;
-function SetFontSpacing(Value: Word): Integer;
-function SetFontYAdjust(Value: Word): Integer;
-function SetFontRenderMode(Value: Word): Integer;
-function DrawGlyph(Ch, X, Y: Word): Integer;
+function UnloadFont(FontHandle: Word): Integer;
+function SetFontColors(ForegroundColor, BackgroundColor: Word): Integer;
+function SetFontStyle(StyleWord, AttributeMask: Word): Integer;
+function SetFontField0C(LayoutFlags: Word): Integer;
+function SetFontFlags(FontFlags: Word): Integer;
+function SetFontField14(FixedAdvance: Word): Integer;
+function SetFontSpacing(CharSpacing: Word): Integer;
+function SetFontYAdjust(YAdjust: Word): Integer;
+function SetFontRenderMode(RenderMode: Word): Integer;
+function DrawGlyph(CharacterCode, XPos, YPos: Word): Integer;
 procedure InstallDrivers;
-function SetFontScale(XScale, YScale: Word): Integer;
-function DrawString(var S: string; X, Y: Word): Integer;
+function SetFontScale(HorizontalScale, VerticalScale: Word): Integer;
+function DrawString(var Text: string; XPos, YPos: Word): Integer;
 
 implementation
 
@@ -49,28 +49,28 @@ var
 {$L UFONTASM.OBJ}
 
 procedure InitLibrary; external;
-function Initialize(Handle: Word): Integer; external;
+function Initialize(Mode: Word): Integer; external;
 function GetCurrentMode: Integer; external;
 function SetDisplayMode(Mode: Word): Integer; external;
-function GetVersionString(var Buffer): Integer; external;
+function GetVersionString(var Destination): Integer; external;
 function SetPage(Page: Word): Integer; external;
-function SelectFont(Handle: Word): Integer; external;
+function SelectFont(FontHandle: Word): Integer; external;
 function GetActiveFont: Integer; external;
-function LoadFont(Mode: Word; var FileName: string): Integer; external;
+function LoadFont(Mode: Word; var FontFileName: string): Integer; external;
 function CreateBuiltinFont(Mode, FontType: Word): Integer; external;
-function UnloadFont(Handle: Word): Integer; external;
-function SetFontColors(FG, BG: Word): Integer; external;
-function SetFontStyle(A, B: Word): Integer; external;
-function SetFontField0C(Value: Word): Integer; external;
-function SetFontFlags(Value: Word): Integer; external;
-function SetFontField14(Value: Word): Integer; external;
-function SetFontSpacing(Value: Word): Integer; external;
-function SetFontYAdjust(Value: Word): Integer; external;
-function SetFontRenderMode(Value: Word): Integer; external;
-function DrawGlyph(Ch, X, Y: Word): Integer; external;
+function UnloadFont(FontHandle: Word): Integer; external;
+function SetFontColors(ForegroundColor, BackgroundColor: Word): Integer; external;
+function SetFontStyle(StyleWord, AttributeMask: Word): Integer; external;
+function SetFontField0C(LayoutFlags: Word): Integer; external;
+function SetFontFlags(FontFlags: Word): Integer; external;
+function SetFontField14(FixedAdvance: Word): Integer; external;
+function SetFontSpacing(CharSpacing: Word): Integer; external;
+function SetFontYAdjust(YAdjust: Word): Integer; external;
+function SetFontRenderMode(RenderMode: Word): Integer; external;
+function DrawGlyph(CharacterCode, XPos, YPos: Word): Integer; external;
 procedure InstallDrivers; external;
-function SetFontScale(XScale, YScale: Word): Integer; external;
-function DrawString(var S: string; X, Y: Word): Integer; external;
+function SetFontScale(HorizontalScale, VerticalScale: Word): Integer; external;
+function DrawString(var Text: string; XPos, YPos: Word): Integer; external;
 
 begin
   InitLibrary;
