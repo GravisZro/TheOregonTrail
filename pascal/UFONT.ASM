@@ -399,20 +399,20 @@ INITLIBRARY_loop:
 SetMdaCrtcMode:
         push ax
         cmp al, 2
-        je short SetMdaCrtcMode_load_value
+        je short SetMdaCrtcMode_program_hardware
         mov si, offset U+0C62h
         mov bx, 720h
         push bx
         mov bx, 7D0h
         push bx
-        jmp short SetMdaCrtcMode_load_value_2
-SetMdaCrtcMode_load_value:
+        jmp short SetMdaCrtcMode_program_hardware_2
+SetMdaCrtcMode_program_hardware:
         mov si, offset U+0C56h
         mov bx, 0
         push bx
         mov bx, 4000h
         push bx
-SetMdaCrtcMode_load_value_2:
+SetMdaCrtcMode_program_hardware_2:
         mov ah, al
         mov al, ah
         mov dx, 3B8h
@@ -570,10 +570,10 @@ RegisterFont_do_resolve_font_slot:
         push bx
         UFONT_FARCALL LockBlock
         cmp ax, 0
-        je short RegisterFont_load_value
+        je short RegisterFont_store_bp_2
         mov word ptr [bp-2], ax
         jmp short RegisterFont_done
-RegisterFont_load_value:
+RegisterFont_store_bp_2:
         mov ax, dx
         mov ds, ax
         mov si, bx
@@ -604,10 +604,10 @@ RegisterFont_do_resolve_font_slot_2:
         push ax
         UFONT_FARCALL ResolveFontSlot
         cmp ax, 0
-        je short RegisterFont_load_value_2
+        je short RegisterFont_copy_data
         mov word ptr [bp-2], ax
         jmp short RegisterFont_done_2
-RegisterFont_load_value_2:
+RegisterFont_copy_data:
         mov si, bx
         mov ax, dx
         mov ds, ax
@@ -702,11 +702,11 @@ CalcFontFileSize:
         int 21h
         pop ds
         mov word ptr [bp-4], ax
-        jae short CalcFontFileSize_load_value
+        jae short CalcFontFileSize_read_file
         mov word ptr [bp-2], 0FFFFh
         mov dx, 0FFFFh
         UFONT_LONGJMP CalcFontFileSize_done
-CalcFontFileSize_load_value:
+CalcFontFileSize_read_file:
         mov si, offset U+10h
         push ds
         mov bx, word ptr [bp-4]
@@ -718,11 +718,11 @@ CalcFontFileSize_load_value:
         int 21h
         pop ds
         cmp ax, 54h
-        je short CalcFontFileSize_load_value_2
+        je short CalcFontFileSize_store_bp_6
         mov word ptr [bp-2], 0F830h
         mov dx, 0FFFFh
-        jmp short CalcFontFileSize_save_value
-CalcFontFileSize_load_value_2:
+        jmp short CalcFontFileSize_done_2
+CalcFontFileSize_store_bp_6:
         mov ax, word ptr [si+24h]
         mov word ptr [bp-6], ax
         mov ax, word ptr [si+26h]
@@ -758,9 +758,9 @@ CalcFontFileSize_loop:
         shr ax, 1
         shr ax, 1
         and bx, 7
-        je short CalcFontFileSize_update_index
+        je short CalcFontFileSize_adjust_dx
         inc ax
-CalcFontFileSize_update_index:
+CalcFontFileSize_adjust_dx:
         add dx, ax
         inc si
         inc si
@@ -770,7 +770,7 @@ CalcFontFileSize_update_index:
         add ax, 456h
         adc dx, 0
         mov word ptr [bp-2], ax
-CalcFontFileSize_save_value:
+CalcFontFileSize_done_2:
         push dx
         push bx
         mov bx, word ptr [bp-4]
@@ -820,61 +820,61 @@ AllocateBlock:
         mov ax, word ptr [bp+6]
         mov bx, word ptr [bp+0Eh]
         cmp bx, 0
-        je short AllocateBlock_load_value
+        je short AllocateBlock_load_bx
         cmp bx, 1
-        je short AllocateBlock_check_value_2
+        je short AllocateBlock_next_2
         mov word ptr [bp-2], 0FFE8h
         UFONT_LONGJMP AllocateBlock_done
-AllocateBlock_load_value:
+AllocateBlock_load_bx:
         mov bx, 4000h
         div bx
         or dx, dx
-        je short AllocateBlock_load_value_2
+        je short AllocateBlock_ems_allocate_pages
         inc ax
-AllocateBlock_load_value_2:
+AllocateBlock_ems_allocate_pages:
         mov word ptr [bp-4], ax
         mov ah, 42h
         int 67h
         or ah, ah
-        je short AllocateBlock_check_value
+        je short AllocateBlock_next
         mov word ptr [bp-2], 0FFEAh
         jmp short AllocateBlock_done
-AllocateBlock_check_value:
+AllocateBlock_next:
         cmp word ptr [bp-4], bx
-        jbe short AllocateBlock_load_value_3
+        jbe short AllocateBlock_ems_map_page
         mov word ptr [bp-2], 0FFE9h
         jmp short AllocateBlock_done
-AllocateBlock_load_value_3:
+AllocateBlock_ems_map_page:
         mov bx, word ptr [bp-4]
         mov ah, 43h
         int 67h
         or ah, ah
-        je short AllocateBlock_load_value_4
+        je short AllocateBlock_load_ax
         mov word ptr [bp-2], 0FFEAh
         jmp short AllocateBlock_done
-AllocateBlock_load_value_4:
+AllocateBlock_load_ax:
         mov ax, word ptr [bp+0Ch]
         mov es, ax
         mov di, word ptr [bp+0Ah]
         mov word ptr es:[di], dx
         mov word ptr es:[di+2], 0
         jmp short AllocateBlock_ok
-AllocateBlock_check_value_2:
+AllocateBlock_next_2:
         cmp dx, 10h
-        jb short AllocateBlock_load_value_5
+        jb short AllocateBlock_allocate_memory
         mov word ptr [bp-2], 0FFE6h
         jmp short AllocateBlock_done
-AllocateBlock_load_value_5:
+AllocateBlock_allocate_memory:
         mov bx, 10h
         div bx
         inc ax
         mov bx, ax
         mov ah, 48h
         int 21h
-        jae short AllocateBlock_load_value_6
+        jae short AllocateBlock_done_2
         mov word ptr [bp-2], 0FFE6h
         jmp short AllocateBlock_done
-AllocateBlock_load_value_6:
+AllocateBlock_done_2:
         mov dx, ax
         mov ax, word ptr [bp+0Ch]
         mov es, ax
@@ -891,7 +891,7 @@ FreeBlock:
         mov ax, word ptr [bp+8]
         cmp ax, 0
         je short FreeBlock_handle_freed
-        jmp short FreeBlock_load_value
+        jmp short FreeBlock_free_memory
 FreeBlock_handle_freed:
         mov dx, word ptr [bp+6]
         mov ah, 45h
@@ -900,7 +900,7 @@ FreeBlock_handle_freed:
         je short FreeBlock_ok
         mov word ptr [bp-2], 0FFEAh
         jmp short FreeBlock_done
-FreeBlock_load_value:
+FreeBlock_free_memory:
         mov ax, word ptr [bp+8]
         mov es, ax
         mov ah, 49h
@@ -925,10 +925,10 @@ LockBlock_block_locked:
         mov ah, 4Ch
         int 67h
         or ah, ah
-        je short LockBlock_load_value
+        je short LockBlock_store_bp_6
         mov word ptr [bp-2], 0FFEAh
         jmp short LockBlock_done
-LockBlock_load_value:
+LockBlock_store_bp_6:
         mov word ptr [bp-6], bx
         xor ax, ax
         mov word ptr [bp-8], ax
@@ -948,17 +948,17 @@ LockBlock_loop:
         or ah, ah
         pop ax
         loope LockBlock_loop
-        je short LockBlock_load_value_2
+        je short LockBlock_ems_get_pages
         mov word ptr [bp-2], 0FFEAh
         jmp short LockBlock_done
-LockBlock_load_value_2:
+LockBlock_ems_get_pages:
         mov ah, 41h
         int 67h
         or ah, ah
-        je short LockBlock_load_value_3
+        je short LockBlock_load_dx
         mov word ptr [bp-2], 0FFEAh
         jmp short LockBlock_done
-LockBlock_load_value_3:
+LockBlock_load_dx:
         mov dx, bx
         xor bx, bx
         jmp short LockBlock_ok_2
@@ -1008,10 +1008,10 @@ LoadFontData_do_lock_block:
         push ax
         UFONT_FARCALL LockBlock
         cmp ax, 0
-        je short LoadFontData_load_value
+        je short LoadFontData_read_font_header
         mov word ptr [bp-2], ax
         UFONT_LONGJMP LoadFontData_done
-LoadFontData_load_value:
+LoadFontData_read_font_header:
         mov word ptr [bp+8], dx
         mov word ptr [bp+6], bx
         mov ax, dx
@@ -1092,7 +1092,7 @@ LoadFontData_loop:
         mov word ptr [bp-14h], di
         mov ax, seg U
         mov ds, ax
-LoadFontData_load_value_2:
+LoadFontData_read_bitmap_row:
         mov si, offset U+10h
         push ds
         mov bx, word ptr [bp-4]
@@ -1103,10 +1103,10 @@ LoadFontData_load_value_2:
         mov ah, 3Fh
         int 21h
         pop ds
-        jae short LoadFontData_load_value_3
+        jae short LoadFontData_bitmap_row_loaded
         mov word ptr [bp-2], 0FFFDh
         UFONT_LONGJMP LoadFontData_done
-LoadFontData_load_value_3:
+LoadFontData_bitmap_row_loaded:
         mov cx, word ptr [bp-12h]
         mov bx, word ptr [bp-16h]
 LoadFontData_loop_2:
@@ -1121,14 +1121,14 @@ LoadFontData_loop_2:
         add si, offset U+10h
         mov ax, word ptr es:[di+2]
         sub ax, word ptr es:[di]
-        je short LoadFontData_update_index
+        je short LoadFontData_next_glyph
         mov dx, ax
         mov cl, 3
         shr ax, cl
         and dx, 7
-        je short LoadFontData_load_value_4
+        je short LoadFontData_byte_count_rounded
         inc ax
-LoadFontData_load_value_4:
+LoadFontData_byte_count_rounded:
         mov cl, dl
         xor cl, 7
         inc cl
@@ -1139,9 +1139,9 @@ LoadFontData_load_value_4:
         or cx, word ptr [bp-10h]
         mov dx, ax
         cmp dx, 0
-        je short LoadFontData_update_index
+        je short LoadFontData_next_glyph
         dec dx
-        je short LoadFontData_load_value_5
+        je short LoadFontData_store_last_byte
 LoadFontData_loop_4:
         mov ah, byte ptr [si]
         mov al, byte ptr [si+1]
@@ -1151,7 +1151,7 @@ LoadFontData_loop_4:
         inc bx
         dec dx
         jne short LoadFontData_loop_4
-LoadFontData_load_value_5:
+LoadFontData_store_last_byte:
         mov ah, byte ptr [si]
         mov al, byte ptr [si+1]
         inc si
@@ -1159,17 +1159,17 @@ LoadFontData_load_value_5:
         and ah, ch
         mov byte ptr es:[bx], ah
         inc bx
-LoadFontData_update_index:
+LoadFontData_next_glyph:
         inc di
         inc di
         pop cx
         loop LoadFontData_loop_2
         dec word ptr [bp-0Ch]
-        je short LoadFontData_load_value_6
+        je short LoadFontData_all_rows_loaded
         mov word ptr [bp-16h], bx
         mov di, word ptr [bp-14h]
-        UFONT_LONGJMP LoadFontData_load_value_2
-LoadFontData_load_value_6:
+        UFONT_LONGJMP LoadFontData_read_bitmap_row
+LoadFontData_all_rows_loaded:
         mov ax, word ptr [bp+8]
         mov es, ax
         mov si, word ptr [bp+6]
@@ -1186,9 +1186,9 @@ LoadFontData_loop_3:
         shr ax, 1
         shr ax, 1
         and bx, 7
-        je short LoadFontData_update_index_2
+        je short LoadFontData_advance_offset_table
         inc ax
-LoadFontData_update_index_2:
+LoadFontData_advance_offset_table:
         add dx, ax
         mov bx, word ptr es:[di+2]
         mov word ptr es:[di+2], dx
@@ -1225,23 +1225,23 @@ LOADFONT_do_get_available_memory:
         mov si, ax
         mov di, dx
         cmp dx, -1
-        jne short LOADFONT_check_value
+        jne short LOADFONT_next
         mov word ptr [bp-2], ax
         jmp short LOADFONT_done
-LOADFONT_check_value:
+LOADFONT_next:
         cmp dx, word ptr [bp-6]
-        jb short LOADFONT_load_value
+        jb short LOADFONT_load_ax
         ja short LOADFONT_outOfMemory
         cmp bx, word ptr [bp-8]
-        jbe short LOADFONT_load_value
+        jbe short LOADFONT_load_ax
 LOADFONT_outOfMemory:
         mov word ptr [bp-2], 0FFE6h
         cmp word ptr [bp+0Ah], 0
-        jne short LOADFONT_next_step
+        jne short LOADFONT_done_2
         mov word ptr [bp-2], 0FFE9h
-LOADFONT_next_step:
+LOADFONT_done_2:
         jmp short LOADFONT_done
-LOADFONT_load_value:
+LOADFONT_load_ax:
         mov ax, word ptr [bp+0Ah]
         push ax
         lea ax, [bp-10h]
@@ -1251,10 +1251,10 @@ LOADFONT_load_value:
         push si
         UFONT_FARCALL AllocateBlock
         cmp ax, 0
-        je short LOADFONT_load_value_2
+        je short LOADFONT_load_ax_2
         mov word ptr [bp-2], ax
         jmp short LOADFONT_done
-LOADFONT_load_value_2:
+LOADFONT_load_ax_2:
         mov ax, word ptr [bp+8]
         push ax
         mov ax, word ptr [bp+6]
@@ -1289,10 +1289,10 @@ CREATEBUILTINFONT:
         UFONT_PROLOGUE 0Ch
         UFONT_FARCALL FindFreeFontSlot
         cmp ax, 0
-        jg short CREATEBUILTINFONT_load_value
+        jg short CREATEBUILTINFONT_load_ax
         mov word ptr [bp-2], 0F82Eh
         UFONT_LONGJMP CREATEBUILTINFONT_done
-CREATEBUILTINFONT_load_value:
+CREATEBUILTINFONT_load_ax:
         mov ax, word ptr [bp+8]
         push ax
         lea ax, [bp-0Ch]
@@ -1322,8 +1322,8 @@ CREATEBUILTINFONT_do_lock_block:
         mov word ptr [si+48h], 254h
         mov ax, word ptr [bp+6]
         cmp ax, 3
-        jne short CREATEBUILTINFONT_check_value
-CREATEBUILTINFONT_load_value_2:
+        jne short CREATEBUILTINFONT_next
+CREATEBUILTINFONT_store_bp_6:
         mov word ptr [bp-6], 8
         mov word ptr [bp-8], 8
         mov word ptr [si+24h], 0
@@ -1336,10 +1336,10 @@ CREATEBUILTINFONT_load_value_2:
         mov word ptr [si+52h], 8
         mov word ptr [si+4Eh], 0F000h
         mov word ptr [si+4Ch], 0FA6Eh
-        UFONT_LONGJMP CREATEBUILTINFONT_load_value_3
-CREATEBUILTINFONT_check_value:
+        UFONT_LONGJMP CREATEBUILTINFONT_copy_data
+CREATEBUILTINFONT_next:
         cmp ax, 2
-        jne short CREATEBUILTINFONT_check_value_2
+        jne short CREATEBUILTINFONT_next_2
         mov word ptr [bp-6], 8
         mov word ptr [bp-8], 0Eh
         mov word ptr [si+24h], 0
@@ -1359,10 +1359,10 @@ CREATEBUILTINFONT_check_value:
         pop bp
         mov word ptr [si+4Eh], es
         mov word ptr [si+4Ch], di
-        jmp short CREATEBUILTINFONT_load_value_3
-CREATEBUILTINFONT_check_value_2:
+        jmp short CREATEBUILTINFONT_copy_data
+CREATEBUILTINFONT_next_2:
         cmp ax, 6
-        jne short CREATEBUILTINFONT_next_step
+        jne short CREATEBUILTINFONT_store_bp_6_2
         mov word ptr [bp-6], 8
         mov word ptr [bp-8], 10h
         mov word ptr [si+24h], 0
@@ -1382,10 +1382,10 @@ CREATEBUILTINFONT_check_value_2:
         pop bp
         mov word ptr [si+4Eh], es
         mov word ptr [si+4Ch], di
-        jmp short CREATEBUILTINFONT_load_value_3
-CREATEBUILTINFONT_next_step:
-        UFONT_LONGJMP CREATEBUILTINFONT_load_value_2
-CREATEBUILTINFONT_load_value_3:
+        jmp short CREATEBUILTINFONT_copy_data
+CREATEBUILTINFONT_store_bp_6_2:
+        UFONT_LONGJMP CREATEBUILTINFONT_store_bp_6
+CREATEBUILTINFONT_copy_data:
         mov ax, ds
         mov es, ax
         mov di, si
@@ -1424,10 +1424,10 @@ UNLOADFONT:
         push ax
         UFONT_FARCALL ResolveFontSlot
         cmp ax, 0
-        je short UNLOADFONT_load_value
+        je short UNLOADFONT_load_di
         mov word ptr [bp-2], ax
         jmp short UNLOADFONT_done
-UNLOADFONT_load_value:
+UNLOADFONT_load_di:
         mov di, bx
         mov ax, dx
         mov es, ax
@@ -1637,10 +1637,10 @@ DRAWGLYPH_do_resolve_font_slot:
         push ax
         UFONT_FARCALL LockBlock
         cmp ax, 0
-        je short DRAWGLYPH_load_value
+        je short DRAWGLYPH_load_ax
         mov word ptr [bp-2], ax
         UFONT_LONGJMP DRAWGLYPH_done
-DRAWGLYPH_load_value:
+DRAWGLYPH_load_ax:
         mov ax, dx
         mov ds, ax
         mov si, bx
@@ -1648,11 +1648,11 @@ DRAWGLYPH_load_value:
         cmp bx, word ptr [si+24h]
         jb short DRAWGLYPH_badCharacter
         cmp bx, word ptr [si+26h]
-        jbe short DRAWGLYPH_update_index
+        jbe short DRAWGLYPH_reduce_bx
 DRAWGLYPH_badCharacter:
         mov word ptr [bp-2], 0F82Dh
         jmp short DRAWGLYPH_done
-DRAWGLYPH_update_index:
+DRAWGLYPH_reduce_bx:
         sub bx, word ptr [si+24h]
         shl bx, 1
         push bx
@@ -1665,10 +1665,10 @@ DRAWGLYPH_update_index:
         add ax, word ptr [bx]
         mov word ptr [bp-22h], ax
         cmp word ptr [bp-24h], 0
-        jg short DRAWGLYPH_load_value_2
+        jg short DRAWGLYPH_reduce_ax
         mov word ptr [bp-2], 0F82Dh
         jmp short DRAWGLYPH_done
-DRAWGLYPH_load_value_2:
+DRAWGLYPH_reduce_ax:
         mov ax, word ptr es:[di+8]
         mov word ptr [bp-2Ch], ax
         mov ax, word ptr es:[di+0Ah]
@@ -1690,10 +1690,10 @@ DRAWGLYPH_do_resolve_driver_record:
         push ax
         UFONT_FARCALL ResolveDriverRecord
         cmp ax, 0
-        jae short DRAWGLYPH_load_value_3
+        jae short DRAWGLYPH_load_di
         mov word ptr [bp-2], 0FC19h
         jmp short DRAWGLYPH_done
-DRAWGLYPH_load_value_3:
+DRAWGLYPH_load_di:
         mov di, ax
         mov ax, dx
         mov es, ax
@@ -1888,9 +1888,9 @@ CallbackCga4_even_scanline:
         mov word ptr [bp-0Eh], ax
         shl ax, cl
         cmp ax, bx
-        je short CallbackCga4_load_value_2
+        je short CallbackCga4_pixel_byte_aligned
         inc word ptr [bp-0Eh]
-CallbackCga4_load_value_2:
+CallbackCga4_pixel_byte_aligned:
         mov ax, word ptr [si+52h]
         mov word ptr [bp-0Ch], ax
         mov ax, word ptr [bp+8]
@@ -1911,19 +1911,19 @@ CallbackCga4_load_value_2:
         cld
         mov ax, word ptr [bp-2Ah]
         cmp ax, 0
-        je short CallbackCga4_check_value_2
+        je short CallbackCga4_all_bits_masked
         cmp ax, 3
-        jne short CallbackCga4_check_value
-        UFONT_LONGJMP CallbackCga4_load_value_6
-CallbackCga4_check_value:
+        jne short CallbackCga4_next
+        UFONT_LONGJMP CallbackCga4_render_mode_alpha
+CallbackCga4_next:
         cmp ax, 1
-        jne short CallbackCga4_next_step
-        UFONT_LONGJMP CallbackCga4_load_value_8
-CallbackCga4_next_step:
-        UFONT_LONGJMP CallbackCga4_load_value_10
-CallbackCga4_check_value_2:
+        jne short CallbackCga4_render_mode_other
+        UFONT_LONGJMP CallbackCga4_render_mode_xor
+CallbackCga4_render_mode_other:
+        UFONT_LONGJMP CallbackCga4_render_mode_other_2
+CallbackCga4_all_bits_masked:
         cmp cx, 0FF00h
-        jne short CallbackCga4_load_value_4
+        jne short CallbackCga4_mask_all_bits
         mov cx, word ptr [bp-0Eh]
 CallbackCga4_loop_3:
         push di
@@ -1939,15 +1939,15 @@ CallbackCga4_loop_4:
         dec ah
         jne short CallbackCga4_loop_4
         test word ptr [bp-30h], 20h
-        je short CallbackCga4_load_value_3
+        je short CallbackCga4_start_pixel_loop
         mov ax, dx
         not dx
         and word ptr es:[di], dx
         and ax, word ptr [bp-2Ch]
         xchg ah, al
         or word ptr es:[di], ax
-        jmp short CallbackCga4_update_index
-CallbackCga4_load_value_3:
+        jmp short CallbackCga4_advance_si
+CallbackCga4_start_pixel_loop:
         mov ax, dx
         and ax, word ptr [bp-2Ch]
         not dx
@@ -1955,7 +1955,7 @@ CallbackCga4_load_value_3:
         or ax, dx
         xchg ah, al
         mov word ptr es:[di], ax
-CallbackCga4_update_index:
+CallbackCga4_advance_si:
         inc si
         inc di
         inc di
@@ -1968,9 +1968,9 @@ CallbackCga4_update_index:
         dec word ptr [bp-0Ch]
         jne short CallbackCga4_loop_3
         UFONT_LONGJMP CallbackCga4_do_resolve_font_slot
-CallbackCga4_load_value_4:
+CallbackCga4_mask_all_bits:
         mov bx, word ptr [bp-0Eh]
-CallbackCga4_save_value:
+CallbackCga4_decrement_ah:
         push di
         push bx
 CallbackCga4_loop_5:
@@ -1984,7 +1984,7 @@ CallbackCga4_loop_6:
         dec ah
         jne short CallbackCga4_loop_6
         test word ptr [bp-30h], 20h
-        je short CallbackCga4_load_value_5
+        je short CallbackCga4_store_masked_pixel
         mov al, dh
         xor ah, ah
         ror ax, cl
@@ -2004,8 +2004,8 @@ CallbackCga4_loop_6:
         xor ah, ah
         ror ax, cl
         or word ptr es:[di+1], ax
-        jmp short CallbackCga4_update_index_2
-CallbackCga4_load_value_5:
+        jmp short CallbackCga4_advance_si_2
+CallbackCga4_store_masked_pixel:
         mov ax, 0FF00h
         ror ax, cl
         and word ptr es:[di], ax
@@ -2023,7 +2023,7 @@ CallbackCga4_load_value_5:
         xor ah, ah
         ror ax, cl
         or word ptr es:[di+1], ax
-CallbackCga4_update_index_2:
+CallbackCga4_advance_si_2:
         inc si
         inc di
         inc di
@@ -2035,11 +2035,11 @@ CallbackCga4_update_index_2:
         xor word ptr [bp-4], 0C050h
         add si, word ptr [bp-1Ch]
         dec word ptr [bp-0Ch]
-        je short CallbackCga4_next_step_2
-        UFONT_LONGJMP CallbackCga4_save_value
-CallbackCga4_next_step_2:
+        je short CallbackCga4_load_ax
+        UFONT_LONGJMP CallbackCga4_decrement_ah
+CallbackCga4_load_ax:
         UFONT_LONGJMP CallbackCga4_do_resolve_font_slot
-CallbackCga4_load_value_6:
+CallbackCga4_render_mode_alpha:
         mov bx, word ptr [bp-0Eh]
 CallbackCga4_loop_7:
         push di
@@ -2055,7 +2055,7 @@ CallbackCga4_loop_9:
         dec ah
         jne short CallbackCga4_loop_9
         test word ptr [bp-30h], 20h
-        je short CallbackCga4_load_value_7
+        je short CallbackCga4_prepare_next_pixel
         and dx, word ptr [bp-2Ch]
         mov al, dh
         xor ah, ah
@@ -2065,8 +2065,8 @@ CallbackCga4_loop_9:
         xor ah, ah
         ror ax, cl
         xor word ptr es:[di+1], ax
-        jmp short CallbackCga4_update_index_3
-CallbackCga4_load_value_7:
+        jmp short CallbackCga4_advance_di
+CallbackCga4_prepare_next_pixel:
         mov ax, dx
         and ax, word ptr [bp-2Ch]
         not dx
@@ -2080,7 +2080,7 @@ CallbackCga4_load_value_7:
         xor ah, ah
         ror ax, cl
         xor word ptr es:[di+1], ax
-CallbackCga4_update_index_3:
+CallbackCga4_advance_di:
         inc di
         inc di
         dec bx
@@ -2093,7 +2093,7 @@ CallbackCga4_update_index_3:
         dec word ptr [bp-0Ch]
         jne short CallbackCga4_loop_7
         UFONT_LONGJMP CallbackCga4_do_resolve_font_slot
-CallbackCga4_load_value_8:
+CallbackCga4_render_mode_xor:
         mov bx, word ptr [bp-0Eh]
 CallbackCga4_loop_10:
         push di
@@ -2109,7 +2109,7 @@ CallbackCga4_loop_12:
         dec ah
         jne short CallbackCga4_loop_12
         test word ptr [bp-30h], 20h
-        je short CallbackCga4_load_value_9
+        je short CallbackCga4_prepare_next_pixel_2
         and dx, word ptr [bp-2Ch]
         mov al, dh
         xor ah, ah
@@ -2119,8 +2119,8 @@ CallbackCga4_loop_12:
         xor ah, ah
         ror ax, cl
         and word ptr es:[di+1], ax
-        jmp short CallbackCga4_update_index_4
-CallbackCga4_load_value_9:
+        jmp short CallbackCga4_advance_di_2
+CallbackCga4_prepare_next_pixel_2:
         mov ax, dx
         and ax, word ptr [bp-2Ch]
         not dx
@@ -2134,7 +2134,7 @@ CallbackCga4_load_value_9:
         xor ah, ah
         ror ax, cl
         and word ptr es:[di+1], ax
-CallbackCga4_update_index_4:
+CallbackCga4_advance_di_2:
         inc di
         inc di
         dec bx
@@ -2147,7 +2147,7 @@ CallbackCga4_update_index_4:
         dec word ptr [bp-0Ch]
         jne short CallbackCga4_loop_10
         jmp short CallbackCga4_do_resolve_font_slot
-CallbackCga4_load_value_10:
+CallbackCga4_render_mode_other_2:
         mov bx, word ptr [bp-0Eh]
 CallbackCga4_loop_13:
         push di
@@ -2163,7 +2163,7 @@ CallbackCga4_loop_15:
         dec ah
         jne short CallbackCga4_loop_15
         test word ptr [bp-30h], 20h
-        je short CallbackCga4_load_value_11
+        je short CallbackCga4_prepare_next_pixel_3
         and dx, word ptr [bp-2Ch]
         mov al, dh
         xor ah, ah
@@ -2173,8 +2173,8 @@ CallbackCga4_loop_15:
         xor ah, ah
         ror ax, cl
         or word ptr es:[di+1], ax
-        jmp short CallbackCga4_update_index_5
-CallbackCga4_load_value_11:
+        jmp short CallbackCga4_advance_di_3
+CallbackCga4_prepare_next_pixel_3:
         mov ax, dx
         and ax, word ptr [bp-2Ch]
         not dx
@@ -2188,7 +2188,7 @@ CallbackCga4_load_value_11:
         xor ah, ah
         ror ax, cl
         or word ptr es:[di+1], ax
-CallbackCga4_update_index_5:
+CallbackCga4_advance_di_3:
         inc di
         inc di
         dec bx
@@ -2211,7 +2211,7 @@ CallbackCga4_do_resolve_font_slot:
         mov ax, dx
         mov ds, ax
         test word ptr [bp-30h], 4
-        je short CallbackCga4_check_value_3
+        je short CallbackCga4_test_final_pixel
         mov dx, word ptr [bp+8]
         mov cl, 2
         shr dx, cl
@@ -2227,12 +2227,12 @@ CallbackCga4_do_resolve_font_slot:
         add dx, ax
         pop ax
         test ax, 1
-        je short CallbackCga4_load_value_12
+        je short CallbackCga4_prepare_glyph_end
         add dx, 2000h
-CallbackCga4_load_value_12:
+CallbackCga4_prepare_glyph_end:
         mov di, dx
         cmp cx, 0FF00h
-        jne short CallbackCga4_load_value_13
+        jne short CallbackCga4_finish_glyph
         mov cx, word ptr [bp-0Eh]
 CallbackCga4_loop_2:
         mov ax, 0FFFFh
@@ -2241,8 +2241,8 @@ CallbackCga4_loop_2:
         inc di
         inc di
         loop CallbackCga4_loop_2
-        jmp short CallbackCga4_check_value_3
-CallbackCga4_load_value_13:
+        jmp short CallbackCga4_test_final_pixel
+CallbackCga4_finish_glyph:
         mov bx, word ptr [bp-0Eh]
         mov cx, word ptr [bp-0Ah]
         mov dx, 0FF00h
@@ -2263,7 +2263,7 @@ CallbackCga4_loop_16:
         inc di
         dec bx
         jne short CallbackCga4_loop_16
-CallbackCga4_check_value_3:
+CallbackCga4_test_final_pixel:
         test word ptr [bp-30h], 1
         je short CallbackCga4_ok
         mov word ptr [si+0Eh], 20h
@@ -2284,10 +2284,10 @@ CallbackCga4_ok:
 CallbackCga2:
         mov word ptr [bp-8], 0FFFFh
         cmp word ptr [bp-2Ch], 0
-        je short CallbackCga2_load_value
+        je short CallbackCga2_setup_font_buffer
         mov word ptr [bp-8], 0
         mov word ptr [bp-2Ch], 0FFFFh
-CallbackCga2_load_value:
+CallbackCga2_setup_font_buffer:
         mov word ptr [bp-10h], 50h
         mov dx, word ptr [bp+8]
         mov cl, 3
@@ -2303,10 +2303,10 @@ CallbackCga2_load_value:
         mov bx, 2000h
         mov ax, word ptr [bp+6]
         test ax, 1
-        je short CallbackCga2_load_value_2
+        je short CallbackCga2_store_color_bit
         add dx, bx
         mov bx, 0E050h
-CallbackCga2_load_value_2:
+CallbackCga2_store_color_bit:
         mov word ptr [bp-4], bx
         mov word ptr [bp-34h], dx
         mov ax, word ptr [bp-24h]
@@ -2324,9 +2324,9 @@ CallbackCga2_load_value_2:
         mov word ptr [bp-0Eh], ax
         shl ax, cl
         cmp ax, bx
-        je short CallbackCga2_load_value_3
+        je short CallbackCga2_prepare_scanline
         inc word ptr [bp-0Eh]
-CallbackCga2_load_value_3:
+CallbackCga2_prepare_scanline:
         mov ax, word ptr [si+52h]
         mov word ptr [bp-0Ch], ax
         mov ax, word ptr [bp+8]
@@ -2346,26 +2346,26 @@ CallbackCga2_load_value_3:
         cld
         mov ax, word ptr [bp-2Ah]
         cmp ax, 0
-        je short CallbackCga2_check_value_2
+        je short CallbackCga2_prepare_glyph_end
         cmp ax, 3
-        jne short CallbackCga2_check_value
-        UFONT_LONGJMP CallbackCga2_load_value_6
-CallbackCga2_check_value:
+        jne short CallbackCga2_render_mode_xor
+        UFONT_LONGJMP CallbackCga2_render_mode_alpha
+CallbackCga2_render_mode_xor:
         cmp ax, 1
-        jne short CallbackCga2_next_step
-        UFONT_LONGJMP CallbackCga2_next_step_2
-CallbackCga2_next_step:
-        UFONT_LONGJMP CallbackCga2_load_value_7
-CallbackCga2_check_value_2:
+        jne short CallbackCga2_render_mode_other
+        UFONT_LONGJMP CallbackCga2_decrement_bx
+CallbackCga2_render_mode_other:
+        UFONT_LONGJMP CallbackCga2_render_mode_other_2
+CallbackCga2_prepare_glyph_end:
         cmp cx, 0FF00h
-        jne short CallbackCga2_load_value_5
+        jne short CallbackCga2_all_bits_masked
         mov cx, word ptr [bp-0Eh]
 CallbackCga2_loop_3:
         push di
         push cx
 CallbackCga2_loop:
         test word ptr [bp-30h], 20h
-        je short CallbackCga2_load_value_4
+        je short CallbackCga2_store_byte_pair
         mov al, byte ptr [si]
         mov ah, al
         not ah
@@ -2373,12 +2373,12 @@ CallbackCga2_loop:
         xor al, byte ptr [bp-8]
         and al, byte ptr [si]
         or byte ptr es:[di], al
-        jmp short CallbackCga2_update_index
-CallbackCga2_load_value_4:
+        jmp short CallbackCga2_advance_si
+CallbackCga2_store_byte_pair:
         mov al, byte ptr [si]
         xor al, byte ptr [bp-8]
         mov byte ptr es:[di], al
-CallbackCga2_update_index:
+CallbackCga2_advance_si:
         inc si
         inc di
         loop CallbackCga2_loop
@@ -2390,7 +2390,7 @@ CallbackCga2_update_index:
         dec word ptr [bp-0Ch]
         jne short CallbackCga2_loop_3
         UFONT_LONGJMP CallbackCga2_do_resolve_font_slot
-CallbackCga2_load_value_5:
+CallbackCga2_all_bits_masked:
         mov bx, word ptr [bp-0Eh]
         mov dx, 0FF00h
         ror dx, cl
@@ -2399,7 +2399,7 @@ CallbackCga2_loop_4:
         push bx
 CallbackCga2_loop_5:
         test word ptr [bp-30h], 20h
-        je short CallbackCga2_clear_value
+        je short CallbackCga2_advance_si_2
         mov al, byte ptr [si]
         xor ah, ah
         ror ax, cl
@@ -2411,15 +2411,15 @@ CallbackCga2_loop_5:
         xor ah, ah
         ror ax, cl
         or word ptr es:[di], ax
-        jmp short CallbackCga2_update_index_2
-CallbackCga2_clear_value:
+        jmp short CallbackCga2_advance_si_3
+CallbackCga2_advance_si_2:
         and word ptr es:[di], dx
         mov al, byte ptr [si]
         xor al, byte ptr [bp-8]
         xor ah, ah
         ror ax, cl
         or word ptr es:[di], ax
-CallbackCga2_update_index_2:
+CallbackCga2_advance_si_3:
         inc si
         inc di
         dec bx
@@ -2432,7 +2432,7 @@ CallbackCga2_update_index_2:
         dec word ptr [bp-0Ch]
         jne short CallbackCga2_loop_4
         UFONT_LONGJMP CallbackCga2_do_resolve_font_slot
-CallbackCga2_load_value_6:
+CallbackCga2_render_mode_alpha:
         mov bx, word ptr [bp-0Eh]
 CallbackCga2_loop_6:
         push di
@@ -2454,14 +2454,14 @@ CallbackCga2_loop_7:
         dec word ptr [bp-0Ch]
         jne short CallbackCga2_loop_6
         jmp short CallbackCga2_do_resolve_font_slot
-CallbackCga2_next_step_2:
+CallbackCga2_decrement_bx:
         not ch
         mov bx, word ptr [bp-0Eh]
         dec bx
 CallbackCga2_loop_8:
         push di
         test bx, bx
-        je short CallbackCga2_next_step_3
+        je short CallbackCga2_load_glyph_data
         push bx
 CallbackCga2_loop_9:
         lodsb
@@ -2473,7 +2473,7 @@ CallbackCga2_loop_9:
         dec bx
         jne short CallbackCga2_loop_9
         pop bx
-CallbackCga2_next_step_3:
+CallbackCga2_load_glyph_data:
         lodsb
         xor al, byte ptr [bp-8]
         and al, ch
@@ -2487,7 +2487,7 @@ CallbackCga2_next_step_3:
         dec word ptr [bp-0Ch]
         jne short CallbackCga2_loop_8
         jmp short CallbackCga2_do_resolve_font_slot
-CallbackCga2_load_value_7:
+CallbackCga2_render_mode_other_2:
         mov bx, word ptr [bp-0Eh]
 CallbackCga2_loop_10:
         push di
@@ -2519,7 +2519,7 @@ CallbackCga2_do_resolve_font_slot:
         mov ax, dx
         mov ds, ax
         test word ptr [bp-30h], 4
-        je short CallbackCga2_check_value_3
+        je short CallbackCga2_test_final_pixel
         mov dx, word ptr [bp+8]
         mov cl, 3
         shr dx, cl
@@ -2535,12 +2535,12 @@ CallbackCga2_do_resolve_font_slot:
         add dx, ax
         pop ax
         test ax, 1
-        je short CallbackCga2_load_value_8
+        je short CallbackCga2_prepare_next_pixel
         add dx, 2000h
-CallbackCga2_load_value_8:
+CallbackCga2_prepare_next_pixel:
         mov di, dx
         cmp cx, 0FF00h
-        jne short CallbackCga2_load_value_9
+        jne short CallbackCga2_finish_glyph
         mov cx, word ptr [bp-0Eh]
 CallbackCga2_loop_2:
         mov al, 0FFh
@@ -2551,8 +2551,8 @@ CallbackCga2_loop_2:
         or byte ptr es:[di], al
         inc di
         loop CallbackCga2_loop_2
-        jmp short CallbackCga2_check_value_3
-CallbackCga2_load_value_9:
+        jmp short CallbackCga2_test_final_pixel
+CallbackCga2_finish_glyph:
         mov bx, word ptr [bp-0Eh]
         mov cx, word ptr [bp-0Ah]
         mov dx, 0FF00h
@@ -2571,7 +2571,7 @@ CallbackCga2_loop_12:
         inc di
         dec bx
         jne short CallbackCga2_loop_12
-CallbackCga2_check_value_3:
+CallbackCga2_test_final_pixel:
         test word ptr [bp-30h], 1
         je short CallbackCga2_ok
         mov word ptr [si+0Eh], 20h
@@ -2608,25 +2608,25 @@ CallbackEgaPlanar:
         add dx, ax
         mov ax, word ptr [bp+6]
         cmp word ptr [bp-10h], 50h
-        je short CallbackEgaPlanar_load_value
+        je short CallbackEgaPlanar_adjust_dx
         cmp word ptr [bp-10h], 64h
-        je short CallbackEgaPlanar_next_step
+        je short CallbackEgaPlanar_adjust_dx_2
         mov cl, 3
         shl ax, cl
         add dx, ax
         shl ax, 1
         shl ax, 1
         add dx, ax
-        jmp short CallbackEgaPlanar_load_value_2
-CallbackEgaPlanar_load_value:
+        jmp short CallbackEgaPlanar_advance_cl
+CallbackEgaPlanar_adjust_dx:
         mov cl, 4
         shl ax, cl
         add dx, ax
         shl ax, 1
         shl ax, 1
         add dx, ax
-        jmp short CallbackEgaPlanar_load_value_2
-CallbackEgaPlanar_next_step:
+        jmp short CallbackEgaPlanar_advance_cl
+CallbackEgaPlanar_adjust_dx_2:
         shl ax, 1
         shl ax, 1
         add dx, ax
@@ -2636,7 +2636,7 @@ CallbackEgaPlanar_next_step:
         add dx, ax
         shl ax, 1
         add dx, ax
-CallbackEgaPlanar_load_value_2:
+CallbackEgaPlanar_advance_cl:
         mov word ptr [bp-34h], dx
         mov ax, word ptr [bp-24h]
         mov cl, 7
@@ -2653,9 +2653,9 @@ CallbackEgaPlanar_load_value_2:
         mov word ptr [bp-0Eh], ax
         shl ax, cl
         cmp ax, bx
-        je short CallbackEgaPlanar_load_value_3
+        je short CallbackEgaPlanar_reduce_ax
         inc word ptr [bp-0Eh]
-CallbackEgaPlanar_load_value_3:
+CallbackEgaPlanar_reduce_ax:
         mov ax, word ptr [si+50h]
         mov word ptr [bp-12h], ax
         sub ax, word ptr [bp-0Eh]
@@ -2692,9 +2692,9 @@ CallbackEgaPlanar_load_value_3:
         mov cx, word ptr [bp-0Ah]
         cld
         cmp cx, 0FF00h
-        je short CallbackEgaPlanar_load_value_4
-        jmp short CallbackEgaPlanar_load_value_5
-CallbackEgaPlanar_load_value_4:
+        je short CallbackEgaPlanar_program_hardware
+        jmp short CallbackEgaPlanar_load_bx
+CallbackEgaPlanar_program_hardware:
         mov cx, word ptr [bp-0Eh]
         mov bh, byte ptr [bp-2Ch]
         mov bl, byte ptr [bp-2Eh]
@@ -2708,11 +2708,11 @@ CallbackEgaPlanar_loop:
         out dx, ax
         and byte ptr es:[di], bh
         test word ptr [bp-30h], 20h
-        jne short CallbackEgaPlanar_update_index
+        jne short CallbackEgaPlanar_advance_si
         not ah
         out dx, ax
         and byte ptr es:[di], bl
-CallbackEgaPlanar_update_index:
+CallbackEgaPlanar_advance_si:
         inc si
         inc di
         loop CallbackEgaPlanar_loop
@@ -2722,17 +2722,17 @@ CallbackEgaPlanar_update_index:
         add di, word ptr [bp-10h]
         dec word ptr [bp-0Ch]
         jne short CallbackEgaPlanar_loop_4
-        UFONT_LONGJMP CallbackEgaPlanar_check_value
-CallbackEgaPlanar_load_value_5:
+        UFONT_LONGJMP CallbackEgaPlanar_compute_value
+CallbackEgaPlanar_load_bx:
         mov bx, 0FFh
         mov al, ch
         cbw
         cmp word ptr [bp-0Eh], 1
-        jne short CallbackEgaPlanar_next_step_2
+        jne short CallbackEgaPlanar_store_bp_1eh
         mov bl, ch
         mov ah, ch
         xor al, al
-CallbackEgaPlanar_next_step_2:
+CallbackEgaPlanar_store_bp_1eh:
         shl ax, cl
         shl bx, cl
         mov byte ptr [bp-1Eh], ah
@@ -2741,18 +2741,18 @@ CallbackEgaPlanar_next_step_2:
         mov bx, word ptr [bp-0Eh]
         mov dx, 3CEh
         mov al, 8
-CallbackEgaPlanar_save_value:
+CallbackEgaPlanar_load_glyph_data:
         push di
         push si
         push bx
         lodsw
         dec si
         test cl, cl
-        jne short CallbackEgaPlanar_next_step_3
+        jne short CallbackEgaPlanar_program_hardware_2
         dec bx
-        jne short CallbackEgaPlanar_update_index_2
-        jmp short CallbackEgaPlanar_load_value_6
-CallbackEgaPlanar_next_step_3:
+        jne short CallbackEgaPlanar_decrement_bx
+        jmp short CallbackEgaPlanar_program_hardware_3
+CallbackEgaPlanar_program_hardware_2:
         rol ax, cl
         push bx
         mov bh, byte ptr [bp-2Ch]
@@ -2763,19 +2763,19 @@ CallbackEgaPlanar_next_step_3:
         out dx, ax
         and byte ptr es:[di], bh
         test word ptr [bp-30h], 20h
-        jne short CallbackEgaPlanar_next_step_4
+        jne short CallbackEgaPlanar_advance_di
         not ah
         and ah, byte ptr [bp-0Ah]
         out dx, ax
         and byte ptr es:[di], bl
-CallbackEgaPlanar_next_step_4:
+CallbackEgaPlanar_advance_di:
         pop ax
         pop bx
         inc di
         dec bx
-CallbackEgaPlanar_update_index_2:
+CallbackEgaPlanar_decrement_bx:
         dec bx
-        jle short CallbackEgaPlanar_load_value_6
+        jle short CallbackEgaPlanar_program_hardware_3
 CallbackEgaPlanar_loop_5:
         push bx
         mov bh, byte ptr [bp-2Ch]
@@ -2785,11 +2785,11 @@ CallbackEgaPlanar_loop_5:
         out dx, ax
         and byte ptr es:[di], bh
         test word ptr [bp-30h], 20h
-        jne short CallbackEgaPlanar_next_step_5
+        jne short CallbackEgaPlanar_load_glyph_data_2
         not ah
         out dx, ax
         and byte ptr es:[di], bl
-CallbackEgaPlanar_next_step_5:
+CallbackEgaPlanar_load_glyph_data_2:
         pop bx
         inc di
         lodsw
@@ -2797,7 +2797,7 @@ CallbackEgaPlanar_next_step_5:
         rol ax, cl
         dec bx
         jne short CallbackEgaPlanar_loop_5
-CallbackEgaPlanar_load_value_6:
+CallbackEgaPlanar_program_hardware_3:
         mov bh, byte ptr [bp-2Ch]
         mov bl, byte ptr [bp-2Eh]
         push ax
@@ -2807,12 +2807,12 @@ CallbackEgaPlanar_load_value_6:
         out dx, ax
         and byte ptr es:[di], bh
         test word ptr [bp-30h], 20h
-        jne short CallbackEgaPlanar_next_step_6
+        jne short CallbackEgaPlanar_program_hardware_4
         not ah
         and ah, byte ptr [bp-1Eh]
         out dx, ax
         and byte ptr es:[di], bl
-CallbackEgaPlanar_next_step_6:
+CallbackEgaPlanar_program_hardware_4:
         pop ax
         and ah, byte ptr [bp-20h]
         mov al, 8
@@ -2831,12 +2831,12 @@ CallbackEgaPlanar_done:
         add si, word ptr [bp-12h]
         add di, word ptr [bp-10h]
         dec word ptr [bp-0Ch]
-        je short CallbackEgaPlanar_check_value
-        UFONT_LONGJMP CallbackEgaPlanar_save_value
-CallbackEgaPlanar_check_value:
+        je short CallbackEgaPlanar_compute_value
+        UFONT_LONGJMP CallbackEgaPlanar_load_glyph_data
+CallbackEgaPlanar_compute_value:
         test word ptr [bp-30h], 5
         jne short CallbackEgaPlanar_do_resolve_font_slot
-        UFONT_LONGJMP CallbackEgaPlanar_load_value_9
+        UFONT_LONGJMP CallbackEgaPlanar_program_hardware_8
 CallbackEgaPlanar_do_resolve_font_slot:
         mov ax, word ptr [bp-28h]
         push ax
@@ -2845,15 +2845,15 @@ CallbackEgaPlanar_do_resolve_font_slot:
         mov ax, dx
         mov ds, ax
         test word ptr [bp-30h], 4
-        je short CallbackEgaPlanar_check_value_2
+        je short CallbackEgaPlanar_compute_value_2
         mov ax, word ptr [bp-32h]
         mul word ptr [bp-10h]
         mov di, word ptr [bp-34h]
         add di, ax
         cmp word ptr [bp-0Ah], 0FF00h
-        je short CallbackEgaPlanar_load_value_7
-        jmp short CallbackEgaPlanar_load_value_8
-CallbackEgaPlanar_load_value_7:
+        je short CallbackEgaPlanar_program_hardware_5
+        jmp short CallbackEgaPlanar_load_cx
+CallbackEgaPlanar_program_hardware_5:
         mov cx, word ptr [bp-0Eh]
         mov bh, byte ptr [bp-2Ch]
         mov al, 8
@@ -2864,8 +2864,8 @@ CallbackEgaPlanar_loop_2:
         and byte ptr es:[di], bh
         inc di
         loop CallbackEgaPlanar_loop_2
-        jmp short CallbackEgaPlanar_check_value_2
-CallbackEgaPlanar_load_value_8:
+        jmp short CallbackEgaPlanar_compute_value_2
+CallbackEgaPlanar_load_cx:
         mov cx, word ptr [bp-0Eh]
         mov bx, word ptr [bp-0Ah]
         mov bh, byte ptr [bp-2Ch]
@@ -2873,11 +2873,11 @@ CallbackEgaPlanar_load_value_8:
         mov al, 8
         mov ah, 0FFh
         test bl, bl
-        jne short CallbackEgaPlanar_save_value_2
+        jne short CallbackEgaPlanar_program_hardware_6
         dec cx
-        jne short CallbackEgaPlanar_update_index_3
-        jmp short CallbackEgaPlanar_save_value_3
-CallbackEgaPlanar_save_value_2:
+        jne short CallbackEgaPlanar_decrement_cx
+        jmp short CallbackEgaPlanar_program_hardware_7
+CallbackEgaPlanar_program_hardware_6:
         push ax
         and ah, byte ptr [bp-0Ah]
         out dx, ax
@@ -2885,15 +2885,15 @@ CallbackEgaPlanar_save_value_2:
         pop ax
         inc di
         dec cx
-CallbackEgaPlanar_update_index_3:
+CallbackEgaPlanar_decrement_cx:
         dec cx
-        jle short CallbackEgaPlanar_save_value_3
+        jle short CallbackEgaPlanar_program_hardware_7
 CallbackEgaPlanar_loop_3:
         out dx, ax
         and byte ptr es:[di], bh
         inc di
         loop CallbackEgaPlanar_loop_3
-CallbackEgaPlanar_save_value_3:
+CallbackEgaPlanar_program_hardware_7:
         push ax
         and ah, byte ptr [bp-1Eh]
         out dx, ax
@@ -2902,9 +2902,9 @@ CallbackEgaPlanar_save_value_3:
         and ah, byte ptr [bp-20h]
         out dx, ax
         and byte ptr es:[di+1], bh
-CallbackEgaPlanar_check_value_2:
+CallbackEgaPlanar_compute_value_2:
         test word ptr [bp-30h], 1
-        je short CallbackEgaPlanar_load_value_9
+        je short CallbackEgaPlanar_program_hardware_8
         mov word ptr [si+0Eh], 20h
         mov ax, word ptr [bp+0Ah]
         push ax
@@ -2916,7 +2916,7 @@ CallbackEgaPlanar_check_value_2:
         UFONT_FARCALL DRAWGLYPH
         mov ax, word ptr [bp-30h]
         mov word ptr [si+0Eh], ax
-CallbackEgaPlanar_load_value_9:
+CallbackEgaPlanar_program_hardware_8:
         mov al, 2
         mov ah, 0Fh
         mov dx, 3C4h
@@ -2955,9 +2955,9 @@ CallbackVga256:
         mov word ptr [bp-0Eh], ax
         shl ax, cl
         cmp ax, bx
-        je short CallbackVga256_load_value
+        je short CallbackVga256_reduce_bx
         inc word ptr [bp-0Eh]
-CallbackVga256_load_value:
+CallbackVga256_reduce_bx:
         mov ax, word ptr [si+52h]
         mov word ptr [bp-0Ch], ax
         mov ax, word ptr es:[di+1Eh]
@@ -2984,133 +2984,133 @@ CallbackVga256_loop_6:
 CallbackVga256_loop_7:
         push cx
         cmp cx, 8
-        jbe short CallbackVga256_next_step
+        jbe short CallbackVga256_load_glyph_data
         mov cx, 8
-CallbackVga256_next_step:
+CallbackVga256_load_glyph_data:
         lodsb
         mov ah, al
 CallbackVga256_loop:
         mov al, byte ptr [bp-2Ch]
         shl ah, 1
-        jb short CallbackVga256_load_value_2
+        jb short CallbackVga256_advance_di
         test word ptr [bp-30h], 20h
-        jne short CallbackVga256_update_index
+        jne short CallbackVga256_advance_di_2
         mov al, byte ptr [bp-2Eh]
-CallbackVga256_load_value_2:
+CallbackVga256_advance_di:
         mov byte ptr es:[di], al
-CallbackVga256_update_index:
+CallbackVga256_advance_di_2:
         inc di
         loop CallbackVga256_loop
         pop cx
         cmp cx, 8
-        jbe short CallbackVga256_update_index_2
+        jbe short CallbackVga256_adjust_si
         sub cx, 8
         jmp short CallbackVga256_loop_7
-CallbackVga256_update_index_2:
+CallbackVga256_adjust_si:
         add si, dx
         add di, bx
         dec word ptr [bp-0Ch]
         jne short CallbackVga256_loop_6
-        UFONT_LONGJMP CallbackVga256_check_value_2
+        UFONT_LONGJMP CallbackVga256_compute_value
 CallbackVga256_loop_8:
         mov cx, word ptr [bp-24h]
 CallbackVga256_loop_9:
         push cx
         cmp cx, 8
-        jbe short CallbackVga256_next_step_2
+        jbe short CallbackVga256_load_glyph_data_2
         mov cx, 8
-CallbackVga256_next_step_2:
+CallbackVga256_load_glyph_data_2:
         lodsb
         mov ah, al
 CallbackVga256_loop_2:
         mov al, byte ptr [bp-2Ch]
         shl ah, 1
-        jb short CallbackVga256_clear_value
+        jb short CallbackVga256_advance_di_3
         test word ptr [bp-30h], 20h
-        jne short CallbackVga256_update_index_3
+        jne short CallbackVga256_advance_di_4
         mov al, byte ptr [bp-2Eh]
-CallbackVga256_clear_value:
+CallbackVga256_advance_di_3:
         xor byte ptr es:[di], al
-CallbackVga256_update_index_3:
+CallbackVga256_advance_di_4:
         inc di
         loop CallbackVga256_loop_2
         pop cx
         cmp cx, 8
-        jbe short CallbackVga256_update_index_4
+        jbe short CallbackVga256_adjust_si_2
         sub cx, 8
         jmp short CallbackVga256_loop_9
-CallbackVga256_update_index_4:
+CallbackVga256_adjust_si_2:
         add si, dx
         add di, bx
         dec word ptr [bp-0Ch]
         jne short CallbackVga256_loop_8
-        jmp short CallbackVga256_check_value_2
+        jmp short CallbackVga256_compute_value
 CallbackVga256_loop_10:
         mov cx, word ptr [bp-24h]
 CallbackVga256_loop_11:
         push cx
         cmp cx, 8
-        jbe short CallbackVga256_next_step_3
+        jbe short CallbackVga256_load_glyph_data_3
         mov cx, 8
-CallbackVga256_next_step_3:
+CallbackVga256_load_glyph_data_3:
         lodsb
         mov ah, al
 CallbackVga256_loop_3:
         mov al, byte ptr [bp-2Ch]
         shl ah, 1
-        jb short CallbackVga256_clear_value_2
+        jb short CallbackVga256_advance_di_5
         test word ptr [bp-30h], 20h
-        jne short CallbackVga256_update_index_5
+        jne short CallbackVga256_advance_di_6
         mov al, byte ptr [bp-2Eh]
-CallbackVga256_clear_value_2:
+CallbackVga256_advance_di_5:
         and byte ptr es:[di], al
-CallbackVga256_update_index_5:
+CallbackVga256_advance_di_6:
         inc di
         loop CallbackVga256_loop_3
         pop cx
         cmp cx, 8
-        jbe short CallbackVga256_update_index_6
+        jbe short CallbackVga256_adjust_si_3
         sub cx, 8
         jmp short CallbackVga256_loop_11
-CallbackVga256_update_index_6:
+CallbackVga256_adjust_si_3:
         add si, dx
         add di, bx
         dec word ptr [bp-0Ch]
         jne short CallbackVga256_loop_10
-        jmp short CallbackVga256_check_value_2
+        jmp short CallbackVga256_compute_value
 CallbackVga256_loop_12:
         mov cx, word ptr [bp-24h]
 CallbackVga256_loop_13:
         push cx
         cmp cx, 8
-        jbe short CallbackVga256_next_step_4
+        jbe short CallbackVga256_load_glyph_data_4
         mov cx, 8
-CallbackVga256_next_step_4:
+CallbackVga256_load_glyph_data_4:
         lodsb
         mov ah, al
 CallbackVga256_loop_4:
         mov al, byte ptr [bp-2Ch]
         shl ah, 1
-        jb short CallbackVga256_check_value
+        jb short CallbackVga256_advance_di_7
         test word ptr [bp-30h], 20h
-        jne short CallbackVga256_update_index_7
+        jne short CallbackVga256_advance_di_8
         mov al, byte ptr [bp-2Eh]
-CallbackVga256_check_value:
+CallbackVga256_advance_di_7:
         or byte ptr es:[di], al
-CallbackVga256_update_index_7:
+CallbackVga256_advance_di_8:
         inc di
         loop CallbackVga256_loop_4
         pop cx
         cmp cx, 8
-        jbe short CallbackVga256_update_index_8
+        jbe short CallbackVga256_adjust_si_4
         sub cx, 8
         jmp short CallbackVga256_loop_13
-CallbackVga256_update_index_8:
+CallbackVga256_adjust_si_4:
         add si, dx
         add di, bx
         dec word ptr [bp-0Ch]
         jne short CallbackVga256_loop_12
-CallbackVga256_check_value_2:
+CallbackVga256_compute_value:
         test word ptr [bp-30h], 5
         jne short CallbackVga256_do_resolve_font_slot
         jmp short CallbackVga256_ok
@@ -3122,7 +3122,7 @@ CallbackVga256_do_resolve_font_slot:
         mov ax, dx
         mov ds, ax
         test word ptr [bp-30h], 4
-        je short CallbackVga256_check_value_3
+        je short CallbackVga256_compute_value_2
         mov ax, word ptr [bp+6]
         add ax, word ptr [bp-32h]
         xchg ah, al
@@ -3137,7 +3137,7 @@ CallbackVga256_do_resolve_font_slot:
 CallbackVga256_loop_5:
         stosb
         loop CallbackVga256_loop_5
-CallbackVga256_check_value_3:
+CallbackVga256_compute_value_2:
         test word ptr [bp-30h], 1
         je short CallbackVga256_ok
         mov word ptr [si+0Eh], 20h
@@ -3158,10 +3158,10 @@ CallbackVga256_ok:
 CallbackHercules:
         mov word ptr [bp-8], 0FFFFh
         cmp word ptr [bp-2Ch], 0
-        je short CallbackHercules_load_value
+        je short CallbackHercules_reduce_byte
         mov word ptr [bp-8], 0
         mov word ptr [bp-2Ch], 0FFFFh
-CallbackHercules_load_value:
+CallbackHercules_reduce_byte:
         mov word ptr [bp-10h], 5Ah
         mov ax, word ptr [bp+6]
         xor ah, ah
@@ -3200,9 +3200,9 @@ CallbackHercules_load_value:
         mov word ptr [bp-0Eh], ax
         shl ax, cl
         cmp ax, bx
-        je short CallbackHercules_load_value_2
+        je short CallbackHercules_store_bp_0ch
         inc word ptr [bp-0Eh]
-CallbackHercules_load_value_2:
+CallbackHercules_store_bp_0ch:
         mov ax, word ptr [si+52h]
         mov word ptr [bp-0Ch], ax
         mov ax, word ptr [bp+8]
@@ -3222,26 +3222,26 @@ CallbackHercules_load_value_2:
         cld
         mov ax, word ptr [bp-2Ah]
         cmp ax, 0
-        je short CallbackHercules_check_value_2
+        je short CallbackHercules_next_2
         cmp ax, 3
-        jne short CallbackHercules_check_value
-        UFONT_LONGJMP CallbackHercules_load_value_5
-CallbackHercules_check_value:
+        jne short CallbackHercules_next
+        UFONT_LONGJMP CallbackHercules_load_glyph_data_2
+CallbackHercules_next:
         cmp ax, 1
-        jne short CallbackHercules_next_step
-        UFONT_LONGJMP CallbackHercules_next_step_2
-CallbackHercules_next_step:
-        UFONT_LONGJMP CallbackHercules_load_value_6
-CallbackHercules_check_value_2:
+        jne short CallbackHercules_load_glyph_data
+        UFONT_LONGJMP CallbackHercules_decrement_bx
+CallbackHercules_load_glyph_data:
+        UFONT_LONGJMP CallbackHercules_load_glyph_data_4
+CallbackHercules_next_2:
         cmp cx, 0FF00h
-        jne short CallbackHercules_load_value_4
+        jne short CallbackHercules_load_bx
         mov cx, word ptr [bp-0Eh]
 CallbackHercules_loop_3:
         push di
         push cx
 CallbackHercules_loop:
         test word ptr [bp-30h], 20h
-        je short CallbackHercules_load_value_3
+        je short CallbackHercules_advance_si
         mov al, byte ptr [si]
         mov ah, al
         not ah
@@ -3249,12 +3249,12 @@ CallbackHercules_loop:
         xor al, byte ptr [bp-8]
         and al, byte ptr [si]
         or byte ptr es:[di], al
-        jmp short CallbackHercules_update_index
-CallbackHercules_load_value_3:
+        jmp short CallbackHercules_advance_si_2
+CallbackHercules_advance_si:
         mov al, byte ptr [si]
         xor al, byte ptr [bp-8]
         mov byte ptr es:[di], al
-CallbackHercules_update_index:
+CallbackHercules_advance_si_2:
         inc si
         inc di
         loop CallbackHercules_loop
@@ -3263,14 +3263,14 @@ CallbackHercules_update_index:
         add si, word ptr [bp-1Ch]
         add di, 2000h
         dec byte ptr [bp-6]
-        jne short CallbackHercules_update_index_2
+        jne short CallbackHercules_decrement_word
         sub di, 7FA6h
         mov byte ptr [bp-6], 4
-CallbackHercules_update_index_2:
+CallbackHercules_decrement_word:
         dec word ptr [bp-0Ch]
         jne short CallbackHercules_loop_3
         UFONT_LONGJMP CallbackHercules_do_resolve_font_slot
-CallbackHercules_load_value_4:
+CallbackHercules_load_bx:
         mov bx, word ptr [bp-0Eh]
         mov dx, 0FF00h
         ror dx, cl
@@ -3279,7 +3279,7 @@ CallbackHercules_loop_4:
         push bx
 CallbackHercules_loop_5:
         test word ptr [bp-30h], 20h
-        je short CallbackHercules_clear_value
+        je short CallbackHercules_advance_si_3
         mov al, byte ptr [si]
         xor ah, ah
         ror ax, cl
@@ -3291,15 +3291,15 @@ CallbackHercules_loop_5:
         xor ah, ah
         ror ax, cl
         or word ptr es:[di], ax
-        jmp short CallbackHercules_update_index_3
-CallbackHercules_clear_value:
+        jmp short CallbackHercules_advance_si_4
+CallbackHercules_advance_si_3:
         and word ptr es:[di], dx
         mov al, byte ptr [si]
         xor al, byte ptr [bp-8]
         xor ah, ah
         ror ax, cl
         or word ptr es:[di], ax
-CallbackHercules_update_index_3:
+CallbackHercules_advance_si_4:
         inc si
         inc di
         dec bx
@@ -3309,14 +3309,14 @@ CallbackHercules_update_index_3:
         add si, word ptr [bp-1Ch]
         add di, 2000h
         dec byte ptr [bp-6]
-        jne short CallbackHercules_update_index_4
+        jne short CallbackHercules_decrement_word_2
         sub di, 7FA6h
         mov byte ptr [bp-6], 4
-CallbackHercules_update_index_4:
+CallbackHercules_decrement_word_2:
         dec word ptr [bp-0Ch]
         jne short CallbackHercules_loop_4
         UFONT_LONGJMP CallbackHercules_do_resolve_font_slot
-CallbackHercules_load_value_5:
+CallbackHercules_load_glyph_data_2:
         mov bx, word ptr [bp-0Eh]
 CallbackHercules_loop_6:
         push di
@@ -3335,21 +3335,21 @@ CallbackHercules_loop_7:
         add si, word ptr [bp-1Ch]
         add di, 2000h
         dec byte ptr [bp-6]
-        jne short CallbackHercules_update_index_5
+        jne short CallbackHercules_decrement_word_3
         sub di, 7FA6h
         mov byte ptr [bp-6], 4
-CallbackHercules_update_index_5:
+CallbackHercules_decrement_word_3:
         dec word ptr [bp-0Ch]
         jne short CallbackHercules_loop_6
         jmp short CallbackHercules_do_resolve_font_slot
-CallbackHercules_next_step_2:
+CallbackHercules_decrement_bx:
         not ch
         mov bx, word ptr [bp-0Eh]
         dec bx
 CallbackHercules_loop_8:
         push di
         test bx, bx
-        je short CallbackHercules_next_step_3
+        je short CallbackHercules_load_glyph_data_3
         push bx
 CallbackHercules_loop_9:
         lodsb
@@ -3361,7 +3361,7 @@ CallbackHercules_loop_9:
         dec bx
         jne short CallbackHercules_loop_9
         pop bx
-CallbackHercules_next_step_3:
+CallbackHercules_load_glyph_data_3:
         lodsb
         xor al, byte ptr [bp-8]
         and al, ch
@@ -3372,14 +3372,14 @@ CallbackHercules_next_step_3:
         pop di
         add di, 2000h
         dec byte ptr [bp-6]
-        jne short CallbackHercules_update_index_6
+        jne short CallbackHercules_decrement_word_4
         sub di, 7FA6h
         mov byte ptr [bp-6], 4
-CallbackHercules_update_index_6:
+CallbackHercules_decrement_word_4:
         dec word ptr [bp-0Ch]
         jne short CallbackHercules_loop_8
         jmp short CallbackHercules_do_resolve_font_slot
-CallbackHercules_load_value_6:
+CallbackHercules_load_glyph_data_4:
         mov bx, word ptr [bp-0Eh]
 CallbackHercules_loop_10:
         push di
@@ -3398,10 +3398,10 @@ CallbackHercules_loop_11:
         pop di
         add di, 2000h
         dec byte ptr [bp-6]
-        jne short CallbackHercules_update_index_7
+        jne short CallbackHercules_decrement_word_5
         sub di, 7FA6h
         mov byte ptr [bp-6], 4
-CallbackHercules_update_index_7:
+CallbackHercules_decrement_word_5:
         dec word ptr [bp-0Ch]
         jne short CallbackHercules_loop_10
         test word ptr [bp-30h], 5
@@ -3415,7 +3415,7 @@ CallbackHercules_do_resolve_font_slot:
         mov ax, dx
         mov ds, ax
         test word ptr [bp-30h], 4
-        je short CallbackHercules_check_value_3
+        je short CallbackHercules_compute_value
         mov ax, word ptr [bp+6]
         add ax, word ptr [bp-32h]
         xor ah, ah
@@ -3441,7 +3441,7 @@ CallbackHercules_do_resolve_font_slot:
         mov dx, cx
         mov di, dx
         cmp cx, 0FF00h
-        jne short CallbackHercules_load_value_7
+        jne short CallbackHercules_load_bx_2
         mov cx, word ptr [bp-0Eh]
 CallbackHercules_loop_2:
         mov al, 0FFh
@@ -3452,8 +3452,8 @@ CallbackHercules_loop_2:
         or byte ptr es:[di], al
         inc di
         loop CallbackHercules_loop_2
-        jmp short CallbackHercules_check_value_3
-CallbackHercules_load_value_7:
+        jmp short CallbackHercules_compute_value
+CallbackHercules_load_bx_2:
         mov bx, word ptr [bp-0Eh]
         mov cx, word ptr [bp-0Ah]
         mov dx, 0FF00h
@@ -3472,7 +3472,7 @@ CallbackHercules_loop_12:
         inc di
         dec bx
         jne short CallbackHercules_loop_12
-CallbackHercules_check_value_3:
+CallbackHercules_compute_value:
         test word ptr [bp-30h], 1
         je short CallbackHercules_ok
         mov word ptr [si+0Eh], 20h
@@ -3508,9 +3508,9 @@ CallbackBanked3Cd:
         mov word ptr [bp-0Eh], ax
         shl ax, cl
         cmp ax, bx
-        je short CallbackBanked3Cd_load_value
+        je short CallbackBanked3Cd_store_bp_0ch
         inc word ptr [bp-0Eh]
-CallbackBanked3Cd_load_value:
+CallbackBanked3Cd_store_bp_0ch:
         mov ax, word ptr [si+52h]
         mov word ptr [bp-0Ch], ax
         mov ax, word ptr es:[di+1Eh]
@@ -3539,36 +3539,36 @@ CallbackBanked3Cd_load_value:
         cmp ax, 0
         je short CallbackBanked3Cd_loop_6
         cmp ax, 3
-        jne short CallbackBanked3Cd_check_value
+        jne short CallbackBanked3Cd_next
         UFONT_LONGJMP CallbackBanked3Cd_loop_8
-CallbackBanked3Cd_check_value:
+CallbackBanked3Cd_next:
         cmp ax, 1
-        jne short CallbackBanked3Cd_next_step
+        jne short CallbackBanked3Cd_load_cx
         UFONT_LONGJMP CallbackBanked3Cd_loop_10
-CallbackBanked3Cd_next_step:
+CallbackBanked3Cd_load_cx:
         UFONT_LONGJMP CallbackBanked3Cd_loop_12
 CallbackBanked3Cd_loop_6:
         mov cx, word ptr [bp-24h]
 CallbackBanked3Cd_loop_7:
         push cx
         cmp cx, 8
-        jbe short CallbackBanked3Cd_next_step_2
+        jbe short CallbackBanked3Cd_load_glyph_data
         mov cx, 8
-CallbackBanked3Cd_next_step_2:
+CallbackBanked3Cd_load_glyph_data:
         lodsb
         mov ah, al
 CallbackBanked3Cd_loop:
         mov al, byte ptr [bp-2Ch]
         shl ah, 1
-        jb short CallbackBanked3Cd_load_value_2
+        jb short CallbackBanked3Cd_advance_di
         test word ptr [bp-30h], 20h
-        jne short CallbackBanked3Cd_update_index
+        jne short CallbackBanked3Cd_advance_di_2
         mov al, byte ptr [bp-2Eh]
-CallbackBanked3Cd_load_value_2:
+CallbackBanked3Cd_advance_di:
         mov byte ptr es:[di], al
-CallbackBanked3Cd_update_index:
+CallbackBanked3Cd_advance_di_2:
         inc di
-        jne short CallbackBanked3Cd_next_step_3
+        jne short CallbackBanked3Cd_next_2
         inc byte ptr [bp-14h]
         push dx
         push ax
@@ -3583,17 +3583,17 @@ CallbackBanked3Cd_update_index:
         out dx, al
         pop ax
         pop dx
-CallbackBanked3Cd_next_step_3:
+CallbackBanked3Cd_next_2:
         loop CallbackBanked3Cd_loop
         pop cx
         cmp cx, 8
-        jbe short CallbackBanked3Cd_update_index_2
+        jbe short CallbackBanked3Cd_adjust_si
         sub cx, 8
         jmp short CallbackBanked3Cd_loop_7
-CallbackBanked3Cd_update_index_2:
+CallbackBanked3Cd_adjust_si:
         add si, dx
         add di, bx
-        jae short CallbackBanked3Cd_update_index_3
+        jae short CallbackBanked3Cd_decrement_word
         inc byte ptr [bp-14h]
         push dx
         push ax
@@ -3608,32 +3608,32 @@ CallbackBanked3Cd_update_index_2:
         out dx, al
         pop ax
         pop dx
-CallbackBanked3Cd_update_index_3:
+CallbackBanked3Cd_decrement_word:
         dec word ptr [bp-0Ch]
         jne short CallbackBanked3Cd_loop_6
-        UFONT_LONGJMP CallbackBanked3Cd_check_value_3
+        UFONT_LONGJMP CallbackBanked3Cd_compute_value
 CallbackBanked3Cd_loop_8:
         mov cx, word ptr [bp-24h]
 CallbackBanked3Cd_loop_9:
         push cx
         cmp cx, 8
-        jbe short CallbackBanked3Cd_next_step_4
+        jbe short CallbackBanked3Cd_load_glyph_data_2
         mov cx, 8
-CallbackBanked3Cd_next_step_4:
+CallbackBanked3Cd_load_glyph_data_2:
         lodsb
         mov ah, al
 CallbackBanked3Cd_loop_2:
         mov al, byte ptr [bp-2Ch]
         shl ah, 1
-        jb short CallbackBanked3Cd_clear_value
+        jb short CallbackBanked3Cd_advance_di_3
         test word ptr [bp-30h], 20h
-        jne short CallbackBanked3Cd_update_index_4
+        jne short CallbackBanked3Cd_advance_di_4
         mov al, byte ptr [bp-2Eh]
-CallbackBanked3Cd_clear_value:
+CallbackBanked3Cd_advance_di_3:
         xor byte ptr es:[di], al
-CallbackBanked3Cd_update_index_4:
+CallbackBanked3Cd_advance_di_4:
         inc di
-        jne short CallbackBanked3Cd_next_step_5
+        jne short CallbackBanked3Cd_next_3
         inc byte ptr [bp-14h]
         push dx
         push ax
@@ -3648,17 +3648,17 @@ CallbackBanked3Cd_update_index_4:
         out dx, al
         pop ax
         pop dx
-CallbackBanked3Cd_next_step_5:
+CallbackBanked3Cd_next_3:
         loop CallbackBanked3Cd_loop_2
         pop cx
         cmp cx, 8
-        jbe short CallbackBanked3Cd_update_index_5
+        jbe short CallbackBanked3Cd_adjust_si_2
         sub cx, 8
         jmp short CallbackBanked3Cd_loop_9
-CallbackBanked3Cd_update_index_5:
+CallbackBanked3Cd_adjust_si_2:
         add si, dx
         add di, bx
-        jae short CallbackBanked3Cd_update_index_6
+        jae short CallbackBanked3Cd_decrement_word_2
         inc byte ptr [bp-14h]
         push dx
         push ax
@@ -3673,32 +3673,32 @@ CallbackBanked3Cd_update_index_5:
         out dx, al
         pop ax
         pop dx
-CallbackBanked3Cd_update_index_6:
+CallbackBanked3Cd_decrement_word_2:
         dec word ptr [bp-0Ch]
         jne short CallbackBanked3Cd_loop_8
-        UFONT_LONGJMP CallbackBanked3Cd_check_value_3
+        UFONT_LONGJMP CallbackBanked3Cd_compute_value
 CallbackBanked3Cd_loop_10:
         mov cx, word ptr [bp-24h]
 CallbackBanked3Cd_loop_11:
         push cx
         cmp cx, 8
-        jbe short CallbackBanked3Cd_next_step_6
+        jbe short CallbackBanked3Cd_load_glyph_data_3
         mov cx, 8
-CallbackBanked3Cd_next_step_6:
+CallbackBanked3Cd_load_glyph_data_3:
         lodsb
         mov ah, al
 CallbackBanked3Cd_loop_3:
         mov al, byte ptr [bp-2Ch]
         shl ah, 1
-        jb short CallbackBanked3Cd_clear_value_2
+        jb short CallbackBanked3Cd_advance_di_5
         test word ptr [bp-30h], 20h
-        jne short CallbackBanked3Cd_update_index_7
+        jne short CallbackBanked3Cd_advance_di_6
         mov al, byte ptr [bp-2Eh]
-CallbackBanked3Cd_clear_value_2:
+CallbackBanked3Cd_advance_di_5:
         and byte ptr es:[di], al
-CallbackBanked3Cd_update_index_7:
+CallbackBanked3Cd_advance_di_6:
         inc di
-        jne short CallbackBanked3Cd_next_step_7
+        jne short CallbackBanked3Cd_next_4
         inc byte ptr [bp-14h]
         push dx
         push ax
@@ -3713,17 +3713,17 @@ CallbackBanked3Cd_update_index_7:
         out dx, al
         pop ax
         pop dx
-CallbackBanked3Cd_next_step_7:
+CallbackBanked3Cd_next_4:
         loop CallbackBanked3Cd_loop_3
         pop cx
         cmp cx, 8
-        jbe short CallbackBanked3Cd_update_index_8
+        jbe short CallbackBanked3Cd_adjust_si_3
         sub cx, 8
         jmp short CallbackBanked3Cd_loop_11
-CallbackBanked3Cd_update_index_8:
+CallbackBanked3Cd_adjust_si_3:
         add si, dx
         add di, bx
-        jae short CallbackBanked3Cd_update_index_9
+        jae short CallbackBanked3Cd_decrement_word_3
         inc byte ptr [bp-14h]
         push dx
         push ax
@@ -3738,32 +3738,32 @@ CallbackBanked3Cd_update_index_8:
         out dx, al
         pop ax
         pop dx
-CallbackBanked3Cd_update_index_9:
+CallbackBanked3Cd_decrement_word_3:
         dec word ptr [bp-0Ch]
         jne short CallbackBanked3Cd_loop_10
-        jmp short CallbackBanked3Cd_check_value_3
+        jmp short CallbackBanked3Cd_compute_value
 CallbackBanked3Cd_loop_12:
         mov cx, word ptr [bp-24h]
 CallbackBanked3Cd_loop_13:
         push cx
         cmp cx, 8
-        jbe short CallbackBanked3Cd_next_step_8
+        jbe short CallbackBanked3Cd_load_glyph_data_4
         mov cx, 8
-CallbackBanked3Cd_next_step_8:
+CallbackBanked3Cd_load_glyph_data_4:
         lodsb
         mov ah, al
 CallbackBanked3Cd_loop_4:
         mov al, byte ptr [bp-2Ch]
         shl ah, 1
-        jb short CallbackBanked3Cd_check_value_2
+        jb short CallbackBanked3Cd_advance_di_7
         test word ptr [bp-30h], 20h
-        jne short CallbackBanked3Cd_update_index_10
+        jne short CallbackBanked3Cd_advance_di_8
         mov al, byte ptr [bp-2Eh]
-CallbackBanked3Cd_check_value_2:
+CallbackBanked3Cd_advance_di_7:
         or byte ptr es:[di], al
-CallbackBanked3Cd_update_index_10:
+CallbackBanked3Cd_advance_di_8:
         inc di
-        jae short CallbackBanked3Cd_next_step_9
+        jae short CallbackBanked3Cd_next_5
         inc byte ptr [bp-14h]
         push dx
         push ax
@@ -3778,17 +3778,17 @@ CallbackBanked3Cd_update_index_10:
         out dx, al
         pop ax
         pop dx
-CallbackBanked3Cd_next_step_9:
+CallbackBanked3Cd_next_5:
         loop CallbackBanked3Cd_loop_4
         pop cx
         cmp cx, 8
-        jbe short CallbackBanked3Cd_update_index_11
+        jbe short CallbackBanked3Cd_adjust_si_4
         sub cx, 8
         jmp short CallbackBanked3Cd_loop_13
-CallbackBanked3Cd_update_index_11:
+CallbackBanked3Cd_adjust_si_4:
         add si, dx
         add di, bx
-        jae short CallbackBanked3Cd_update_index_12
+        jae short CallbackBanked3Cd_decrement_word_4
         inc byte ptr [bp-14h]
         push dx
         push ax
@@ -3803,13 +3803,13 @@ CallbackBanked3Cd_update_index_11:
         out dx, al
         pop ax
         pop dx
-CallbackBanked3Cd_update_index_12:
+CallbackBanked3Cd_decrement_word_4:
         dec word ptr [bp-0Ch]
         jne short CallbackBanked3Cd_loop_12
-CallbackBanked3Cd_check_value_3:
+CallbackBanked3Cd_compute_value:
         test word ptr [bp-30h], 5
         jne short CallbackBanked3Cd_do_resolve_font_slot
-        UFONT_LONGJMP CallbackBanked3Cd_save_value
+        UFONT_LONGJMP CallbackBanked3Cd_program_hardware
 CallbackBanked3Cd_do_resolve_font_slot:
         mov ax, word ptr [bp-28h]
         push ax
@@ -3818,7 +3818,7 @@ CallbackBanked3Cd_do_resolve_font_slot:
         mov ax, dx
         mov ds, ax
         test word ptr [bp-30h], 4
-        je short CallbackBanked3Cd_check_value_4
+        je short CallbackBanked3Cd_compute_value_2
         mov ax, word ptr [bp-10h]
         mov bx, word ptr [bp+6]
         add bx, word ptr [bp-32h]
@@ -3844,7 +3844,7 @@ CallbackBanked3Cd_do_resolve_font_slot:
 CallbackBanked3Cd_loop_5:
         mov byte ptr es:[di], al
         inc di
-        jae short CallbackBanked3Cd_next_step_10
+        jae short CallbackBanked3Cd_next_6
         inc byte ptr [bp-14h]
         push dx
         push ax
@@ -3859,11 +3859,11 @@ CallbackBanked3Cd_loop_5:
         out dx, al
         pop ax
         pop dx
-CallbackBanked3Cd_next_step_10:
+CallbackBanked3Cd_next_6:
         loop CallbackBanked3Cd_loop_5
-CallbackBanked3Cd_check_value_4:
+CallbackBanked3Cd_compute_value_2:
         test word ptr [bp-30h], 1
-        je short CallbackBanked3Cd_save_value
+        je short CallbackBanked3Cd_program_hardware
         mov word ptr [si+0Eh], 20h
         mov ax, word ptr [bp+0Ah]
         push ax
@@ -3875,7 +3875,7 @@ CallbackBanked3Cd_check_value_4:
         UFONT_FARCALL DRAWGLYPH
         mov ax, word ptr [bp-30h]
         mov word ptr [si+0Eh], ax
-CallbackBanked3Cd_save_value:
+CallbackBanked3Cd_program_hardware:
         push ax
         mov al, 0
         mov ah, al
@@ -3929,9 +3929,9 @@ CallbackGcReg9Bank:
         mov word ptr [bp-0Eh], ax
         shl ax, cl
         cmp ax, bx
-        je short CallbackGcReg9Bank_load_value
+        je short CallbackGcReg9Bank_program_hardware
         inc word ptr [bp-0Eh]
-CallbackGcReg9Bank_load_value:
+CallbackGcReg9Bank_program_hardware:
         mov ax, word ptr [si+52h]
         mov word ptr [bp-0Ch], ax
         mov ax, word ptr es:[di+1Eh]
@@ -3965,166 +3965,166 @@ CallbackGcReg9Bank_load_value:
         cmp ax, 3
         je short CallbackGcReg9Bank_loop_8
         cmp ax, 1
-        jne short CallbackGcReg9Bank_next_step
+        jne short CallbackGcReg9Bank_load_cx
         UFONT_LONGJMP CallbackGcReg9Bank_loop_10
-CallbackGcReg9Bank_next_step:
+CallbackGcReg9Bank_load_cx:
         UFONT_LONGJMP CallbackGcReg9Bank_loop_12
 CallbackGcReg9Bank_loop_6:
         mov cx, word ptr [bp-24h]
 CallbackGcReg9Bank_loop_7:
         push cx
         cmp cx, 8
-        jbe short CallbackGcReg9Bank_next_step_2
+        jbe short CallbackGcReg9Bank_load_glyph_data
         mov cx, 8
-CallbackGcReg9Bank_next_step_2:
+CallbackGcReg9Bank_load_glyph_data:
         lodsb
         mov ah, al
 CallbackGcReg9Bank_loop:
         mov al, byte ptr [bp-2Ch]
         shl ah, 1
-        jb short CallbackGcReg9Bank_next_step_3
+        jb short CallbackGcReg9Bank_copy_data_2
         test word ptr [bp-30h], 20h
-        je short CallbackGcReg9Bank_load_value_2
+        je short CallbackGcReg9Bank_copy_data
         inc di
-        jmp short CallbackGcReg9Bank_next_step_4
-CallbackGcReg9Bank_load_value_2:
+        jmp short CallbackGcReg9Bank_next
+CallbackGcReg9Bank_copy_data:
         mov al, byte ptr [bp-2Eh]
-CallbackGcReg9Bank_next_step_3:
+CallbackGcReg9Bank_copy_data_2:
         stosb
-CallbackGcReg9Bank_next_step_4:
+CallbackGcReg9Bank_next:
         loop CallbackGcReg9Bank_loop
         pop cx
         cmp cx, 8
-        jbe short CallbackGcReg9Bank_update_index
+        jbe short CallbackGcReg9Bank_adjust_si
         sub cx, 8
         jmp short CallbackGcReg9Bank_loop_7
-CallbackGcReg9Bank_update_index:
+CallbackGcReg9Bank_adjust_si:
         add si, dx
         add di, bx
         cmp di, 5000h
-        jb short CallbackGcReg9Bank_update_index_2
+        jb short CallbackGcReg9Bank_decrement_word
         UFONT_FARCALL HelperGcReg9Bank
-CallbackGcReg9Bank_update_index_2:
+CallbackGcReg9Bank_decrement_word:
         dec word ptr [bp-0Ch]
         jne short CallbackGcReg9Bank_loop_6
-        UFONT_LONGJMP CallbackGcReg9Bank_check_value_2
+        UFONT_LONGJMP CallbackGcReg9Bank_compute_value
 CallbackGcReg9Bank_loop_8:
         mov cx, word ptr [bp-24h]
 CallbackGcReg9Bank_loop_9:
         push cx
         cmp cx, 8
-        jbe short CallbackGcReg9Bank_next_step_5
+        jbe short CallbackGcReg9Bank_load_glyph_data_2
         mov cx, 8
-CallbackGcReg9Bank_next_step_5:
+CallbackGcReg9Bank_load_glyph_data_2:
         lodsb
         mov ah, al
 CallbackGcReg9Bank_loop_2:
         mov al, byte ptr [bp-2Ch]
         shl ah, 1
-        jb short CallbackGcReg9Bank_clear_value
+        jb short CallbackGcReg9Bank_advance_di_2
         test word ptr [bp-30h], 20h
-        jne short CallbackGcReg9Bank_load_value_3
-        jmp short CallbackGcReg9Bank_update_index_3
-CallbackGcReg9Bank_load_value_3:
+        jne short CallbackGcReg9Bank_advance_di
+        jmp short CallbackGcReg9Bank_advance_di_3
+CallbackGcReg9Bank_advance_di:
         mov al, byte ptr [bp-2Eh]
-CallbackGcReg9Bank_clear_value:
+CallbackGcReg9Bank_advance_di_2:
         xor byte ptr es:[di], al
-CallbackGcReg9Bank_update_index_3:
+CallbackGcReg9Bank_advance_di_3:
         inc di
         loop CallbackGcReg9Bank_loop_2
         pop cx
         cmp cx, 8
-        jbe short CallbackGcReg9Bank_update_index_4
+        jbe short CallbackGcReg9Bank_adjust_si_2
         sub cx, 8
         jmp short CallbackGcReg9Bank_loop_9
-CallbackGcReg9Bank_update_index_4:
+CallbackGcReg9Bank_adjust_si_2:
         add si, dx
         add di, bx
         cmp di, 5000h
-        jb short CallbackGcReg9Bank_update_index_5
+        jb short CallbackGcReg9Bank_decrement_word_2
         UFONT_FARCALL HelperGcReg9Bank
-CallbackGcReg9Bank_update_index_5:
+CallbackGcReg9Bank_decrement_word_2:
         dec word ptr [bp-0Ch]
         jne short CallbackGcReg9Bank_loop_8
-        UFONT_LONGJMP CallbackGcReg9Bank_check_value_2
+        UFONT_LONGJMP CallbackGcReg9Bank_compute_value
 CallbackGcReg9Bank_loop_10:
         mov cx, word ptr [bp-24h]
 CallbackGcReg9Bank_loop_11:
         push cx
         cmp cx, 8
-        jbe short CallbackGcReg9Bank_next_step_6
+        jbe short CallbackGcReg9Bank_load_glyph_data_3
         mov cx, 8
-CallbackGcReg9Bank_next_step_6:
+CallbackGcReg9Bank_load_glyph_data_3:
         lodsb
         mov ah, al
 CallbackGcReg9Bank_loop_3:
         mov al, byte ptr [bp-2Ch]
         shl ah, 1
-        jb short CallbackGcReg9Bank_clear_value_2
+        jb short CallbackGcReg9Bank_advance_di_5
         test word ptr [bp-30h], 20h
-        jne short CallbackGcReg9Bank_load_value_4
-        jmp short CallbackGcReg9Bank_update_index_6
-CallbackGcReg9Bank_load_value_4:
+        jne short CallbackGcReg9Bank_advance_di_4
+        jmp short CallbackGcReg9Bank_advance_di_6
+CallbackGcReg9Bank_advance_di_4:
         mov al, byte ptr [bp-2Eh]
-CallbackGcReg9Bank_clear_value_2:
+CallbackGcReg9Bank_advance_di_5:
         and byte ptr es:[di], al
-CallbackGcReg9Bank_update_index_6:
+CallbackGcReg9Bank_advance_di_6:
         inc di
         loop CallbackGcReg9Bank_loop_3
         pop cx
         cmp cx, 8
-        jbe short CallbackGcReg9Bank_update_index_7
+        jbe short CallbackGcReg9Bank_adjust_si_3
         sub cx, 8
         jmp short CallbackGcReg9Bank_loop_11
-CallbackGcReg9Bank_update_index_7:
+CallbackGcReg9Bank_adjust_si_3:
         add si, dx
         add di, bx
         cmp di, 5000h
-        jb short CallbackGcReg9Bank_update_index_8
+        jb short CallbackGcReg9Bank_decrement_word_3
         UFONT_FARCALL HelperGcReg9Bank
-CallbackGcReg9Bank_update_index_8:
+CallbackGcReg9Bank_decrement_word_3:
         dec word ptr [bp-0Ch]
         jne short CallbackGcReg9Bank_loop_10
-        jmp short CallbackGcReg9Bank_check_value_2
+        jmp short CallbackGcReg9Bank_compute_value
 CallbackGcReg9Bank_loop_12:
         mov cx, word ptr [bp-24h]
 CallbackGcReg9Bank_loop_13:
         push cx
         cmp cx, 8
-        jbe short CallbackGcReg9Bank_next_step_7
+        jbe short CallbackGcReg9Bank_load_glyph_data_4
         mov cx, 8
-CallbackGcReg9Bank_next_step_7:
+CallbackGcReg9Bank_load_glyph_data_4:
         lodsb
         mov ah, al
 CallbackGcReg9Bank_loop_4:
         mov al, byte ptr [bp-2Ch]
         shl ah, 1
-        jb short CallbackGcReg9Bank_check_value
+        jb short CallbackGcReg9Bank_advance_di_8
         test word ptr [bp-30h], 20h
-        jne short CallbackGcReg9Bank_load_value_5
-        jmp short CallbackGcReg9Bank_update_index_9
-CallbackGcReg9Bank_load_value_5:
+        jne short CallbackGcReg9Bank_advance_di_7
+        jmp short CallbackGcReg9Bank_advance_di_9
+CallbackGcReg9Bank_advance_di_7:
         mov al, byte ptr [bp-2Eh]
-CallbackGcReg9Bank_check_value:
+CallbackGcReg9Bank_advance_di_8:
         or byte ptr es:[di], al
-CallbackGcReg9Bank_update_index_9:
+CallbackGcReg9Bank_advance_di_9:
         inc di
         loop CallbackGcReg9Bank_loop_4
         pop cx
         cmp cx, 8
-        jbe short CallbackGcReg9Bank_update_index_10
+        jbe short CallbackGcReg9Bank_adjust_si_4
         sub cx, 8
         jmp short CallbackGcReg9Bank_loop_13
-CallbackGcReg9Bank_update_index_10:
+CallbackGcReg9Bank_adjust_si_4:
         add si, dx
         add di, bx
         cmp di, 5000h
-        jb short CallbackGcReg9Bank_update_index_11
+        jb short CallbackGcReg9Bank_decrement_word_4
         UFONT_FARCALL HelperGcReg9Bank
-CallbackGcReg9Bank_update_index_11:
+CallbackGcReg9Bank_decrement_word_4:
         dec word ptr [bp-0Ch]
         jne short CallbackGcReg9Bank_loop_12
-CallbackGcReg9Bank_check_value_2:
+CallbackGcReg9Bank_compute_value:
         test word ptr [bp-30h], 5
         jne short CallbackGcReg9Bank_do_resolve_font_slot
         jmp short CallbackGcReg9Bank_ok
@@ -4136,7 +4136,7 @@ CallbackGcReg9Bank_do_resolve_font_slot:
         mov ax, dx
         mov ds, ax
         test word ptr [bp-30h], 4
-        je short CallbackGcReg9Bank_check_value_3
+        je short CallbackGcReg9Bank_compute_value_2
         mov ax, word ptr [bp+6]
         add ax, word ptr [bp-32h]
         mov bx, ax
@@ -4168,7 +4168,7 @@ CallbackGcReg9Bank_do_resolve_font_slot:
 CallbackGcReg9Bank_loop_5:
         stosb
         loop CallbackGcReg9Bank_loop_5
-CallbackGcReg9Bank_check_value_3:
+CallbackGcReg9Bank_compute_value_2:
         test word ptr [bp-30h], 1
         je short CallbackGcReg9Bank_ok
         mov word ptr [si+0Eh], 20h
@@ -4255,9 +4255,9 @@ CallbackTsengBank:
         mov word ptr [bp-0Eh], ax
         shl ax, cl
         cmp ax, bx
-        je short CallbackTsengBank_load_value
+        je short CallbackTsengBank_program_hardware
         inc word ptr [bp-0Eh]
-CallbackTsengBank_load_value:
+CallbackTsengBank_program_hardware:
         mov ax, word ptr [si+52h]
         mov word ptr [bp-0Ch], ax
         mov ax, word ptr es:[di+1Eh]
@@ -4319,169 +4319,169 @@ CallbackTsengBank_load_value:
         cmp ax, 3
         je short CallbackTsengBank_loop_8
         cmp ax, 1
-        jne short CallbackTsengBank_next_step
+        jne short CallbackTsengBank_load_cx
         UFONT_LONGJMP CallbackTsengBank_loop_10
-CallbackTsengBank_next_step:
+CallbackTsengBank_load_cx:
         UFONT_LONGJMP CallbackTsengBank_loop_12
 CallbackTsengBank_loop_6:
         mov cx, word ptr [bp-24h]
 CallbackTsengBank_loop_7:
         push cx
         cmp cx, 8
-        jbe short CallbackTsengBank_next_step_2
+        jbe short CallbackTsengBank_load_glyph_data
         mov cx, 8
-CallbackTsengBank_next_step_2:
+CallbackTsengBank_load_glyph_data:
         lodsb
         mov ah, al
 CallbackTsengBank_loop:
         mov al, byte ptr [bp-2Ch]
         shl ah, 1
-        jb short CallbackTsengBank_load_value_2
+        jb short CallbackTsengBank_advance_di
         test word ptr [bp-30h], 20h
-        jne short CallbackTsengBank_update_index
+        jne short CallbackTsengBank_advance_di_2
         mov al, byte ptr [bp-2Eh]
-CallbackTsengBank_load_value_2:
+CallbackTsengBank_advance_di:
         mov byte ptr es:[di], al
-CallbackTsengBank_update_index:
+CallbackTsengBank_advance_di_2:
         inc di
-        jne short CallbackTsengBank_next_step_3
+        jne short CallbackTsengBank_next
         UFONT_FARCALL HelperTsengBankSwitch
-CallbackTsengBank_next_step_3:
+CallbackTsengBank_next:
         loop CallbackTsengBank_loop
         pop cx
         cmp cx, 8
-        jbe short CallbackTsengBank_update_index_2
+        jbe short CallbackTsengBank_adjust_si
         sub cx, 8
         jmp short CallbackTsengBank_loop_7
-CallbackTsengBank_update_index_2:
+CallbackTsengBank_adjust_si:
         add si, dx
         add di, bx
-        jae short CallbackTsengBank_update_index_3
+        jae short CallbackTsengBank_decrement_word
         UFONT_FARCALL HelperTsengBankSwitch
-CallbackTsengBank_update_index_3:
+CallbackTsengBank_decrement_word:
         dec word ptr [bp-0Ch]
         jne short CallbackTsengBank_loop_6
-        UFONT_LONGJMP CallbackTsengBank_check_value_2
+        UFONT_LONGJMP CallbackTsengBank_compute_value
 CallbackTsengBank_loop_8:
         mov cx, word ptr [bp-24h]
 CallbackTsengBank_loop_9:
         push cx
         cmp cx, 8
-        jbe short CallbackTsengBank_next_step_4
+        jbe short CallbackTsengBank_load_glyph_data_2
         mov cx, 8
-CallbackTsengBank_next_step_4:
+CallbackTsengBank_load_glyph_data_2:
         lodsb
         mov ah, al
 CallbackTsengBank_loop_2:
         mov al, byte ptr [bp-2Ch]
         shl ah, 1
-        jb short CallbackTsengBank_clear_value
+        jb short CallbackTsengBank_advance_di_3
         test word ptr [bp-30h], 20h
-        jne short CallbackTsengBank_update_index_4
+        jne short CallbackTsengBank_advance_di_4
         mov al, byte ptr [bp-2Eh]
-CallbackTsengBank_clear_value:
+CallbackTsengBank_advance_di_3:
         xor byte ptr es:[di], al
-CallbackTsengBank_update_index_4:
+CallbackTsengBank_advance_di_4:
         inc di
-        jne short CallbackTsengBank_next_step_5
+        jne short CallbackTsengBank_next_2
         UFONT_FARCALL HelperTsengBankSwitch
-CallbackTsengBank_next_step_5:
+CallbackTsengBank_next_2:
         loop CallbackTsengBank_loop_2
         pop cx
         cmp cx, 8
-        jbe short CallbackTsengBank_update_index_5
+        jbe short CallbackTsengBank_adjust_si_2
         sub cx, 8
         jmp short CallbackTsengBank_loop_9
-CallbackTsengBank_update_index_5:
+CallbackTsengBank_adjust_si_2:
         add si, dx
         add di, bx
-        jae short CallbackTsengBank_update_index_6
+        jae short CallbackTsengBank_decrement_word_2
         UFONT_FARCALL HelperTsengBankSwitch
-CallbackTsengBank_update_index_6:
+CallbackTsengBank_decrement_word_2:
         dec word ptr [bp-0Ch]
         jne short CallbackTsengBank_loop_8
-        UFONT_LONGJMP CallbackTsengBank_check_value_2
+        UFONT_LONGJMP CallbackTsengBank_compute_value
 CallbackTsengBank_loop_10:
         mov cx, word ptr [bp-24h]
 CallbackTsengBank_loop_11:
         push cx
         cmp cx, 8
-        jbe short CallbackTsengBank_next_step_6
+        jbe short CallbackTsengBank_load_glyph_data_3
         mov cx, 8
-CallbackTsengBank_next_step_6:
+CallbackTsengBank_load_glyph_data_3:
         lodsb
         mov ah, al
 CallbackTsengBank_loop_3:
         mov al, byte ptr [bp-2Ch]
         shl ah, 1
-        jb short CallbackTsengBank_clear_value_2
+        jb short CallbackTsengBank_advance_di_5
         test word ptr [bp-30h], 20h
-        jne short CallbackTsengBank_update_index_7
+        jne short CallbackTsengBank_advance_di_6
         mov al, byte ptr [bp-2Eh]
-CallbackTsengBank_clear_value_2:
+CallbackTsengBank_advance_di_5:
         and byte ptr es:[di], al
-CallbackTsengBank_update_index_7:
+CallbackTsengBank_advance_di_6:
         inc di
-        jne short CallbackTsengBank_next_step_7
+        jne short CallbackTsengBank_next_3
         UFONT_FARCALL HelperTsengBankSwitch
-CallbackTsengBank_next_step_7:
+CallbackTsengBank_next_3:
         loop CallbackTsengBank_loop_3
         pop cx
         cmp cx, 8
-        jbe short CallbackTsengBank_update_index_8
+        jbe short CallbackTsengBank_adjust_si_3
         sub cx, 8
         jmp short CallbackTsengBank_loop_11
-CallbackTsengBank_update_index_8:
+CallbackTsengBank_adjust_si_3:
         add si, dx
         add di, bx
-        jae short CallbackTsengBank_update_index_9
+        jae short CallbackTsengBank_decrement_word_3
         UFONT_FARCALL HelperTsengBankSwitch
-CallbackTsengBank_update_index_9:
+CallbackTsengBank_decrement_word_3:
         dec word ptr [bp-0Ch]
         jne short CallbackTsengBank_loop_10
-        jmp short CallbackTsengBank_check_value_2
+        jmp short CallbackTsengBank_compute_value
 CallbackTsengBank_loop_12:
         mov cx, word ptr [bp-24h]
 CallbackTsengBank_loop_13:
         push cx
         cmp cx, 8
-        jbe short CallbackTsengBank_next_step_8
+        jbe short CallbackTsengBank_load_glyph_data_4
         mov cx, 8
-CallbackTsengBank_next_step_8:
+CallbackTsengBank_load_glyph_data_4:
         lodsb
         mov ah, al
 CallbackTsengBank_loop_4:
         mov al, byte ptr [bp-2Ch]
         shl ah, 1
-        jb short CallbackTsengBank_check_value
+        jb short CallbackTsengBank_advance_di_7
         test word ptr [bp-30h], 20h
-        jne short CallbackTsengBank_update_index_10
+        jne short CallbackTsengBank_advance_di_8
         mov al, byte ptr [bp-2Eh]
-CallbackTsengBank_check_value:
+CallbackTsengBank_advance_di_7:
         or byte ptr es:[di], al
-CallbackTsengBank_update_index_10:
+CallbackTsengBank_advance_di_8:
         inc di
-        jae short CallbackTsengBank_next_step_9
+        jae short CallbackTsengBank_next_4
         UFONT_FARCALL HelperTsengBankSwitch
-CallbackTsengBank_next_step_9:
+CallbackTsengBank_next_4:
         loop CallbackTsengBank_loop_4
         pop cx
         cmp cx, 8
-        jbe short CallbackTsengBank_update_index_11
+        jbe short CallbackTsengBank_adjust_si_4
         sub cx, 8
         jmp short CallbackTsengBank_loop_13
-CallbackTsengBank_update_index_11:
+CallbackTsengBank_adjust_si_4:
         add si, dx
         add di, bx
-        jae short CallbackTsengBank_update_index_12
+        jae short CallbackTsengBank_decrement_word_4
         UFONT_FARCALL HelperTsengBankSwitch
-CallbackTsengBank_update_index_12:
+CallbackTsengBank_decrement_word_4:
         dec word ptr [bp-0Ch]
         jne short CallbackTsengBank_loop_12
-CallbackTsengBank_check_value_2:
+CallbackTsengBank_compute_value:
         test word ptr [bp-30h], 5
         jne short CallbackTsengBank_do_resolve_font_slot
-        UFONT_LONGJMP CallbackTsengBank_save_value
+        UFONT_LONGJMP CallbackTsengBank_program_hardware_2
 CallbackTsengBank_do_resolve_font_slot:
         mov ax, word ptr [bp-28h]
         push ax
@@ -4490,7 +4490,7 @@ CallbackTsengBank_do_resolve_font_slot:
         mov ax, dx
         mov ds, ax
         test word ptr [bp-30h], 4
-        je short CallbackTsengBank_check_value_3
+        je short CallbackTsengBank_compute_value_2
         mov ax, word ptr [bp-10h]
         mov bx, word ptr [bp+6]
         add bx, word ptr [bp-32h]
@@ -4543,13 +4543,13 @@ CallbackTsengBank_do_resolve_font_slot:
 CallbackTsengBank_loop_5:
         mov byte ptr es:[di], al
         inc di
-        jae short CallbackTsengBank_next_step_10
+        jae short CallbackTsengBank_next_5
         UFONT_FARCALL HelperTsengBankSwitch
-CallbackTsengBank_next_step_10:
+CallbackTsengBank_next_5:
         loop CallbackTsengBank_loop_5
-CallbackTsengBank_check_value_3:
+CallbackTsengBank_compute_value_2:
         test word ptr [bp-30h], 1
-        je short CallbackTsengBank_save_value
+        je short CallbackTsengBank_program_hardware_2
         mov word ptr [si+0Eh], 20h
         mov ax, word ptr [bp+0Ah]
         push ax
@@ -4562,7 +4562,7 @@ CallbackTsengBank_check_value_3:
         mov ax, word ptr [bp-30h]
         mov word ptr [si+0Eh], ax
         jmp short CallbackTsengBank_ok
-CallbackTsengBank_save_value:
+CallbackTsengBank_program_hardware_2:
         push ax
         push bx
         mov bh, 0
@@ -4664,9 +4664,9 @@ DRAWSTRING_do_resolve_font_slot:
         mov ax, word ptr es:[di+16h]
         mov word ptr [bp-0Ah], ax
         test word ptr es:[di+0Eh], 10h
-        jne short DRAWSTRING_check_value
+        jne short DRAWSTRING_next
         mov word ptr [bp-8], 0
-DRAWSTRING_check_value:
+DRAWSTRING_next:
         cmp word ptr [U+414h], 1
         jne short DRAWSTRING_do_lock_block
         mov ax, word ptr [U+410h]
@@ -4684,10 +4684,10 @@ DRAWSTRING_do_lock_block:
         mov word ptr [bp-4], dx
         mov word ptr [bp-6], bx
         cmp ax, 0
-        je short DRAWSTRING_load_value
+        je short DRAWSTRING_copy_data
         mov word ptr [bp-2], ax
         UFONT_LONGJMP DRAWSTRING_done
-DRAWSTRING_load_value:
+DRAWSTRING_copy_data:
         mov ax, word ptr [bp-4]
         mov ds, ax
         mov si, word ptr [bp-6]
@@ -4709,10 +4709,10 @@ DRAWSTRING_load_value:
         sub di, word ptr [bp+0Ah]
         dec di
         cmp di, 0
-        ja short DRAWSTRING_load_value_2
+        ja short DRAWSTRING_store_bp_0ch
         mov word ptr [bp-2], 0
         UFONT_LONGJMP DRAWSTRING_done
-DRAWSTRING_load_value_2:
+DRAWSTRING_store_bp_0ch:
         mov word ptr [bp-0Ch], di
         mov word ptr [bp-0Eh], 0
         mov ax, word ptr [bp+0Ch]
@@ -4723,12 +4723,12 @@ DRAWSTRING_loop:
         mov al, byte ptr es:[di]
         xor ah, ah
         cmp ax, word ptr [si+24h]
-        jb short DRAWSTRING_update_index_2
+        jb short DRAWSTRING_advance_di
         cmp ax, word ptr [si+26h]
-        ja short DRAWSTRING_update_index_2
+        ja short DRAWSTRING_advance_di
         mov ax, word ptr [bp-8]
         cmp ax, 0
-        jne short DRAWSTRING_update_index
+        jne short DRAWSTRING_adjust_word
         mov bl, byte ptr es:[di]
         xor bh, bh
         sub bx, word ptr [si+24h]
@@ -4740,48 +4740,48 @@ DRAWSTRING_loop:
         mov ax, word ptr es:[bx]
         pop es
         cmp cx, 1
-        je short DRAWSTRING_update_index
+        je short DRAWSTRING_adjust_word
         add ax, word ptr [bp-0Ah]
-DRAWSTRING_update_index:
+DRAWSTRING_adjust_word:
         add word ptr [bp-0Eh], ax
-DRAWSTRING_update_index_2:
+DRAWSTRING_advance_di:
         inc di
         loop DRAWSTRING_loop
         mov bx, word ptr [bp-10h]
         cmp bx, 108h
-        je short DRAWSTRING_load_value_3
+        je short DRAWSTRING_load_ax
         cmp bh, 2
-        jne short DRAWSTRING_check_value_2
+        jne short DRAWSTRING_next_2
         mov ax, word ptr [bp-0Eh]
         shr ax, 1
         sub word ptr [bp+8], ax
-        jmp short DRAWSTRING_check_value_3
-DRAWSTRING_check_value_2:
+        jmp short DRAWSTRING_next_3
+DRAWSTRING_next_2:
         cmp bh, 4
-        jne short DRAWSTRING_check_value_3
+        jne short DRAWSTRING_next_3
         mov ax, word ptr [bp-0Eh]
         sub word ptr [bp+8], ax
-        jmp short DRAWSTRING_check_value_3
-DRAWSTRING_check_value_3:
+        jmp short DRAWSTRING_next_3
+DRAWSTRING_next_3:
         cmp bl, 1
-        jne short DRAWSTRING_check_value_4
+        jne short DRAWSTRING_next_4
         mov ax, word ptr [si+52h]
         sub word ptr [bp+6], ax
-        jmp short DRAWSTRING_load_value_3
-DRAWSTRING_check_value_4:
+        jmp short DRAWSTRING_load_ax
+DRAWSTRING_next_4:
         cmp bl, 2
-        jne short DRAWSTRING_check_value_5
+        jne short DRAWSTRING_next_5
         mov ax, word ptr [si+2Ah]
         sub word ptr [bp+6], ax
-        jmp short DRAWSTRING_load_value_3
-DRAWSTRING_check_value_5:
+        jmp short DRAWSTRING_load_ax
+DRAWSTRING_next_5:
         cmp bl, 4
-        jne short DRAWSTRING_load_value_3
+        jne short DRAWSTRING_load_ax
         mov ax, word ptr [si+52h]
         shr ax, 1
         sub word ptr [bp+6], ax
-        jmp short DRAWSTRING_load_value_3
-DRAWSTRING_load_value_3:
+        jmp short DRAWSTRING_load_ax
+DRAWSTRING_load_ax:
         mov ax, word ptr [bp+0Ch]
         mov es, ax
         mov di, word ptr [bp+0Ah]
@@ -4789,9 +4789,9 @@ DRAWSTRING_loop_2:
         mov al, byte ptr es:[di]
         xor ah, ah
         cmp ax, word ptr [si+24h]
-        jb short DRAWSTRING_update_index_4
+        jb short DRAWSTRING_advance_di_2
         cmp ax, word ptr [si+26h]
-        ja short DRAWSTRING_update_index_4
+        ja short DRAWSTRING_advance_di_2
         push ax
         mov ax, word ptr [bp+8]
         push ax
@@ -4799,14 +4799,14 @@ DRAWSTRING_loop_2:
         push ax
         UFONT_FARCALL DRAWGLYPH
         test word ptr [bp-12h], 8
-        je short DRAWSTRING_load_value_4
+        je short DRAWSTRING_load_ax_2
         mov ax, word ptr [si+52h]
         add word ptr [bp+6], ax
-        jmp short DRAWSTRING_update_index_4
-DRAWSTRING_load_value_4:
+        jmp short DRAWSTRING_advance_di_2
+DRAWSTRING_load_ax_2:
         mov ax, word ptr [bp-8]
         cmp ax, 0
-        jne short DRAWSTRING_update_index_3
+        jne short DRAWSTRING_adjust_word_2
         mov bl, byte ptr es:[di]
         xor bh, bh
         sub bx, word ptr [si+24h]
@@ -4818,9 +4818,9 @@ DRAWSTRING_load_value_4:
         mov ax, word ptr es:[bx]
         pop es
         add ax, word ptr [bp-0Ah]
-DRAWSTRING_update_index_3:
+DRAWSTRING_adjust_word_2:
         add word ptr [bp+8], ax
-DRAWSTRING_update_index_4:
+DRAWSTRING_advance_di_2:
         inc di
         dec word ptr [bp-0Ch]
         jne short DRAWSTRING_loop_2
