@@ -23,7 +23,7 @@ type
   end;
 
 var
-  GraphicsColourFlag: Byte;  { DS:0x179A }
+  { GraphicsColourFlag (DS:0x179A) is shared with UUI and declared there. }
   ImageHandle: Word;         { DS:0x189C }
   ArchiveFileName: string;   { DS:0x179C }
 

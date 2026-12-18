@@ -67,8 +67,8 @@ The Pascal source lives in `pascal/` by original module (see
 | Joystick / options | `0x0f340` | `UOPTIONS.PAS` (reconstructed) |
 | UI/text wrappers | `0x10490` | `UUI.PAS` |
 | Image loader | `0x14c60` | `UIMAGE.PAS` (in progress) |
-| Font library | `0x150c0` | `UFONT.C` (Turbo C 2.01/asm implementation) + `UFONT.PAS` (TP5 invocation stub) |
-| PCX library | `0x182e0` | `UPCX.PAS` |
+| Font library | `0x150c0` | `UFONTASM.ASM` (complete raw assembly) + `UFONT.PAS` (TP5 invocation stub); `UFONT.C` retained as semantic reference |
+| PCX library | `0x182e0` | `UPCXASM.ASM` (complete raw assembly) + `UPCX.PAS` (TP5 invocation stub) |
 | Memory/interrupt helpers | `0x1ce10` | `UMEM.PAS` |
 | Game data tables | shared DS | `UGDATA.PAS` |
 
@@ -110,17 +110,19 @@ segment addresses and external far-call link targets were allowed to differ.
 | UUI | `0x10490` | `0x47c5 / 0x47c5` | `82/82` starts + interrupt wrapper | **Match** modulo allowed DS/link addresses; 83/83 functions, 6575/6575 instructions, zero data/string-gap differences; PlayNote uses the original Real48 division target (`Round(Freq / 2.0)` at `0x10490:0445`) |
 | UIMAGE | `0x14c60` | `0x45e / 0x45e` | `6/6` | Match modulo DS/code-segment addresses after fixing `TPCXHeader` to 128 bytes, parameter order and reserved local frame layout |
 | UFONT (`UFONTASM.ASM` + TP `UFONT.PAS` stub) | `0x150c0` | original `0x321e` / U data `0xc6e`; reconstruction code `0x321e` / U data `0xc6e` (+6 bytes VersionChars unit data) | all 23 public entries and internal offsets match; TP-init stub exact | **Instruction-identical modulo relocated operands**: complete original module reconstructed as raw assembly in `UFONTASM.ASM` (5144 instructions, original order/encodings). Code span exact `0x321e`; differences limited to relocated U/VersionChars offsets and code-segment operands in far calls/callback tables. Full project builds `OREGON.EXE` |
-| UPCX | `0x182e0` | `0x4b2a / 0x4db2` | 49/49 MAP offsets; 79/79 original entries | **Residual only**: original code span `0x4b2a` + `0x288` TP init/link tail; 506/19242 prefix bytes differ (2.63%) from prologue/epilogue/result-order/value-string residuals |
+| UPCX (`UPCXASM.ASM` + TP `UPCX.PAS` stub) | `0x182e0` | original `0x4b2a`; reconstruction code `0x4b2a` | 49/49 public entries and internal offsets match; TP-init wrapper exact | **Instruction-identical modulo relocated operands**: complete original module code span reconstructed as raw assembly in `UPCXASM.ASM`; linked code segment is exactly `0x4b2a` bytes, all 7566 original instructions/offsets preserved, and the 948 differing bytes are only relocated `CDATA`/`BDATA` data offsets and data/code-segment words in `mov ax, seg`/`lcall`/callback immediates. Full project produces a runnable `OREGON.EXE` |
 | UMEM | `0x1ce10` | `0x94 / 0xc6` | first offset `0` matches | **Residual compiler-ABI limitation**: original compact prologue/epilogue (`8bec`/no `mov sp,bp`) and copy-free value-string access cannot be emitted by TP5 source constructs while retaining the UUI literal-call interface; `var` experiment reached `0x9a` but broke UUI/full build |
 | UGDATA | shared DS | data-only | n/a | No code segment generated; constants are reconstructed DS tables |
 
 The fixes in `UIMAGE.PAS`, `USAVE.PAS`, `USETUP.PAS`, `UARRIVAL.PAS` and
 `UUI.PAS` bring those modules to instruction-level parity modulo allowed
-absolute/link addresses. `UFONT` is now linked as the complete raw assembly
-reconstruction in `UFONTASM.ASM` through the `UFONT.PAS` invocation stub, with
-exact original code span, instruction encodings and offsets modulo relocated
-data/code-segment operands; `UPCX.PAS` preserves all original function entries
-with documented compiler-emission residuals; `UMEM.PAS` retains a TP5
-prologue/value-string ABI limitation.
+absolute/link addresses. `UFONT` and `UPCX` are linked as complete raw assembly
+reconstructions in `UFONTASM.ASM` and `UPCXASM.ASM` through their `UFONT.PAS`
+and `UPCX.PAS` invocation stubs, with exact original code spans, instruction
+encodings and offsets modulo relocated data/code-segment operands. `UMEM.PAS`
+retains a TP5 prologue/value-string ABI limitation. Runtime fixes include the
+main program `{$M 65520,0,163840}` directive (64K stack plus enough DOS memory
+for UFONT allocations) and sharing `UUI.GraphicsColourFlag` with `UIMAGE` so
+CGA fallback selects the matching `LOGO.004`/`OTCGA.PCL` resources.
 Exact compiler flags, directives, hashes and build commands are recorded in
 `pascal/COMPILER_SETTINGS.md`.
