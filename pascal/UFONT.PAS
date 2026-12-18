@@ -29,7 +29,7 @@ function SetFontColors(ForegroundColor, BackgroundColor: Word): Integer;
 function SetFontStyle(StyleWord, AttributeMask: Word): Integer;
 function SetFontLayoutFlags(LayoutFlags: Word): Integer;
 function SetFontFlags(FontFlags: Word): Integer;
-function SetFontField14(FixedAdvance: Word): Integer;
+function SetFontFixedAdvance(FixedAdvance: Word): Integer;
 function SetFontSpacing(CharSpacing: Word): Integer;
 function SetFontYAdjust(YAdjust: Word): Integer;
 function SetFontRenderMode(RenderMode: Word): Integer;
@@ -63,7 +63,7 @@ function SetFontColors(ForegroundColor, BackgroundColor: Word): Integer; externa
 function SetFontStyle(StyleWord, AttributeMask: Word): Integer; external;
 function SetFontLayoutFlags(LayoutFlags: Word): Integer; external;
 function SetFontFlags(FontFlags: Word): Integer; external;
-function SetFontField14(FixedAdvance: Word): Integer; external;
+function SetFontFixedAdvance(FixedAdvance: Word): Integer; external;
 function SetFontSpacing(CharSpacing: Word): Integer; external;
 function SetFontYAdjust(YAdjust: Word): Integer; external;
 function SetFontRenderMode(RenderMode: Word): Integer; external;

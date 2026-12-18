@@ -39,7 +39,7 @@
  *   0x1226 CreateBuiltinFont           0x13BE UnloadFont
  *   0x1427 SetFontColors               0x1471 SetFontStyle
  *   0x14BB SetFontLayoutFlags              0x14FE SetFontFlags
- *   0x1541 SetFontField14              0x1584 SetFontSpacing
+ *   0x1541 SetFontFixedAdvance              0x1584 SetFontSpacing
  *   0x15C7 SetFontYAdjust              0x160A SetFontRenderMode
  *   0x164D DrawGlyph                   0x174A InstallDrivers
  *   0x191E callback mode 0 (CGA 4col)  0x1CDE callback mode 1 (CGA 2col)
@@ -127,14 +127,14 @@ typedef struct UFONT_PACKED {
     uint16_t slot;        /* +0x00 */
     uint16_t mem_ofs;     /* +0x02 */
     uint16_t mem_seg;     /* +0x04 */
-    uint16_t attr06;      /* +0x06 */
+    uint16_t alignment_flags;      /* +0x06 */
     uint16_t color_fg;    /* +0x08 */
     uint16_t color_bg;    /* +0x0A */
     uint16_t layout_flags;    /* +0x0C */
     uint16_t flags;       /* +0x0E */
     uint16_t style;       /* +0x10 */
     uint16_t y_adjust;    /* +0x12 */
-    uint16_t field_14;    /* +0x14 */
+    uint16_t fixed_advance;    /* +0x14 */
     uint16_t spacing;     /* +0x16 */
 } TSlotRec;
 
@@ -143,7 +143,7 @@ typedef struct UFONT_PACKED {
     u8  index_byte;          /* +0x00 */
     u8  reserved[0x15];      /* +0x01..+0x15 */
     u8  video_mode;          /* +0x16 */
-    u8  field_17;            /* +0x17 */
+    u8  mode_flags;            /* +0x17 */
     uint16_t width;               /* +0x18 */
     uint16_t height;              /* +0x1A */
     u8  bits_per_pixel;      /* +0x1C */
@@ -528,14 +528,14 @@ static int ufont_load_font_data(TMemHandle h, FarPtr filename);
 int  LoadFont(uint16_t mode, FarPtr filename);
 int  CreateBuiltinFont(uint16_t mode, uint16_t font_type);
 int  UnloadFont(uint16_t handle);
-int  SetFontColors(uint16_t fg, uint16_t bg);
-int  SetFontStyle(uint16_t a, uint16_t b);
-int  SetFontLayoutFlags(uint16_t value);
-int  SetFontFlags(uint16_t value);
-int  SetFontField14(uint16_t value);
-int  SetFontSpacing(uint16_t value);
-int  SetFontYAdjust(uint16_t value);
-int  SetFontRenderMode(uint16_t value);
+int  SetFontColors(uint16_t ForegroundColor, uint16_t BackgroundColor);
+int  SetFontStyle(uint16_t StyleWord, uint16_t AttributeMask);
+int  SetFontLayoutFlags(uint16_t LayoutFlags);
+int  SetFontFlags(uint16_t FontFlags);
+int  SetFontFixedAdvance(uint16_t FixedAdvance);
+int  SetFontSpacing(uint16_t CharSpacing);
+int  SetFontYAdjust(uint16_t YAdjust);
+int  SetFontRenderMode(uint16_t RenderMode);
 int  DrawGlyph(uint16_t ch, uint16_t x, uint16_t y);
 void InstallDrivers(void);
 
@@ -687,7 +687,7 @@ static int ufont_register_font(TMemHandle h)
     if (err != 0)
         { UFONT_LEAVE(); return err; }
 
-    dst->field_14 = block_rd16(base, 0x32);
+    dst->fixed_advance = block_rd16(base, 0x32);
     dst->y_adjust = 0;
     dst->spacing = 0;
     { UFONT_LEAVE(); return slot; }
@@ -1247,19 +1247,20 @@ close_file:
  * ========================================================================= */
 
 /* =========================================================================
- * 0x150C0:1471 -- SetFontStyle(A, B): attr06 = swap_bytes(A) | B.
+ * 0x150C0:1471 -- SetFontStyle(StyleWord, AttributeMask): alignment_flags =
+ * swap_bytes(StyleWord) | AttributeMask.
  * ========================================================================= */
 
 /* =========================================================================
- * 0x150C0:14BB -- SetFontLayoutFlags(value).
+ * 0x150C0:14BB -- SetFontLayoutFlags(LayoutFlags).
  * ========================================================================= */
 
 /* =========================================================================
- * 0x150C0:14FE -- SetFontFlags(value): store object flag bits (+0x0E).
+ * 0x150C0:14FE -- SetFontFlags(FontFlags): store object flag bits (+0x0E).
  * ========================================================================= */
 
 /* =========================================================================
- * 0x150C0:1541 -- SetFontField14(value): fixed glyph advance / width.
+ * 0x150C0:1541 -- SetFontFixedAdvance(FixedAdvance): fixed glyph advance / width.
  * ========================================================================= */
 
 /* =========================================================================
@@ -1300,7 +1301,7 @@ close_file:
  * 0x150C0:301F -- DrawString(pascal_string_far_ptr, x, y).
  * Copies the length-prefixed string to a 0x92-byte local buffer, scans for
  * NUL up to 0x80 bytes, measures width (respecting fixed advance, spacing
- * and alignment in attr06), renders each glyph with DrawGlyph and advances
+ * and alignment in alignment_flags), renders each glyph with DrawGlyph and advances
  * X (or Y when layout_flags bit 3 is set).
  * ========================================================================= */
 #endif
@@ -1713,14 +1714,14 @@ void InitLibrary(void)
     p->slot = 0;
     p->mem_ofs = 0;
     p->mem_seg = 0;
-    p->attr06 = 0x0102;
+    p->alignment_flags = 0x0102;
     p->color_fg = 0x000F;
     p->color_bg = 0;
     p->layout_flags = 4;
     p->flags = 0;
     p->style = 0;
     p->y_adjust = 0;
-    p->field_14 = 0;
+    p->fixed_advance = 0;
     p->spacing = 0;
     for (i = 1; i <= 0x32; i++)
         U.font_slots[i].slot = 0xFFFF;
@@ -1744,133 +1745,133 @@ void InitLibrary(void)
 
     /* Entry 0: 320x200 4-colour CGA (BIOS mode 4) */
     d = &U.mode_table[0];
-    d->video_mode = 0x04; d->field_17 = 2; d->width = 0x0140; d->height = 0x00C8;
+    d->video_mode = 0x04; d->mode_flags = 2; d->width = 0x0140; d->height = 0x00C8;
     d->bits_per_pixel = 1; d->pages = 1; d->video_seg = 0xB800;
     d->page_size = 0; d->mode_kind = 1;
 
     /* Entry 1: 640x200 2-colour CGA (BIOS mode 6) */
     d = &U.mode_table[1];
-    d->video_mode = 0x06; d->field_17 = 1; d->width = 0x0280; d->height = 0x00C8;
+    d->video_mode = 0x06; d->mode_flags = 1; d->width = 0x0280; d->height = 0x00C8;
     d->bits_per_pixel = 1; d->pages = 1; d->video_seg = 0xB800;
     d->page_size = 0; d->mode_kind = 2;
 
     /* Entry 2: 320x200 16-colour EGA (mode 0Dh) */
     d = &U.mode_table[2];
-    d->video_mode = 0x0D; d->field_17 = 1; d->width = 0x0140; d->height = 0x00C8;
+    d->video_mode = 0x0D; d->mode_flags = 1; d->width = 0x0140; d->height = 0x00C8;
     d->bits_per_pixel = 4; d->pages = 8; d->video_seg = 0xA000;
     d->page_size = 0x2000; d->mode_kind = 3;
 
     /* Entry 3: 640x200 16-colour EGA (mode 0Eh) */
     d = &U.mode_table[3];
-    d->video_mode = 0x0E; d->field_17 = 1; d->width = 0x0280; d->height = 0x00C8;
+    d->video_mode = 0x0E; d->mode_flags = 1; d->width = 0x0280; d->height = 0x00C8;
     d->bits_per_pixel = 4; d->pages = 4; d->video_seg = 0xA000;
     d->page_size = 0x4000; d->mode_kind = 3;
 
     /* Entry 4: 640x350 mono EGA (mode 0Fh) */
     d = &U.mode_table[4];
-    d->video_mode = 0x0F; d->field_17 = 1; d->width = 0x0280; d->height = 0x015E;
+    d->video_mode = 0x0F; d->mode_flags = 1; d->width = 0x0280; d->height = 0x015E;
     d->bits_per_pixel = 1; d->pages = 2; d->video_seg = 0xA000;
     d->page_size = 0x8000; d->mode_kind = 0;
 
     /* Entry 5: 640x350 16-colour EGA (mode 10h) */
     d = &U.mode_table[5];
-    d->video_mode = 0x10; d->field_17 = 1; d->width = 0x0280; d->height = 0x015E;
+    d->video_mode = 0x10; d->mode_flags = 1; d->width = 0x0280; d->height = 0x015E;
     d->bits_per_pixel = 4; d->pages = 2; d->video_seg = 0xA000;
     d->page_size = 0x8000; d->mode_kind = 3;
 
     /* Entry 6: 640x480 mono VGA (mode 11h) */
     d = &U.mode_table[6];
-    d->video_mode = 0x11; d->field_17 = 1; d->width = 0x0280; d->height = 0x01E0;
+    d->video_mode = 0x11; d->mode_flags = 1; d->width = 0x0280; d->height = 0x01E0;
     d->bits_per_pixel = 1; d->pages = 1; d->video_seg = 0xA000;
     d->page_size = 0; d->mode_kind = 0;
 
     /* Entry 7: 640x480 16-colour VGA (mode 12h) */
     d = &U.mode_table[7];
-    d->video_mode = 0x12; d->field_17 = 1; d->width = 0x0280; d->height = 0x01E0;
+    d->video_mode = 0x12; d->mode_flags = 1; d->width = 0x0280; d->height = 0x01E0;
     d->bits_per_pixel = 4; d->pages = 1; d->video_seg = 0xA000;
     d->page_size = 0; d->mode_kind = 4;
 
     /* Entry 8: 320x200 256-colour VGA (mode 13h) */
     d = &U.mode_table[8];
-    d->video_mode = 0x13; d->field_17 = 8; d->width = 0x0140; d->height = 0x00C8;
+    d->video_mode = 0x13; d->mode_flags = 8; d->width = 0x0140; d->height = 0x00C8;
     d->bits_per_pixel = 1; d->pages = 1; d->video_seg = 0xA000;
     d->page_size = 0; d->mode_kind = 5;
 
     /* Entry 9: 720x348 Hercules mono */
     d = &U.mode_table[9];
-    d->video_mode = 0x00; d->field_17 = 1; d->width = 0x02D0; d->height = 0x015C;
+    d->video_mode = 0x00; d->mode_flags = 1; d->width = 0x02D0; d->height = 0x015C;
     d->bits_per_pixel = 1; d->pages = 2; d->video_seg = 0xB000;
     d->page_size = 0x8000; d->mode_kind = 0;
 
     /* Entry 0Ah: 800x600 16-colour */
     d = &U.mode_table[0x0A];
-    d->video_mode = 0x29; d->field_17 = 1; d->width = 0x0320; d->height = 0x0258;
+    d->video_mode = 0x29; d->mode_flags = 1; d->width = 0x0320; d->height = 0x0258;
     d->bits_per_pixel = 4; d->pages = 1; d->video_seg = 0xA000;
     d->page_size = 0; d->mode_kind = 4;
 
     /* Entry 0Bh: 640x350 256-colour */
     d = &U.mode_table[0x0B];
-    d->video_mode = 0x2D; d->field_17 = 8; d->width = 0x0280; d->height = 0x015E;
+    d->video_mode = 0x2D; d->mode_flags = 8; d->width = 0x0280; d->height = 0x015E;
     d->bits_per_pixel = 1; d->pages = 1; d->video_seg = 0xA000;
     d->page_size = 0; d->mode_kind = 5;
 
     /* Entry 0Ch: 640x480 256-colour */
     d = &U.mode_table[0x0C];
-    d->video_mode = 0x2E; d->field_17 = 8; d->width = 0x0280; d->height = 0x01E0;
+    d->video_mode = 0x2E; d->mode_flags = 8; d->width = 0x0280; d->height = 0x01E0;
     d->bits_per_pixel = 1; d->pages = 1; d->video_seg = 0xA000;
     d->page_size = 0; d->mode_kind = 5;
 
     /* Entry 0Dh: 800x600 256-colour */
     d = &U.mode_table[0x0D];
-    d->video_mode = 0x30; d->field_17 = 8; d->width = 0x0320; d->height = 0x0258;
+    d->video_mode = 0x30; d->mode_flags = 8; d->width = 0x0320; d->height = 0x0258;
     d->bits_per_pixel = 1; d->pages = 1; d->video_seg = 0xA000;
     d->page_size = 0; d->mode_kind = 5;
 
     /* Entry 0Eh: 800x600 16-colour */
     d = &U.mode_table[0x0E];
-    d->video_mode = 0x58; d->field_17 = 1; d->width = 0x0320; d->height = 0x0258;
+    d->video_mode = 0x58; d->mode_flags = 1; d->width = 0x0320; d->height = 0x0258;
     d->bits_per_pixel = 4; d->pages = 1; d->video_seg = 0xA000;
     d->page_size = 0; d->mode_kind = 4;
 
     /* Entry 0Fh: 800x600 mono */
     d = &U.mode_table[0x0F];
-    d->video_mode = 0x59; d->field_17 = 1; d->width = 0x0320; d->height = 0x0258;
+    d->video_mode = 0x59; d->mode_flags = 1; d->width = 0x0320; d->height = 0x0258;
     d->bits_per_pixel = 1; d->pages = 1; d->video_seg = 0xA000;
     d->page_size = 0; d->mode_kind = 0;
 
     /* Entry 10h: 640x400 256-colour */
     d = &U.mode_table[0x10];
-    d->video_mode = 0x5E; d->field_17 = 8; d->width = 0x0280; d->height = 0x0190;
+    d->video_mode = 0x5E; d->mode_flags = 8; d->width = 0x0280; d->height = 0x0190;
     d->bits_per_pixel = 1; d->pages = 1; d->video_seg = 0xA000;
     d->page_size = 0; d->mode_kind = 5;
 
     /* Entry 11h: 640x480 256-colour */
     d = &U.mode_table[0x11];
-    d->video_mode = 0x5F; d->field_17 = 8; d->width = 0x0280; d->height = 0x01E0;
+    d->video_mode = 0x5F; d->mode_flags = 8; d->width = 0x0280; d->height = 0x01E0;
     d->bits_per_pixel = 1; d->pages = 1; d->video_seg = 0xA000;
     d->page_size = 0; d->mode_kind = 5;
 
     /* Entry 12h: 800x600 16-colour */
     d = &U.mode_table[0x12];
-    d->video_mode = 0x16; d->field_17 = 1; d->width = 0x0320; d->height = 0x0258;
+    d->video_mode = 0x16; d->mode_flags = 1; d->width = 0x0320; d->height = 0x0258;
     d->bits_per_pixel = 4; d->pages = 1; d->video_seg = 0xA000;
     d->page_size = 0; d->mode_kind = 4;
 
     /* Entry 13h: 640x400 256-colour */
     d = &U.mode_table[0x13];
-    d->video_mode = 0x1A; d->field_17 = 8; d->width = 0x0280; d->height = 0x0190;
+    d->video_mode = 0x1A; d->mode_flags = 8; d->width = 0x0280; d->height = 0x0190;
     d->bits_per_pixel = 1; d->pages = 1; d->video_seg = 0xA000;
     d->page_size = 0; d->mode_kind = 5;
 
     /* Entry 14h: 640x480 256-colour */
     d = &U.mode_table[0x14];
-    d->video_mode = 0x1B; d->field_17 = 8; d->width = 0x0280; d->height = 0x01E0;
+    d->video_mode = 0x1B; d->mode_flags = 8; d->width = 0x0280; d->height = 0x01E0;
     d->bits_per_pixel = 1; d->pages = 1; d->video_seg = 0xA000;
     d->page_size = 0; d->mode_kind = 5;
 
     /* Entry 15h: 800x600 256-colour */
     d = &U.mode_table[0x15];
-    d->video_mode = 0x1D; d->field_17 = 8; d->width = 0x0320; d->height = 0x0258;
+    d->video_mode = 0x1D; d->mode_flags = 8; d->width = 0x0320; d->height = 0x0258;
     d->bits_per_pixel = 1; d->pages = 1; d->video_seg = 0xA000;
     d->page_size = 0; d->mode_kind = 5;
 
@@ -3965,7 +3966,7 @@ void UnloadFont(uint16_t FontHandle)
 /* SetFontColors */
 #endif
 #ifdef UFONT_C
-int SetFontColors(uint16_t fg, uint16_t bg)
+int SetFontColors(uint16_t ForegroundColor, uint16_t BackgroundColor)
 {
     int h;
     TSlotRec UFONT_FAR *rec;
@@ -3978,8 +3979,8 @@ int SetFontColors(uint16_t fg, uint16_t bg)
     err = ufont_resolve_font_slot((uint16_t)h, &rec);
     if (err != 0)
         { UFONT_LEAVE(); return err; }
-    rec->color_fg = fg;
-    rec->color_bg = bg;
+    rec->color_fg = ForegroundColor;
+    rec->color_bg = BackgroundColor;
     { UFONT_LEAVE(); return 0; }
 }
 #else
@@ -4021,7 +4022,7 @@ void SetFontColors(uint16_t ForegroundColor, uint16_t BackgroundColor)
 /* SetFontStyle */
 #endif
 #ifdef UFONT_C
-int SetFontStyle(uint16_t a, uint16_t b)
+int SetFontStyle(uint16_t StyleWord, uint16_t AttributeMask)
 {
     int h;
     TSlotRec UFONT_FAR *rec;
@@ -4034,7 +4035,7 @@ int SetFontStyle(uint16_t a, uint16_t b)
     err = ufont_resolve_font_slot((uint16_t)h, &rec);
     if (err != 0)
         { UFONT_LEAVE(); return err; }
-    rec->attr06 = (uint16_t)((((a << 8) | (a >> 8)) & 0xFFFF) | b);
+    rec->alignment_flags = (uint16_t)((((StyleWord << 8) | (StyleWord >> 8)) & 0xFFFF) | AttributeMask);
     { UFONT_LEAVE(); return 0; }
 }
 #else
@@ -4077,7 +4078,7 @@ void SetFontStyle(uint16_t StyleWord, uint16_t AttributeMask)
 /* SetFontLayoutFlags */
 #endif
 #ifdef UFONT_C
-int SetFontLayoutFlags(uint16_t value)
+int SetFontLayoutFlags(uint16_t LayoutFlags)
 {
     int h;
     TSlotRec UFONT_FAR *rec;
@@ -4090,7 +4091,7 @@ int SetFontLayoutFlags(uint16_t value)
     err = ufont_resolve_font_slot((uint16_t)h, &rec);
     if (err != 0)
         { UFONT_LEAVE(); return err; }
-    rec->layout_flags = value;
+    rec->layout_flags = LayoutFlags;
     { UFONT_LEAVE(); return 0; }
 }
 #else
@@ -4130,7 +4131,7 @@ void SetFontLayoutFlags(uint16_t LayoutFlags)
 /* SetFontFlags */
 #endif
 #ifdef UFONT_C
-int SetFontFlags(uint16_t value)
+int SetFontFlags(uint16_t FontFlags)
 {
     int h;
     TSlotRec UFONT_FAR *rec;
@@ -4143,7 +4144,7 @@ int SetFontFlags(uint16_t value)
     err = ufont_resolve_font_slot((uint16_t)h, &rec);
     if (err != 0)
         { UFONT_LEAVE(); return err; }
-    rec->flags = value;
+    rec->flags = FontFlags;
     { UFONT_LEAVE(); return 0; }
 }
 #else
@@ -4180,10 +4181,10 @@ void SetFontFlags(uint16_t FontFlags)
 
 
 #ifndef UFONT_C
-/* SetFontField14 */
+/* SetFontFixedAdvance */
 #endif
 #ifdef UFONT_C
-int SetFontField14(uint16_t value)
+int SetFontFixedAdvance(uint16_t FixedAdvance)
 {
     int h;
     TSlotRec UFONT_FAR *rec;
@@ -4196,11 +4197,11 @@ int SetFontField14(uint16_t value)
     err = ufont_resolve_font_slot((uint16_t)h, &rec);
     if (err != 0)
         { UFONT_LEAVE(); return err; }
-    rec->field_14 = value;
+    rec->fixed_advance = FixedAdvance;
     { UFONT_LEAVE(); return 0; }
 }
 #else
-void SetFontField14(uint16_t FixedAdvance)
+void SetFontFixedAdvance(uint16_t FixedAdvance)
 {
     asm db 083h, 0ECh, 002h;
     asm db 01Eh, 006h, 056h, 057h;
@@ -4236,7 +4237,7 @@ void SetFontField14(uint16_t FixedAdvance)
 /* SetFontSpacing */
 #endif
 #ifdef UFONT_C
-int SetFontSpacing(uint16_t value)
+int SetFontSpacing(uint16_t CharSpacing)
 {
     int h;
     TSlotRec UFONT_FAR *rec;
@@ -4249,7 +4250,7 @@ int SetFontSpacing(uint16_t value)
     err = ufont_resolve_font_slot((uint16_t)h, &rec);
     if (err != 0)
         { UFONT_LEAVE(); return err; }
-    rec->spacing = value;
+    rec->spacing = CharSpacing;
     { UFONT_LEAVE(); return 0; }
 }
 #else
@@ -4289,7 +4290,7 @@ void SetFontSpacing(uint16_t CharSpacing)
 /* SetFontYAdjust */
 #endif
 #ifdef UFONT_C
-int SetFontYAdjust(uint16_t value)
+int SetFontYAdjust(uint16_t YAdjust)
 {
     int h;
     TSlotRec UFONT_FAR *rec;
@@ -4302,7 +4303,7 @@ int SetFontYAdjust(uint16_t value)
     err = ufont_resolve_font_slot((uint16_t)h, &rec);
     if (err != 0)
         { UFONT_LEAVE(); return err; }
-    rec->y_adjust = value;
+    rec->y_adjust = YAdjust;
     { UFONT_LEAVE(); return 0; }
 }
 #else
@@ -4342,7 +4343,7 @@ void SetFontYAdjust(uint16_t YAdjust)
 /* SetFontRenderMode */
 #endif
 #ifdef UFONT_C
-int SetFontRenderMode(uint16_t value)
+int SetFontRenderMode(uint16_t RenderMode)
 {
     int h;
     TSlotRec UFONT_FAR *rec;
@@ -4355,7 +4356,7 @@ int SetFontRenderMode(uint16_t value)
     err = ufont_resolve_font_slot((uint16_t)h, &rec);
     if (err != 0)
         { UFONT_LEAVE(); return err; }
-    rec->style = value;
+    rec->style = RenderMode;
     { UFONT_LEAVE(); return 0; }
 }
 #else
@@ -7956,7 +7957,7 @@ int DrawString(FarPtr str, uint16_t x, uint16_t y)
     int err;
     uint16_t first_char, last_char;
     uint16_t width_table_ofs;
-    uint16_t attr06, layout_flags;
+    uint16_t alignment_flags, layout_flags;
     uint16_t fixed_advance, spacing;
     uint16_t total_width, adv;
     uint16_t ch;
@@ -7998,12 +7999,12 @@ int DrawString(FarPtr str, uint16_t x, uint16_t y)
     height_rows = block_rd16(base, 0x52);
     ascent_rows = block_rd16(base, 0x2A);
 
-    attr06 = rec->attr06;
+    alignment_flags = rec->alignment_flags;
     layout_flags = rec->layout_flags;
     if ((rec->flags & 0x10) == 0)
         fixed_advance = 0;
     else
-        fixed_advance = rec->field_14;
+        fixed_advance = rec->fixed_advance;
     spacing = rec->spacing;
 
     if (U.aspect_active != 0) {
@@ -8034,19 +8035,19 @@ int DrawString(FarPtr str, uint16_t x, uint16_t y)
         }
     }
 
-    /* Apply alignment encoded in attr06: high byte = X alignment (2 centre,
+    /* Apply alignment encoded in alignment_flags: high byte = X alignment (2 centre,
        4 right), low byte = Y alignment (1 bottom, 2 baseline, 4 middle). */
-    if (attr06 != 0x0108) {
-        if ((u8)(attr06 >> 8) == 2)
+    if (alignment_flags != 0x0108) {
+        if ((u8)(alignment_flags >> 8) == 2)
             x = (uint16_t)(x - (total_width >> 1));
-        else if ((u8)(attr06 >> 8) == 4)
+        else if ((u8)(alignment_flags >> 8) == 4)
             x = (uint16_t)(x - total_width);
 
-        if ((u8)(attr06 & 0xFF) == 1)
+        if ((u8)(alignment_flags & 0xFF) == 1)
             y = (uint16_t)(y - height_rows);
-        else if ((u8)(attr06 & 0xFF) == 2)
+        else if ((u8)(alignment_flags & 0xFF) == 2)
             y = (uint16_t)(y - ascent_rows);
-        else if ((u8)(attr06 & 0xFF) == 4)
+        else if ((u8)(alignment_flags & 0xFF) == 4)
             y = (uint16_t)(y - (height_rows >> 1));
     }
 

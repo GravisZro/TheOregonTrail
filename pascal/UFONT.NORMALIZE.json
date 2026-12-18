@@ -62,7 +62,7 @@
   "SetFontFlags": {
     "public": true
   },
-  "SetFontField14": {
+  "SetFontFixedAdvance": {
     "public": true
   },
   "SetFontSpacing": {

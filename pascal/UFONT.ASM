@@ -41,7 +41,7 @@ ENDM
 
 
 
-UFONT_MODE_RECORD MACRO index, mode, field17, width, height, bpp, pages, videoSeg, pageSize, modeKind, callbackOfs, callbackSeg
+UFONT_MODE_RECORD MACRO index, mode, modeFlags, width, height, bpp, pages, videoSeg, pageSize, modeKind, callbackOfs, callbackSeg
         mov     bx, offset U+8E6h
         mov     ax, 28h
         mov     cx, index
@@ -49,7 +49,7 @@ UFONT_MODE_RECORD MACRO index, mode, field17, width, height, bpp, pages, videoSe
         add     bx, ax
         mov     byte ptr [bx], index
         mov     byte ptr [bx+16h], mode
-        mov     byte ptr [bx+17h], field17
+        mov     byte ptr [bx+17h], modeFlags
         mov     word ptr [bx+18h], width
         mov     word ptr [bx+1Ah], height
         mov     byte ptr [bx+1Ch], bpp
@@ -82,7 +82,7 @@ CODE    segment byte public
         public  SETFONTSTYLE
         public  SETFONTLAYOUTFLAGS
         public  SETFONTFLAGS
-        public  SETFONTFIELD14
+        public  SETFONTFIXEDADVANCE
         public  SETFONTSPACING
         public  SETFONTYADJUST
         public  SETFONTRENDERMODE
@@ -1535,14 +1535,14 @@ SETFONTFLAGS_do_resolve_font_slot:
 SETFONTFLAGS_done:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 2
-SETFONTFIELD14:
+SETFONTFIXEDADVANCE:
         UFONT_PROLOGUE 2
         UFONT_FARCALL GETACTIVEFONT
         cmp ax, 0
-        jae short SETFONTFIELD14_do_resolve_font_slot
+        jae short SETFONTFIXEDADVANCE_do_resolve_font_slot
         mov word ptr [bp-2], ax
-        jmp short SETFONTFIELD14_done
-SETFONTFIELD14_do_resolve_font_slot:
+        jmp short SETFONTFIXEDADVANCE_done
+SETFONTFIXEDADVANCE_do_resolve_font_slot:
         push ax
         UFONT_FARCALL ResolveFontSlot
         mov di, bx
@@ -1551,7 +1551,7 @@ SETFONTFIELD14_do_resolve_font_slot:
         mov ax, word ptr [bp+6]
         mov word ptr es:[di+14h], ax
         mov word ptr [bp-2], 0
-SETFONTFIELD14_done:
+SETFONTFIXEDADVANCE_done:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 2
 SETFONTSPACING:
