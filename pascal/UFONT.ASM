@@ -74,16 +74,16 @@ INITIALIZE:
         UFONT_PROLOGUE 2
         mov ax, word ptr [bp+6]
         cmp ax, 0
-        jb short L_0027
+        jb short INITIALIZE_invalidMode
         cmp ax, 15h
-        jbe short L_002E
-L_0027:
+        jbe short INITIALIZE_ok
+INITIALIZE_invalidMode:
         mov word ptr [bp-2], 0FFFAh
-        jmp short L_0036
-L_002E:
+        jmp short INITIALIZE_done
+INITIALIZE_ok:
         mov word ptr [U], ax
         mov word ptr [bp-2], 0
-L_0036:
+INITIALIZE_done:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 2
 GETCURRENTMODE:
@@ -91,12 +91,12 @@ GETCURRENTMODE:
         mov ax, word ptr [U]
         mov word ptr [bp-2], ax
         cmp ax, 0
-        jl short L_0062
+        jl short GETCURRENTMODE_invalidMode
         cmp ax, 15h
-        jle short L_0067
-L_0062:
+        jle short GETCURRENTMODE_done
+GETCURRENTMODE_invalidMode:
         mov word ptr [bp-2], 0FFFAh
-L_0067:
+GETCURRENTMODE_done:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 0
 SETDISPLAYMODE:
@@ -106,19 +106,19 @@ SETDISPLAYMODE:
         push ax
         UFONT_FARCALL ResolveDriverRecord
         cmp ax, 0
-        jae short L_0099
+        jae short SETDISPLAYMODE_aboveEq_ax_0
         mov word ptr [bp-2], ax
-        jmp short L_00FD
-L_0099:
+        jmp short SETDISPLAYMODE_done
+SETDISPLAYMODE_aboveEq_ax_0:
         mov di, ax
         mov ax, dx
         mov es, ax
         mov bx, word ptr [bp+6]
         cmp bx, 1
-        jne short L_00D5
+        jne short SETDISPLAYMODE_ne_bx_1
         mov word ptr [U+2h], bx
         cmp byte ptr es:[di], 9
-        je short L_00CB
+        je short SETDISPLAYMODE_eq_es_di_9
         push bx
         push bp
         mov ah, 0Fh
@@ -126,49 +126,49 @@ L_0099:
         pop bp
         pop bx
         cmp al, byte ptr es:[di+16h]
-        je short L_00FD
+        je short SETDISPLAYMODE_done
         mov al, byte ptr es:[di+16h]
         push bp
         mov ah, 0
         int 10h
         pop bp
-        jmp short L_00FD
-L_00CB:
+        jmp short SETDISPLAYMODE_done
+SETDISPLAYMODE_eq_es_di_9:
         mov ax, 2
         UFONT_FARCALL SetMdaCrtcMode
-        jmp short L_00FD
-L_00D5:
+        jmp short SETDISPLAYMODE_done
+SETDISPLAYMODE_ne_bx_1:
         cmp bx, 0
-        jne short L_00F8
+        jne short SETDISPLAYMODE_invalidArgument
         mov word ptr [U+2h], bx
         cmp byte ptr es:[di], 9
-        je short L_00EE
+        je short SETDISPLAYMODE_eq_es_di_9_2
         mov al, 3
         push bp
         mov ah, 0
         int 10h
         pop bp
-        jmp short L_00FD
-L_00EE:
+        jmp short SETDISPLAYMODE_done
+SETDISPLAYMODE_eq_es_di_9_2:
         mov ax, 20h
         UFONT_FARCALL SetMdaCrtcMode
-        jmp short L_00FD
-L_00F8:
+        jmp short SETDISPLAYMODE_done
+SETDISPLAYMODE_invalidArgument:
         mov word ptr [bp-2], 0FFF9h
-L_00FD:
+SETDISPLAYMODE_done:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 2
 ResolveDriverRecord:
         UFONT_PROLOGUE 2
         mov ax, word ptr [bp+6]
         cmp ax, 0
-        jb short L_0126
+        jb short ResolveDriverRecord_invalidMode
         cmp ax, 15h
-        jbe short L_012D
-L_0126:
+        jbe short ResolveDriverRecord_belowEq_ax_15h
+ResolveDriverRecord_invalidMode:
         mov word ptr [bp-2], 0FFFAh
-        jmp short L_0155
-L_012D:
+        jmp short ResolveDriverRecord_done_2
+ResolveDriverRecord_belowEq_ax_15h:
         mov di, offset U+8E6h
         mov ax, 28h
         mov cx, word ptr [bp+6]
@@ -180,12 +180,12 @@ L_012D:
         mov dx, es
         mov bl, byte ptr es:[di]
         cmp bl, byte ptr [bp+6]
-        je short L_0152
+        je short ResolveDriverRecord_done
         mov word ptr [bp-2], 0FC19h
-        jmp short L_0155
-L_0152:
+        jmp short ResolveDriverRecord_done_2
+ResolveDriverRecord_done:
         mov word ptr [bp-2], ax
-L_0155:
+ResolveDriverRecord_done_2:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 2
 GETVERSIONSTRING:
@@ -207,13 +207,13 @@ ResolveFontSlot:
         UFONT_PROLOGUE 2
         mov ax, word ptr [bp+6]
         cmp ax, 0
-        jb short L_01B9
+        jb short ResolveFontSlot_badFontObject
         cmp ax, 32h
-        jbe short L_01C0
-L_01B9:
+        jbe short ResolveFontSlot_belowEq_ax_32h
+ResolveFontSlot_badFontObject:
         mov word ptr [bp-2], 0F82Fh
-        jmp short L_01DB
-L_01C0:
+        jmp short ResolveFontSlot_done
+ResolveFontSlot_belowEq_ax_32h:
         mov di, offset U+41Eh
         mov ax, 18h
         mov cx, word ptr [bp+6]
@@ -224,7 +224,7 @@ L_01C0:
         mov bx, di
         mov dx, es
         mov word ptr [bp-2], 0
-L_01DB:
+ResolveFontSlot_done:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 2
 SETPAGE:
@@ -233,23 +233,23 @@ SETPAGE:
         push ax
         UFONT_FARCALL ResolveDriverRecord
         cmp ax, 0
-        jae short L_020A
+        jae short SETPAGE_aboveEq_ax_0
         mov word ptr [bp-2], ax
-        jmp short L_022A
-L_020A:
+        jmp short SETPAGE_done
+SETPAGE_aboveEq_ax_0:
         mov di, ax
         mov ax, dx
         mov es, ax
         mov ax, word ptr [bp+6]
         xor ah, ah
         cmp al, byte ptr es:[di+1Dh]
-        jbe short L_0222
+        jbe short SETPAGE_ok
         mov word ptr [bp-2], 0FFF8h
-        jmp short L_022A
-L_0222:
+        jmp short SETPAGE_done
+SETPAGE_ok:
         mov word ptr [U+4h], ax
         mov word ptr [bp-2], 0
-L_022A:
+SETPAGE_done:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 2
 INITLIBRARY:
@@ -271,10 +271,10 @@ INITLIBRARY:
         mov word ptr [si+14h], 0
         mov word ptr [si+16h], 0
         mov cx, 32h
-L_029A:
+INITLIBRARY_loop:
         add si, 18h
         mov word ptr [si], 0FFFFh
-        loop L_029A
+        loop INITLIBRARY_loop
         mov word ptr [U+410h], 1
         mov word ptr [U+412h], 1
         mov word ptr [U+414h], 0
@@ -730,20 +730,20 @@ L_029A:
 SetMdaCrtcMode:
         push ax
         cmp al, 2
-        je short L_0934
+        je short SetMdaCrtcMode_eq_al_2
         mov si, offset U+0C62h
         mov bx, 720h
         push bx
         mov bx, 7D0h
         push bx
-        jmp short L_093F
-L_0934:
+        jmp short SetMdaCrtcMode_jump
+SetMdaCrtcMode_eq_al_2:
         mov si, offset U+0C56h
         mov bx, 0
         push bx
         mov bx, 4000h
         push bx
-L_093F:
+SetMdaCrtcMode_jump:
         mov ah, al
         mov al, ah
         mov dx, 3B8h
@@ -751,7 +751,7 @@ L_093F:
         mov cx, 0Ch
         xor ah, ah
         cld
-L_094D:
+SetMdaCrtcMode_loop:
         mov al, ah
         mov dx, 3B4h
         out dx, al
@@ -761,7 +761,7 @@ L_094D:
         mov dx, 3B5h
         out dx, al
         inc ah
-        loop L_094D
+        loop SetMdaCrtcMode_loop
         pop cx
         mov ax, 0B000h
         mov es, ax
@@ -778,11 +778,11 @@ SetVideoControl:
         UFONT_PROLOGUE 2
         mov ax, word ptr [bp+6]
         cmp ax, 3
-        je short L_0995
+        je short SetVideoControl_ok
         cmp ax, 1
-        je short L_0995
+        je short SetVideoControl_ok
         mov ax, 1
-L_0995:
+SetVideoControl_ok:
         mov dx, 3BFh
         out dx, al
         mov word ptr [bp-2], 0
@@ -794,22 +794,22 @@ SELECTFONT:
         push ax
         UFONT_FARCALL ResolveFontSlot
         cmp ax, 0
-        je short L_09CD
+        je short SELECTFONT_eq_ax_0
         mov word ptr [bp-2], ax
-        jmp short L_09EA
-L_09CD:
+        jmp short SELECTFONT_done
+SELECTFONT_eq_ax_0:
         mov di, bx
         mov ax, dx
         mov es, ax
         mov ax, word ptr [bp+6]
         cmp word ptr es:[di], ax
-        je short L_09E2
+        je short SELECTFONT_ok
         mov word ptr [bp-2], 0F82Fh
-        jmp short L_09EA
-L_09E2:
+        jmp short SELECTFONT_done
+SELECTFONT_ok:
         mov word ptr [U+41Ah], ax
         mov word ptr [bp-2], 0
-L_09EA:
+SELECTFONT_done:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 2
 GETACTIVEFONT:
@@ -817,12 +817,12 @@ GETACTIVEFONT:
         mov ax, word ptr [U+41Ah]
         mov word ptr [bp-2], ax
         cmp ax, 0
-        jl short L_0A16
+        jl short GETACTIVEFONT_badFontObject
         cmp ax, 32h
-        jle short L_0A1B
-L_0A16:
+        jle short GETACTIVEFONT_done
+GETACTIVEFONT_badFontObject:
         mov word ptr [bp-2], 0F82Fh
-L_0A1B:
+GETACTIVEFONT_done:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 0
         UFONT_PROLOGUE 2
@@ -830,10 +830,10 @@ L_0A1B:
         push ax
         UFONT_FARCALL ResolveFontSlot
         cmp ax, 0
-        je short L_0A48
+        je short GETACTIVEFONT_eq_ax_0
         mov word ptr [bp-2], ax
-        jmp short L_0A61
-L_0A48:
+        jmp short GETACTIVEFONT_done_2
+GETACTIVEFONT_eq_ax_0:
         mov si, bx
         mov ax, dx
         mov ds, ax
@@ -844,7 +844,7 @@ L_0A48:
         cld
         rep movsb
         mov word ptr [bp-2], 0
-L_0A61:
+GETACTIVEFONT_done_2:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 6
 FindFreeFontSlot:
@@ -855,27 +855,27 @@ FindFreeFontSlot:
         mov si, bx
         mov bx, 1
         mov cx, 32h
-L_0A8D:
+FindFreeFontSlot_loop:
         add si, 18h
         cmp word ptr [si], -1
-        je short L_0A9F
+        je short FindFreeFontSlot_done
         inc bx
-        loop L_0A8D
+        loop FindFreeFontSlot_loop
         mov word ptr [bp-2], 0F82Eh
-        jmp short L_0AA2
-L_0A9F:
+        jmp short FindFreeFontSlot_done_2
+FindFreeFontSlot_done:
         mov word ptr [bp-2], bx
-L_0AA2:
+FindFreeFontSlot_done_2:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 0
 RegisterFont:
         UFONT_PROLOGUE 4
         UFONT_FARCALL FindFreeFontSlot
         cmp ax, 0
-        jg short L_0ACD
+        jg short RegisterFont_gt_ax_0
         mov word ptr [bp-2], 0F82Eh
-        jmp short L_0B32
-L_0ACD:
+        jmp short RegisterFont_done
+RegisterFont_gt_ax_0:
         mov word ptr [bp-4], ax
         push ax
         UFONT_FARCALL ResolveFontSlot
@@ -901,10 +901,10 @@ L_0ACD:
         push bx
         UFONT_FARCALL LockBlock
         cmp ax, 0
-        je short L_0B13
+        je short RegisterFont_eq_ax_0
         mov word ptr [bp-2], ax
-        jmp short L_0B32
-L_0B13:
+        jmp short RegisterFont_done
+RegisterFont_eq_ax_0:
         mov ax, dx
         mov ds, ax
         mov si, bx
@@ -914,16 +914,16 @@ L_0B13:
         mov word ptr es:[di+16h], 0
         mov ax, word ptr [bp-4]
         mov word ptr [bp-2], ax
-L_0B32:
+RegisterFont_done:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 4
         UFONT_PROLOGUE 4
         UFONT_FARCALL FindFreeFontSlot
         cmp ax, 0
-        jg short L_0B5F
+        jg short RegisterFont_gt_ax_0_2
         mov word ptr [bp-2], 0F82Eh
-        jmp short L_0B9B
-L_0B5F:
+        jmp short RegisterFont_done_2
+RegisterFont_gt_ax_0_2:
         mov word ptr [bp-4], ax
         push ax
         UFONT_FARCALL ResolveFontSlot
@@ -935,10 +935,10 @@ L_0B5F:
         push ax
         UFONT_FARCALL ResolveFontSlot
         cmp ax, 0
-        je short L_0B82
+        je short RegisterFont_eq_ax_0_2
         mov word ptr [bp-2], ax
-        jmp short L_0B9B
-L_0B82:
+        jmp short RegisterFont_done_2
+RegisterFont_eq_ax_0_2:
         mov si, bx
         mov ax, dx
         mov ds, ax
@@ -950,7 +950,7 @@ L_0B82:
         mov word ptr es:[di], ax
         mov ax, word ptr [bp-4]
         mov word ptr [bp-2], ax
-L_0B9B:
+RegisterFont_done_2:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 2
 UnregisterFont:
@@ -959,16 +959,16 @@ UnregisterFont:
         push ax
         UFONT_FARCALL ResolveFontSlot
         cmp ax, 0
-        je short L_0BCA
+        je short UnregisterFont_ok
         mov word ptr [bp-2], ax
-        jmp short L_0BDA
-L_0BCA:
+        jmp short UnregisterFont_done
+UnregisterFont_ok:
         mov di, bx
         mov ax, dx
         mov es, ax
         mov word ptr es:[di], 0FFFFh
         mov word ptr [bp-2], 0
-L_0BDA:
+UnregisterFont_done:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 2
         UFONT_PROLOGUE 2
@@ -997,12 +997,12 @@ L_0BDA:
         cld
         mov cx, 8
         repe cmpsb
-        je short L_0C34
+        je short UnregisterFont_ok_2
         mov word ptr [bp-2], 0FFEBh
-        jmp short L_0C39
-L_0C34:
+        jmp short UnregisterFont_done_2
+UnregisterFont_ok_2:
         mov word ptr [bp-2], 0
-L_0C39:
+UnregisterFont_done_2:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 0
 CalcFontFileSize:
@@ -1033,11 +1033,11 @@ CalcFontFileSize:
         int 21h
         pop ds
         mov word ptr [bp-4], ax
-        jae short L_0C9A
+        jae short CalcFontFileSize_aboveEq
         mov word ptr [bp-2], 0FFFFh
         mov dx, 0FFFFh
-        UFONT_LONGJMP L_0D30
-L_0C9A:
+        UFONT_LONGJMP CalcFontFileSize_done
+CalcFontFileSize_aboveEq:
         mov si, offset U+10h
         push ds
         mov bx, word ptr [bp-4]
@@ -1049,11 +1049,11 @@ L_0C9A:
         int 21h
         pop ds
         cmp ax, 54h
-        je short L_0CBE
+        je short CalcFontFileSize_eq_ax_54h
         mov word ptr [bp-2], 0F830h
         mov dx, 0FFFFh
-        jmp short L_0D25
-L_0CBE:
+        jmp short CalcFontFileSize_jump
+CalcFontFileSize_eq_ax_54h:
         mov ax, word ptr [si+24h]
         mov word ptr [bp-6], ax
         mov ax, word ptr [si+26h]
@@ -1081,7 +1081,7 @@ L_0CBE:
         sub cx, word ptr [bp-6]
         inc cx
         xor dx, dx
-L_0CFE:
+CalcFontFileSize_loop:
         mov ax, word ptr [si+2]
         sub ax, word ptr [si]
         mov bx, ax
@@ -1089,19 +1089,19 @@ L_0CFE:
         shr ax, 1
         shr ax, 1
         and bx, 7
-        je short L_0D11
+        je short CalcFontFileSize_eq_bx
         inc ax
-L_0D11:
+CalcFontFileSize_eq_bx:
         add dx, ax
         inc si
         inc si
-        loop L_0CFE
+        loop CalcFontFileSize_loop
         mov ax, word ptr [bp-0Ah]
         mul dx
         add ax, 456h
         adc dx, 0
         mov word ptr [bp-2], ax
-L_0D25:
+CalcFontFileSize_jump:
         push dx
         push bx
         mov bx, word ptr [bp-4]
@@ -1109,40 +1109,40 @@ L_0D25:
         int 21h
         pop bx
         pop dx
-L_0D30:
+CalcFontFileSize_done:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 4
 GetAvailableMemory:
         UFONT_PROLOGUE 2
         mov bx, word ptr [bp+6]
         cmp bx, 0
-        je short L_0D63
+        je short GetAvailableMemory_eq_bx_0
         cmp bx, 1
-        je short L_0D7C
+        je short GetAvailableMemory_eq_bx_1
         mov word ptr [bp-2], 0FFE8h
         mov dx, 0FFFFh
-        jmp short L_0D8B
-L_0D63:
+        jmp short GetAvailableMemory_done_2
+GetAvailableMemory_eq_bx_0:
         mov ah, 42h
         int 67h
         or ah, ah
-        je short L_0D75
+        je short GetAvailableMemory_eq_ah
         mov word ptr [bp-2], 0FFEAh
         mov dx, 0FFFFh
-        jmp short L_0D8B
-L_0D75:
+        jmp short GetAvailableMemory_done_2
+GetAvailableMemory_eq_ah:
         mov ax, 4000h
         mul bx
-        jmp short L_0D88
-L_0D7C:
+        jmp short GetAvailableMemory_done
+GetAvailableMemory_eq_bx_1:
         mov bx, 0FFFFh
         mov ah, 48h
         int 21h
         mov ax, 10h
         mul bx
-L_0D88:
+GetAvailableMemory_done:
         mov word ptr [bp-2], ax
-L_0D8B:
+GetAvailableMemory_done_2:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 2
 AllocateBlock:
@@ -1151,124 +1151,124 @@ AllocateBlock:
         mov ax, word ptr [bp+6]
         mov bx, word ptr [bp+0Eh]
         cmp bx, 0
-        je short L_0DC2
+        je short AllocateBlock_eq_bx_0
         cmp bx, 1
-        je short L_0E0F
+        je short AllocateBlock_eq_bx_1
         mov word ptr [bp-2], 0FFE8h
-        UFONT_LONGJMP L_0E48
-L_0DC2:
+        UFONT_LONGJMP AllocateBlock_done
+AllocateBlock_eq_bx_0:
         mov bx, 4000h
         div bx
         or dx, dx
-        je short L_0DCC
+        je short AllocateBlock_eq_dx
         inc ax
-L_0DCC:
+AllocateBlock_eq_dx:
         mov word ptr [bp-4], ax
         mov ah, 42h
         int 67h
         or ah, ah
-        je short L_0DDE
+        je short AllocateBlock_eq_ah
         mov word ptr [bp-2], 0FFEAh
-        jmp short L_0E48
-L_0DDE:
+        jmp short AllocateBlock_done
+AllocateBlock_eq_ah:
         cmp word ptr [bp-4], bx
-        jbe short L_0DEA
+        jbe short AllocateBlock_belowEq_bp_minus_4_bx
         mov word ptr [bp-2], 0FFE9h
-        jmp short L_0E48
-L_0DEA:
+        jmp short AllocateBlock_done
+AllocateBlock_belowEq_bp_minus_4_bx:
         mov bx, word ptr [bp-4]
         mov ah, 43h
         int 67h
         or ah, ah
-        je short L_0DFC
+        je short AllocateBlock_eq_ah_2
         mov word ptr [bp-2], 0FFEAh
-        jmp short L_0E48
-L_0DFC:
+        jmp short AllocateBlock_done
+AllocateBlock_eq_ah_2:
         mov ax, word ptr [bp+0Ch]
         mov es, ax
         mov di, word ptr [bp+0Ah]
         mov word ptr es:[di], dx
         mov word ptr es:[di+2], 0
-        jmp short L_0E43
-L_0E0F:
+        jmp short AllocateBlock_ok
+AllocateBlock_eq_bx_1:
         cmp dx, 10h
-        jb short L_0E1B
+        jb short AllocateBlock_below_dx_10h
         mov word ptr [bp-2], 0FFE6h
-        jmp short L_0E48
-L_0E1B:
+        jmp short AllocateBlock_done
+AllocateBlock_below_dx_10h:
         mov bx, 10h
         div bx
         inc ax
         mov bx, ax
         mov ah, 48h
         int 21h
-        jae short L_0E30
+        jae short AllocateBlock_aboveEq
         mov word ptr [bp-2], 0FFE6h
-        jmp short L_0E48
-L_0E30:
+        jmp short AllocateBlock_done
+AllocateBlock_aboveEq:
         mov dx, ax
         mov ax, word ptr [bp+0Ch]
         mov es, ax
         mov di, word ptr [bp+0Ah]
         mov word ptr es:[di], 0
         mov word ptr es:[di+2], dx
-L_0E43:
+AllocateBlock_ok:
         mov word ptr [bp-2], 0
-L_0E48:
+AllocateBlock_done:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 10
 FreeBlock:
         UFONT_PROLOGUE 2
         mov ax, word ptr [bp+8]
         cmp ax, 0
-        je short L_0E6E
-        jmp short L_0E80
-L_0E6E:
+        je short FreeBlock_eq_ax_0
+        jmp short FreeBlock_jump
+FreeBlock_eq_ax_0:
         mov dx, word ptr [bp+6]
         mov ah, 45h
         int 67h
         or ah, ah
-        je short L_0E92
+        je short FreeBlock_ok
         mov word ptr [bp-2], 0FFEAh
-        jmp short L_0E97
-L_0E80:
+        jmp short FreeBlock_done
+FreeBlock_jump:
         mov ax, word ptr [bp+8]
         mov es, ax
         mov ah, 49h
         int 21h
-        jae short L_0E92
+        jae short FreeBlock_ok
         mov word ptr [bp-2], 0FFE7h
-        jmp short L_0E97
-L_0E92:
+        jmp short FreeBlock_done
+FreeBlock_ok:
         mov word ptr [bp-2], 0
-L_0E97:
+FreeBlock_done:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 4
 LockBlock:
         UFONT_PROLOGUE 8
         mov ax, word ptr [bp+8]
         cmp ax, 0
-        je short L_0EBD
-        jmp short L_0F1A
-L_0EBD:
+        je short LockBlock_eq_ax_0
+        jmp short LockBlock_ok
+LockBlock_eq_ax_0:
         mov dx, word ptr [bp+6]
         mov word ptr [bp-4], dx
         mov ah, 4Ch
         int 67h
         or ah, ah
-        je short L_0ED2
+        je short LockBlock_eq_ah
         mov word ptr [bp-2], 0FFEAh
-        jmp short L_0F25
-L_0ED2:
+        jmp short LockBlock_done
+LockBlock_eq_ah:
         mov word ptr [bp-6], bx
         xor ax, ax
         mov word ptr [bp-8], ax
         mov cx, word ptr [bp-6]
         mov ax, 0FFFFh
         cmp cx, 4
-        jbe short L_0EE8
+        jbe short LockBlock_belowEq_cx_4
         mov cx, 4
-L_0EE8:
+LockBlock_belowEq_cx_4:
         mov dx, word ptr [bp-4]
         mov bx, word ptr [bp-8]
         inc word ptr [bp-8]
@@ -1278,27 +1278,27 @@ L_0EE8:
         int 67h
         or ah, ah
         pop ax
-        loope L_0EE8
-        je short L_0F05
+        loope LockBlock_belowEq_cx_4
+        je short LockBlock_eq
         mov word ptr [bp-2], 0FFEAh
-        jmp short L_0F25
-L_0F05:
+        jmp short LockBlock_done
+LockBlock_eq:
         mov ah, 41h
         int 67h
         or ah, ah
-        je short L_0F14
+        je short LockBlock_eq_ah_2
         mov word ptr [bp-2], 0FFEAh
-        jmp short L_0F25
-L_0F14:
+        jmp short LockBlock_done
+LockBlock_eq_ah_2:
         mov dx, bx
         xor bx, bx
-        jmp short L_0F20
-L_0F1A:
+        jmp short LockBlock_ok_2
+LockBlock_ok:
         mov dx, word ptr [bp+8]
         mov bx, word ptr [bp+6]
-L_0F20:
+LockBlock_ok_2:
         mov word ptr [bp-2], 0
-L_0F25:
+LockBlock_done:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 4
 LoadFontData:
@@ -1329,20 +1329,20 @@ LoadFontData:
         int 21h
         pop ds
         mov word ptr [bp-4], ax
-        jae short L_0F85
+        jae short LoadFontData_aboveEq
         mov word ptr [bp-2], 0FFFFh
-        UFONT_LONGJMP L_1148
-L_0F85:
+        UFONT_LONGJMP LoadFontData_done_2
+LoadFontData_aboveEq:
         mov ax, word ptr [bp+8]
         push ax
         mov ax, word ptr [bp+6]
         push ax
         UFONT_FARCALL LockBlock
         cmp ax, 0
-        je short L_0F9D
+        je short LoadFontData_eq_ax_0
         mov word ptr [bp-2], ax
-        UFONT_LONGJMP L_1141
-L_0F9D:
+        UFONT_LONGJMP LoadFontData_done
+LoadFontData_eq_ax_0:
         mov word ptr [bp+8], dx
         mov word ptr [bp+6], bx
         mov ax, dx
@@ -1408,11 +1408,11 @@ L_0F9D:
         mov di, word ptr es:[di+44h]
         inc si
         inc si
-L_103B:
+LoadFontData_loop:
         lodsw
         sub ax, word ptr [si-4]
         stosw
-        loop L_103B
+        loop LoadFontData_loop
         pop di
         pop si
         mov ax, word ptr es:[di+4Ch]
@@ -1423,7 +1423,7 @@ L_103B:
         mov word ptr [bp-14h], di
         mov ax, seg U
         mov ds, ax
-L_105E:
+LoadFontData_target:
         mov si, offset U+10h
         push ds
         mov bx, word ptr [bp-4]
@@ -1434,13 +1434,13 @@ L_105E:
         mov ah, 3Fh
         int 21h
         pop ds
-        jae short L_107D
+        jae short LoadFontData_aboveEq_2
         mov word ptr [bp-2], 0FFFDh
-        UFONT_LONGJMP L_1141
-L_107D:
+        UFONT_LONGJMP LoadFontData_done
+LoadFontData_aboveEq_2:
         mov cx, word ptr [bp-12h]
         mov bx, word ptr [bp-16h]
-L_1083:
+LoadFontData_loop_2:
         push cx
         mov ax, word ptr es:[di]
         and ax, 7
@@ -1452,14 +1452,14 @@ L_1083:
         add si, offset U+10h
         mov ax, word ptr es:[di+2]
         sub ax, word ptr es:[di]
-        je short L_10E9
+        je short LoadFontData_eq_2
         mov dx, ax
         mov cl, 3
         shr ax, cl
         and dx, 7
-        je short L_10AF
+        je short LoadFontData_eq_dx
         inc ax
-L_10AF:
+LoadFontData_eq_dx:
         mov cl, dl
         xor cl, 7
         inc cl
@@ -1470,10 +1470,10 @@ L_10AF:
         or cx, word ptr [bp-10h]
         mov dx, ax
         cmp dx, 0
-        je short L_10E9
+        je short LoadFontData_eq_2
         dec dx
-        je short L_10DB
-L_10CC:
+        je short LoadFontData_eq
+LoadFontData_ne:
         mov ah, byte ptr [si]
         mov al, byte ptr [si+1]
         inc si
@@ -1481,8 +1481,8 @@ L_10CC:
         mov byte ptr es:[bx], ah
         inc bx
         dec dx
-        jne short L_10CC
-L_10DB:
+        jne short LoadFontData_ne
+LoadFontData_eq:
         mov ah, byte ptr [si]
         mov al, byte ptr [si+1]
         inc si
@@ -1490,17 +1490,17 @@ L_10DB:
         and ah, ch
         mov byte ptr es:[bx], ah
         inc bx
-L_10E9:
+LoadFontData_eq_2:
         inc di
         inc di
         pop cx
-        loop L_1083
+        loop LoadFontData_loop_2
         dec word ptr [bp-0Ch]
-        je short L_10FC
+        je short LoadFontData_eq_3
         mov word ptr [bp-16h], bx
         mov di, word ptr [bp-14h]
-        UFONT_LONGJMP L_105E
-L_10FC:
+        UFONT_LONGJMP LoadFontData_target
+LoadFontData_eq_3:
         mov ax, word ptr [bp+8]
         mov es, ax
         mov si, word ptr [bp+6]
@@ -1509,7 +1509,7 @@ L_10FC:
         mov di, word ptr es:[si+48h]
         mov cx, word ptr [bp-12h]
         mov bx, word ptr es:[di]
-L_1116:
+LoadFontData_loop_3:
         mov ax, word ptr es:[di+2]
         sub ax, bx
         mov bx, ax
@@ -1517,32 +1517,32 @@ L_1116:
         shr ax, 1
         shr ax, 1
         and bx, 7
-        je short L_112A
+        je short LoadFontData_eq_bx
         inc ax
-L_112A:
+LoadFontData_eq_bx:
         add dx, ax
         mov bx, word ptr es:[di+2]
         mov word ptr es:[di+2], dx
         inc di
         inc di
-        loop L_1116
+        loop LoadFontData_loop_3
         mov word ptr es:[si+50h], dx
         mov word ptr [bp-2], 0
-L_1141:
+LoadFontData_done:
         mov bx, word ptr [bp-4]
         mov ah, 3Eh
         int 21h
-L_1148:
+LoadFontData_done_2:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 8
 LOADFONT:
         UFONT_PROLOGUE 10h
         UFONT_FARCALL FindFreeFontSlot
         cmp ax, 0
-        jg short L_1176
+        jg short LOADFONT_gt_ax_0
         mov word ptr [bp-2], 0F82Eh
-        UFONT_LONGJMP L_1219
-L_1176:
+        UFONT_LONGJMP LOADFONT_done
+LOADFONT_gt_ax_0:
         mov ax, word ptr [bp+0Ah]
         push ax
         UFONT_FARCALL GetAvailableMemory
@@ -1556,23 +1556,23 @@ L_1176:
         mov si, ax
         mov di, dx
         cmp dx, -1
-        jne short L_11A0
+        jne short LOADFONT_ne_dx_minus_1
         mov word ptr [bp-2], ax
-        jmp short L_1219
-L_11A0:
+        jmp short LOADFONT_done
+LOADFONT_ne_dx_minus_1:
         cmp dx, word ptr [bp-6]
-        jb short L_11BE
-        ja short L_11AC
+        jb short LOADFONT_below_dx_bp_minus_6
+        ja short LOADFONT_outOfMemory
         cmp bx, word ptr [bp-8]
-        jbe short L_11BE
-L_11AC:
+        jbe short LOADFONT_below_dx_bp_minus_6
+LOADFONT_outOfMemory:
         mov word ptr [bp-2], 0FFE6h
         cmp word ptr [bp+0Ah], 0
-        jne short L_11BC
+        jne short LOADFONT_ne_bp_plus_0Ah_0
         mov word ptr [bp-2], 0FFE9h
-L_11BC:
-        jmp short L_1219
-L_11BE:
+LOADFONT_ne_bp_plus_0Ah_0:
+        jmp short LOADFONT_done
+LOADFONT_below_dx_bp_minus_6:
         mov ax, word ptr [bp+0Ah]
         push ax
         lea ax, [bp-10h]
@@ -1582,10 +1582,10 @@ L_11BE:
         push si
         UFONT_FARCALL AllocateBlock
         cmp ax, 0
-        je short L_11D8
+        je short LOADFONT_eq_ax_0
         mov word ptr [bp-2], ax
-        jmp short L_1219
-L_11D8:
+        jmp short LOADFONT_done
+LOADFONT_eq_ax_0:
         mov ax, word ptr [bp+8]
         push ax
         mov ax, word ptr [bp+6]
@@ -1596,10 +1596,10 @@ L_11D8:
         push ax
         UFONT_FARCALL LoadFontData
         cmp ax, 0
-        je short L_11F7
+        je short LOADFONT_eq_ax_0_2
         mov word ptr [bp-2], ax
-        jmp short L_1219
-L_11F7:
+        jmp short LOADFONT_done
+LOADFONT_eq_ax_0_2:
         mov ax, word ptr [bp-0Eh]
         push ax
         mov ax, word ptr [bp-10h]
@@ -1607,23 +1607,23 @@ L_11F7:
         UFONT_FARCALL RegisterFont
         mov word ptr [bp-2], ax
         cmp ax, 0
-        jge short L_1219
+        jge short LOADFONT_done
         mov ax, word ptr [bp-0Eh]
         push ax
         mov ax, word ptr [bp-10h]
         push ax
         UFONT_FARCALL FreeBlock
-L_1219:
+LOADFONT_done:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 6
 CREATEBUILTINFONT:
         UFONT_PROLOGUE 0Ch
         UFONT_FARCALL FindFreeFontSlot
         cmp ax, 0
-        jg short L_1247
+        jg short CREATEBUILTINFONT_gt_ax_0
         mov word ptr [bp-2], 0F82Eh
-        UFONT_LONGJMP L_13B1
-L_1247:
+        UFONT_LONGJMP CREATEBUILTINFONT_done
+CREATEBUILTINFONT_gt_ax_0:
         mov ax, word ptr [bp+8]
         push ax
         lea ax, [bp-0Ch]
@@ -1635,10 +1635,10 @@ L_1247:
         push ax
         UFONT_FARCALL AllocateBlock
         cmp ax, 0
-        je short L_1267
+        je short CREATEBUILTINFONT_eq_ax_0
         mov word ptr [bp-2], ax
-        UFONT_LONGJMP L_13B1
-L_1267:
+        UFONT_LONGJMP CREATEBUILTINFONT_done
+CREATEBUILTINFONT_eq_ax_0:
         mov ax, word ptr [bp-0Ah]
         push ax
         mov ax, word ptr [bp-0Ch]
@@ -1653,8 +1653,8 @@ L_1267:
         mov word ptr [si+48h], 254h
         mov ax, word ptr [bp+6]
         cmp ax, 3
-        jne short L_12D5
-L_1296:
+        jne short CREATEBUILTINFONT_ne_ax_3
+CREATEBUILTINFONT_target:
         mov word ptr [bp-6], 8
         mov word ptr [bp-8], 8
         mov word ptr [si+24h], 0
@@ -1667,10 +1667,10 @@ L_1296:
         mov word ptr [si+52h], 8
         mov word ptr [si+4Eh], 0F000h
         mov word ptr [si+4Ch], 0FA6Eh
-        UFONT_LONGJMP L_136E
-L_12D5:
+        UFONT_LONGJMP CREATEBUILTINFONT_jump
+CREATEBUILTINFONT_ne_ax_3:
         cmp ax, 2
-        jne short L_1320
+        jne short CREATEBUILTINFONT_ne_ax_2
         mov word ptr [bp-6], 8
         mov word ptr [bp-8], 0Eh
         mov word ptr [si+24h], 0
@@ -1690,10 +1690,10 @@ L_12D5:
         pop bp
         mov word ptr [si+4Eh], es
         mov word ptr [si+4Ch], di
-        jmp short L_136E
-L_1320:
+        jmp short CREATEBUILTINFONT_jump
+CREATEBUILTINFONT_ne_ax_2:
         cmp ax, 6
-        jne short L_136B
+        jne short CREATEBUILTINFONT_ne_ax_6
         mov word ptr [bp-6], 8
         mov word ptr [bp-8], 10h
         mov word ptr [si+24h], 0
@@ -1713,10 +1713,10 @@ L_1320:
         pop bp
         mov word ptr [si+4Eh], es
         mov word ptr [si+4Ch], di
-        jmp short L_136E
-L_136B:
-        UFONT_LONGJMP L_1296
-L_136E:
+        jmp short CREATEBUILTINFONT_jump
+CREATEBUILTINFONT_ne_ax_6:
+        UFONT_LONGJMP CREATEBUILTINFONT_target
+CREATEBUILTINFONT_jump:
         mov ax, ds
         mov es, ax
         mov di, si
@@ -1727,12 +1727,12 @@ L_136E:
         rep stosw
         xor ax, ax
         mov cx, 100h
-L_1385:
+CREATEBUILTINFONT_loop:
         mov word ptr es:[di], ax
         add ax, word ptr [bp-8]
         inc di
         inc di
-        loop L_1385
+        loop CREATEBUILTINFONT_loop
         mov ax, word ptr [bp-0Ah]
         push ax
         mov ax, word ptr [bp-0Ch]
@@ -1740,13 +1740,13 @@ L_1385:
         UFONT_FARCALL RegisterFont
         mov word ptr [bp-2], ax
         cmp ax, 0
-        jge short L_13B1
+        jge short CREATEBUILTINFONT_done
         mov ax, word ptr [bp-0Ah]
         push ax
         mov ax, word ptr [bp-0Ch]
         push ax
         UFONT_FARCALL FreeBlock
-L_13B1:
+CREATEBUILTINFONT_done:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 4
 UNLOADFONT:
@@ -1755,44 +1755,44 @@ UNLOADFONT:
         push ax
         UFONT_FARCALL ResolveFontSlot
         cmp ax, 0
-        je short L_13E0
+        je short UNLOADFONT_eq_ax_0
         mov word ptr [bp-2], ax
-        jmp short L_141A
-L_13E0:
+        jmp short UNLOADFONT_done
+UNLOADFONT_eq_ax_0:
         mov di, bx
         mov ax, dx
         mov es, ax
         mov ax, word ptr [bp+6]
         cmp word ptr es:[di], ax
-        je short L_13F5
+        je short UNLOADFONT_eq_es_di_ax
         mov word ptr [bp-2], 0F82Fh
-        jmp short L_141A
-L_13F5:
+        jmp short UNLOADFONT_done
+UNLOADFONT_eq_es_di_ax:
         mov ax, word ptr es:[di+4]
         push ax
         mov ax, word ptr es:[di+2]
         push ax
         UFONT_FARCALL FreeBlock
         cmp ax, 0
-        je short L_140E
+        je short UNLOADFONT_eq_ax_0_2
         mov word ptr [bp-2], ax
-        jmp short L_141A
-L_140E:
+        jmp short UNLOADFONT_done
+UNLOADFONT_eq_ax_0_2:
         mov ax, word ptr [bp+6]
         push ax
         UFONT_FARCALL UnregisterFont
         mov word ptr [bp-2], ax
-L_141A:
+UNLOADFONT_done:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 2
 SETFONTCOLORS:
         UFONT_PROLOGUE 2
         UFONT_FARCALL GETACTIVEFONT
         cmp ax, 0
-        jae short L_1445
+        jae short SETFONTCOLORS_aboveEq_ax_0
         mov word ptr [bp-2], ax
-        jmp short L_1464
-L_1445:
+        jmp short SETFONTCOLORS_done
+SETFONTCOLORS_aboveEq_ax_0:
         push ax
         UFONT_FARCALL ResolveFontSlot
         mov di, bx
@@ -1803,17 +1803,17 @@ L_1445:
         mov ax, word ptr [bp+6]
         mov word ptr es:[di+0Ah], ax
         mov word ptr [bp-2], 0
-L_1464:
+SETFONTCOLORS_done:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 4
 SETFONTSTYLE:
         UFONT_PROLOGUE 2
         UFONT_FARCALL GETACTIVEFONT
         cmp ax, 0
-        jae short L_148F
+        jae short SETFONTSTYLE_aboveEq_ax_0
         mov word ptr [bp-2], ax
-        jmp short L_14AE
-L_148F:
+        jmp short SETFONTSTYLE_done
+SETFONTSTYLE_aboveEq_ax_0:
         push ax
         UFONT_FARCALL ResolveFontSlot
         mov di, bx
@@ -1825,17 +1825,17 @@ L_148F:
         or ax, bx
         mov word ptr es:[di+6], ax
         mov word ptr [bp-2], 0
-L_14AE:
+SETFONTSTYLE_done:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 4
 SETFONTFIELD0C:
         UFONT_PROLOGUE 2
         UFONT_FARCALL GETACTIVEFONT
         cmp ax, 0
-        jae short L_14D9
+        jae short SETFONTFIELD0C_aboveEq_ax_0
         mov word ptr [bp-2], ax
-        jmp short L_14F1
-L_14D9:
+        jmp short SETFONTFIELD0C_done
+SETFONTFIELD0C_aboveEq_ax_0:
         push ax
         UFONT_FARCALL ResolveFontSlot
         mov di, bx
@@ -1844,17 +1844,17 @@ L_14D9:
         mov ax, word ptr [bp+6]
         mov word ptr es:[di+0Ch], ax
         mov word ptr [bp-2], 0
-L_14F1:
+SETFONTFIELD0C_done:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 2
 SETFONTFLAGS:
         UFONT_PROLOGUE 2
         UFONT_FARCALL GETACTIVEFONT
         cmp ax, 0
-        jae short L_151C
+        jae short SETFONTFLAGS_aboveEq_ax_0
         mov word ptr [bp-2], ax
-        jmp short L_1534
-L_151C:
+        jmp short SETFONTFLAGS_done
+SETFONTFLAGS_aboveEq_ax_0:
         push ax
         UFONT_FARCALL ResolveFontSlot
         mov di, bx
@@ -1863,17 +1863,17 @@ L_151C:
         mov ax, word ptr [bp+6]
         mov word ptr es:[di+0Eh], ax
         mov word ptr [bp-2], 0
-L_1534:
+SETFONTFLAGS_done:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 2
 SETFONTFIELD14:
         UFONT_PROLOGUE 2
         UFONT_FARCALL GETACTIVEFONT
         cmp ax, 0
-        jae short L_155F
+        jae short SETFONTFIELD14_aboveEq_ax_0
         mov word ptr [bp-2], ax
-        jmp short L_1577
-L_155F:
+        jmp short SETFONTFIELD14_done
+SETFONTFIELD14_aboveEq_ax_0:
         push ax
         UFONT_FARCALL ResolveFontSlot
         mov di, bx
@@ -1882,17 +1882,17 @@ L_155F:
         mov ax, word ptr [bp+6]
         mov word ptr es:[di+14h], ax
         mov word ptr [bp-2], 0
-L_1577:
+SETFONTFIELD14_done:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 2
 SETFONTSPACING:
         UFONT_PROLOGUE 2
         UFONT_FARCALL GETACTIVEFONT
         cmp ax, 0
-        jae short L_15A2
+        jae short SETFONTSPACING_aboveEq_ax_0
         mov word ptr [bp-2], ax
-        jmp short L_15BA
-L_15A2:
+        jmp short SETFONTSPACING_done
+SETFONTSPACING_aboveEq_ax_0:
         push ax
         UFONT_FARCALL ResolveFontSlot
         mov di, bx
@@ -1901,17 +1901,17 @@ L_15A2:
         mov ax, word ptr [bp+6]
         mov word ptr es:[di+16h], ax
         mov word ptr [bp-2], 0
-L_15BA:
+SETFONTSPACING_done:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 2
 SETFONTYADJUST:
         UFONT_PROLOGUE 2
         UFONT_FARCALL GETACTIVEFONT
         cmp ax, 0
-        jae short L_15E5
+        jae short SETFONTYADJUST_aboveEq_ax_0
         mov word ptr [bp-2], ax
-        jmp short L_15FD
-L_15E5:
+        jmp short SETFONTYADJUST_done
+SETFONTYADJUST_aboveEq_ax_0:
         push ax
         UFONT_FARCALL ResolveFontSlot
         mov di, bx
@@ -1920,17 +1920,17 @@ L_15E5:
         mov ax, word ptr [bp+6]
         mov word ptr es:[di+12h], ax
         mov word ptr [bp-2], 0
-L_15FD:
+SETFONTYADJUST_done:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 2
 SETFONTRENDERMODE:
         UFONT_PROLOGUE 2
         UFONT_FARCALL GETACTIVEFONT
         cmp ax, 0
-        jae short L_1628
+        jae short SETFONTRENDERMODE_aboveEq_ax_0
         mov word ptr [bp-2], ax
-        jmp short L_1640
-L_1628:
+        jmp short SETFONTRENDERMODE_done
+SETFONTRENDERMODE_aboveEq_ax_0:
         push ax
         UFONT_FARCALL ResolveFontSlot
         mov di, bx
@@ -1939,21 +1939,21 @@ L_1628:
         mov ax, word ptr [bp+6]
         mov word ptr es:[di+10h], ax
         mov word ptr [bp-2], 0
-L_1640:
+SETFONTRENDERMODE_done:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 2
 DRAWGLYPH:
         UFONT_PROLOGUE 36h
         cmp byte ptr [U+41Ch], 1
-        je short L_1668
+        je short DRAWGLYPH_after_INSTALLDRIVERS
         UFONT_FARCALL INSTALLDRIVERS
-L_1668:
+DRAWGLYPH_after_INSTALLDRIVERS:
         UFONT_FARCALL GETACTIVEFONT
         cmp ax, 0
-        ja short L_1678
+        ja short DRAWGLYPH_above_ax_0
         mov word ptr [bp-2], ax
-        UFONT_LONGJMP L_173D
-L_1678:
+        UFONT_LONGJMP DRAWGLYPH_done
+DRAWGLYPH_above_ax_0:
         mov word ptr [bp-28h], ax
         mov bx, word ptr [U+4h]
         mov word ptr [bp-36h], bx
@@ -1968,22 +1968,22 @@ L_1678:
         push ax
         UFONT_FARCALL LockBlock
         cmp ax, 0
-        je short L_16A8
+        je short DRAWGLYPH_eq_ax_0
         mov word ptr [bp-2], ax
-        UFONT_LONGJMP L_173D
-L_16A8:
+        UFONT_LONGJMP DRAWGLYPH_done
+DRAWGLYPH_eq_ax_0:
         mov ax, dx
         mov ds, ax
         mov si, bx
         mov bx, word ptr [bp+0Ah]
         cmp bx, word ptr [si+24h]
-        jb short L_16BB
+        jb short DRAWGLYPH_badCharacter
         cmp bx, word ptr [si+26h]
-        jbe short L_16C2
-L_16BB:
+        jbe short DRAWGLYPH_belowEq_bx_si_plus_26h
+DRAWGLYPH_badCharacter:
         mov word ptr [bp-2], 0F82Dh
-        jmp short L_173D
-L_16C2:
+        jmp short DRAWGLYPH_done
+DRAWGLYPH_belowEq_bx_si_plus_26h:
         sub bx, word ptr [si+24h]
         shl bx, 1
         push bx
@@ -1996,10 +1996,10 @@ L_16C2:
         add ax, word ptr [bx]
         mov word ptr [bp-22h], ax
         cmp word ptr [bp-24h], 0
-        jg short L_16E9
+        jg short DRAWGLYPH_gt_bp_minus_24h_0
         mov word ptr [bp-2], 0F82Dh
-        jmp short L_173D
-L_16E9:
+        jmp short DRAWGLYPH_done
+DRAWGLYPH_gt_bp_minus_24h_0:
         mov ax, word ptr es:[di+8]
         mov word ptr [bp-2Ch], ax
         mov ax, word ptr es:[di+0Ah]
@@ -2014,22 +2014,22 @@ L_16E9:
         mov word ptr [bp-32h], ax
         UFONT_FARCALL GETCURRENTMODE
         cmp ax, 0
-        jge short L_1721
+        jge short DRAWGLYPH_ge_ax_0
         mov word ptr [bp-2], ax
-        jmp short L_173D
-L_1721:
+        jmp short DRAWGLYPH_done
+DRAWGLYPH_ge_ax_0:
         push ax
         UFONT_FARCALL ResolveDriverRecord
         cmp ax, 0
-        jae short L_1733
+        jae short DRAWGLYPH_aboveEq_ax_0
         mov word ptr [bp-2], 0FC19h
-        jmp short L_173D
-L_1733:
+        jmp short DRAWGLYPH_done
+DRAWGLYPH_aboveEq_ax_0:
         mov di, ax
         mov ax, dx
         mov es, ax
         jmp dword ptr es:[di+24h]
-L_173D:
+DRAWGLYPH_done:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 6
 INSTALLDRIVERS:
@@ -2196,10 +2196,10 @@ CallbackCga4:
         mov bx, 2000h
         mov ax, word ptr [bp+6]
         test ax, 1
-        je short L_1967
+        je short CallbackCga4_eq_ax
         add dx, bx
         mov bx, 0E050h
-L_1967:
+CallbackCga4_eq_ax:
         mov word ptr [bp-4], bx
         mov word ptr [bp-34h], dx
         mov ax, word ptr [bp-24h]
@@ -2219,9 +2219,9 @@ L_1967:
         mov word ptr [bp-0Eh], ax
         shl ax, cl
         cmp ax, bx
-        je short L_1999
+        je short CallbackCga4_eq_ax_bx
         inc word ptr [bp-0Eh]
-L_1999:
+CallbackCga4_eq_ax_bx:
         mov ax, word ptr [si+52h]
         mov word ptr [bp-0Ch], ax
         mov ax, word ptr [bp+8]
@@ -2242,43 +2242,43 @@ L_1999:
         cld
         mov ax, word ptr [bp-2Ah]
         cmp ax, 0
-        je short L_19E4
+        je short CallbackCga4_eq_ax_0
         cmp ax, 3
-        jne short L_19D9
-        UFONT_LONGJMP L_1AD6
-L_19D9:
+        jne short CallbackCga4_ne_ax_3
+        UFONT_LONGJMP CallbackCga4_target_2
+CallbackCga4_ne_ax_3:
         cmp ax, 1
-        jne short L_19E1
-        UFONT_LONGJMP L_1B43
-L_19E1:
-        UFONT_LONGJMP L_1BAF
-L_19E4:
+        jne short CallbackCga4_ne_ax_1
+        UFONT_LONGJMP CallbackCga4_target_3
+CallbackCga4_ne_ax_1:
+        UFONT_LONGJMP CallbackCga4_target_4
+CallbackCga4_eq_ax_0:
         cmp cx, 0FF00h
-        jne short L_1A42
+        jne short CallbackCga4_ne_cx_0FF00h
         mov cx, word ptr [bp-0Eh]
-L_19ED:
+CallbackCga4_ne:
         push di
         push cx
-L_19EF:
+CallbackCga4_loop:
         mov al, byte ptr [si]
         xor dx, dx
         mov ah, 8
-L_19F5:
+CallbackCga4_ne_2:
         shr al, 1
         rcr dx, 1
         sar dx, 1
         dec ah
-        jne short L_19F5
+        jne short CallbackCga4_ne_2
         test word ptr [bp-30h], 20h
-        je short L_1A17
+        je short CallbackCga4_eq_bp_minus_30h
         mov ax, dx
         not dx
         and word ptr es:[di], dx
         and ax, word ptr [bp-2Ch]
         xchg ah, al
         or word ptr es:[di], ax
-        jmp short L_1A28
-L_1A17:
+        jmp short CallbackCga4_jump_es_di
+CallbackCga4_eq_bp_minus_30h:
         mov ax, dx
         and ax, word ptr [bp-2Ch]
         not dx
@@ -2286,36 +2286,36 @@ L_1A17:
         or ax, dx
         xchg ah, al
         mov word ptr es:[di], ax
-L_1A28:
+CallbackCga4_jump_es_di:
         inc si
         inc di
         inc di
-        loop L_19EF
+        loop CallbackCga4_loop
         pop cx
         pop di
         add di, word ptr [bp-4]
         xor word ptr [bp-4], 0C050h
         add si, word ptr [bp-1Ch]
         dec word ptr [bp-0Ch]
-        jne short L_19ED
-        UFONT_LONGJMP L_1C23
-L_1A42:
+        jne short CallbackCga4_ne
+        UFONT_LONGJMP CallbackCga4_jump_2
+CallbackCga4_ne_cx_0FF00h:
         mov bx, word ptr [bp-0Eh]
-L_1A45:
+CallbackCga4_target:
         push di
         push bx
-L_1A47:
+CallbackCga4_ne_3:
         mov al, byte ptr [si]
         xor dx, dx
         mov ah, 8
-L_1A4D:
+CallbackCga4_ne_4:
         shr al, 1
         rcr dx, 1
         sar dx, 1
         dec ah
-        jne short L_1A4D
+        jne short CallbackCga4_ne_4
         test word ptr [bp-30h], 20h
-        je short L_1A8D
+        je short CallbackCga4_eq_bp_minus_30h_2
         mov al, dh
         xor ah, ah
         ror ax, cl
@@ -2335,8 +2335,8 @@ L_1A4D:
         xor ah, ah
         ror ax, cl
         or word ptr es:[di+1], ax
-        jmp short L_1AB8
-L_1A8D:
+        jmp short CallbackCga4_jump_es_di_plus_1
+CallbackCga4_eq_bp_minus_30h_2:
         mov ax, 0FF00h
         ror ax, cl
         and word ptr es:[di], ax
@@ -2354,39 +2354,39 @@ L_1A8D:
         xor ah, ah
         ror ax, cl
         or word ptr es:[di+1], ax
-L_1AB8:
+CallbackCga4_jump_es_di_plus_1:
         inc si
         inc di
         inc di
         dec bx
-        jne short L_1A47
+        jne short CallbackCga4_ne_3
         pop bx
         pop di
         add di, word ptr [bp-4]
         xor word ptr [bp-4], 0C050h
         add si, word ptr [bp-1Ch]
         dec word ptr [bp-0Ch]
-        je short L_1AD3
-        UFONT_LONGJMP L_1A45
-L_1AD3:
-        UFONT_LONGJMP L_1C23
-L_1AD6:
+        je short CallbackCga4_eq
+        UFONT_LONGJMP CallbackCga4_target
+CallbackCga4_eq:
+        UFONT_LONGJMP CallbackCga4_jump_2
+CallbackCga4_target_2:
         mov bx, word ptr [bp-0Eh]
-L_1AD9:
+CallbackCga4_ne_5:
         push di
         push bx
-L_1ADB:
+CallbackCga4_ne_6:
         mov al, byte ptr [si]
         xor dx, dx
         mov ah, 8
-L_1AE1:
+CallbackCga4_ne_7:
         shr al, 1
         rcr dx, 1
         sar dx, 1
         dec ah
-        jne short L_1AE1
+        jne short CallbackCga4_ne_7
         test word ptr [bp-30h], 20h
-        je short L_1B0A
+        je short CallbackCga4_eq_bp_minus_30h_3
         and dx, word ptr [bp-2Ch]
         mov al, dh
         xor ah, ah
@@ -2396,8 +2396,8 @@ L_1AE1:
         xor ah, ah
         ror ax, cl
         xor word ptr es:[di+1], ax
-        jmp short L_1B29
-L_1B0A:
+        jmp short CallbackCga4_jump
+CallbackCga4_eq_bp_minus_30h_3:
         mov ax, dx
         and ax, word ptr [bp-2Ch]
         not dx
@@ -2411,36 +2411,36 @@ L_1B0A:
         xor ah, ah
         ror ax, cl
         xor word ptr es:[di+1], ax
-L_1B29:
+CallbackCga4_jump:
         inc di
         inc di
         dec bx
-        jne short L_1ADB
+        jne short CallbackCga4_ne_6
         pop bx
         pop di
         add si, word ptr [bp-1Ch]
         add di, word ptr [bp-4]
         xor word ptr [bp-4], 0C050h
         dec word ptr [bp-0Ch]
-        jne short L_1AD9
-        UFONT_LONGJMP L_1C23
-L_1B43:
+        jne short CallbackCga4_ne_5
+        UFONT_LONGJMP CallbackCga4_jump_2
+CallbackCga4_target_3:
         mov bx, word ptr [bp-0Eh]
-L_1B46:
+CallbackCga4_ne_8:
         push di
         push bx
-L_1B48:
+CallbackCga4_ne_9:
         mov al, byte ptr [si]
         xor dx, dx
         mov ah, 8
-L_1B4E:
+CallbackCga4_ne_10:
         shr al, 1
         rcr dx, 1
         sar dx, 1
         dec ah
-        jne short L_1B4E
+        jne short CallbackCga4_ne_10
         test word ptr [bp-30h], 20h
-        je short L_1B77
+        je short CallbackCga4_eq_bp_minus_30h_4
         and dx, word ptr [bp-2Ch]
         mov al, dh
         xor ah, ah
@@ -2450,8 +2450,8 @@ L_1B4E:
         xor ah, ah
         ror ax, cl
         and word ptr es:[di+1], ax
-        jmp short L_1B96
-L_1B77:
+        jmp short CallbackCga4_jump_es_di_plus_1_2
+CallbackCga4_eq_bp_minus_30h_4:
         mov ax, dx
         and ax, word ptr [bp-2Ch]
         not dx
@@ -2465,36 +2465,36 @@ L_1B77:
         xor ah, ah
         ror ax, cl
         and word ptr es:[di+1], ax
-L_1B96:
+CallbackCga4_jump_es_di_plus_1_2:
         inc di
         inc di
         dec bx
-        jne short L_1B48
+        jne short CallbackCga4_ne_9
         pop bx
         pop di
         add si, word ptr [bp-1Ch]
         add di, word ptr [bp-4]
         xor word ptr [bp-4], 0C050h
         dec word ptr [bp-0Ch]
-        jne short L_1B46
-        jmp short L_1C23
-L_1BAF:
+        jne short CallbackCga4_ne_8
+        jmp short CallbackCga4_jump_2
+CallbackCga4_target_4:
         mov bx, word ptr [bp-0Eh]
-L_1BB2:
+CallbackCga4_ne_11:
         push di
         push bx
-L_1BB4:
+CallbackCga4_ne_12:
         mov al, byte ptr [si]
         xor dx, dx
         mov ah, 8
-L_1BBA:
+CallbackCga4_ne_13:
         shr al, 1
         rcr dx, 1
         sar dx, 1
         dec ah
-        jne short L_1BBA
+        jne short CallbackCga4_ne_13
         test word ptr [bp-30h], 20h
-        je short L_1BE3
+        je short CallbackCga4_eq_bp_minus_30h_5
         and dx, word ptr [bp-2Ch]
         mov al, dh
         xor ah, ah
@@ -2504,8 +2504,8 @@ L_1BBA:
         xor ah, ah
         ror ax, cl
         or word ptr es:[di+1], ax
-        jmp short L_1C02
-L_1BE3:
+        jmp short CallbackCga4_jump_es_di_plus_1_3
+CallbackCga4_eq_bp_minus_30h_5:
         mov ax, dx
         and ax, word ptr [bp-2Ch]
         not dx
@@ -2519,22 +2519,22 @@ L_1BE3:
         xor ah, ah
         ror ax, cl
         or word ptr es:[di+1], ax
-L_1C02:
+CallbackCga4_jump_es_di_plus_1_3:
         inc di
         inc di
         dec bx
-        jne short L_1BB4
+        jne short CallbackCga4_ne_12
         pop bx
         pop di
         add si, word ptr [bp-1Ch]
         add di, word ptr [bp-4]
         xor word ptr [bp-4], 0C050h
         dec word ptr [bp-0Ch]
-        jne short L_1BB2
+        jne short CallbackCga4_ne_11
         test word ptr [bp-30h], 5
-        jne short L_1C23
-        UFONT_LONGJMP L_1CCC
-L_1C23:
+        jne short CallbackCga4_jump_2
+        UFONT_LONGJMP CallbackCga4_ok
+CallbackCga4_jump_2:
         mov ax, word ptr [bp-28h]
         push ax
         UFONT_FARCALL ResolveFontSlot
@@ -2542,7 +2542,7 @@ L_1C23:
         mov ax, dx
         mov ds, ax
         test word ptr [bp-30h], 4
-        je short L_1CA8
+        je short CallbackCga4_eq_bp_minus_30h_6
         mov dx, word ptr [bp+8]
         mov cl, 2
         shr dx, cl
@@ -2558,27 +2558,27 @@ L_1C23:
         add dx, ax
         pop ax
         test ax, 1
-        je short L_1C5F
+        je short CallbackCga4_eq_ax_2
         add dx, 2000h
-L_1C5F:
+CallbackCga4_eq_ax_2:
         mov di, dx
         cmp cx, 0FF00h
-        jne short L_1C79
+        jne short CallbackCga4_ne_cx_0FF00h_2
         mov cx, word ptr [bp-0Eh]
-L_1C6A:
+CallbackCga4_loop_2:
         mov ax, 0FFFFh
         and ax, word ptr [bp-2Ch]
         mov word ptr es:[di], ax
         inc di
         inc di
-        loop L_1C6A
-        jmp short L_1CA8
-L_1C79:
+        loop CallbackCga4_loop_2
+        jmp short CallbackCga4_eq_bp_minus_30h_6
+CallbackCga4_ne_cx_0FF00h_2:
         mov bx, word ptr [bp-0Eh]
         mov cx, word ptr [bp-0Ah]
         mov dx, 0FF00h
         ror dx, cl
-L_1C84:
+CallbackCga4_ne_14:
         mov ax, 0FF00h
         ror ax, cl
         and word ptr es:[di], ax
@@ -2593,10 +2593,10 @@ L_1C84:
         inc di
         inc di
         dec bx
-        jne short L_1C84
-L_1CA8:
+        jne short CallbackCga4_ne_14
+CallbackCga4_eq_bp_minus_30h_6:
         test word ptr [bp-30h], 1
-        je short L_1CCC
+        je short CallbackCga4_ok
         mov word ptr [si+0Eh], 20h
         mov ax, word ptr [bp+0Ah]
         push ax
@@ -2608,17 +2608,17 @@ L_1CA8:
         UFONT_FARCALL DRAWGLYPH
         mov ax, word ptr [bp-30h]
         mov word ptr [si+0Eh], ax
-L_1CCC:
+CallbackCga4_ok:
         mov word ptr [bp-2], 0
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 6
 CallbackCga2:
         mov word ptr [bp-8], 0FFFFh
         cmp word ptr [bp-2Ch], 0
-        je short L_1CF3
+        je short CallbackCga2_eq_bp_minus_2Ch_0
         mov word ptr [bp-8], 0
         mov word ptr [bp-2Ch], 0FFFFh
-L_1CF3:
+CallbackCga2_eq_bp_minus_2Ch_0:
         mov word ptr [bp-10h], 50h
         mov dx, word ptr [bp+8]
         mov cl, 3
@@ -2634,10 +2634,10 @@ L_1CF3:
         mov bx, 2000h
         mov ax, word ptr [bp+6]
         test ax, 1
-        je short L_1D20
+        je short CallbackCga2_eq_ax
         add dx, bx
         mov bx, 0E050h
-L_1D20:
+CallbackCga2_eq_ax:
         mov word ptr [bp-4], bx
         mov word ptr [bp-34h], dx
         mov ax, word ptr [bp-24h]
@@ -2655,9 +2655,9 @@ L_1D20:
         mov word ptr [bp-0Eh], ax
         shl ax, cl
         cmp ax, bx
-        je short L_1D4D
+        je short CallbackCga2_eq_ax_bx
         inc word ptr [bp-0Eh]
-L_1D4D:
+CallbackCga2_eq_ax_bx:
         mov ax, word ptr [si+52h]
         mov word ptr [bp-0Ch], ax
         mov ax, word ptr [bp+8]
@@ -2677,26 +2677,26 @@ L_1D4D:
         cld
         mov ax, word ptr [bp-2Ah]
         cmp ax, 0
-        je short L_1D96
+        je short CallbackCga2_eq_ax_0
         cmp ax, 3
-        jne short L_1D8B
-        UFONT_LONGJMP L_1E31
-L_1D8B:
+        jne short CallbackCga2_ne_ax_3
+        UFONT_LONGJMP CallbackCga2_target
+CallbackCga2_ne_ax_3:
         cmp ax, 1
-        jne short L_1D93
-        UFONT_LONGJMP L_1E59
-L_1D93:
-        UFONT_LONGJMP L_1E95
-L_1D96:
+        jne short CallbackCga2_ne_ax_1
+        UFONT_LONGJMP CallbackCga2_target_2
+CallbackCga2_ne_ax_1:
+        UFONT_LONGJMP CallbackCga2_target_3
+CallbackCga2_eq_ax_0:
         cmp cx, 0FF00h
-        jne short L_1DDC
+        jne short CallbackCga2_ne_cx_0FF00h
         mov cx, word ptr [bp-0Eh]
-L_1D9F:
+CallbackCga2_ne:
         push di
         push cx
-L_1DA1:
+CallbackCga2_loop:
         test word ptr [bp-30h], 20h
-        je short L_1DBB
+        je short CallbackCga2_eq_bp_minus_30h
         mov al, byte ptr [si]
         mov ah, al
         not ah
@@ -2704,33 +2704,33 @@ L_1DA1:
         xor al, byte ptr [bp-8]
         and al, byte ptr [si]
         or byte ptr es:[di], al
-        jmp short L_1DC3
-L_1DBB:
+        jmp short CallbackCga2_jump_es_di
+CallbackCga2_eq_bp_minus_30h:
         mov al, byte ptr [si]
         xor al, byte ptr [bp-8]
         mov byte ptr es:[di], al
-L_1DC3:
+CallbackCga2_jump_es_di:
         inc si
         inc di
-        loop L_1DA1
+        loop CallbackCga2_loop
         pop cx
         pop di
         add di, word ptr [bp-4]
         xor word ptr [bp-4], 0C050h
         add si, word ptr [bp-1Ch]
         dec word ptr [bp-0Ch]
-        jne short L_1D9F
-        UFONT_LONGJMP L_1EC5
-L_1DDC:
+        jne short CallbackCga2_ne
+        UFONT_LONGJMP CallbackCga2_jump
+CallbackCga2_ne_cx_0FF00h:
         mov bx, word ptr [bp-0Eh]
         mov dx, 0FF00h
         ror dx, cl
-L_1DE4:
+CallbackCga2_ne_2:
         push di
         push bx
-L_1DE6:
+CallbackCga2_ne_3:
         test word ptr [bp-30h], 20h
-        je short L_1E08
+        je short CallbackCga2_eq_bp_minus_30h_2
         mov al, byte ptr [si]
         xor ah, ah
         ror ax, cl
@@ -2742,33 +2742,33 @@ L_1DE6:
         xor ah, ah
         ror ax, cl
         or word ptr es:[di], ax
-        jmp short L_1E17
-L_1E08:
+        jmp short CallbackCga2_jump_es_di_2
+CallbackCga2_eq_bp_minus_30h_2:
         and word ptr es:[di], dx
         mov al, byte ptr [si]
         xor al, byte ptr [bp-8]
         xor ah, ah
         ror ax, cl
         or word ptr es:[di], ax
-L_1E17:
+CallbackCga2_jump_es_di_2:
         inc si
         inc di
         dec bx
-        jne short L_1DE6
+        jne short CallbackCga2_ne_3
         pop bx
         pop di
         add di, word ptr [bp-4]
         xor word ptr [bp-4], 0C050h
         add si, word ptr [bp-1Ch]
         dec word ptr [bp-0Ch]
-        jne short L_1DE4
-        UFONT_LONGJMP L_1EC5
-L_1E31:
+        jne short CallbackCga2_ne_2
+        UFONT_LONGJMP CallbackCga2_jump
+CallbackCga2_target:
         mov bx, word ptr [bp-0Eh]
-L_1E34:
+CallbackCga2_ne_4:
         push di
         push bx
-L_1E36:
+CallbackCga2_ne_5:
         lodsb
         xor al, byte ptr [bp-8]
         xor ah, ah
@@ -2776,25 +2776,25 @@ L_1E36:
         xor word ptr es:[di], ax
         inc di
         dec bx
-        jne short L_1E36
+        jne short CallbackCga2_ne_5
         pop bx
         pop di
         add si, word ptr [bp-1Ch]
         add di, word ptr [bp-4]
         xor word ptr [bp-4], 0C050h
         dec word ptr [bp-0Ch]
-        jne short L_1E34
-        jmp short L_1EC5
-L_1E59:
+        jne short CallbackCga2_ne_4
+        jmp short CallbackCga2_jump
+CallbackCga2_target_2:
         not ch
         mov bx, word ptr [bp-0Eh]
         dec bx
-L_1E5F:
+CallbackCga2_ne_6:
         push di
         test bx, bx
-        je short L_1E75
+        je short CallbackCga2_eq_bx
         push bx
-L_1E65:
+CallbackCga2_ne_7:
         lodsb
         xor al, byte ptr [bp-8]
         mov ah, 0FFh
@@ -2802,9 +2802,9 @@ L_1E65:
         and word ptr es:[di], ax
         inc di
         dec bx
-        jne short L_1E65
+        jne short CallbackCga2_ne_7
         pop bx
-L_1E75:
+CallbackCga2_eq_bx:
         lodsb
         xor al, byte ptr [bp-8]
         and al, ch
@@ -2816,14 +2816,14 @@ L_1E75:
         add di, word ptr [bp-4]
         xor word ptr [bp-4], 0C050h
         dec word ptr [bp-0Ch]
-        jne short L_1E5F
-        jmp short L_1EC5
-L_1E95:
+        jne short CallbackCga2_ne_6
+        jmp short CallbackCga2_jump
+CallbackCga2_target_3:
         mov bx, word ptr [bp-0Eh]
-L_1E98:
+CallbackCga2_ne_8:
         push di
         push bx
-L_1E9A:
+CallbackCga2_ne_9:
         lodsb
         xor al, byte ptr [bp-8]
         xor ah, ah
@@ -2831,18 +2831,18 @@ L_1E9A:
         or word ptr es:[di], ax
         inc di
         dec bx
-        jne short L_1E9A
+        jne short CallbackCga2_ne_9
         add si, word ptr [bp-1Ch]
         pop bx
         pop di
         add di, word ptr [bp-4]
         xor word ptr [bp-4], 0C050h
         dec word ptr [bp-0Ch]
-        jne short L_1E98
+        jne short CallbackCga2_ne_8
         test word ptr [bp-30h], 5
-        jne short L_1EC5
-        UFONT_LONGJMP L_1F6A
-L_1EC5:
+        jne short CallbackCga2_jump
+        UFONT_LONGJMP CallbackCga2_ok
+CallbackCga2_jump:
         mov ax, word ptr [bp-28h]
         push ax
         UFONT_FARCALL ResolveFontSlot
@@ -2850,7 +2850,7 @@ L_1EC5:
         mov ax, dx
         mov ds, ax
         test word ptr [bp-30h], 4
-        je short L_1F46
+        je short CallbackCga2_eq_bp_minus_30h_3
         mov dx, word ptr [bp+8]
         mov cl, 3
         shr dx, cl
@@ -2866,14 +2866,14 @@ L_1EC5:
         add dx, ax
         pop ax
         test ax, 1
-        je short L_1F01
+        je short CallbackCga2_eq_ax_2
         add dx, 2000h
-L_1F01:
+CallbackCga2_eq_ax_2:
         mov di, dx
         cmp cx, 0FF00h
-        jne short L_1F20
+        jne short CallbackCga2_ne_cx_0FF00h_2
         mov cx, word ptr [bp-0Eh]
-L_1F0C:
+CallbackCga2_loop_2:
         mov al, 0FFh
         mov ah, al
         not ah
@@ -2881,14 +2881,14 @@ L_1F0C:
         xor al, byte ptr [bp-8]
         or byte ptr es:[di], al
         inc di
-        loop L_1F0C
-        jmp short L_1F46
-L_1F20:
+        loop CallbackCga2_loop_2
+        jmp short CallbackCga2_eq_bp_minus_30h_3
+CallbackCga2_ne_cx_0FF00h_2:
         mov bx, word ptr [bp-0Eh]
         mov cx, word ptr [bp-0Ah]
         mov dx, 0FF00h
         ror dx, cl
-L_1F2B:
+CallbackCga2_ne_10:
         mov al, 0FFh
         xor ah, ah
         ror ax, cl
@@ -2901,10 +2901,10 @@ L_1F2B:
         or word ptr es:[di], ax
         inc di
         dec bx
-        jne short L_1F2B
-L_1F46:
+        jne short CallbackCga2_ne_10
+CallbackCga2_eq_bp_minus_30h_3:
         test word ptr [bp-30h], 1
-        je short L_1F6A
+        je short CallbackCga2_ok
         mov word ptr [si+0Eh], 20h
         mov ax, word ptr [bp+0Ah]
         push ax
@@ -2916,7 +2916,7 @@ L_1F46:
         UFONT_FARCALL DRAWGLYPH
         mov ax, word ptr [bp-30h]
         mov word ptr [si+0Eh], ax
-L_1F6A:
+CallbackCga2_ok:
         mov word ptr [bp-2], 0
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 6
@@ -2939,25 +2939,25 @@ CallbackEgaPlanar:
         add dx, ax
         mov ax, word ptr [bp+6]
         cmp word ptr [bp-10h], 50h
-        je short L_1FC0
+        je short CallbackEgaPlanar_eq_bp_minus_10h_50h
         cmp word ptr [bp-10h], 64h
-        je short L_1FCE
+        je short CallbackEgaPlanar_eq_bp_minus_10h_64h
         mov cl, 3
         shl ax, cl
         add dx, ax
         shl ax, 1
         shl ax, 1
         add dx, ax
-        jmp short L_1FE0
-L_1FC0:
+        jmp short CallbackEgaPlanar_jump
+CallbackEgaPlanar_eq_bp_minus_10h_50h:
         mov cl, 4
         shl ax, cl
         add dx, ax
         shl ax, 1
         shl ax, 1
         add dx, ax
-        jmp short L_1FE0
-L_1FCE:
+        jmp short CallbackEgaPlanar_jump
+CallbackEgaPlanar_eq_bp_minus_10h_64h:
         shl ax, 1
         shl ax, 1
         add dx, ax
@@ -2967,7 +2967,7 @@ L_1FCE:
         add dx, ax
         shl ax, 1
         add dx, ax
-L_1FE0:
+CallbackEgaPlanar_jump:
         mov word ptr [bp-34h], dx
         mov ax, word ptr [bp-24h]
         mov cl, 7
@@ -2984,9 +2984,9 @@ L_1FE0:
         mov word ptr [bp-0Eh], ax
         shl ax, cl
         cmp ax, bx
-        je short L_200A
+        je short CallbackEgaPlanar_eq_ax_bx
         inc word ptr [bp-0Eh]
-L_200A:
+CallbackEgaPlanar_eq_ax_bx:
         mov ax, word ptr [si+50h]
         mov word ptr [bp-12h], ax
         sub ax, word ptr [bp-0Eh]
@@ -3023,47 +3023,47 @@ L_200A:
         mov cx, word ptr [bp-0Ah]
         cld
         cmp cx, 0FF00h
-        je short L_2066
-        jmp short L_209D
-L_2066:
+        je short CallbackEgaPlanar_eq_cx_0FF00h
+        jmp short CallbackEgaPlanar_jump_2
+CallbackEgaPlanar_eq_cx_0FF00h:
         mov cx, word ptr [bp-0Eh]
         mov bh, byte ptr [bp-2Ch]
         mov bl, byte ptr [bp-2Eh]
         mov dx, 3CEh
         mov al, 8
-L_2074:
+CallbackEgaPlanar_ne:
         push di
         push cx
-L_2076:
+CallbackEgaPlanar_loop:
         mov ah, byte ptr [si]
         out dx, ax
         and byte ptr es:[di], bh
         test word ptr [bp-30h], 20h
-        jne short L_2089
+        jne short CallbackEgaPlanar_ne_bp_minus_30h
         not ah
         out dx, ax
         and byte ptr es:[di], bl
-L_2089:
+CallbackEgaPlanar_ne_bp_minus_30h:
         inc si
         inc di
-        loop L_2076
+        loop CallbackEgaPlanar_loop
         pop cx
         pop di
         add si, word ptr [bp-1Ch]
         add di, word ptr [bp-10h]
         dec word ptr [bp-0Ch]
-        jne short L_2074
-        UFONT_LONGJMP L_2170
-L_209D:
+        jne short CallbackEgaPlanar_ne
+        UFONT_LONGJMP CallbackEgaPlanar_eq
+CallbackEgaPlanar_jump_2:
         mov bx, 0FFh
         mov al, ch
         cbw
         cmp word ptr [bp-0Eh], 1
-        jne short L_20AF
+        jne short CallbackEgaPlanar_ne_bp_minus_0Eh_1
         mov bl, ch
         mov ah, ch
         xor al, al
-L_20AF:
+CallbackEgaPlanar_ne_bp_minus_0Eh_1:
         shl ax, cl
         shl bx, cl
         mov byte ptr [bp-1Eh], ah
@@ -3072,18 +3072,18 @@ L_20AF:
         mov bx, word ptr [bp-0Eh]
         mov dx, 3CEh
         mov al, 8
-L_20C4:
+CallbackEgaPlanar_target:
         push di
         push si
         push bx
         lodsw
         dec si
         test cl, cl
-        jne short L_20D2
+        jne short CallbackEgaPlanar_ne_cl
         dec bx
-        jne short L_20F9
-        jmp short L_2121
-L_20D2:
+        jne short CallbackEgaPlanar_ne_2
+        jmp short CallbackEgaPlanar_jump_3
+CallbackEgaPlanar_ne_cl:
         rol ax, cl
         push bx
         mov bh, byte ptr [bp-2Ch]
@@ -3094,20 +3094,20 @@ L_20D2:
         out dx, ax
         and byte ptr es:[di], bh
         test word ptr [bp-30h], 20h
-        jne short L_20F5
+        jne short CallbackEgaPlanar_ne_bp_minus_30h_2
         not ah
         and ah, byte ptr [bp-0Ah]
         out dx, ax
         and byte ptr es:[di], bl
-L_20F5:
+CallbackEgaPlanar_ne_bp_minus_30h_2:
         pop ax
         pop bx
         inc di
         dec bx
-L_20F9:
+CallbackEgaPlanar_ne_2:
         dec bx
-        jle short L_2121
-L_20FC:
+        jle short CallbackEgaPlanar_jump_3
+CallbackEgaPlanar_ne_3:
         push bx
         mov bh, byte ptr [bp-2Ch]
         mov bl, byte ptr [bp-2Eh]
@@ -3116,19 +3116,19 @@ L_20FC:
         out dx, ax
         and byte ptr es:[di], bh
         test word ptr [bp-30h], 20h
-        jne short L_2118
+        jne short CallbackEgaPlanar_ne_bp_minus_30h_3
         not ah
         out dx, ax
         and byte ptr es:[di], bl
-L_2118:
+CallbackEgaPlanar_ne_bp_minus_30h_3:
         pop bx
         inc di
         lodsw
         dec si
         rol ax, cl
         dec bx
-        jne short L_20FC
-L_2121:
+        jne short CallbackEgaPlanar_ne_3
+CallbackEgaPlanar_jump_3:
         mov bh, byte ptr [bp-2Ch]
         mov bl, byte ptr [bp-2Eh]
         push ax
@@ -3138,37 +3138,37 @@ L_2121:
         out dx, ax
         and byte ptr es:[di], bh
         test word ptr [bp-30h], 20h
-        jne short L_2143
+        jne short CallbackEgaPlanar_ne_bp_minus_30h_4
         not ah
         and ah, byte ptr [bp-1Eh]
         out dx, ax
         and byte ptr es:[di], bl
-L_2143:
+CallbackEgaPlanar_ne_bp_minus_30h_4:
         pop ax
         and ah, byte ptr [bp-20h]
         mov al, 8
         out dx, ax
         and byte ptr es:[di+1], bh
         test word ptr [bp-30h], 20h
-        jne short L_215F
+        jne short CallbackEgaPlanar_done
         not ah
         and ah, byte ptr [bp-20h]
         out dx, ax
         and byte ptr es:[di+1], bl
-L_215F:
+CallbackEgaPlanar_done:
         pop bx
         pop si
         pop di
         add si, word ptr [bp-12h]
         add di, word ptr [bp-10h]
         dec word ptr [bp-0Ch]
-        je short L_2170
-        UFONT_LONGJMP L_20C4
-L_2170:
+        je short CallbackEgaPlanar_eq
+        UFONT_LONGJMP CallbackEgaPlanar_target
+CallbackEgaPlanar_eq:
         test word ptr [bp-30h], 5
-        jne short L_217A
-        UFONT_LONGJMP L_221D
-L_217A:
+        jne short CallbackEgaPlanar_ne_bp_minus_30h_5
+        UFONT_LONGJMP CallbackEgaPlanar_eq_bp_minus_30h_2
+CallbackEgaPlanar_ne_bp_minus_30h_5:
         mov ax, word ptr [bp-28h]
         push ax
         UFONT_FARCALL ResolveFontSlot
@@ -3176,27 +3176,27 @@ L_217A:
         mov ax, dx
         mov ds, ax
         test word ptr [bp-30h], 4
-        je short L_21F9
+        je short CallbackEgaPlanar_eq_bp_minus_30h
         mov ax, word ptr [bp-32h]
         mul word ptr [bp-10h]
         mov di, word ptr [bp-34h]
         add di, ax
         cmp word ptr [bp-0Ah], 0FF00h
-        je short L_21A4
-        jmp short L_21BA
-L_21A4:
+        je short CallbackEgaPlanar_eq_bp_minus_0Ah_0FF00h
+        jmp short CallbackEgaPlanar_jump_4
+CallbackEgaPlanar_eq_bp_minus_0Ah_0FF00h:
         mov cx, word ptr [bp-0Eh]
         mov bh, byte ptr [bp-2Ch]
         mov al, 8
         mov ah, 0FFh
         mov dx, 3CEh
         out dx, ax
-L_21B2:
+CallbackEgaPlanar_loop_2:
         and byte ptr es:[di], bh
         inc di
-        loop L_21B2
-        jmp short L_21F9
-L_21BA:
+        loop CallbackEgaPlanar_loop_2
+        jmp short CallbackEgaPlanar_eq_bp_minus_30h
+CallbackEgaPlanar_jump_4:
         mov cx, word ptr [bp-0Eh]
         mov bx, word ptr [bp-0Ah]
         mov bh, byte ptr [bp-2Ch]
@@ -3204,11 +3204,11 @@ L_21BA:
         mov al, 8
         mov ah, 0FFh
         test bl, bl
-        jne short L_21D3
+        jne short CallbackEgaPlanar_ne_bl
         dec cx
-        jne short L_21DE
-        jmp short L_21E8
-L_21D3:
+        jne short CallbackEgaPlanar_ne_4
+        jmp short CallbackEgaPlanar_jump_5
+CallbackEgaPlanar_ne_bl:
         push ax
         and ah, byte ptr [bp-0Ah]
         out dx, ax
@@ -3216,15 +3216,15 @@ L_21D3:
         pop ax
         inc di
         dec cx
-L_21DE:
+CallbackEgaPlanar_ne_4:
         dec cx
-        jle short L_21E8
-L_21E1:
+        jle short CallbackEgaPlanar_jump_5
+CallbackEgaPlanar_loop_3:
         out dx, ax
         and byte ptr es:[di], bh
         inc di
-        loop L_21E1
-L_21E8:
+        loop CallbackEgaPlanar_loop_3
+CallbackEgaPlanar_jump_5:
         push ax
         and ah, byte ptr [bp-1Eh]
         out dx, ax
@@ -3233,9 +3233,9 @@ L_21E8:
         and ah, byte ptr [bp-20h]
         out dx, ax
         and byte ptr es:[di+1], bh
-L_21F9:
+CallbackEgaPlanar_eq_bp_minus_30h:
         test word ptr [bp-30h], 1
-        je short L_221D
+        je short CallbackEgaPlanar_eq_bp_minus_30h_2
         mov word ptr [si+0Eh], 20h
         mov ax, word ptr [bp+0Ah]
         push ax
@@ -3247,7 +3247,7 @@ L_21F9:
         UFONT_FARCALL DRAWGLYPH
         mov ax, word ptr [bp-30h]
         mov word ptr [si+0Eh], ax
-L_221D:
+CallbackEgaPlanar_eq_bp_minus_30h_2:
         mov al, 2
         mov ah, 0Fh
         mov dx, 3C4h
@@ -3286,9 +3286,9 @@ CallbackVga256:
         mov word ptr [bp-0Eh], ax
         shl ax, cl
         cmp ax, bx
-        je short L_227C
+        je short CallbackVga256_eq_ax_bx
         inc word ptr [bp-0Eh]
-L_227C:
+CallbackVga256_eq_ax_bx:
         mov ax, word ptr [si+52h]
         mov word ptr [bp-0Ch], ax
         mov ax, word ptr es:[di+1Eh]
@@ -3304,148 +3304,148 @@ L_227C:
         cld
         mov ax, word ptr [bp-2Ah]
         cmp ax, 0
-        je short L_22B4
+        je short CallbackVga256_eq_ax_0
         cmp ax, 3
-        je short L_22F1
+        je short CallbackVga256_eq_ax_3
         cmp ax, 1
-        je short L_232D
-        UFONT_LONGJMP L_2369
-L_22B4:
+        je short CallbackVga256_eq_ax_1
+        UFONT_LONGJMP CallbackVga256_ne
+CallbackVga256_eq_ax_0:
         mov cx, word ptr [bp-24h]
-L_22B7:
+CallbackVga256_jump:
         push cx
         cmp cx, 8
-        jbe short L_22C0
+        jbe short CallbackVga256_belowEq_cx_8
         mov cx, 8
-L_22C0:
+CallbackVga256_belowEq_cx_8:
         lodsb
         mov ah, al
-L_22C3:
+CallbackVga256_loop:
         mov al, byte ptr [bp-2Ch]
         shl ah, 1
-        jb short L_22D4
+        jb short CallbackVga256_below
         test word ptr [bp-30h], 20h
-        jne short L_22D7
+        jne short CallbackVga256_ne_bp_minus_30h
         mov al, byte ptr [bp-2Eh]
-L_22D4:
+CallbackVga256_below:
         mov byte ptr es:[di], al
-L_22D7:
+CallbackVga256_ne_bp_minus_30h:
         inc di
-        loop L_22C3
+        loop CallbackVga256_loop
         pop cx
         cmp cx, 8
-        jbe short L_22E5
+        jbe short CallbackVga256_belowEq_cx_8_2
         sub cx, 8
-        jmp short L_22B7
-L_22E5:
+        jmp short CallbackVga256_jump
+CallbackVga256_belowEq_cx_8_2:
         add si, dx
         add di, bx
         dec word ptr [bp-0Ch]
-        jne short L_22B4
-        UFONT_LONGJMP L_23A3
-L_22F1:
+        jne short CallbackVga256_eq_ax_0
+        UFONT_LONGJMP CallbackVga256_jump_5
+CallbackVga256_eq_ax_3:
         mov cx, word ptr [bp-24h]
-L_22F4:
+CallbackVga256_jump_2:
         push cx
         cmp cx, 8
-        jbe short L_22FD
+        jbe short CallbackVga256_belowEq_cx_8_3
         mov cx, 8
-L_22FD:
+CallbackVga256_belowEq_cx_8_3:
         lodsb
         mov ah, al
-L_2300:
+CallbackVga256_loop_2:
         mov al, byte ptr [bp-2Ch]
         shl ah, 1
-        jb short L_2311
+        jb short CallbackVga256_below_2
         test word ptr [bp-30h], 20h
-        jne short L_2314
+        jne short CallbackVga256_ne_bp_minus_30h_2
         mov al, byte ptr [bp-2Eh]
-L_2311:
+CallbackVga256_below_2:
         xor byte ptr es:[di], al
-L_2314:
+CallbackVga256_ne_bp_minus_30h_2:
         inc di
-        loop L_2300
+        loop CallbackVga256_loop_2
         pop cx
         cmp cx, 8
-        jbe short L_2322
+        jbe short CallbackVga256_belowEq_cx_8_4
         sub cx, 8
-        jmp short L_22F4
-L_2322:
+        jmp short CallbackVga256_jump_2
+CallbackVga256_belowEq_cx_8_4:
         add si, dx
         add di, bx
         dec word ptr [bp-0Ch]
-        jne short L_22F1
-        jmp short L_23A3
-L_232D:
+        jne short CallbackVga256_eq_ax_3
+        jmp short CallbackVga256_jump_5
+CallbackVga256_eq_ax_1:
         mov cx, word ptr [bp-24h]
-L_2330:
+CallbackVga256_jump_3:
         push cx
         cmp cx, 8
-        jbe short L_2339
+        jbe short CallbackVga256_belowEq_cx_8_5
         mov cx, 8
-L_2339:
+CallbackVga256_belowEq_cx_8_5:
         lodsb
         mov ah, al
-L_233C:
+CallbackVga256_loop_3:
         mov al, byte ptr [bp-2Ch]
         shl ah, 1
-        jb short L_234D
+        jb short CallbackVga256_below_3
         test word ptr [bp-30h], 20h
-        jne short L_2350
+        jne short CallbackVga256_ne_bp_minus_30h_3
         mov al, byte ptr [bp-2Eh]
-L_234D:
+CallbackVga256_below_3:
         and byte ptr es:[di], al
-L_2350:
+CallbackVga256_ne_bp_minus_30h_3:
         inc di
-        loop L_233C
+        loop CallbackVga256_loop_3
         pop cx
         cmp cx, 8
-        jbe short L_235E
+        jbe short CallbackVga256_belowEq_cx_8_6
         sub cx, 8
-        jmp short L_2330
-L_235E:
+        jmp short CallbackVga256_jump_3
+CallbackVga256_belowEq_cx_8_6:
         add si, dx
         add di, bx
         dec word ptr [bp-0Ch]
-        jne short L_232D
-        jmp short L_23A3
-L_2369:
+        jne short CallbackVga256_eq_ax_1
+        jmp short CallbackVga256_jump_5
+CallbackVga256_ne:
         mov cx, word ptr [bp-24h]
-L_236C:
+CallbackVga256_jump_4:
         push cx
         cmp cx, 8
-        jbe short L_2375
+        jbe short CallbackVga256_belowEq_cx_8_7
         mov cx, 8
-L_2375:
+CallbackVga256_belowEq_cx_8_7:
         lodsb
         mov ah, al
-L_2378:
+CallbackVga256_loop_4:
         mov al, byte ptr [bp-2Ch]
         shl ah, 1
-        jb short L_2389
+        jb short CallbackVga256_below_4
         test word ptr [bp-30h], 20h
-        jne short L_238C
+        jne short CallbackVga256_ne_bp_minus_30h_4
         mov al, byte ptr [bp-2Eh]
-L_2389:
+CallbackVga256_below_4:
         or byte ptr es:[di], al
-L_238C:
+CallbackVga256_ne_bp_minus_30h_4:
         inc di
-        loop L_2378
+        loop CallbackVga256_loop_4
         pop cx
         cmp cx, 8
-        jbe short L_239A
+        jbe short CallbackVga256_belowEq_cx_8_8
         sub cx, 8
-        jmp short L_236C
-L_239A:
+        jmp short CallbackVga256_jump_4
+CallbackVga256_belowEq_cx_8_8:
         add si, dx
         add di, bx
         dec word ptr [bp-0Ch]
-        jne short L_2369
-L_23A3:
+        jne short CallbackVga256_ne
+CallbackVga256_jump_5:
         test word ptr [bp-30h], 5
-        jne short L_23AC
-        jmp short L_2404
-L_23AC:
+        jne short CallbackVga256_ne_bp_minus_30h_5
+        jmp short CallbackVga256_ok
+CallbackVga256_ne_bp_minus_30h_5:
         mov ax, word ptr [bp-28h]
         push ax
         UFONT_FARCALL ResolveFontSlot
@@ -3453,7 +3453,7 @@ L_23AC:
         mov ax, dx
         mov ds, ax
         test word ptr [bp-30h], 4
-        je short L_23E0
+        je short CallbackVga256_eq_bp_minus_30h
         mov ax, word ptr [bp+6]
         add ax, word ptr [bp-32h]
         xchg ah, al
@@ -3465,12 +3465,12 @@ L_23AC:
         add di, ax
         mov cx, word ptr [bp-24h]
         mov al, byte ptr [bp-2Ch]
-L_23DD:
+CallbackVga256_loop_5:
         stosb
-        loop L_23DD
-L_23E0:
+        loop CallbackVga256_loop_5
+CallbackVga256_eq_bp_minus_30h:
         test word ptr [bp-30h], 1
-        je short L_2404
+        je short CallbackVga256_ok
         mov word ptr [si+0Eh], 20h
         mov ax, word ptr [bp+0Ah]
         push ax
@@ -3482,17 +3482,17 @@ L_23E0:
         UFONT_FARCALL DRAWGLYPH
         mov ax, word ptr [bp-30h]
         mov word ptr [si+0Eh], ax
-L_2404:
+CallbackVga256_ok:
         mov word ptr [bp-2], 0
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 6
 CallbackHercules:
         mov word ptr [bp-8], 0FFFFh
         cmp word ptr [bp-2Ch], 0
-        je short L_242B
+        je short CallbackHercules_eq_bp_minus_2Ch_0
         mov word ptr [bp-8], 0
         mov word ptr [bp-2Ch], 0FFFFh
-L_242B:
+CallbackHercules_eq_bp_minus_2Ch_0:
         mov word ptr [bp-10h], 5Ah
         mov ax, word ptr [bp+6]
         xor ah, ah
@@ -3531,9 +3531,9 @@ L_242B:
         mov word ptr [bp-0Eh], ax
         shl ax, cl
         cmp ax, bx
-        je short L_248E
+        je short CallbackHercules_eq_ax_bx
         inc word ptr [bp-0Eh]
-L_248E:
+CallbackHercules_eq_ax_bx:
         mov ax, word ptr [si+52h]
         mov word ptr [bp-0Ch], ax
         mov ax, word ptr [bp+8]
@@ -3553,26 +3553,26 @@ L_248E:
         cld
         mov ax, word ptr [bp-2Ah]
         cmp ax, 0
-        je short L_24D7
+        je short CallbackHercules_eq_ax_0
         cmp ax, 3
-        jne short L_24CC
-        UFONT_LONGJMP L_2584
-L_24CC:
+        jne short CallbackHercules_ne_ax_3
+        UFONT_LONGJMP CallbackHercules_target
+CallbackHercules_ne_ax_3:
         cmp ax, 1
-        jne short L_24D4
-        UFONT_LONGJMP L_25B5
-L_24D4:
-        UFONT_LONGJMP L_25FA
-L_24D7:
+        jne short CallbackHercules_ne_ax_1
+        UFONT_LONGJMP CallbackHercules_target_2
+CallbackHercules_ne_ax_1:
+        UFONT_LONGJMP CallbackHercules_target_3
+CallbackHercules_eq_ax_0:
         cmp cx, 0FF00h
-        jne short L_2526
+        jne short CallbackHercules_ne_cx_0FF00h
         mov cx, word ptr [bp-0Eh]
-L_24E0:
+CallbackHercules_ne:
         push di
         push cx
-L_24E2:
+CallbackHercules_loop:
         test word ptr [bp-30h], 20h
-        je short L_24FC
+        je short CallbackHercules_eq_bp_minus_30h
         mov al, byte ptr [si]
         mov ah, al
         not ah
@@ -3580,37 +3580,37 @@ L_24E2:
         xor al, byte ptr [bp-8]
         and al, byte ptr [si]
         or byte ptr es:[di], al
-        jmp short L_2504
-L_24FC:
+        jmp short CallbackHercules_jump_es_di
+CallbackHercules_eq_bp_minus_30h:
         mov al, byte ptr [si]
         xor al, byte ptr [bp-8]
         mov byte ptr es:[di], al
-L_2504:
+CallbackHercules_jump_es_di:
         inc si
         inc di
-        loop L_24E2
+        loop CallbackHercules_loop
         pop cx
         pop di
         add si, word ptr [bp-1Ch]
         add di, 2000h
         dec byte ptr [bp-6]
-        jne short L_251E
+        jne short CallbackHercules_ne_2
         sub di, 7FA6h
         mov byte ptr [bp-6], 4
-L_251E:
+CallbackHercules_ne_2:
         dec word ptr [bp-0Ch]
-        jne short L_24E0
-        UFONT_LONGJMP L_2633
-L_2526:
+        jne short CallbackHercules_ne
+        UFONT_LONGJMP CallbackHercules_jump
+CallbackHercules_ne_cx_0FF00h:
         mov bx, word ptr [bp-0Eh]
         mov dx, 0FF00h
         ror dx, cl
-L_252E:
+CallbackHercules_ne_3:
         push di
         push bx
-L_2530:
+CallbackHercules_ne_4:
         test word ptr [bp-30h], 20h
-        je short L_2552
+        je short CallbackHercules_eq_bp_minus_30h_2
         mov al, byte ptr [si]
         xor ah, ah
         ror ax, cl
@@ -3622,37 +3622,37 @@ L_2530:
         xor ah, ah
         ror ax, cl
         or word ptr es:[di], ax
-        jmp short L_2561
-L_2552:
+        jmp short CallbackHercules_jump_es_di_2
+CallbackHercules_eq_bp_minus_30h_2:
         and word ptr es:[di], dx
         mov al, byte ptr [si]
         xor al, byte ptr [bp-8]
         xor ah, ah
         ror ax, cl
         or word ptr es:[di], ax
-L_2561:
+CallbackHercules_jump_es_di_2:
         inc si
         inc di
         dec bx
-        jne short L_2530
+        jne short CallbackHercules_ne_4
         pop bx
         pop di
         add si, word ptr [bp-1Ch]
         add di, 2000h
         dec byte ptr [bp-6]
-        jne short L_257C
+        jne short CallbackHercules_ne_5
         sub di, 7FA6h
         mov byte ptr [bp-6], 4
-L_257C:
+CallbackHercules_ne_5:
         dec word ptr [bp-0Ch]
-        jne short L_252E
-        UFONT_LONGJMP L_2633
-L_2584:
+        jne short CallbackHercules_ne_3
+        UFONT_LONGJMP CallbackHercules_jump
+CallbackHercules_target:
         mov bx, word ptr [bp-0Eh]
-L_2587:
+CallbackHercules_ne_6:
         push di
         push bx
-L_2589:
+CallbackHercules_ne_7:
         lodsb
         xor al, byte ptr [bp-8]
         xor ah, ah
@@ -3660,29 +3660,29 @@ L_2589:
         xor word ptr es:[di], ax
         inc di
         dec bx
-        jne short L_2589
+        jne short CallbackHercules_ne_7
         pop bx
         pop di
         add si, word ptr [bp-1Ch]
         add di, 2000h
         dec byte ptr [bp-6]
-        jne short L_25AE
+        jne short CallbackHercules_ne_8
         sub di, 7FA6h
         mov byte ptr [bp-6], 4
-L_25AE:
+CallbackHercules_ne_8:
         dec word ptr [bp-0Ch]
-        jne short L_2587
-        jmp short L_2633
-L_25B5:
+        jne short CallbackHercules_ne_6
+        jmp short CallbackHercules_jump
+CallbackHercules_target_2:
         not ch
         mov bx, word ptr [bp-0Eh]
         dec bx
-L_25BB:
+CallbackHercules_ne_9:
         push di
         test bx, bx
-        je short L_25D1
+        je short CallbackHercules_eq_bx
         push bx
-L_25C1:
+CallbackHercules_ne_10:
         lodsb
         xor al, byte ptr [bp-8]
         mov ah, 0FFh
@@ -3690,9 +3690,9 @@ L_25C1:
         and word ptr es:[di], ax
         inc di
         dec bx
-        jne short L_25C1
+        jne short CallbackHercules_ne_10
         pop bx
-L_25D1:
+CallbackHercules_eq_bx:
         lodsb
         xor al, byte ptr [bp-8]
         and al, ch
@@ -3703,19 +3703,19 @@ L_25D1:
         pop di
         add di, 2000h
         dec byte ptr [bp-6]
-        jne short L_25F3
+        jne short CallbackHercules_ne_11
         sub di, 7FA6h
         mov byte ptr [bp-6], 4
-L_25F3:
+CallbackHercules_ne_11:
         dec word ptr [bp-0Ch]
-        jne short L_25BB
-        jmp short L_2633
-L_25FA:
+        jne short CallbackHercules_ne_9
+        jmp short CallbackHercules_jump
+CallbackHercules_target_3:
         mov bx, word ptr [bp-0Eh]
-L_25FD:
+CallbackHercules_ne_12:
         push di
         push bx
-L_25FF:
+CallbackHercules_ne_13:
         lodsb
         xor al, byte ptr [bp-8]
         xor ah, ah
@@ -3723,22 +3723,22 @@ L_25FF:
         or word ptr es:[di], ax
         inc di
         dec bx
-        jne short L_25FF
+        jne short CallbackHercules_ne_13
         add si, word ptr [bp-1Ch]
         pop bx
         pop di
         add di, 2000h
         dec byte ptr [bp-6]
-        jne short L_2624
+        jne short CallbackHercules_ne_14
         sub di, 7FA6h
         mov byte ptr [bp-6], 4
-L_2624:
+CallbackHercules_ne_14:
         dec word ptr [bp-0Ch]
-        jne short L_25FD
+        jne short CallbackHercules_ne_12
         test word ptr [bp-30h], 5
-        jne short L_2633
-        UFONT_LONGJMP L_26EB
-L_2633:
+        jne short CallbackHercules_jump
+        UFONT_LONGJMP CallbackHercules_ok
+CallbackHercules_jump:
         mov ax, word ptr [bp-28h]
         push ax
         UFONT_FARCALL ResolveFontSlot
@@ -3746,7 +3746,7 @@ L_2633:
         mov ax, dx
         mov ds, ax
         test word ptr [bp-30h], 4
-        je short L_26C7
+        je short CallbackHercules_eq_bp_minus_30h_3
         mov ax, word ptr [bp+6]
         add ax, word ptr [bp-32h]
         xor ah, ah
@@ -3772,9 +3772,9 @@ L_2633:
         mov dx, cx
         mov di, dx
         cmp cx, 0FF00h
-        jne short L_26A1
+        jne short CallbackHercules_ne_cx_0FF00h_2
         mov cx, word ptr [bp-0Eh]
-L_268D:
+CallbackHercules_loop_2:
         mov al, 0FFh
         mov ah, al
         not ah
@@ -3782,14 +3782,14 @@ L_268D:
         xor al, byte ptr [bp-8]
         or byte ptr es:[di], al
         inc di
-        loop L_268D
-        jmp short L_26C7
-L_26A1:
+        loop CallbackHercules_loop_2
+        jmp short CallbackHercules_eq_bp_minus_30h_3
+CallbackHercules_ne_cx_0FF00h_2:
         mov bx, word ptr [bp-0Eh]
         mov cx, word ptr [bp-0Ah]
         mov dx, 0FF00h
         ror dx, cl
-L_26AC:
+CallbackHercules_ne_15:
         mov al, 0FFh
         xor ah, ah
         ror ax, cl
@@ -3802,10 +3802,10 @@ L_26AC:
         or word ptr es:[di], ax
         inc di
         dec bx
-        jne short L_26AC
-L_26C7:
+        jne short CallbackHercules_ne_15
+CallbackHercules_eq_bp_minus_30h_3:
         test word ptr [bp-30h], 1
-        je short L_26EB
+        je short CallbackHercules_ok
         mov word ptr [si+0Eh], 20h
         mov ax, word ptr [bp+0Ah]
         push ax
@@ -3817,7 +3817,7 @@ L_26C7:
         UFONT_FARCALL DRAWGLYPH
         mov ax, word ptr [bp-30h]
         mov word ptr [si+0Eh], ax
-L_26EB:
+CallbackHercules_ok:
         mov word ptr [bp-2], 0
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 6
@@ -3839,9 +3839,9 @@ CallbackBanked3Cd:
         mov word ptr [bp-0Eh], ax
         shl ax, cl
         cmp ax, bx
-        je short L_272E
+        je short CallbackBanked3Cd_eq_ax_bx
         inc word ptr [bp-0Eh]
-L_272E:
+CallbackBanked3Cd_eq_ax_bx:
         mov ax, word ptr [si+52h]
         mov word ptr [bp-0Ch], ax
         mov ax, word ptr es:[di+1Eh]
@@ -3868,38 +3868,38 @@ L_272E:
         cld
         mov ax, word ptr [bp-2Ah]
         cmp ax, 0
-        je short L_2781
+        je short CallbackBanked3Cd_eq_ax_0
         cmp ax, 3
-        jne short L_2776
-        UFONT_LONGJMP L_27F6
-L_2776:
+        jne short CallbackBanked3Cd_ne_ax_3
+        UFONT_LONGJMP CallbackBanked3Cd_ne_2
+CallbackBanked3Cd_ne_ax_3:
         cmp ax, 1
-        jne short L_277E
-        UFONT_LONGJMP L_286B
-L_277E:
-        UFONT_LONGJMP L_28DF
-L_2781:
+        jne short CallbackBanked3Cd_ne_ax_1
+        UFONT_LONGJMP CallbackBanked3Cd_ne_4
+CallbackBanked3Cd_ne_ax_1:
+        UFONT_LONGJMP CallbackBanked3Cd_ne_6
+CallbackBanked3Cd_eq_ax_0:
         mov cx, word ptr [bp-24h]
-L_2784:
+CallbackBanked3Cd_jump:
         push cx
         cmp cx, 8
-        jbe short L_278D
+        jbe short CallbackBanked3Cd_belowEq_cx_8
         mov cx, 8
-L_278D:
+CallbackBanked3Cd_belowEq_cx_8:
         lodsb
         mov ah, al
-L_2790:
+CallbackBanked3Cd_loop:
         mov al, byte ptr [bp-2Ch]
         shl ah, 1
-        jb short L_27A1
+        jb short CallbackBanked3Cd_below
         test word ptr [bp-30h], 20h
-        jne short L_27A4
+        jne short CallbackBanked3Cd_ne_bp_minus_30h
         mov al, byte ptr [bp-2Eh]
-L_27A1:
+CallbackBanked3Cd_below:
         mov byte ptr es:[di], al
-L_27A4:
+CallbackBanked3Cd_ne_bp_minus_30h:
         inc di
-        jne short L_27C1
+        jne short CallbackBanked3Cd_ne
         inc byte ptr [bp-14h]
         push dx
         push ax
@@ -3914,17 +3914,17 @@ L_27A4:
         out dx, al
         pop ax
         pop dx
-L_27C1:
-        loop L_2790
+CallbackBanked3Cd_ne:
+        loop CallbackBanked3Cd_loop
         pop cx
         cmp cx, 8
-        jbe short L_27CE
+        jbe short CallbackBanked3Cd_belowEq_cx_8_2
         sub cx, 8
-        jmp short L_2784
-L_27CE:
+        jmp short CallbackBanked3Cd_jump
+CallbackBanked3Cd_belowEq_cx_8_2:
         add si, dx
         add di, bx
-        jae short L_27EE
+        jae short CallbackBanked3Cd_aboveEq
         inc byte ptr [bp-14h]
         push dx
         push ax
@@ -3939,32 +3939,32 @@ L_27CE:
         out dx, al
         pop ax
         pop dx
-L_27EE:
+CallbackBanked3Cd_aboveEq:
         dec word ptr [bp-0Ch]
-        jne short L_2781
-        UFONT_LONGJMP L_2951
-L_27F6:
+        jne short CallbackBanked3Cd_eq_ax_0
+        UFONT_LONGJMP CallbackBanked3Cd_jump_5
+CallbackBanked3Cd_ne_2:
         mov cx, word ptr [bp-24h]
-L_27F9:
+CallbackBanked3Cd_jump_2:
         push cx
         cmp cx, 8
-        jbe short L_2802
+        jbe short CallbackBanked3Cd_belowEq_cx_8_3
         mov cx, 8
-L_2802:
+CallbackBanked3Cd_belowEq_cx_8_3:
         lodsb
         mov ah, al
-L_2805:
+CallbackBanked3Cd_loop_2:
         mov al, byte ptr [bp-2Ch]
         shl ah, 1
-        jb short L_2816
+        jb short CallbackBanked3Cd_below_2
         test word ptr [bp-30h], 20h
-        jne short L_2819
+        jne short CallbackBanked3Cd_ne_bp_minus_30h_2
         mov al, byte ptr [bp-2Eh]
-L_2816:
+CallbackBanked3Cd_below_2:
         xor byte ptr es:[di], al
-L_2819:
+CallbackBanked3Cd_ne_bp_minus_30h_2:
         inc di
-        jne short L_2836
+        jne short CallbackBanked3Cd_ne_3
         inc byte ptr [bp-14h]
         push dx
         push ax
@@ -3979,17 +3979,17 @@ L_2819:
         out dx, al
         pop ax
         pop dx
-L_2836:
-        loop L_2805
+CallbackBanked3Cd_ne_3:
+        loop CallbackBanked3Cd_loop_2
         pop cx
         cmp cx, 8
-        jbe short L_2843
+        jbe short CallbackBanked3Cd_belowEq_cx_8_4
         sub cx, 8
-        jmp short L_27F9
-L_2843:
+        jmp short CallbackBanked3Cd_jump_2
+CallbackBanked3Cd_belowEq_cx_8_4:
         add si, dx
         add di, bx
-        jae short L_2863
+        jae short CallbackBanked3Cd_aboveEq_2
         inc byte ptr [bp-14h]
         push dx
         push ax
@@ -4004,32 +4004,32 @@ L_2843:
         out dx, al
         pop ax
         pop dx
-L_2863:
+CallbackBanked3Cd_aboveEq_2:
         dec word ptr [bp-0Ch]
-        jne short L_27F6
-        UFONT_LONGJMP L_2951
-L_286B:
+        jne short CallbackBanked3Cd_ne_2
+        UFONT_LONGJMP CallbackBanked3Cd_jump_5
+CallbackBanked3Cd_ne_4:
         mov cx, word ptr [bp-24h]
-L_286E:
+CallbackBanked3Cd_jump_3:
         push cx
         cmp cx, 8
-        jbe short L_2877
+        jbe short CallbackBanked3Cd_belowEq_cx_8_5
         mov cx, 8
-L_2877:
+CallbackBanked3Cd_belowEq_cx_8_5:
         lodsb
         mov ah, al
-L_287A:
+CallbackBanked3Cd_loop_3:
         mov al, byte ptr [bp-2Ch]
         shl ah, 1
-        jb short L_288B
+        jb short CallbackBanked3Cd_below_3
         test word ptr [bp-30h], 20h
-        jne short L_288E
+        jne short CallbackBanked3Cd_ne_bp_minus_30h_3
         mov al, byte ptr [bp-2Eh]
-L_288B:
+CallbackBanked3Cd_below_3:
         and byte ptr es:[di], al
-L_288E:
+CallbackBanked3Cd_ne_bp_minus_30h_3:
         inc di
-        jne short L_28AB
+        jne short CallbackBanked3Cd_ne_5
         inc byte ptr [bp-14h]
         push dx
         push ax
@@ -4044,17 +4044,17 @@ L_288E:
         out dx, al
         pop ax
         pop dx
-L_28AB:
-        loop L_287A
+CallbackBanked3Cd_ne_5:
+        loop CallbackBanked3Cd_loop_3
         pop cx
         cmp cx, 8
-        jbe short L_28B8
+        jbe short CallbackBanked3Cd_belowEq_cx_8_6
         sub cx, 8
-        jmp short L_286E
-L_28B8:
+        jmp short CallbackBanked3Cd_jump_3
+CallbackBanked3Cd_belowEq_cx_8_6:
         add si, dx
         add di, bx
-        jae short L_28D8
+        jae short CallbackBanked3Cd_aboveEq_3
         inc byte ptr [bp-14h]
         push dx
         push ax
@@ -4069,32 +4069,32 @@ L_28B8:
         out dx, al
         pop ax
         pop dx
-L_28D8:
+CallbackBanked3Cd_aboveEq_3:
         dec word ptr [bp-0Ch]
-        jne short L_286B
-        jmp short L_2951
-L_28DF:
+        jne short CallbackBanked3Cd_ne_4
+        jmp short CallbackBanked3Cd_jump_5
+CallbackBanked3Cd_ne_6:
         mov cx, word ptr [bp-24h]
-L_28E2:
+CallbackBanked3Cd_jump_4:
         push cx
         cmp cx, 8
-        jbe short L_28EB
+        jbe short CallbackBanked3Cd_belowEq_cx_8_7
         mov cx, 8
-L_28EB:
+CallbackBanked3Cd_belowEq_cx_8_7:
         lodsb
         mov ah, al
-L_28EE:
+CallbackBanked3Cd_loop_4:
         mov al, byte ptr [bp-2Ch]
         shl ah, 1
-        jb short L_28FF
+        jb short CallbackBanked3Cd_below_4
         test word ptr [bp-30h], 20h
-        jne short L_2902
+        jne short CallbackBanked3Cd_ne_bp_minus_30h_4
         mov al, byte ptr [bp-2Eh]
-L_28FF:
+CallbackBanked3Cd_below_4:
         or byte ptr es:[di], al
-L_2902:
+CallbackBanked3Cd_ne_bp_minus_30h_4:
         inc di
-        jae short L_291F
+        jae short CallbackBanked3Cd_aboveEq_4
         inc byte ptr [bp-14h]
         push dx
         push ax
@@ -4109,17 +4109,17 @@ L_2902:
         out dx, al
         pop ax
         pop dx
-L_291F:
-        loop L_28EE
+CallbackBanked3Cd_aboveEq_4:
+        loop CallbackBanked3Cd_loop_4
         pop cx
         cmp cx, 8
-        jbe short L_292C
+        jbe short CallbackBanked3Cd_belowEq_cx_8_8
         sub cx, 8
-        jmp short L_28E2
-L_292C:
+        jmp short CallbackBanked3Cd_jump_4
+CallbackBanked3Cd_belowEq_cx_8_8:
         add si, dx
         add di, bx
-        jae short L_294C
+        jae short CallbackBanked3Cd_aboveEq_5
         inc byte ptr [bp-14h]
         push dx
         push ax
@@ -4134,14 +4134,14 @@ L_292C:
         out dx, al
         pop ax
         pop dx
-L_294C:
+CallbackBanked3Cd_aboveEq_5:
         dec word ptr [bp-0Ch]
-        jne short L_28DF
-L_2951:
+        jne short CallbackBanked3Cd_ne_6
+CallbackBanked3Cd_jump_5:
         test word ptr [bp-30h], 5
-        jne short L_295B
-        UFONT_LONGJMP L_29EA
-L_295B:
+        jne short CallbackBanked3Cd_ne_bp_minus_30h_5
+        UFONT_LONGJMP CallbackBanked3Cd_eq_bp_minus_30h_2
+CallbackBanked3Cd_ne_bp_minus_30h_5:
         mov ax, word ptr [bp-28h]
         push ax
         UFONT_FARCALL ResolveFontSlot
@@ -4149,7 +4149,7 @@ L_295B:
         mov ax, dx
         mov ds, ax
         test word ptr [bp-30h], 4
-        je short L_29C6
+        je short CallbackBanked3Cd_eq_bp_minus_30h
         mov ax, word ptr [bp-10h]
         mov bx, word ptr [bp+6]
         add bx, word ptr [bp-32h]
@@ -4172,10 +4172,10 @@ L_295B:
         pop ax
         mov cx, word ptr [bp-24h]
         mov al, byte ptr [bp-2Ch]
-L_29A4:
+CallbackBanked3Cd_loop_5:
         mov byte ptr es:[di], al
         inc di
-        jae short L_29C4
+        jae short CallbackBanked3Cd_aboveEq_6
         inc byte ptr [bp-14h]
         push dx
         push ax
@@ -4190,11 +4190,11 @@ L_29A4:
         out dx, al
         pop ax
         pop dx
-L_29C4:
-        loop L_29A4
-L_29C6:
+CallbackBanked3Cd_aboveEq_6:
+        loop CallbackBanked3Cd_loop_5
+CallbackBanked3Cd_eq_bp_minus_30h:
         test word ptr [bp-30h], 1
-        je short L_29EA
+        je short CallbackBanked3Cd_eq_bp_minus_30h_2
         mov word ptr [si+0Eh], 20h
         mov ax, word ptr [bp+0Ah]
         push ax
@@ -4206,7 +4206,7 @@ L_29C6:
         UFONT_FARCALL DRAWGLYPH
         mov ax, word ptr [bp-30h]
         mov word ptr [si+0Eh], ax
-L_29EA:
+CallbackBanked3Cd_eq_bp_minus_30h_2:
         push ax
         mov al, 0
         mov ah, al
@@ -4260,9 +4260,9 @@ CallbackGcReg9Bank:
         mov word ptr [bp-0Eh], ax
         shl ax, cl
         cmp ax, bx
-        je short L_2A66
+        je short CallbackGcReg9Bank_eq_ax_bx
         inc word ptr [bp-0Eh]
-L_2A66:
+CallbackGcReg9Bank_eq_ax_bx:
         mov ax, word ptr [si+52h]
         mov word ptr [bp-0Ch], ax
         mov ax, word ptr es:[di+1Eh]
@@ -4292,174 +4292,174 @@ L_2A66:
         cld
         mov ax, word ptr [bp-2Ah]
         cmp ax, 0
-        je short L_2AC0
+        je short CallbackGcReg9Bank_eq_ax_0
         cmp ax, 3
-        je short L_2B08
+        je short CallbackGcReg9Bank_eq_ax_3
         cmp ax, 1
-        jne short L_2ABD
-        UFONT_LONGJMP L_2B52
-L_2ABD:
-        UFONT_LONGJMP L_2B9B
-L_2AC0:
+        jne short CallbackGcReg9Bank_ne_ax_1
+        UFONT_LONGJMP CallbackGcReg9Bank_ne
+CallbackGcReg9Bank_ne_ax_1:
+        UFONT_LONGJMP CallbackGcReg9Bank_ne_2
+CallbackGcReg9Bank_eq_ax_0:
         mov cx, word ptr [bp-24h]
-L_2AC3:
+CallbackGcReg9Bank_jump:
         push cx
         cmp cx, 8
-        jbe short L_2ACC
+        jbe short CallbackGcReg9Bank_belowEq_cx_8
         mov cx, 8
-L_2ACC:
+CallbackGcReg9Bank_belowEq_cx_8:
         lodsb
         mov ah, al
-L_2ACF:
+CallbackGcReg9Bank_loop:
         mov al, byte ptr [bp-2Ch]
         shl ah, 1
-        jb short L_2AE3
+        jb short CallbackGcReg9Bank_below
         test word ptr [bp-30h], 20h
-        je short L_2AE0
+        je short CallbackGcReg9Bank_eq_bp_minus_30h
         inc di
-        jmp short L_2AE4
-L_2AE0:
+        jmp short CallbackGcReg9Bank_jump_2
+CallbackGcReg9Bank_eq_bp_minus_30h:
         mov al, byte ptr [bp-2Eh]
-L_2AE3:
+CallbackGcReg9Bank_below:
         stosb
-L_2AE4:
-        loop L_2ACF
+CallbackGcReg9Bank_jump_2:
+        loop CallbackGcReg9Bank_loop
         pop cx
         cmp cx, 8
-        jbe short L_2AF1
+        jbe short CallbackGcReg9Bank_belowEq_cx_8_2
         sub cx, 8
-        jmp short L_2AC3
-L_2AF1:
+        jmp short CallbackGcReg9Bank_jump
+CallbackGcReg9Bank_belowEq_cx_8_2:
         add si, dx
         add di, bx
         cmp di, 5000h
-        jb short L_2B00
+        jb short CallbackGcReg9Bank_after_HelperGcReg9Bank
         UFONT_FARCALL HelperGcReg9Bank
-L_2B00:
+CallbackGcReg9Bank_after_HelperGcReg9Bank:
         dec word ptr [bp-0Ch]
-        jne short L_2AC0
-        UFONT_LONGJMP L_2BE2
-L_2B08:
+        jne short CallbackGcReg9Bank_eq_ax_0
+        UFONT_LONGJMP CallbackGcReg9Bank_jump_9
+CallbackGcReg9Bank_eq_ax_3:
         mov cx, word ptr [bp-24h]
-L_2B0B:
+CallbackGcReg9Bank_jump_3:
         push cx
         cmp cx, 8
-        jbe short L_2B14
+        jbe short CallbackGcReg9Bank_belowEq_cx_8_3
         mov cx, 8
-L_2B14:
+CallbackGcReg9Bank_belowEq_cx_8_3:
         lodsb
         mov ah, al
-L_2B17:
+CallbackGcReg9Bank_loop_2:
         mov al, byte ptr [bp-2Ch]
         shl ah, 1
-        jb short L_2B2A
+        jb short CallbackGcReg9Bank_below_2
         test word ptr [bp-30h], 20h
-        jne short L_2B27
-        jmp short L_2B2D
-L_2B27:
+        jne short CallbackGcReg9Bank_ne_bp_minus_30h
+        jmp short CallbackGcReg9Bank_jump_4
+CallbackGcReg9Bank_ne_bp_minus_30h:
         mov al, byte ptr [bp-2Eh]
-L_2B2A:
+CallbackGcReg9Bank_below_2:
         xor byte ptr es:[di], al
-L_2B2D:
+CallbackGcReg9Bank_jump_4:
         inc di
-        loop L_2B17
+        loop CallbackGcReg9Bank_loop_2
         pop cx
         cmp cx, 8
-        jbe short L_2B3B
+        jbe short CallbackGcReg9Bank_belowEq_cx_8_4
         sub cx, 8
-        jmp short L_2B0B
-L_2B3B:
+        jmp short CallbackGcReg9Bank_jump_3
+CallbackGcReg9Bank_belowEq_cx_8_4:
         add si, dx
         add di, bx
         cmp di, 5000h
-        jb short L_2B4A
+        jb short CallbackGcReg9Bank_after_HelperGcReg9Bank_2
         UFONT_FARCALL HelperGcReg9Bank
-L_2B4A:
+CallbackGcReg9Bank_after_HelperGcReg9Bank_2:
         dec word ptr [bp-0Ch]
-        jne short L_2B08
-        UFONT_LONGJMP L_2BE2
-L_2B52:
+        jne short CallbackGcReg9Bank_eq_ax_3
+        UFONT_LONGJMP CallbackGcReg9Bank_jump_9
+CallbackGcReg9Bank_ne:
         mov cx, word ptr [bp-24h]
-L_2B55:
+CallbackGcReg9Bank_jump_5:
         push cx
         cmp cx, 8
-        jbe short L_2B5E
+        jbe short CallbackGcReg9Bank_belowEq_cx_8_5
         mov cx, 8
-L_2B5E:
+CallbackGcReg9Bank_belowEq_cx_8_5:
         lodsb
         mov ah, al
-L_2B61:
+CallbackGcReg9Bank_loop_3:
         mov al, byte ptr [bp-2Ch]
         shl ah, 1
-        jb short L_2B74
+        jb short CallbackGcReg9Bank_below_3
         test word ptr [bp-30h], 20h
-        jne short L_2B71
-        jmp short L_2B77
-L_2B71:
+        jne short CallbackGcReg9Bank_ne_bp_minus_30h_2
+        jmp short CallbackGcReg9Bank_jump_6
+CallbackGcReg9Bank_ne_bp_minus_30h_2:
         mov al, byte ptr [bp-2Eh]
-L_2B74:
+CallbackGcReg9Bank_below_3:
         and byte ptr es:[di], al
-L_2B77:
+CallbackGcReg9Bank_jump_6:
         inc di
-        loop L_2B61
+        loop CallbackGcReg9Bank_loop_3
         pop cx
         cmp cx, 8
-        jbe short L_2B85
+        jbe short CallbackGcReg9Bank_belowEq_cx_8_6
         sub cx, 8
-        jmp short L_2B55
-L_2B85:
+        jmp short CallbackGcReg9Bank_jump_5
+CallbackGcReg9Bank_belowEq_cx_8_6:
         add si, dx
         add di, bx
         cmp di, 5000h
-        jb short L_2B94
+        jb short CallbackGcReg9Bank_after_HelperGcReg9Bank_3
         UFONT_FARCALL HelperGcReg9Bank
-L_2B94:
+CallbackGcReg9Bank_after_HelperGcReg9Bank_3:
         dec word ptr [bp-0Ch]
-        jne short L_2B52
-        jmp short L_2BE2
-L_2B9B:
+        jne short CallbackGcReg9Bank_ne
+        jmp short CallbackGcReg9Bank_jump_9
+CallbackGcReg9Bank_ne_2:
         mov cx, word ptr [bp-24h]
-L_2B9E:
+CallbackGcReg9Bank_jump_7:
         push cx
         cmp cx, 8
-        jbe short L_2BA7
+        jbe short CallbackGcReg9Bank_belowEq_cx_8_7
         mov cx, 8
-L_2BA7:
+CallbackGcReg9Bank_belowEq_cx_8_7:
         lodsb
         mov ah, al
-L_2BAA:
+CallbackGcReg9Bank_loop_4:
         mov al, byte ptr [bp-2Ch]
         shl ah, 1
-        jb short L_2BBD
+        jb short CallbackGcReg9Bank_below_4
         test word ptr [bp-30h], 20h
-        jne short L_2BBA
-        jmp short L_2BC0
-L_2BBA:
+        jne short CallbackGcReg9Bank_ne_bp_minus_30h_3
+        jmp short CallbackGcReg9Bank_jump_8
+CallbackGcReg9Bank_ne_bp_minus_30h_3:
         mov al, byte ptr [bp-2Eh]
-L_2BBD:
+CallbackGcReg9Bank_below_4:
         or byte ptr es:[di], al
-L_2BC0:
+CallbackGcReg9Bank_jump_8:
         inc di
-        loop L_2BAA
+        loop CallbackGcReg9Bank_loop_4
         pop cx
         cmp cx, 8
-        jbe short L_2BCE
+        jbe short CallbackGcReg9Bank_belowEq_cx_8_8
         sub cx, 8
-        jmp short L_2B9E
-L_2BCE:
+        jmp short CallbackGcReg9Bank_jump_7
+CallbackGcReg9Bank_belowEq_cx_8_8:
         add si, dx
         add di, bx
         cmp di, 5000h
-        jb short L_2BDD
+        jb short CallbackGcReg9Bank_after_HelperGcReg9Bank_4
         UFONT_FARCALL HelperGcReg9Bank
-L_2BDD:
+CallbackGcReg9Bank_after_HelperGcReg9Bank_4:
         dec word ptr [bp-0Ch]
-        jne short L_2B9B
-L_2BE2:
+        jne short CallbackGcReg9Bank_ne_2
+CallbackGcReg9Bank_jump_9:
         test word ptr [bp-30h], 5
-        jne short L_2BEB
-        jmp short L_2C65
-L_2BEB:
+        jne short CallbackGcReg9Bank_ne_bp_minus_30h_4
+        jmp short CallbackGcReg9Bank_ok
+CallbackGcReg9Bank_ne_bp_minus_30h_4:
         mov ax, word ptr [bp-28h]
         push ax
         UFONT_FARCALL ResolveFontSlot
@@ -4467,7 +4467,7 @@ L_2BEB:
         mov ax, dx
         mov ds, ax
         test word ptr [bp-30h], 4
-        je short L_2C41
+        je short CallbackGcReg9Bank_eq_bp_minus_30h_2
         mov ax, word ptr [bp+6]
         add ax, word ptr [bp-32h]
         mov bx, ax
@@ -4496,12 +4496,12 @@ L_2BEB:
         out dx, ax
         mov cx, word ptr [bp-24h]
         mov al, byte ptr [bp-2Ch]
-L_2C3E:
+CallbackGcReg9Bank_loop_5:
         stosb
-        loop L_2C3E
-L_2C41:
+        loop CallbackGcReg9Bank_loop_5
+CallbackGcReg9Bank_eq_bp_minus_30h_2:
         test word ptr [bp-30h], 1
-        je short L_2C65
+        je short CallbackGcReg9Bank_ok
         mov word ptr [si+0Eh], 20h
         mov ax, word ptr [bp+0Ah]
         push ax
@@ -4513,7 +4513,7 @@ L_2C41:
         UFONT_FARCALL DRAWGLYPH
         mov ax, word ptr [bp-30h]
         mov word ptr [si+0Eh], ax
-L_2C65:
+CallbackGcReg9Bank_ok:
         mov word ptr [bp-2], 0
         mov al, 9
         mov ah, 0
@@ -4586,9 +4586,9 @@ CallbackTsengBank:
         mov word ptr [bp-0Eh], ax
         shl ax, cl
         cmp ax, bx
-        je short L_2D08
+        je short CallbackTsengBank_eq_ax_bx
         inc word ptr [bp-0Eh]
-L_2D08:
+CallbackTsengBank_eq_ax_bx:
         mov ax, word ptr [si+52h]
         mov word ptr [bp-0Ch], ax
         mov ax, word ptr es:[di+1Eh]
@@ -4646,174 +4646,174 @@ L_2D08:
         cld
         mov ax, word ptr [bp-2Ah]
         cmp ax, 0
-        je short L_2D95
+        je short CallbackTsengBank_eq_ax_0
         cmp ax, 3
-        je short L_2DE0
+        je short CallbackTsengBank_eq_ax_3
         cmp ax, 1
-        jne short L_2D92
-        UFONT_LONGJMP L_2E2B
-L_2D92:
-        UFONT_LONGJMP L_2E75
-L_2D95:
+        jne short CallbackTsengBank_ne_ax_1
+        UFONT_LONGJMP CallbackTsengBank_ne
+CallbackTsengBank_ne_ax_1:
+        UFONT_LONGJMP CallbackTsengBank_ne_2
+CallbackTsengBank_eq_ax_0:
         mov cx, word ptr [bp-24h]
-L_2D98:
+CallbackTsengBank_jump:
         push cx
         cmp cx, 8
-        jbe short L_2DA1
+        jbe short CallbackTsengBank_belowEq_cx_8
         mov cx, 8
-L_2DA1:
+CallbackTsengBank_belowEq_cx_8:
         lodsb
         mov ah, al
-L_2DA4:
+CallbackTsengBank_loop:
         mov al, byte ptr [bp-2Ch]
         shl ah, 1
-        jb short L_2DB5
+        jb short CallbackTsengBank_below
         test word ptr [bp-30h], 20h
-        jne short L_2DB8
+        jne short CallbackTsengBank_ne_bp_minus_30h
         mov al, byte ptr [bp-2Eh]
-L_2DB5:
+CallbackTsengBank_below:
         mov byte ptr es:[di], al
-L_2DB8:
+CallbackTsengBank_ne_bp_minus_30h:
         inc di
-        jne short L_2DC0
+        jne short CallbackTsengBank_after_HelperTsengBankSwitch
         UFONT_FARCALL HelperTsengBankSwitch
-L_2DC0:
-        loop L_2DA4
+CallbackTsengBank_after_HelperTsengBankSwitch:
+        loop CallbackTsengBank_loop
         pop cx
         cmp cx, 8
-        jbe short L_2DCD
+        jbe short CallbackTsengBank_belowEq_cx_8_2
         sub cx, 8
-        jmp short L_2D98
-L_2DCD:
+        jmp short CallbackTsengBank_jump
+CallbackTsengBank_belowEq_cx_8_2:
         add si, dx
         add di, bx
-        jae short L_2DD8
+        jae short CallbackTsengBank_after_HelperTsengBankSwitch_2
         UFONT_FARCALL HelperTsengBankSwitch
-L_2DD8:
+CallbackTsengBank_after_HelperTsengBankSwitch_2:
         dec word ptr [bp-0Ch]
-        jne short L_2D95
-        UFONT_LONGJMP L_2EBD
-L_2DE0:
+        jne short CallbackTsengBank_eq_ax_0
+        UFONT_LONGJMP CallbackTsengBank_jump_5
+CallbackTsengBank_eq_ax_3:
         mov cx, word ptr [bp-24h]
-L_2DE3:
+CallbackTsengBank_jump_2:
         push cx
         cmp cx, 8
-        jbe short L_2DEC
+        jbe short CallbackTsengBank_belowEq_cx_8_3
         mov cx, 8
-L_2DEC:
+CallbackTsengBank_belowEq_cx_8_3:
         lodsb
         mov ah, al
-L_2DEF:
+CallbackTsengBank_loop_2:
         mov al, byte ptr [bp-2Ch]
         shl ah, 1
-        jb short L_2E00
+        jb short CallbackTsengBank_below_2
         test word ptr [bp-30h], 20h
-        jne short L_2E03
+        jne short CallbackTsengBank_ne_bp_minus_30h_2
         mov al, byte ptr [bp-2Eh]
-L_2E00:
+CallbackTsengBank_below_2:
         xor byte ptr es:[di], al
-L_2E03:
+CallbackTsengBank_ne_bp_minus_30h_2:
         inc di
-        jne short L_2E0B
+        jne short CallbackTsengBank_after_HelperTsengBankSwitch_3
         UFONT_FARCALL HelperTsengBankSwitch
-L_2E0B:
-        loop L_2DEF
+CallbackTsengBank_after_HelperTsengBankSwitch_3:
+        loop CallbackTsengBank_loop_2
         pop cx
         cmp cx, 8
-        jbe short L_2E18
+        jbe short CallbackTsengBank_belowEq_cx_8_4
         sub cx, 8
-        jmp short L_2DE3
-L_2E18:
+        jmp short CallbackTsengBank_jump_2
+CallbackTsengBank_belowEq_cx_8_4:
         add si, dx
         add di, bx
-        jae short L_2E23
+        jae short CallbackTsengBank_after_HelperTsengBankSwitch_4
         UFONT_FARCALL HelperTsengBankSwitch
-L_2E23:
+CallbackTsengBank_after_HelperTsengBankSwitch_4:
         dec word ptr [bp-0Ch]
-        jne short L_2DE0
-        UFONT_LONGJMP L_2EBD
-L_2E2B:
+        jne short CallbackTsengBank_eq_ax_3
+        UFONT_LONGJMP CallbackTsengBank_jump_5
+CallbackTsengBank_ne:
         mov cx, word ptr [bp-24h]
-L_2E2E:
+CallbackTsengBank_jump_3:
         push cx
         cmp cx, 8
-        jbe short L_2E37
+        jbe short CallbackTsengBank_belowEq_cx_8_5
         mov cx, 8
-L_2E37:
+CallbackTsengBank_belowEq_cx_8_5:
         lodsb
         mov ah, al
-L_2E3A:
+CallbackTsengBank_loop_3:
         mov al, byte ptr [bp-2Ch]
         shl ah, 1
-        jb short L_2E4B
+        jb short CallbackTsengBank_below_3
         test word ptr [bp-30h], 20h
-        jne short L_2E4E
+        jne short CallbackTsengBank_ne_bp_minus_30h_3
         mov al, byte ptr [bp-2Eh]
-L_2E4B:
+CallbackTsengBank_below_3:
         and byte ptr es:[di], al
-L_2E4E:
+CallbackTsengBank_ne_bp_minus_30h_3:
         inc di
-        jne short L_2E56
+        jne short CallbackTsengBank_after_HelperTsengBankSwitch_5
         UFONT_FARCALL HelperTsengBankSwitch
-L_2E56:
-        loop L_2E3A
+CallbackTsengBank_after_HelperTsengBankSwitch_5:
+        loop CallbackTsengBank_loop_3
         pop cx
         cmp cx, 8
-        jbe short L_2E63
+        jbe short CallbackTsengBank_belowEq_cx_8_6
         sub cx, 8
-        jmp short L_2E2E
-L_2E63:
+        jmp short CallbackTsengBank_jump_3
+CallbackTsengBank_belowEq_cx_8_6:
         add si, dx
         add di, bx
-        jae short L_2E6E
+        jae short CallbackTsengBank_after_HelperTsengBankSwitch_6
         UFONT_FARCALL HelperTsengBankSwitch
-L_2E6E:
+CallbackTsengBank_after_HelperTsengBankSwitch_6:
         dec word ptr [bp-0Ch]
-        jne short L_2E2B
-        jmp short L_2EBD
-L_2E75:
+        jne short CallbackTsengBank_ne
+        jmp short CallbackTsengBank_jump_5
+CallbackTsengBank_ne_2:
         mov cx, word ptr [bp-24h]
-L_2E78:
+CallbackTsengBank_jump_4:
         push cx
         cmp cx, 8
-        jbe short L_2E81
+        jbe short CallbackTsengBank_belowEq_cx_8_7
         mov cx, 8
-L_2E81:
+CallbackTsengBank_belowEq_cx_8_7:
         lodsb
         mov ah, al
-L_2E84:
+CallbackTsengBank_loop_4:
         mov al, byte ptr [bp-2Ch]
         shl ah, 1
-        jb short L_2E95
+        jb short CallbackTsengBank_below_4
         test word ptr [bp-30h], 20h
-        jne short L_2E98
+        jne short CallbackTsengBank_ne_bp_minus_30h_4
         mov al, byte ptr [bp-2Eh]
-L_2E95:
+CallbackTsengBank_below_4:
         or byte ptr es:[di], al
-L_2E98:
+CallbackTsengBank_ne_bp_minus_30h_4:
         inc di
-        jae short L_2EA0
+        jae short CallbackTsengBank_after_HelperTsengBankSwitch_7
         UFONT_FARCALL HelperTsengBankSwitch
-L_2EA0:
-        loop L_2E84
+CallbackTsengBank_after_HelperTsengBankSwitch_7:
+        loop CallbackTsengBank_loop_4
         pop cx
         cmp cx, 8
-        jbe short L_2EAD
+        jbe short CallbackTsengBank_belowEq_cx_8_8
         sub cx, 8
-        jmp short L_2E78
-L_2EAD:
+        jmp short CallbackTsengBank_jump_4
+CallbackTsengBank_belowEq_cx_8_8:
         add si, dx
         add di, bx
-        jae short L_2EB8
+        jae short CallbackTsengBank_after_HelperTsengBankSwitch_8
         UFONT_FARCALL HelperTsengBankSwitch
-L_2EB8:
+CallbackTsengBank_after_HelperTsengBankSwitch_8:
         dec word ptr [bp-0Ch]
-        jne short L_2E75
-L_2EBD:
+        jne short CallbackTsengBank_ne_2
+CallbackTsengBank_jump_5:
         test word ptr [bp-30h], 5
-        jne short L_2EC7
-        UFONT_LONGJMP L_2F78
-L_2EC7:
+        jne short CallbackTsengBank_ne_bp_minus_30h_5
+        UFONT_LONGJMP CallbackTsengBank_eq_bp_minus_30h_2
+CallbackTsengBank_ne_bp_minus_30h_5:
         mov ax, word ptr [bp-28h]
         push ax
         UFONT_FARCALL ResolveFontSlot
@@ -4821,7 +4821,7 @@ L_2EC7:
         mov ax, dx
         mov ds, ax
         test word ptr [bp-30h], 4
-        je short L_2F52
+        je short CallbackTsengBank_eq_bp_minus_30h
         mov ax, word ptr [bp-10h]
         mov bx, word ptr [bp+6]
         add bx, word ptr [bp-32h]
@@ -4871,16 +4871,16 @@ L_2EC7:
         pop ax
         mov cx, word ptr [bp-24h]
         mov al, byte ptr [bp-2Ch]
-L_2F45:
+CallbackTsengBank_loop_5:
         mov byte ptr es:[di], al
         inc di
-        jae short L_2F50
+        jae short CallbackTsengBank_after_HelperTsengBankSwitch_9
         UFONT_FARCALL HelperTsengBankSwitch
-L_2F50:
-        loop L_2F45
-L_2F52:
+CallbackTsengBank_after_HelperTsengBankSwitch_9:
+        loop CallbackTsengBank_loop_5
+CallbackTsengBank_eq_bp_minus_30h:
         test word ptr [bp-30h], 1
-        je short L_2F78
+        je short CallbackTsengBank_eq_bp_minus_30h_2
         mov word ptr [si+0Eh], 20h
         mov ax, word ptr [bp+0Ah]
         push ax
@@ -4892,8 +4892,8 @@ L_2F52:
         UFONT_FARCALL DRAWGLYPH
         mov ax, word ptr [bp-30h]
         mov word ptr [si+0Eh], ax
-        jmp short L_2FC9
-L_2F78:
+        jmp short CallbackTsengBank_ok
+CallbackTsengBank_eq_bp_minus_30h_2:
         push ax
         push bx
         mov bh, 0
@@ -4936,7 +4936,7 @@ L_2F78:
         mov ah, 0AEh
         mov dx, 3C4h
         out dx, ax
-L_2FC9:
+CallbackTsengBank_ok:
         mov word ptr [bp-2], 0
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 6
@@ -4948,11 +4948,11 @@ SETFONTSCALE:
         mov word ptr [U+412h], bx
         mov word ptr [U+414h], 1
         cmp ax, 1
-        jne short L_300D
+        jne short SETFONTSCALE_ok
         cmp bx, 1
-        jne short L_300D
+        jne short SETFONTSCALE_ok
         mov word ptr [U+414h], 0
-L_300D:
+SETFONTSCALE_ok:
         mov word ptr [bp-2], 0
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 4
@@ -4977,10 +4977,10 @@ DRAWSTRING:
         pop ds
         UFONT_FARCALL GETACTIVEFONT
         cmp ax, 0
-        jae short L_3065
+        jae short DRAWSTRING_aboveEq_ax_0
         mov word ptr [bp-2], ax
-        UFONT_LONGJMP L_3211
-L_3065:
+        UFONT_LONGJMP DRAWSTRING_done
+DRAWSTRING_aboveEq_ax_0:
         push ax
         UFONT_FARCALL ResolveFontSlot
         mov di, bx
@@ -4995,18 +4995,18 @@ L_3065:
         mov ax, word ptr es:[di+16h]
         mov word ptr [bp-0Ah], ax
         test word ptr es:[di+0Eh], 10h
-        jne short L_309A
+        jne short DRAWSTRING_ne_es_di_plus_0Eh
         mov word ptr [bp-8], 0
-L_309A:
+DRAWSTRING_ne_es_di_plus_0Eh:
         cmp word ptr [U+414h], 1
-        jne short L_30B3
+        jne short DRAWSTRING_ne_U_plus_414h_1
         mov ax, word ptr [U+410h]
         mul word ptr [bp+8]
         mov word ptr [bp+8], ax
         mov ax, word ptr [U+412h]
         mul word ptr [bp+6]
         mov word ptr [bp+6], ax
-L_30B3:
+DRAWSTRING_ne_U_plus_414h_1:
         mov ax, word ptr es:[di+4]
         push ax
         mov ax, word ptr es:[di+2]
@@ -5015,10 +5015,10 @@ L_30B3:
         mov word ptr [bp-4], dx
         mov word ptr [bp-6], bx
         cmp ax, 0
-        je short L_30D3
+        je short DRAWSTRING_eq_ax_0
         mov word ptr [bp-2], ax
-        UFONT_LONGJMP L_3211
-L_30D3:
+        UFONT_LONGJMP DRAWSTRING_done
+DRAWSTRING_eq_ax_0:
         mov ax, word ptr [bp-4]
         mov ds, ax
         mov si, word ptr [bp-6]
@@ -5040,26 +5040,26 @@ L_30D3:
         sub di, word ptr [bp+0Ah]
         dec di
         cmp di, 0
-        ja short L_310E
+        ja short DRAWSTRING_above_di_0
         mov word ptr [bp-2], 0
-        UFONT_LONGJMP L_3211
-L_310E:
+        UFONT_LONGJMP DRAWSTRING_done
+DRAWSTRING_above_di_0:
         mov word ptr [bp-0Ch], di
         mov word ptr [bp-0Eh], 0
         mov ax, word ptr [bp+0Ch]
         mov es, ax
         mov di, word ptr [bp+0Ah]
         mov cx, word ptr [bp-0Ch]
-L_3121:
+DRAWSTRING_loop:
         mov al, byte ptr es:[di]
         xor ah, ah
         cmp ax, word ptr [si+24h]
-        jb short L_315B
+        jb short DRAWSTRING_below_ax_si_plus_24h
         cmp ax, word ptr [si+26h]
-        ja short L_315B
+        ja short DRAWSTRING_below_ax_si_plus_24h
         mov ax, word ptr [bp-8]
         cmp ax, 0
-        jne short L_3158
+        jne short DRAWSTRING_ne_ax_0
         mov bl, byte ptr es:[di]
         xor bh, bh
         sub bx, word ptr [si+24h]
@@ -5071,58 +5071,58 @@ L_3121:
         mov ax, word ptr es:[bx]
         pop es
         cmp cx, 1
-        je short L_3158
+        je short DRAWSTRING_ne_ax_0
         add ax, word ptr [bp-0Ah]
-L_3158:
+DRAWSTRING_ne_ax_0:
         add word ptr [bp-0Eh], ax
-L_315B:
+DRAWSTRING_below_ax_si_plus_24h:
         inc di
-        loop L_3121
+        loop DRAWSTRING_loop
         mov bx, word ptr [bp-10h]
         cmp bx, 108h
-        je short L_31AC
+        je short DRAWSTRING_eq_bx_108h
         cmp bh, 2
-        jne short L_3176
+        jne short DRAWSTRING_ne_bh_2
         mov ax, word ptr [bp-0Eh]
         shr ax, 1
         sub word ptr [bp+8], ax
-        jmp short L_3183
-L_3176:
+        jmp short DRAWSTRING_jump
+DRAWSTRING_ne_bh_2:
         cmp bh, 4
-        jne short L_3183
+        jne short DRAWSTRING_jump
         mov ax, word ptr [bp-0Eh]
         sub word ptr [bp+8], ax
-        jmp short L_3183
-L_3183:
+        jmp short DRAWSTRING_jump
+DRAWSTRING_jump:
         cmp bl, 1
-        jne short L_3190
+        jne short DRAWSTRING_ne_bl_1
         mov ax, word ptr [si+52h]
         sub word ptr [bp+6], ax
-        jmp short L_31AC
-L_3190:
+        jmp short DRAWSTRING_eq_bx_108h
+DRAWSTRING_ne_bl_1:
         cmp bl, 2
-        jne short L_319D
+        jne short DRAWSTRING_ne_bl_2
         mov ax, word ptr [si+2Ah]
         sub word ptr [bp+6], ax
-        jmp short L_31AC
-L_319D:
+        jmp short DRAWSTRING_eq_bx_108h
+DRAWSTRING_ne_bl_2:
         cmp bl, 4
-        jne short L_31AC
+        jne short DRAWSTRING_eq_bx_108h
         mov ax, word ptr [si+52h]
         shr ax, 1
         sub word ptr [bp+6], ax
-        jmp short L_31AC
-L_31AC:
+        jmp short DRAWSTRING_eq_bx_108h
+DRAWSTRING_eq_bx_108h:
         mov ax, word ptr [bp+0Ch]
         mov es, ax
         mov di, word ptr [bp+0Ah]
-L_31B4:
+DRAWSTRING_ne:
         mov al, byte ptr es:[di]
         xor ah, ah
         cmp ax, word ptr [si+24h]
-        jb short L_3206
+        jb short DRAWSTRING_below_ax_si_plus_24h_2
         cmp ax, word ptr [si+26h]
-        ja short L_3206
+        ja short DRAWSTRING_below_ax_si_plus_24h_2
         push ax
         mov ax, word ptr [bp+8]
         push ax
@@ -5130,14 +5130,14 @@ L_31B4:
         push ax
         UFONT_FARCALL DRAWGLYPH
         test word ptr [bp-12h], 8
-        je short L_31E0
+        je short DRAWSTRING_eq_bp_minus_12h
         mov ax, word ptr [si+52h]
         add word ptr [bp+6], ax
-        jmp short L_3206
-L_31E0:
+        jmp short DRAWSTRING_below_ax_si_plus_24h_2
+DRAWSTRING_eq_bp_minus_12h:
         mov ax, word ptr [bp-8]
         cmp ax, 0
-        jne short L_3203
+        jne short DRAWSTRING_ne_ax_0_2
         mov bl, byte ptr es:[di]
         xor bh, bh
         sub bx, word ptr [si+24h]
@@ -5149,14 +5149,14 @@ L_31E0:
         mov ax, word ptr es:[bx]
         pop es
         add ax, word ptr [bp-0Ah]
-L_3203:
+DRAWSTRING_ne_ax_0_2:
         add word ptr [bp+8], ax
-L_3206:
+DRAWSTRING_below_ax_si_plus_24h_2:
         inc di
         dec word ptr [bp-0Ch]
-        jne short L_31B4
+        jne short DRAWSTRING_ne
         mov word ptr [bp-2], 0
-L_3211:
+DRAWSTRING_done:
         mov ax, word ptr [bp-2]
         UFONT_EPILOGUE 8
 
