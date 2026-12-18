@@ -128,6 +128,8 @@ for UFONT allocations), canonical shared data storage in `UGLOBALS.PAS`
 helpers), sharing `UUI.GraphicsColourFlag` with `UIMAGE` so CGA fallback uses
 `LOGO.004`/`OTCGA.PCL`, preserving both ornament/banner crop rectangles in
 `UUI`, and replacing hardcoded Graph far-call inline bytes in `UUI`/`UARRIVAL`
-with relocatable `SetFillPattern` calls.
+with relocatable `SetFillPattern` calls, and restoring the hunting timer
+interrupt installation through `UMem.SetInterruptVector` (previously routed to
+the no-op `USound.SoundCommand` stub).
 Exact compiler flags, directives, hashes and build commands are recorded in
 `pascal/COMPILER_SETTINGS.md`.

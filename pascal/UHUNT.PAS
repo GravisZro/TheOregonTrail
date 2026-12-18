@@ -9,7 +9,7 @@ procedure HuntForFood;
 
 implementation
 
-uses Crt, Graph, UUI, UImage, USound, UGlobals;
+uses Crt, Graph, UUI, UImage, UMem, UGlobals;
 
 type
   TPosition = record
@@ -849,9 +849,9 @@ begin
   StartGame;
   TimerTicks := 0;
   UImage.LoadImage('animals.pcc', AnimalsImage);
-  USound.SoundCommand($1C, SoundPtrA);
+  UMem.SetInterruptVector($1C, SoundPtrA);
   FrameStep;
-  USound.SoundCommand($1C, SoundPtrB);
+  UMem.SetInterruptVector($1C, SoundPtrB);
   UImage.FreeImage(AnimalsImage);
   UImage.FreeImage(HunterImage);
   if QuitRequested <> 0 then
