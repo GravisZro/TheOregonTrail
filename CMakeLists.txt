@@ -115,6 +115,11 @@ target_link_libraries(playthrough_test PRIVATE ot_app ${UNICORN_LIBRARY})
 add_test(NAME original_comparison
          COMMAND $<TARGET_FILE:ot_parity> ${CMAKE_SOURCE_DIR}/re/oregon_unpacked.bin)
 add_test(NAME core_unit_tests COMMAND $<TARGET_FILE:ot_probe> unit)
+add_executable(ot_ufont_test tests/ufont_test.c)
+target_include_directories(ot_ufont_test PRIVATE tests/ufont_stub)
+target_compile_options(ot_ufont_test PRIVATE -m32 -Dfar=)
+target_link_options(ot_ufont_test PRIVATE -m32)
+add_test(NAME ufont_unit_tests COMMAND $<TARGET_FILE:ot_ufont_test>)
 add_test(NAME assembly_audit COMMAND $<TARGET_FILE:ot_audit> ${CMAKE_SOURCE_DIR})
 add_test(NAME unicorn_playthrough_validation
          COMMAND $<TARGET_FILE:playthrough_test> ${CMAKE_SOURCE_DIR}/original ${CMAKE_SOURCE_DIR}/re/oregon_unpacked.bin)

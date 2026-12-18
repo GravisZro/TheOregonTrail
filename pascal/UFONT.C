@@ -83,11 +83,21 @@ typedef signed short   int16_t;
 typedef unsigned long  uint32_t;
 typedef signed long    int32_t;
 #define UFONT_INLINE static
+#ifndef offsetof
 #define offsetof(type, member) ((size_t)(&(((type *)0)->member)))
+#endif
 
+#if defined(__GNUC__) || defined(__clang__)
+#define UFONT_PACKED __attribute__((packed))
+#else
 #define UFONT_PACKED
+#endif
 
+#ifdef __TURBOC__
 #define UFONT_FAR far
+#else
+#define UFONT_FAR
+#endif
 
 /* Error codes used by the original module. */
 #define UFONT_ERR_INVALID_MODE     (-6)     /* 0xFFFA */
@@ -447,7 +457,7 @@ static uint16_t copy_pascal_name(FarPtr src, char UFONT_FAR *dst, uint16_t max_l
  * Pixel rasteriser context (the shared BP frame locals of original 0x164D
  * and the mode callbacks).
  * ========================================================================= */
-typedef struct {
+typedef struct UFONT_PACKED {
     uint16_t x;                      /* [bp+8] */
     uint16_t y;                      /* [bp+6] */
     uint16_t ch;                     /* [bp+0xA] */
@@ -469,8 +479,8 @@ typedef struct {
     TDriverRec UFONT_FAR *drv;
     uint8_t  page_reg;               /* [bp-0x14] */
     uint16_t xor_mask;               /* [bp-0x08] */
-    int last_bank;              /* C cache of current hardware bank */
-    int first_bank_valid;
+    int16_t last_bank;              /* C cache of current hardware bank */
+    int16_t first_bank_valid;
 } GlyphContext;
 
 /* Layout contract consumed by UFONTASM.ASM's raw-callback dispatcher. */
