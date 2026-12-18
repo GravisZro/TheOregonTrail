@@ -1,180 +1,188 @@
 # Reconstructed Turbo Pascal source
 
 This directory contains the reconstructed **Turbo Pascal 5.0** source for the
-original modules of *The Oregon Trail* (1990 DOS v2.0). The sources were
-reconstructed only from `re/oregon_annotated.asm`, `re/oregon_unpacked.bin`, and
-the original resource data, and are kept separate from the C++/SDL port in
-`src/`.
+original DOS modules of *The Oregon Trail* (1990 DOS v2.0).  The sources were
+reconstructed from the original disassembly, unpacked program image, and
+resource data.  They are kept separate from the C++/SDL interpretation of the
+game.
+
+The executable is built from the `.PAS` units and the `.ASM` raw-assembly
+modules in this directory.  No C compiler is needed for the executable build.
+`UFONT.C` is retained only as a high-level semantic reference for the
+C/assembly-derived UFONT module; the linked implementation is
+`UFONTASM.ASM`.
 
 ## What you need
 
-The matching Turbo Pascal 5.0 compiler files are already in the working tree:
+To build the DOS executable you need the matching toolchain files to be
+available in the build directory (or on the DOS path):
 
 ```text
-other/compiler/TPC.EXE      command-line compiler
-other/compiler/TURBO.TPL    standard Turbo Pascal units
-other/compiler/GRAPH.TPU    Graph unit used by the game
+TPC.EXE        Turbo Pascal 5.0 command-line compiler
+TURBO.TPL      Turbo Pascal 5.0 standard units
+GRAPH.TPU      Turbo Pascal 5.0 Graph unit used by the game
+TASM.EXE       Turbo Assembler 2.01 (for UFONTASM.ASM and UPCXASM.ASM)
 ```
 
-UFONT and UPCX are linked from the raw assembly objects `UFONTASM.OBJ` and
-`UPCXASM.OBJ`. You need Turbo Assembler 2.01 from the supplied disks (Turbo C
-2.01 is only needed for the retained semantic `UFONT.C` reference/demo):
-
-```text
-other/TC2.01/...            TCC.EXE (Turbo C 2.01 command-line compiler)
-other/TA2.01/Disk1.img      TASM.ZIP -> TASM.EXE (Turbo Assembler 2.01)
-```
-
-Extract `TASM.EXE` from `TASM.ZIP` and put `TCC.EXE`/`TASM.EXE` in the build
-directory (or on the DOS path).
-
-You need MS-DOS, FreeDOS, or DOSBox to run `TPC.EXE`. For a headless DOSBox
-build on Linux/macOS:
+You also need MS-DOS, FreeDOS, or DOSBox to run `TPC.EXE` and `TASM.EXE`.
+For a headless DOSBox build on Linux or macOS, use `SDL_VIDEODRIVER=dummy`
+and run a batch file inside the mounted build directory:
 
 ```sh
 SDL_VIDEODRIVER=dummy dosbox -conf /dev/null \
   -c "mount c /tmp/tp-build" \
   -c "c:" \
-  -c "TPC OREGON.PAS /GP" \
+  -c "BUILD.BAT" \
   -c "exit"
 ```
 
-Put `TPC.EXE`, `TURBO.TPL`, `GRAPH.TPU`, `TASM.EXE`, and the
-`pascal/*.PAS`/`UFONTASM.ASM`/`UPCXASM.ASM` files in the mounted directory
-(`/tmp/tp-build` above) before building. Assemble `UFONTASM.ASM` and
-`UPCXASM.ASM` first (`TASM UFONTASM.ASM`, `TASM UPCXASM.ASM`) so the `.OBJ`
-files exist when `TPC UFONT.PAS` and `TPC UPCX.PAS` link their units.
+The build directory `/tmp/tp-build` must contain the toolchain files listed
+above, every `.PAS` and `.ASM` file from this directory, and the temporary
+`UIMSTUB.PAS` file described below.
 
-The original `0x150C0` UFONT module was a C/assembly hybrid, not a Turbo Pascal
-unit. It is structured like a Turbo Pascal external unit: a TP-style unit-init
-stub at `0x150C0:0x0000` calls the C `InitLibrary` entry at offset `0x0237`,
-and the remaining functions use Turbo C prologues (`8B EC` = high-level
-`mov bp,sp`) with Pascal callee-cleanup returns (`CA imm16`). The calling
-sequence is the Borland `{$L}` C/Pascal interface described in the CPASDEMO
-example (`CTOPAS` configuration): C compiled with the Pascal calling
-convention, no identifier underscore prefix, far functions, and TP-compatible
-segment names (the reconstruction uses `-mm -p -u-`), then linked from the
-Pascal unit and initialized with `InitLibrary`. As CPASDEMO note 3 warns, Turbo C runtime library routines
-cannot be linked into Turbo Pascal directly because their segment names do not
-match; the original UFONT/UPCX code references only its own far code segment
-and has no unresolved C-runtime helpers.
+## Source layout
 
-A small `other/demo/` Turbo C 2.01 + Turbo Pascal 5.0 program was also
-compiled and linked headlessly, producing an executable that prints
-`AddAndDouble(10, 5) = 30`. The working TC 2.01 command is
-`TCC -ms -p -k- -r- -u- -zCCODE -zP -zA -zRCONST -zS -zT -zDDATA -zG -zB -c HELPER.C`;
-a bare `TCC -c -ms` object uses `_TEXT`/`_DATA` segments and fails TP5 linking
-with `Error 51: Invalid PUBLIC definition`. Turbo C 2.01 inline assembly uses
-single-line `asm` statements and requires `TASM.EXE`; TASM 2.01 is provided in
-`other/TA2.01/Disk1.img` (`TASM.ZIP`), and the inline-assembly demo was also
-built and run successfully with that assembler.
+### Pascal units and program
 
-`UFONTASM.ASM` is the complete raw assembly reconstruction of the module
-(`0x000B..0x321D`), covering all 5144 original instructions in their original
-order and encodings, including the MDA/CRTC helper, all mode callbacks and
-bank-switch helpers, and the high-level functions. It assembles with TASM
-2.01 to `UFONTASM.OBJ`. `UFONT.PAS` is the reconstructed Turbo Pascal
-invocation unit: it declares the public interface, allocates the `U` data
-block and the `VersionChars` constant in the shared TP data segment, links
-`UFONTASM.OBJ` with `{$L}`, and calls `InitLibrary` from its unit
-initialization section. The resulting UFONT code segment is exactly
-`0x321E` bytes, all 23 public entries and all internal labels are at their
-original offsets, and every instruction byte matches the original except for
-the relocated U/VersionChars data offsets and code-segment operands (`lcall`
-segment words and callback segment words). `UFONT.C` is retained as a
-high-level semantic C reference and is not linked into the unit.
+The game logic is in the `.PAS` files:
 
-`UPCXASM.ASM` similarly reconstructs the complete original `0x182E0` module
-code from offset `0x000F` through `0x4B29` (`0x4B1B` bytes), with all original
-instructions, encodings and internal offsets preserved. The 15-byte TP5
-unit-init wrapper at offsets `0x0000..0x000E` is generated by `TPC` from
-`UPCX.PAS`'s `begin InternalInit; InitPrinterDefaults; end.` block. All
-relocated data references use symbolic `CDATA`/`BDATA` offsets in the unit's
-shared data segment, and all far-call/callback code-segment words are emitted
-as `seg CODE`. `UPCX.PAS` supplies the `CDATA` initialized-data snapshot
-(`0x1400` bytes from the original DS image) and the private zero-filled
-`BDATA` block, links `UPCXASM.OBJ` with `{$L}`, and declares the original
-functions external. The linked UPCX code segment is exactly `0x4B2A` bytes;
-all 49 public entries and internal offsets match the original, with differences
-limited to relocated data offsets, data-segment words and code-segment operands.
+| File | Original module | Contents |
+|---|---|---|
+| `OREGON.PAS` | `0x00000` | Main program, startup, main menu, sound toggle, dispatch, shutdown. Uses `{$M 65520,0,163840}` for a 64K stack and enough DOS memory for UFONT allocations. |
+| `UTRAVEL.PAS` | `0x00320` | Travel loop, status/menu screens, daily events, landmarks, map, trail branches. |
+| `URIVER.PAS` | `0x04420` | River menu, ford/float/ferry/guide/wait flows and crossing animation. |
+| `UHUNT.PAS` | `0x06060` | Hunting mini-game simulation and result screen. |
+| `UARRIVAL.PAS` | `0x07ce0` | Arrival/Top Ten, death/tombstone flow, trade, dialogue, fort store, pace/rations/rest, Dalles raft game. |
+| `UMGMT.PAS` | `0x0c000` | Oregon Top Ten display and points explanation pages. |
+| `ULEARN.PAS` | `0x0c6b0` | “Learn about the trail” pages. |
+| `USAVE.PAS` | `0x0cdb0` | Save-game flow and `GAMES.REC` writing. |
+| `USETUP.PAS` | `0x0d080` | New-game setup, occupations, names, month, Matt’s General Store. |
+| `UOPTIONS.PAS` | `0x0f340` | Management options, erase dialogs, joystick toggle/calibration. |
+| `UUI.PAS` | `0x10490` | Shared UI, text/input, PRNG, daily update, resource loss, save, high-score, and tombstone helpers. |
+| `UIMAGE.PAS` | `0x14c60` | Graphics bootstrap and image loading/display wrappers. Shares `UUI.GraphicsColourFlag` so CGA fallback uses `LOGO.004`/`OTCGA.PCL` consistently. |
+| `UFONT.PAS` | `0x150c0` | Turbo Pascal invocation stub for `UFONTASM.OBJ`: interfaces, `VersionChars`/`U` data, external declarations, and `InitLibrary` initialization. |
+| `UPCX.PAS` | `0x182e0` | Turbo Pascal invocation stub for `UPCXASM.OBJ`: interfaces, `CDATA`/`BDATA` shared-data blocks, external declarations, and `InternalInit; InitPrinterDefaults` initialization. |
+| `USOUND.PAS` | external | Minimal interface stub for `SoundCommand`. |
+| `UMEM.PAS` | `0x1ce10` | Interrupt-vector, file-path and low-level memory helpers. |
+| `UGDATA.PAS` | shared `DS` | Data-only constants and tables. |
+| `UGLOBALS.PAS` | shared `DS` | Canonical storage for all mutable shared globals, initialized from the original initialized DS image; provides save-state pack/unpack and event-threshold helpers. |
 
-`UGLOBALS.PAS` provides the single canonical storage for mutable variables that
-the original game modules shared through one data segment. Each game unit now
-declares its original DS variables as `absolute` aliases to `UGlobals.G_XXXX`;
-the original initialized DS bytes (`0x0000..0x13FF`) seed the canonical store at
-unit initialization. This fixes cross-unit state such as menu cursors, prompts,
-party names, sound flag and timers; pointer-sized globals are stored as full
-4-byte far pointers. The two intentional original memory overlays are preserved
-explicitly: `UGlobals.PackState`/`UnpackState` assemble/split the `0x1588`
-143-byte save-state block used by `SAVE`/`LOAD`, and `SetThreshold` writes the
-`EventThreshold` array elements initialized by `USETUP`.
+### Raw assembly and C-derived modules
 
-### Turbo C version used for UFONT
+The UFONT and UPCX modules were originally produced from C/assembly tooling and
+are reconstructed as complete raw assembly modules:
 
-The Turbo C disk images in `other/TC1.0`, `other/TC1.5`, `other/TC2.0` and
-`other/TC2.01` were compared by compiling `UFONT.C` and test cases headlessly
-under DOSBox:
+- `UFONTASM.ASM` reconstructs the original `0x150C0` UFONT module code span
+  (`0x000B..0x321D`, linked segment `0x321E` bytes).  It contains all original
+  instructions and offsets, with symbolic references to the `U` data block,
+  `VersionChars`, and the module code segment.  TASM assembles it to
+  `UFONTASM.OBJ`, which `UFONT.PAS` links with `{$L UFONTASM.OBJ}`.
+- `UPCXASM.ASM` reconstructs the complete `0x182E0` UPCX module code span
+  (`0x000F..0x4B29`, linked segment `0x4B2A` bytes).  The 15-byte TP5 unit-init
+  wrapper at module offsets `0x0000..0x000E` is generated by `TPC` from
+  `UPCX.PAS`'s `begin InternalInit; InitPrinterDefaults; end.` block.  TASM
+  assembles it to `UPCXASM.OBJ`, linked by `UPCX.PAS`.
+- `UFONT.C` is a semantic C reference for UFONT and is not compiled into the
+  executable.
 
-- Turbo C 1.0 and 1.5 emit two `dec sp` instructions for a 2-byte frame,
-  different huge-function prologue ordering, and `mov cx,imm` before variable
-  shifts. Original UFONT emits `83 EC 02` (`sub sp,2`), `8B EC` (`mov bp,sp`),
-  `mov cl,imm` shifts, and TC2.x branch/loop shapes.
-- Turbo C 2.0 and 2.01 generate identical normalized assembly for `UFONT.C`
-  and the test corpus, and their `C0*.OBJ` startup/module objects are
-  byte-identical. No compiler version string is embedded in the original
-  unpacked game image.
+`UGLOBALS.PAS` provides one canonical storage location for mutable data-segment
+variables shared by multiple original modules.  Each unit declares its original
+DS variables as `absolute` aliases to `UGlobals.G_XXXX`; the original initialized
+DS image (`0x0000..0x13FF`) seeds that storage at unit initialization.
+`UGlobals.PackState` / `UnpackState` preserve the original `0x1588` 143-byte
+save-state overlay, and `SetThreshold` preserves the `EventThreshold` overlay.
 
-Conclusion: **Turbo C 2.01** was used (per the external source report), not
-1.0 or 1.5. Turbo C 2.0 produces code indistinguishable from 2.01 for the
-reconstructed module, so the binary alone cannot separate those two minor
-versions; the source report resolves the choice in favor of 2.01. The fixed
-per-function prologue that also saves ES/SI/DI (`1E 06 56 57 B8 41 32 8E D8`)
-was not reproduced by any tested stock TC2.x option or directive
-(`#pragma saveregs`, `far`/`huge`, Pascal convention, register optimization,
-or memory-model switch); it is an ABI wrapper/build convention around the
-C-generated body, not a version fingerprint.
+## Building `OREGON.EXE`
 
-## Quick build recipe
+The output of the complete build is `OREGON.EXE` plus `OREGON.MAP`.  Copy or
+rename `OREGON.EXE` to the executable name expected by your DOS launch script
+(for example `OREGON2.EXE`) when testing it as a replacement build.
 
-1. Copy the compiler files, `pascal/*.PAS`, `pascal/UFONTASM.ASM`, and
-   `pascal/UPCXASM.ASM` into one build directory.
-2. Assemble both raw assembly modules with TASM 2.01 (extract `TASM.EXE` from
-   `other/TA2.01/Disk1.img` / `TASM.ZIP`):
-   ```bat
-   TASM UFONTASM.ASM
-   TASM UPCXASM.ASM
-   ```
-3. Compile the units in dependency order.
-4. Handle the `UUI` / `UIMAGE` circular dependency with the two-pass bootstrap
-   shown below.
-5. Compile `OREGON.PAS` with `/GP` to produce `OREGON.EXE` and `OREGON.MAP`.
+### Step 1: Prepare the build directory
 
-There are **no TPC command-line compiler switches** for the game units. Compile
-them as plain `TPC UNIT.PAS`; only the main program gets `/GP` to emit a map.
+Create a clean build directory and copy into it:
 
-### Dependency order
+1. `TPC.EXE`, `TURBO.TPL`, `GRAPH.TPU`, and `TASM.EXE`
+2. All `.PAS` files and all `.ASM` files from this directory
+3. A temporary `UIMSTUB.PAS` containing the interface-only stub below
+   (or create it during the bootstrap step manually)
 
-For a clean build, run commands in this order:
+`UIMSTUB.PAS`:
+
+```pascal
+unit UIMAGE;
+
+interface
+
+procedure InitialiseGraphics;
+procedure LoadAndShowImage(FileName: string; X, Y: Integer);
+procedure LoadImage(FileName: string; var ImageData: Pointer);
+procedure DrawImage(ImageData: Pointer; var ClipRect; X, Y: Integer);
+procedure FreeImage(ImageData: Pointer);
+
+implementation
+
+procedure InitialiseGraphics; begin end;
+procedure LoadAndShowImage(FileName: string; X, Y: Integer); begin end;
+procedure LoadImage(FileName: string; var ImageData: Pointer); begin end;
+procedure DrawImage(ImageData: Pointer; var ClipRect; X, Y: Integer); begin end;
+procedure FreeImage(ImageData: Pointer); begin end;
+
+end.
+```
+
+Do not delete `GRAPH.TPU` during cleanups: it is a compiler unit, not one of the
+game's generated `.TPU` files.
+
+### Step 2: Assemble the raw modules
 
 ```bat
 TASM UFONTASM.ASM
 TASM UPCXASM.ASM
-TPC UGLobals.PAS
+```
+
+Both commands must succeed and produce `UFONTASM.OBJ` and `UPCXASM.OBJ` before
+compiling `UFONT.PAS` and `UPCX.PAS`.
+
+### Step 3: Compile the base units
+
+Compile in this order:
+
+```bat
+TPC UGlobals.PAS
 TPC UGDATA.PAS
 TPC UMEM.PAS
-TPC UFONT.PAS   rem invocation stub; links UFONTASM.OBJ
-TPC UPCX.PAS   rem links UPCXASM.OBJ
+TPC UFONT.PAS
+TPC UPCX.PAS
 TPC USOUND.PAS
+```
 
-rem --- UUI/UIMAGE bootstrap ---
-rem UUI and UIMAGE reference each other in their implementation sections:
-rem 1. Compile a temporary interface-only UIMAGE.TPU (same interface as
-rem    UIMAGE.PAS, empty procedure bodies).
-rem 2. Compile UUI against that temporary UIMAGE.TPU.
-rem 3. Replace it with the real UIMAGE.TPU and recompile UUI.
-rem (If you already have a matching UIMAGE.TPU/UUI.TPU pair, this cycle is
-rem  already satisfied.)
+### Step 4: Resolve the `UUI` / `UIMAGE` circular dependency
 
+`UUI.PAS` and `UIMAGE.PAS` reference each other in their implementation
+sections.  Use this two-pass bootstrap:
+
+```bat
+rem Save the real unit, then compile the interface-only stub
+ren UIMAGE.PAS UIMAGE.REAL
+copy UIMSTUB.PAS UIMAGE.PAS > NUL
+TPC UIMAGE.PAS
+rem Compile UUI against the stub interface
+TPC UUI.PAS
+rem Restore the real UIMAGE and compile it, then recompile UUI
+del UIMAGE.PAS
+ren UIMAGE.REAL UIMAGE.PAS
+TPC UIMAGE.PAS
+TPC UUI.PAS
+```
+
+If `UIMSTUB.PAS` was created manually as `UIMAGE.PAS`, simply compile the stub,
+compile `UUI.PAS` once, restore the real `UIMAGE.PAS`, compile `UIMAGE.PAS`,
+and recompile `UUI.PAS`.
+
+### Step 5: Compile the remaining units and link the program
+
+```bat
 TPC UARRIVAL.PAS
 TPC UHUNT.PAS
 TPC URIVER.PAS
@@ -187,158 +195,169 @@ TPC UTRAVEL.PAS
 TPC OREGON.PAS /GP
 ```
 
-`TPC` writes a `.TPU` for each unit and `OREGON.EXE` (+ `OREGON.MAP`) for the
-main program. Keep the compiler's `GRAPH.TPU` in the build directory; do not
-delete `*.TPU` indiscriminately, because that also removes `GRAPH.TPU`.
+`TPC` writes a `.TPU` for each unit and produces `OREGON.EXE` and `OREGON.MAP`
+when compiling `OREGON.PAS`.  There are **no TPC command-line switches** for the
+units; only the main program uses `/GP` to emit the map.
 
-If you use a separate DOSBox batch file, the DOSBox command can simply be:
+### Complete `BUILD.BAT` example
+
+A complete batch file for a clean build is:
+
+```bat
+@echo off
+TASM UFONTASM.ASM > TASM_UFONT.LOG
+IF ERRORLEVEL 1 GOTO fail
+TASM UPCXASM.ASM > TASM_UPCX.LOG
+IF ERRORLEVEL 1 GOTO fail
+
+TPC UGlobals.PAS > UGLobals.LOG
+IF ERRORLEVEL 1 GOTO fail
+TPC UGDATA.PAS > UGDATA.LOG
+IF ERRORLEVEL 1 GOTO fail
+TPC UMEM.PAS > UMEM.LOG
+IF ERRORLEVEL 1 GOTO fail
+TPC UFONT.PAS > UFONT.LOG
+IF ERRORLEVEL 1 GOTO fail
+TPC UPCX.PAS > UPCX.LOG
+IF ERRORLEVEL 1 GOTO fail
+TPC USOUND.PAS > USOUND.LOG
+IF ERRORLEVEL 1 GOTO fail
+
+rem --- UUI/UIMAGE two-pass bootstrap ---
+ren UIMAGE.PAS UIMAGE.REAL
+copy UIMSTUB.PAS UIMAGE.PAS > NUL
+TPC UIMAGE.PAS > UIMAGE_STUB.LOG
+IF ERRORLEVEL 1 GOTO fail
+TPC UUI.PAS > UUI_BOOT.LOG
+IF ERRORLEVEL 1 GOTO fail
+del UIMAGE.PAS
+ren UIMAGE.REAL UIMAGE.PAS
+TPC UIMAGE.PAS > UIMAGE.LOG
+IF ERRORLEVEL 1 GOTO fail
+TPC UUI.PAS > UUI.LOG
+IF ERRORLEVEL 1 GOTO fail
+
+TPC UARRIVAL.PAS > UARRIVAL.LOG
+IF ERRORLEVEL 1 GOTO fail
+TPC UHUNT.PAS > UHUNT.LOG
+IF ERRORLEVEL 1 GOTO fail
+TPC URIVER.PAS > URIVER.LOG
+IF ERRORLEVEL 1 GOTO fail
+TPC USETUP.PAS > USETUP.LOG
+IF ERRORLEVEL 1 GOTO fail
+TPC USAVE.PAS > USAVE.LOG
+IF ERRORLEVEL 1 GOTO fail
+TPC ULEARN.PAS > ULEARN.LOG
+IF ERRORLEVEL 1 GOTO fail
+TPC UMGMT.PAS > UMGMT.LOG
+IF ERRORLEVEL 1 GOTO fail
+TPC UOPTIONS.PAS > UOPTIONS.LOG
+IF ERRORLEVEL 1 GOTO fail
+TPC UTRAVEL.PAS > UTRAVEL.LOG
+IF ERRORLEVEL 1 GOTO fail
+TPC OREGON.PAS /GP > OREGON.LOG
+IF ERRORLEVEL 1 GOTO fail
+
+echo BUILD_OK
+GOTO done
+:fail
+echo BUILD_FAIL
+:done
+exit
+```
+
+Run it with:
 
 ```sh
 SDL_VIDEODRIVER=dummy dosbox -conf /dev/null \
-  -c "mount c /tmp/tp-build" -c "c:" -c "BUILD.BAT" >/dev/null
+  -c "mount c /tmp/tp-build" \
+  -c "c:" \
+  -c "BUILD.BAT" \
+  -c "exit"
 ```
 
-### Exact two-pass `UUI`/`UIMAGE` bootstrap
-
-1. Make a temporary `UIMAGE.PAS` with the real `UIMAGE.PAS` interface section
-   and empty bodies for `InitialiseGraphics`, `LoadAndShowImage`, `LoadImage`,
-   `DrawImage`, and `FreeImage`.
-2. Compile it as `TPC UIMAGE.PAS` → temporary `UIMAGE.TPU`.
-3. Compile `TPC UUI.PAS` against that temporary `UIMAGE.TPU` → `UUI.TPU`.
-4. Restore the real `pascal/UIMAGE.PAS`, compile `TPC UIMAGE.PAS` → real
-   `UIMAGE.TPU`.
-5. Recompile `TPC UUI.PAS` against the real `UIMAGE.TPU` → final `UUI.TPU`.
-6. Continue with `UARRIVAL`, `UHUNT`, `URIVER`, `USETUP`, `USAVE`, `ULEARN`,
-   `UMGMT`, `UOPTIONS`, `UTRAVEL`, and finally `OREGON.PAS /GP`.
-
-A clean full compile/link of the current source tree succeeds and produces
-`OREGON.EXE`. Running it headlessly in DOSBox from a directory containing the
-original resource files completes `UUI.InitializeProgram` (graphics/font/logo/
-banner initialization), enters the main menu at the original coordinates, and
-with scripted keyboard input proceeds through occupation selection, wagon
-leader/party name entry confirmation, month selection and the store flow
-without runtime errors or the earlier `"Not enough memory."` halt.
+The resulting `OREGON.EXE` must be run from a directory containing the game's
+original resource/data files and the BGI driver files used by the Pascal Graph
+unit.
 
 ## Required compiler directives
 
-All builds use Turbo Pascal 5.0 defaults and **no TPC command-line flags**.
-The source files need the following directives; keep their placement exactly as
-shown. Full rationale and flag experiments are in
-[`COMPILER_SETTINGS.md`](COMPILER_SETTINGS.md).
+All builds use Turbo Pascal 5.0 defaults and no TPC command-line flags.  Keep
+the directives already present in the source files:
 
-| File | Directives needed |
+| File | Directives and placement |
 |---|---|
-| `UARRIVAL.PAS` | No file-scope directives. Local `{$I-}`/`{$I+}` at lines 628/633 around `Reset` in `TalkToPeople`. |
-| `UHUNT.PAS` | Local `{$B+}` at line 274 and `{$B-}` at line 289 around `CheckCollision`. |
-| `UOPTIONS.PAS` | Local `{$I-}`/`{$I+}` at lines 156/158 (`Rewrite` of `TOMB.REC`) and 237/239 (`Rewrite` of `JOYCAL.REC`). |
-| `UTRAVEL.PAS` | Local `{$I-} Reset(SongFile); {$I+}` at line 325 in `ShowArrivalPicture`. |
-| `UUI.PAS` | Local `{$I-}`/`{$I+}` pairs around every file `Reset`/`Rewrite`: 1155/1157, 1178/1180, 1264/1266, 1287/1289, 1315/1317, 1344/1346, 1951/1953. |
-| `UIMAGE.PAS` | Local `{$F+}` at line 44 and `{$F-}` at line 55 around the nested `DetectGraphicsDriver` function. |
-| `UFONT.PAS` | File-scope `{$F+}` before `interface`; implementation has `const VersionChars`, `var U` data block, `{$L UFONTASM.OBJ}`, and external declarations; initialization calls `InitLibrary`. |
-| `UPCX.PAS` | File-scope `{$S-}` and `{$F+}` at lines 8–9, before `interface`; implementation links `UPCXASM.OBJ` and initialization calls `InternalInit; InitPrinterDefaults`. |
-| `UMEM.PAS` | File-scope `{$S-}` at line 1. |
+| `UARRIVAL.PAS` | Local `{$I-}`/`{$I+}` pairs bracket file `Reset`/`Rewrite` calls, including `TalkToPeople`, `HandleDalles`, and save/load paths. |
+| `UHUNT.PAS` | Local `{$B+}`/`{$B-}` around `CheckCollision`. |
+| `UOPTIONS.PAS` | Local `{$I-}`/`{$I+}` pairs around `Rewrite` of `TOMB.REC` and `JOYCAL.REC`. |
+| `UTRAVEL.PAS` | Local `{$I-}`/`{$I+}` around `Reset(SongFile)` in `ShowArrivalPicture`. |
+| `UUI.PAS` | Local `{$I-}`/`{$I+}` pairs around file `Reset`/`Rewrite` calls in the record, tombstone, high-score, and joycal routines. |
+| `UIMAGE.PAS` | Local `{$F+}`/`{$F-}` around the nested `DetectGraphicsDriver` function. |
+| `UFONT.PAS` | File-scope `{$F+}` before `interface`; implementation contains `VersionChars`, `U`, `{$L UFONTASM.OBJ}`, external declarations, and `begin InitLibrary; end.`. |
+| `UPCX.PAS` | File-scope `{$S-}` and `{$F+}` before `interface`; implementation links `UPCXASM.OBJ` and ends with `begin InternalInit; InitPrinterDefaults; end.`. |
+| `UMEM.PAS` | File-scope `{$S-}`. |
 
-Units not listed have no compiler directives. In particular:
+Units not listed have no required compiler directives.  In particular:
 
-- Do not add `{$R+}`, `{$B+}`, file-scope `{$I-}`, or `{$N+}`; they change
-  parity. `{$Q+}`/`{$Q-}` are rejected by TP 5.0.
-- `UPCX` retains `{$S-}` (no stack-check calls) and `{$F+}` (far-call
-  conventions) around its external interface; the `UFONT.PAS` stub requires
-  `{$F+}` for the far unit-init call to the C `InitLibrary` symbol.
-- `UMEM.PAS` keeps its original by-value
-  `ResolveFilePath(FileName: string; SearchPath: string): string` signature
-  because `UUI.PAS` passes string literals at its original call sites. Changing
-  it to `var` parameters makes `UUI.PAS` fail with `Error 20: Variable
-  identifier expected`.
+- Do not add `{$R+}`, `{$B+}`, file-scope `{$I-}`, or `{$N+}`; they alter
+  generated code or runtime behavior.  `{$Q+}`/`{$Q-}` are rejected by TP 5.0.
+- Keep the `UPCX.PAS` and `UFONT.PAS` external-link setup intact; their
+  interfaces and unit initialization must match the linked assembly objects.
+- Keep `UMEM.PAS`'s by-value `ResolveFilePath(FileName: string;
+  SearchPath: string): string` signature; changing it to `var` parameters breaks
+  existing string-literal call sites in `UUI.PAS`.
 
 ## Common build errors
 
 - **`Error 15: File not found (UIMAGE.TPU)` / `(UUI.TPU)`** — perform the
   two-pass `UUI`/`UIMAGE` bootstrap above.
-- **`Error 15: File not found (GRAPH.TPU)`** — copy
-  `other/compiler/GRAPH.TPU` into the build directory (and don't delete it with
-  a broad `*.TPU` cleanup).
-- **`Error 20: Variable identifier expected` at `UMEM.ResolveFilePath`** — use
-  the by-value `UMEM.PAS` interface; do not change it to `var` parameters while
-  building with the current `UUI.PAS`.
-- **Missing `.TPU` for a dependent unit** — compile in the dependency order
-  above; `TPC` needs each unit's `.TPU` on disk before compiling a unit that
-  `uses` it.
+- **`Error 15: File not found (GRAPH.TPU)`** — copy `GRAPH.TPU` into the build
+  directory; do not delete it with a broad `*.TPU` cleanup.
+- **`Error 15: File not found (UFONTASM.OBJ)` or `(UPCXASM.OBJ)`** — run
+  `TASM UFONTASM.ASM` and `TASM UPCXASM.ASM` first.
+- **`Error 15: File not found (UGLOBALS.TPU)`** — compile `UGLOBALS.PAS`
+  before the game units.
+- **`Error 20: Variable identifier expected` at `UMEM.ResolveFilePath`** — keep
+  the by-value `UMEM.PAS` interface; do not change it to `var` parameters.
+- **Missing `.TPU` for a dependent unit** — compile in the order shown above;
+  `TPC` needs each dependency's `.TPU` on disk before compiling its users.
 
 ## Byte-identical status
 
 The reconstructed source is built with the matching Turbo Pascal 5.0 toolchain.
 Code sizes and instructions match the original binary for most units modulo
-allowed DS/link-address operands; the following modules are not byte-identical
-and retain documented compiler-emission residuals:
+allowed DS/link-address operands:
 
-- `UFONTASM.ASM` / `UFONT.PAS` — the original `0x150C0` module is a C/assembly
-  hybrid linked through a TP5 unit stub. The complete module is now
-  reconstructed as raw assembly in `UFONTASM.ASM` and links into the full
-  Pascal project through `UFONT.PAS`: unit code is exactly `0x321E` bytes
-  (same as original code span), all 5144 instructions and all public/internal
-  offsets match the original, and differences are limited to relocated
-  data/code-segment operands (DS-relative U/VersionChars addresses and the
-  code-segment words in far calls and callback tables). The retained
-  `UFONT.C` file is a semantic C reference only and is not linked.
-- `UPCXASM.ASM` / `UPCX.PAS` — the complete original `0x182E0` module code
-  span is reconstructed as raw assembly in `UPCXASM.ASM`; the linked code
-  segment is exactly `0x4B2A` bytes with all 49 public entries and internal
-  offsets matching the original. The 15-byte TP5 unit-init wrapper is
-  generated identically by `TPC`, and differences are limited to relocated
-  data expressions (`CDATA`/`BDATA` offsets) and data/code-segment words in
-  `mov ax, seg`/`lcall`/callback-pointer immediates.
-- `UMEM.PAS` — compiled code `0xc6` bytes vs original `0x94`; standard TP5
-  prologue/epilogue and value-string parameter copies differ from the original
-  compact frames. Changing `ResolveFilePath` to `var` parameters reduced it to
-  `0x9a` bytes but broke `UUI.PAS` literal-argument calls and the full link, so
-  the original by-value interface is kept.
+- **Exact original code spans and instruction layout modulo relocated
+  operands:** `UTRAVEL` (`0x40F7`), `URIVER` (`0x1C3B`), `UHUNT` (`0x1C7E`),
+  `UARRIVAL` (`0x431A`), `UMGMT` (`0x06A6`), `ULEARN` (`0x06FE`),
+  `UOPTIONS` (`0x114D`), `UIMAGE` (`0x045E`), `UUI` (`0x47C5`), `UFONT`
+  (`0x321E`), and `UPCX` (`0x4B2A`).
+- **Intentional shared-state integration deltas:** `OREGON` (`0x319` original
+  vs `0x31E` compiled, `+5` bytes for `UGlobals` initialization), `USAVE`
+  (`0x2C5` vs `0x2CA`, `+5` bytes for the state-buffer save helper), and
+  `USETUP` (`0x22BB` vs `0x22CF`, `+0x14` bytes for `UnpackState` and
+  `SetThreshold` calls).  Their instructions otherwise match the original
+  modulo relocated DS operands.
+- **Known compiler-ABI residual:** `UMEM.PAS` compiles to `0xC6` bytes versus
+  the original `0x94` because TP5 emits its standard prologue/epilogue and
+  value-string parameter copies instead of the original compact frames.
 
-All other units — `OREGON`, `UTRAVEL`, `URIVER`, `UHUNT`, `UARRIVAL`, `UMGMT`,
-`ULEARN`, `USAVE`, `USETUP`, `UOPTIONS`, `UUI`, and `UIMAGE` — match the
-original at instruction level modulo DS/link-address operands (see
-[`RECONSTRUCTION.md`](RECONSTRUCTION.md) for exact sizes, offsets, and the
-small documented exceptions). The shared-global alias conversion adds small
-helper calls to `OREGON`, `USAVE`, and `USETUP` (`PackState`/`UnpackState`,
-`SetThreshold`) so their code spans are slightly larger than the original;
-`UTRAVEL`, `URIVER`, `UHUNT`, `UARRIVAL`, `UMGMT`, `ULEARN`, `UOPTIONS`,
-`UUI`, and `UIMAGE` retain their original code spans. Runtime fixes also include
-sharing the banner/ornament crop rectangles in `UUI`, replacing hardcoded
-Graph far-call inline bytes with relocatable `FillPoly` calls (the inline
-polygons had been misidentified as `SetFillPattern` calls), and restoring the
-hunting timer interrupt vector via `UMem.SetInterruptVector`
-(the reconstructed stub previously called the no-op `USound.SoundCommand`,
-leaving `TimerTicks` at zero and freezing the hunting loop).
+The UFONT and UPCX raw assembly modules preserve their exact original code
+spans and instruction offsets; their only differences from the original bytes
+are relocated data offsets and code-segment operands in far calls and callback
+pointers.  `UFONT.C` is retained only as a semantic reference and is not linked.
 
-## Files in this directory
+Shared mutable globals now use `UGlobals` storage aliases while preserving the
+original initialized DS image and the original save-state and event-threshold
+overlays.  Runtime corrections include sharing the banner/ornament crop
+rectangles in `UUI`, using relocatable `FillPoly` calls for the tombstone
+shadow and raft bank polygons, and installing the hunting timer interrupt via
+`UMem.SetInterruptVector`.
 
-| File | Original module | Contents |
-|---|---|---|
-| `OREGON.PAS` | `0x00000` | Main program (`program OregonTrail`), startup, main menu, sound toggle, dispatch, shutdown. Uses `{$M 65520,0,163840}` so the 64K stack and TP heap leave DOS memory available for UFONT file/font allocations. |
-| `UTRAVEL.PAS` | `0x00320` | Travel loop, status/menu screens, daily events, landmarks, map, trail branches. |
-| `URIVER.PAS` | `0x04420` | River menu, ford/float/ferry/guide/wait flows and crossing animation. |
-| `UHUNT.PAS` | `0x06060` | Hunting mini-game simulation and result screen. |
-| `UARRIVAL.PAS` | `0x07ce0` | Arrival/Top Ten, death/tombstone flow, trade, dialogue, fort store, pace/rations/rest, Dalles raft game. |
-| `UMGMT.PAS` | `0x0c000` | Oregon Top Ten display and points explanation pages. |
-| `ULEARN.PAS` | `0x0c6b0` | “Learn about the trail” pages. |
-| `USAVE.PAS` | `0x0cdb0` | Save-game flow and `GAMES.REC` writing. |
-| `USETUP.PAS` | `0x0d080` | New-game setup, occupations, names, month, Matt’s General Store. |
-| `UOPTIONS.PAS` | `0x0f340` | Management options, erase dialogs, joystick toggle/calibration. |
-| `UUI.PAS` | `0x10490` | Shared UI, text/input, PRNG, daily update, resource loss, save/high-score/tombstone helpers. |
-| `UIMAGE.PAS` | `0x14c60` | Graphics bootstrap and image loading/display wrappers. Shares `UUI.GraphicsColourFlag` (original `DS:0x179A`) so CGA fallback uses `LOGO.004`/`OTCGA.PCL` consistently. |
-| `UFONTASM.ASM` | `0x150c0` | Complete raw assembly reconstruction of the original font/GFT module (`0x321E` bytes modulo relocated operands); assembled to `UFONTASM.OBJ` with TASM 2.01. |
-| `UFONT.PAS` | `0x150c0` | Turbo Pascal 5.0 invocation stub: public interface, `VersionChars`/`U` data, `{$L UFONTASM.OBJ}`, and `InitLibrary` unit initialization. |
-| `UFONT.C` | `0x150c0` | Retained high-level semantic C reference for UFONT; not linked into the unit. |
-| `UPCXASM.ASM` | `0x182e0` | Complete raw assembly reconstruction of the original PCX/PCL/image module (`0x000F..0x4B29`, linked code span `0x4B2A`) with symbolic data/code-segment relocations; assembled to `UPCXASM.OBJ` with TASM 2.01. |
-| `UPCX.PAS` | `0x182e0` | Turbo Pascal 5.0 invocation stub: public interface, `CDATA`/`BDATA` shared-data blocks, `{$L UPCXASM.OBJ}`, external declarations, and original `InternalInit; InitPrinterDefaults` unit initialization. |
-| `USOUND.PAS` | external | Minimal interface stub for `SoundCommand`. |
-| `UMEM.PAS` | `0x1ce10` | Interrupt-vector, file-path and low-level memory helpers. |
-| `UGDATA.PAS` | shared `DS` | Data-only constants and tables. |
-| `UGLOBALS.PAS` | shared `DS` | Canonical storage for all mutable shared globals, initialized from the original initialized DS image; provides save-state pack/unpack and event-threshold helpers. |
+## Further reading in this directory
 
-Further reading:
-
-- [`COMPILER_SETTINGS.md`](COMPILER_SETTINGS.md) — exact compiler hashes,
-  commands, flag experiments and parity results.
-- [`RECONSTRUCTION.md`](RECONSTRUCTION.md) — module-by-module disassembly
+- [`COMPILER_SETTINGS.md`](COMPILER_SETTINGS.md) — compiler/toolchain details,
+  directives, and parity experiments.
+- [`RECONSTRUCTION.md`](RECONSTRUCTION.md) — module-by-module reconstruction
   verification status and remaining residuals.
