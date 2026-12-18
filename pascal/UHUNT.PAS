@@ -5,12 +5,11 @@ unit UHunt;
   animation/spawning and the post-hunt meat result. }
 
 interface
-
 procedure HuntForFood;
 
 implementation
 
-uses Crt, Graph, UUI, UImage, USound;
+uses Crt, Graph, UUI, UImage, USound, UGlobals;
 
 type
   TPosition = record
@@ -192,23 +191,23 @@ const
 
 var
   { Shared data-segment variables used by this unit. }
-  ScreenMargin: Word;       { DS:0x06A0 }
-  Answer: string;           { DS:0x141A }
-  SoundFlag: Byte;          { DS:0x1410 }
-  QuitRequested: Byte;      { DS:0x1520 }
-  CurrentLandmark: Integer; { DS:0x15EA }
-  Region: Byte;             { DS:0x172C }
-  FoodTotal: Integer;       { DS:0x15CA }
-  Ammo: Integer;            { DS:0x15CD }
-  TimerTicks: LongInt;      { DS:0x153E }
-  SoundPtrA: Pointer;       { DS:0x153A }
-  SoundPtrB: Pointer;       { DS:0x1536 }
-  Flag154B: Byte;           { DS:0x154B }
-  Flag154C: Byte;           { DS:0x154C }
-  HunterImage: Pointer;     { DS:0x1400 }
-  TerrainImage: Pointer;    { DS:0x1404 }
-  AnimalsImage: Pointer;    { DS:0x1408 }
-  SuppliesImage: Pointer;   { DS:0x140C }
+  ScreenMargin: Word absolute UGlobals.G_06A0;
+  Answer: string absolute UGlobals.G_141A;
+  SoundFlag: Byte absolute UGlobals.G_1410;
+  QuitRequested: Byte absolute UGlobals.G_1520;
+  CurrentLandmark: Integer absolute UGlobals.G_15EA;
+  Region: Byte absolute UGlobals.G_172C;
+  FoodTotal: Integer absolute UGlobals.G_15CA;
+  Ammo: Integer absolute UGlobals.G_15CD;
+  TimerTicks: LongInt absolute UGlobals.G_153E;
+  SoundPtrA: Pointer absolute UGlobals.G_153A;
+  SoundPtrB: Pointer absolute UGlobals.G_1536;
+  Flag154B: Byte absolute UGlobals.G_154B;
+  Flag154C: Byte absolute UGlobals.G_154C;
+  HunterImage: Pointer absolute UGlobals.G_1400;
+  TerrainImage: Pointer absolute UGlobals.G_1404;
+  AnimalsImage: Pointer absolute UGlobals.G_1408;
+  SuppliesImage: Pointer absolute UGlobals.G_140C;
 
 procedure HuntForFood;
 var

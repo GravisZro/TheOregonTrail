@@ -3,7 +3,6 @@ unit UARRIVAL;
 { Reconstructed from image module 0x07ce0. }
 
 interface
-
 procedure ArrivalInOregon;
 procedure HandleDeath;
 procedure TradeWithEmigrant;
@@ -16,7 +15,7 @@ procedure HandleDalles;
 
 implementation
 
-uses Crt, Graph, UMem, UUI, UImage;
+uses Crt, Graph, UMem, UUI, UImage, UGlobals;
 
 type
   TClipRect = record
@@ -197,42 +196,46 @@ const
   );
 
 var
-  GraphicsColourFlag: Byte;      { DS:0x179A }
-  ShowSuppliesFlag: Byte;        { DS:0x04D8 }
-  LocationPrompt: string;        { DS:0x0684 }
-  ScreenZero: Word;              { DS:0x069C }
-  HeaderTop: Word;               { DS:0x069E }
-  ScreenMargin: Word;            { DS:0x06A0 }
-  Answer: string;                { DS:0x141A }
-  FortFlag: Word;                { DS:0x151A }
-  QuitRequested: Byte;           { DS:0x1520 }
-  TickCount: LongInt;            { DS:0x153E }
-  MenuChoice: Word;              { DS:0x1570 }
-  CursorX, CursorY: Integer;     { DS:0x157A,0x157C }
-  PrevCursorX, PrevCursorY: Integer;{ DS:0x157E,0x1580 }
-  AbortFlag: Byte;               { DS:0x1586 }
-  Occupation: Byte;              { DS:0x1588 }
-  LeaderName: string[10];        { DS:0x1589 }
-  Oxen: Real;                    { DS:0x15C4 }
-  Food: Integer;                 { DS:0x15CA }
-  ClothingCount: Byte;           { DS:0x15CC }
-  Bullets: Integer;              { DS:0x15CD }
-  SpareWheel, SpareAxle, SpareTongue: Byte; { DS:0x15CF..15D1 }
-  Money: Real;                   { DS:0x15D2 }
-  Health: Real;                  { DS:0x15D8 }
-  Pace: Byte;                    { DS:0x15E8 }
-  Rations: Byte;                 { DS:0x15E9 }
-  CurrentLandmark: Integer;      { DS:0x15EA }
-  DeathDateByte: Byte;           { DS:0x160F }
-  DeathPlaceByte: Byte;          { DS:0x1610 }
-  TravelFlag1: Byte;             { DS:0x1728 }
-  DrownedCount: Integer;         { DS:0x177A }
-  EventFlag: Byte;               { DS:0x177C }
-  EventItem: string[10];         { DS:0x177E }
-  HighScores: TScoreTable; { DS:0x1674 }
-  KeyWaitText: string;            { DS:0x03D8 }
-  KeyResult: Char;                { DS:0x1789 }
-  TalkCounter: Integer;           { DS:0x1740 }
+  GraphicsColourFlag: Byte absolute UGlobals.G_179A;
+  ShowSuppliesFlag: Byte absolute UGlobals.G_04D8;
+  LocationPrompt: string absolute UGlobals.G_0684;
+  ScreenZero: Word absolute UGlobals.G_069C;
+  HeaderTop: Word absolute UGlobals.G_069E;
+  ScreenMargin: Word absolute UGlobals.G_06A0;
+  Answer: string absolute UGlobals.G_141A;
+  FortFlag: Word absolute UGlobals.G_151A;
+  QuitRequested: Byte absolute UGlobals.G_1520;
+  TickCount: LongInt absolute UGlobals.G_153E;
+  MenuChoice: Word absolute UGlobals.G_1570;
+  CursorX: Integer absolute UGlobals.G_157A;
+  CursorY: Integer absolute UGlobals.G_157C;
+  PrevCursorX: Integer absolute UGlobals.G_157E;
+  PrevCursorY: Integer absolute UGlobals.G_1580;
+  AbortFlag: Byte absolute UGlobals.G_1586;
+  Occupation: Byte absolute UGlobals.G_1588;
+  LeaderName: string[10] absolute UGlobals.G_1589;
+  Oxen: Real absolute UGlobals.G_15C4;
+  Food: Integer absolute UGlobals.G_15CA;
+  ClothingCount: Byte absolute UGlobals.G_15CC;
+  Bullets: Integer absolute UGlobals.G_15CD;
+  SpareWheel: Byte absolute UGlobals.G_15CF;
+  SpareAxle: Byte absolute UGlobals.G_15D0;
+  SpareTongue: Byte absolute UGlobals.G_15D1;
+  Money: Real absolute UGlobals.G_15D2;
+  Health: Real absolute UGlobals.G_15D8;
+  Pace: Byte absolute UGlobals.G_15E8;
+  Rations: Byte absolute UGlobals.G_15E9;
+  CurrentLandmark: Integer absolute UGlobals.G_15EA;
+  DeathDateByte: Byte absolute UGlobals.G_160F;
+  DeathPlaceByte: Byte absolute UGlobals.G_1610;
+  TravelFlag1: Byte absolute UGlobals.G_1728;
+  DrownedCount: Integer absolute UGlobals.G_177A;
+  EventFlag: Byte absolute UGlobals.G_177C;
+  EventItem: string[10] absolute UGlobals.G_177E;
+  HighScores: TScoreTable absolute UGlobals.G_1674;
+  KeyWaitText: string absolute UGlobals.G_03D8;
+  KeyResult: Char absolute UGlobals.G_1789;
+  TalkCounter: Integer absolute UGlobals.G_1740;
 
 procedure ArrivalInOregon;
 var
@@ -1252,8 +1255,8 @@ var
     LeftBase := $5F;
     SetFillStyle(1, LineColor);
     SetColor(LineColor);
-    inline($B8/$03/$00/$50/$BF/$EE/$05/$1E/$57/$9A/$D2/$16/$FB/$2C);
-    inline($B8/$03/$00/$50/$BF/$E2/$05/$1E/$57/$9A/$D2/$16/$FB/$2C);
+    SetFillPattern(PatternA, 3);
+    SetFillPattern(PatternB, 3);
     while KeyPressed do
       Ch := ReadKey;
     Speed := 0;

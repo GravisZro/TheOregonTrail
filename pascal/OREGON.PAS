@@ -9,7 +9,7 @@ program OregonTrail;
   Original module entry is 0x00000:0x010a. }
 
 uses
-  Crt, Graph, UMem, UPCX, UFont, UImage, UUI, UOptions, USetup,
+  UGlobals,   Crt, Graph, UMem, UPCX, UFont, UImage, UUI, UOptions, USetup,
   USave, ULearn, UMgmt, UArrival, UHunt, URiver, UTravel;
 
 const
@@ -29,18 +29,20 @@ const
 
 var
   { Shared data-segment state used by this module. }
-  LocationPrompt: string;       { DS:0x0684 }
-  ScreenMargin: Word;           { DS:0x06A0 }
-  SoundEnabled: Boolean;        { DS:0x1410 }
-  EscapeCount: Word;            { DS:0x1412 }
-  Answer: string;               { DS:0x141A }
-  QuitRequested: Byte;          { DS:0x1520 }
-  Choice: Word;                 { DS:0x1554 }
-  StatusText: string[12];       { DS:0x1558 }
-  CursorX, CursorY: Word;       { DS:0x157A, 0x157C }
-  EndCursorX, EndCursorY: Word; { DS:0x157E, 0x1580 }
-  WaitAbortFlag: Byte;          { DS:0x1586 }
-  Flag1587: Byte;               { DS:0x1587 }
+  LocationPrompt: string absolute UGlobals.G_0684;
+  ScreenMargin: Word absolute UGlobals.G_06A0;
+  SoundEnabled: Boolean absolute UGlobals.G_1410;
+  EscapeCount: Word absolute UGlobals.G_1412;
+  Answer: string absolute UGlobals.G_141A;
+  QuitRequested: Byte absolute UGlobals.G_1520;
+  Choice: Word absolute UGlobals.G_1554;
+  StatusText: string[12] absolute UGlobals.G_1558;
+  CursorX: Word absolute UGlobals.G_157A;
+  CursorY: Word absolute UGlobals.G_157C;
+  EndCursorX: Word absolute UGlobals.G_157E;
+  EndCursorY: Word absolute UGlobals.G_1580;
+  WaitAbortFlag: Byte absolute UGlobals.G_1586;
+  Flag1587: Byte absolute UGlobals.G_1587;
 
 begin
   UUI.InitializeProgram;

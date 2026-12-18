@@ -6,12 +6,11 @@ unit URIVER;
   plus the crossing animation shown at the end of a successful crossing. }
 
 interface
-
 procedure RiverCrossing;
 
 implementation
 
-uses Crt, Graph, UUI, UImage;
+uses Crt, Graph, UUI, UImage, UGlobals;
 
 type
   TClipRect = record
@@ -105,23 +104,23 @@ const
 
 var
   { Shared data-segment variables used by this unit. }
-  ScreenMargin: Word;        { DS:0x06A0 }
-  HeaderTop: Word;           { DS:0x069E }
-  QuitRequested: Byte;       { DS:0x1520 }
-  Answer: string;            { DS:0x141A }
-  MenuChoice: Word;          { DS:0x1570 }
-  CursorX: Word;             { DS:0x157A }
-  CursorY: Word;             { DS:0x157C }
-  CurrentLandmark: Word;     { DS:0x15EA }
-  RiverVariation: Real;      { DS:0x15EC }
-  WaitAbortFlag: Byte;       { DS:0x1586 }
-  ClothingCount: Byte;       { DS:0x15CC }
-  Money: Real;               { DS:0x15D2 }
-  DrownedCount: Word;        { DS:0x177A }
-  GraphicsColourFlag: Byte;  { DS:0x179A }
-  TravelProgressFlag: Word;  { DS:0x160D }
-  TravelEventFlag: Byte;     { DS:0x1729 }
-  LocationPrompt: string;    { DS:0x0684 }
+  ScreenMargin: Word absolute UGlobals.G_06A0;
+  HeaderTop: Word absolute UGlobals.G_069E;
+  QuitRequested: Byte absolute UGlobals.G_1520;
+  Answer: string absolute UGlobals.G_141A;
+  MenuChoice: Word absolute UGlobals.G_1570;
+  CursorX: Word absolute UGlobals.G_157A;
+  CursorY: Word absolute UGlobals.G_157C;
+  CurrentLandmark: Word absolute UGlobals.G_15EA;
+  RiverVariation: Real absolute UGlobals.G_15EC;
+  WaitAbortFlag: Byte absolute UGlobals.G_1586;
+  ClothingCount: Byte absolute UGlobals.G_15CC;
+  Money: Real absolute UGlobals.G_15D2;
+  DrownedCount: Word absolute UGlobals.G_177A;
+  GraphicsColourFlag: Byte absolute UGlobals.G_179A;
+  TravelProgressFlag: Word absolute UGlobals.G_160D;
+  TravelEventFlag: Byte absolute UGlobals.G_1729;
+  LocationPrompt: string absolute UGlobals.G_0684;
 
 procedure RiverCrossing;
 var

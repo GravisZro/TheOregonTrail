@@ -5,12 +5,11 @@ unit USAVE;
   game), copy the current game record, and write GAMES.REC. }
 
 interface
-
 procedure SaveGame;
 
 implementation
 
-uses Crt, Graph, UUI;
+uses Crt, Graph, UUI, UGlobals;
 
 const
   LeavingTitle = 'Leaving the Oregon Trail';
@@ -23,11 +22,10 @@ const
   GameSaved = 'Your game has been saved.';
 
 var
-  QuitRequested: Byte;      { DS:0x1520 }
-  Answer: string;           { DS:0x141A }
-  ScreenMargin: Word;       { DS:0x06A0 }
-  HeaderTop: Word;          { DS:0x069E }
-  CurrentGameRecord: TSaveRecord; { DS:0x1588 }
+  QuitRequested: Byte absolute UGlobals.G_1520;
+  Answer: string absolute UGlobals.G_141A;
+  ScreenMargin: Word absolute UGlobals.G_06A0;
+  HeaderTop: Word absolute UGlobals.G_069E;
 
 { 0x0CDB0:0x00DF }
 procedure SaveGame;
@@ -81,7 +79,8 @@ begin
     Slot := 39;
   end;
 
-  Move(CurrentGameRecord, Records[Slot], $8F);
+  UGlobals.PackState;
+  Move(UGlobals.StateBuffer, Records[Slot], $8F);
   UUI.WriteGameRecords(Records);
   if QuitRequested <> 0 then
     Exit;

@@ -5,12 +5,11 @@ unit UOPTIONS;
   joystick toggle and calibration. }
 
 interface
-
 procedure ManagementOptions;
 
 implementation
 
-uses Crt, Graph, UUI;
+uses Crt, Graph, UUI, UGlobals;
 
 type
   TTombRecord = array[0..$36] of Byte;
@@ -84,23 +83,23 @@ const
   OriginalTopTenTitle = 'Original Top Ten list';
 
 var
-  QuitRequested: Byte;             { DS:0x1520 }
-  Answer: string;                  { DS:0x141A }
-  JoystickEnabled: Boolean;        { DS:0x1411 }
-  ScreenMargin: Word;              { DS:0x06A0 }
-  CursorX: Word;                   { DS:0x157A }
-  CursorY: Word;                   { DS:0x157C }
-  TextX: Word;                     { DS:0x157E }
-  TextY: Word;                     { DS:0x1580 }
-  JoyLeft: Word;                   { DS:0x1542 }
-  JoyRight: Word;                  { DS:0x1544 }
-  JoyUp: Word;                     { DS:0x1546 }
-  JoyDown: Word;                   { DS:0x1548 }
-  DefaultHighScores: TScoreTable;  { DS:0x0750 }
-  CurrentHighScores: TScoreTable;  { DS:0x1674 }
-  EmptyGameRecord: TSaveRecord;    { DS:0x0BC0 }
-  ChoicePrompt: string;            { DS:0x0684 }
-  PositionPrompt: string;          { DS:0x0638 }
+  QuitRequested: Byte absolute UGlobals.G_1520;
+  Answer: string absolute UGlobals.G_141A;
+  JoystickEnabled: Boolean absolute UGlobals.G_1411;
+  ScreenMargin: Word absolute UGlobals.G_06A0;
+  CursorX: Word absolute UGlobals.G_157A;
+  CursorY: Word absolute UGlobals.G_157C;
+  TextX: Word absolute UGlobals.G_157E;
+  TextY: Word absolute UGlobals.G_1580;
+  JoyLeft: Word absolute UGlobals.G_1542;
+  JoyRight: Word absolute UGlobals.G_1544;
+  JoyUp: Word absolute UGlobals.G_1546;
+  JoyDown: Word absolute UGlobals.G_1548;
+  DefaultHighScores: TScoreTable absolute UGlobals.G_0750;
+  CurrentHighScores: TScoreTable absolute UGlobals.G_1674;
+  EmptyGameRecord: TSaveRecord absolute UGlobals.G_0BC0;
+  ChoicePrompt: string absolute UGlobals.G_0684;
+  PositionPrompt: string absolute UGlobals.G_0638;
 
 procedure ManagementOptions;
 var

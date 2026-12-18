@@ -4,12 +4,11 @@ unit UMGMT;
   The Oregon Top Ten display and the "how points are earned" pages. }
 
 interface
-
 procedure ShowTopTenScreen;
 
 implementation
 
-uses Crt, Graph, UUI;
+uses Crt, Graph, UUI, UGlobals;
 
 const
   TopTenTitle = 'The Oregon Top Ten';
@@ -38,12 +37,12 @@ const
     ' Oregon\as a carpenter, and triple\points for arriving as a farmer.';
 
 var
-  QuitRequested: Byte;      { DS:0x1520 }
-  Answer: string;           { DS:0x141A }
-  CursorX: Word;            { DS:0x157A }
-  CursorY: Word;            { DS:0x157C }
-  ScreenMargin: Word;       { DS:0x06A0 }
-  HeaderTop: Word;          { DS:0x069E }
+  QuitRequested: Byte absolute UGlobals.G_1520;
+  Answer: string absolute UGlobals.G_141A;
+  CursorX: Word absolute UGlobals.G_157A;
+  CursorY: Word absolute UGlobals.G_157C;
+  ScreenMargin: Word absolute UGlobals.G_06A0;
+  HeaderTop: Word absolute UGlobals.G_069E;
 
 
 { 0x0C000:0x0433 -- display Top Ten and points explanation screens. }

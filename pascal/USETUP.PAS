@@ -5,12 +5,11 @@ unit USetup;
   and the Travel-the-trail entry point including saved-game continuation. }
 
 interface
-
 procedure StartNewTravel;
 
 implementation
 
-uses Graph, UUI, UImage;
+uses Graph, UUI, UImage, UGlobals;
 
 type
   TClipRect = record
@@ -138,56 +137,51 @@ const
 
 var
   { Shared data-segment state. }
-  FamilyNames: array[0..4] of string[10]; { DS:0x1589 }
-  LocationPrompt: string;       { DS:0x0684 }
-  FrameLeft: Word;              { DS:0x069c }
-  HeaderTop: Word;              { DS:0x069e }
-  ScreenMargin: Word;           { DS:0x06a0 }
-  KeyState: Word;               { DS:0x1416 }
-  Answer: string;               { DS:0x141a }
-  QuitRequested: Byte;          { DS:0x1520 }
-  SetupStarted: Byte;           { DS:0x1552 }
-  MenuChoice: Integer;          { DS:0x1570 }
-  CursorX: Word;                { DS:0x157a }
-  CursorY: Word;                { DS:0x157c }
-  EndCursorX: Word;             { DS:0x157e }
-  EndCursorY: Word;             { DS:0x1580 }
-  BaseY: Word;                  { DS:0x1582 }
-  WaitAbortFlag: Byte;          { DS:0x1586 }
-  Flag1587: Byte;               { DS:0x1587 }
-  Occupation: Byte;             { DS:0x1588 }
-  CurrentDay: Byte;             { DS:0x15c0 }
-  StartingMonth: Byte;          { DS:0x15c1 }
-  StartYear: Word;              { DS:0x15c2 }
-  OxenCount: Real;              { DS:0x15c4 }
-  FoodPounds: Word;             { DS:0x15ca }
-  ClothingCount: Byte;          { DS:0x15cc }
-  Ammunition: Word;             { DS:0x15cd }
-  WheelParts: Byte;             { DS:0x15cf }
-  AxleParts: Byte;              { DS:0x15d0 }
-  TongueParts: Byte;            { DS:0x15d1 }
-  Money: Real;                  { DS:0x15d2 }
-  Real15D8: Real;               { DS:0x15d8 }
-  Byte15DE: array[0..4] of Byte;      { DS:0x15de }
-  Byte15E3: array[0..4] of Byte;      { DS:0x15e3 }
-  Byte15E8, Byte15E9: Byte;           { DS:0x15e8, 0x15e9 }
-  CurrentLandmark: Word;        { DS:0x15ea }
-  RiverVariation: Real;         { DS:0x15ec }
-  RiverSeasonBase: Real;        { DS:0x15f2 }
-  Byte15F8: array[0..17] of Byte; { DS:0x15f8 }
-  Byte160A: Byte;               { DS:0x160a }
-  Word160B: Word;               { DS:0x160b }
-  TravelProgressFlag: Word;     { DS:0x160d }
-  Byte1610: Byte;               { DS:0x1610 }
-  Real1611: Real;               { DS:0x1611 }
-  Real1620: Real;               { DS:0x1620 }
-  Real1626: Real;               { DS:0x1626 }
-  Real1644: Real;               { DS:0x1644 }
-  Real1650: Real;               { DS:0x1650 }
-  Real1662: Real;               { DS:0x1662 }
-  Real1668: Real;               { DS:0x1668 }
-  InputChar: Byte;              { DS:0x1796 }
-  GraphicsColourFlag: Byte;     { DS:0x179a }
+  FamilyNames: array[0..4] of string[10] absolute UGlobals.G_1589;
+  LocationPrompt: string absolute UGlobals.G_0684;
+  FrameLeft: Word absolute UGlobals.G_069C;
+  HeaderTop: Word absolute UGlobals.G_069E;
+  ScreenMargin: Word absolute UGlobals.G_06A0;
+  KeyState: Word absolute UGlobals.G_1416;
+  Answer: string absolute UGlobals.G_141A;
+  QuitRequested: Byte absolute UGlobals.G_1520;
+  SetupStarted: Byte absolute UGlobals.G_1552;
+  MenuChoice: Integer absolute UGlobals.G_1570;
+  CursorX: Word absolute UGlobals.G_157A;
+  CursorY: Word absolute UGlobals.G_157C;
+  EndCursorX: Word absolute UGlobals.G_157E;
+  EndCursorY: Word absolute UGlobals.G_1580;
+  BaseY: Word absolute UGlobals.G_1582;
+  WaitAbortFlag: Byte absolute UGlobals.G_1586;
+  Flag1587: Byte absolute UGlobals.G_1587;
+  Occupation: Byte absolute UGlobals.G_1588;
+  CurrentDay: Byte absolute UGlobals.G_15C0;
+  StartingMonth: Byte absolute UGlobals.G_15C1;
+  StartYear: Word absolute UGlobals.G_15C2;
+  OxenCount: Real absolute UGlobals.G_15C4;
+  FoodPounds: Word absolute UGlobals.G_15CA;
+  ClothingCount: Byte absolute UGlobals.G_15CC;
+  Ammunition: Word absolute UGlobals.G_15CD;
+  WheelParts: Byte absolute UGlobals.G_15CF;
+  AxleParts: Byte absolute UGlobals.G_15D0;
+  TongueParts: Byte absolute UGlobals.G_15D1;
+  Money: Real absolute UGlobals.G_15D2;
+  Real15D8: Real absolute UGlobals.G_15D8;
+  Byte15DE: array[0..4] of Byte absolute UGlobals.G_15DE;
+  Byte15E3: array[0..4] of Byte absolute UGlobals.G_15E3;
+  Byte15E8: Byte absolute UGlobals.G_15E8;
+  Byte15E9: Byte absolute UGlobals.G_15E9;
+  CurrentLandmark: Word absolute UGlobals.G_15EA;
+  RiverVariation: Real absolute UGlobals.G_15EC;
+  RiverSeasonBase: Real absolute UGlobals.G_15F2;
+  Byte15F8: array[0..17] of Byte absolute UGlobals.G_15F8;
+  Byte160A: Byte absolute UGlobals.G_160A;
+  Word160B: Word absolute UGlobals.G_160B;
+  TravelProgressFlag: Word absolute UGlobals.G_160D;
+  Byte1610: Byte absolute UGlobals.G_1610;
+  Real1611: Real absolute UGlobals.G_1611;
+  InputChar: Byte absolute UGlobals.G_1796;
+  GraphicsColourFlag: Byte absolute UGlobals.G_179A;
 
 procedure StartNewTravel;
 var
@@ -684,7 +678,8 @@ begin
       else
         Slot := 0;
       if QuitRequested <> 0 then Exit;
-      Move(SavedGames[Slot], Occupation, $8F);
+      Move(SavedGames[Slot], UGlobals.StateBuffer, $8F);
+      UGlobals.UnpackState;
       UUI.ReadGameRecords(SavedGames);
       if Slot < 39 then
       begin
@@ -709,12 +704,12 @@ begin
   SetupStarted := 1;
   LoadOrCreateGame;
   if QuitRequested <> 0 then Exit;
-  Real1620 := 0.007;
-  Real1626 := 0.0;
-  Real1644 := 0.06;
-  Real1650 := 0.02;
-  Real1662 := 0.01;
-  Real1668 := 0.02;
+  UGlobals.SetThreshold(1, 0.007);
+  UGlobals.SetThreshold(2, 0.0);
+  UGlobals.SetThreshold(7, 0.06);
+  UGlobals.SetThreshold(9, 0.02);
+  UGlobals.SetThreshold(12, 0.01);
+  UGlobals.SetThreshold(13, 0.02);
 end;
 
 end.

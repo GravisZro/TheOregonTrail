@@ -4,12 +4,11 @@ unit ULEARN;
   "Learn about the trail" text pages shown from the options screen. }
 
 interface
-
 procedure LearnAboutTrail;
 
 implementation
 
-uses UUI;
+uses UUI, UGlobals;
 
 const
   IntroText = 'Try taking a journey by\covered wagon across 2000\miles of plains, rivers, and\mounta' +
@@ -39,9 +38,9 @@ const
   JulieRedland = 'Julie Redland';
 
 var
-  QuitRequested: Byte;      { DS:0x1520 }
-  ScreenMargin: Word;       { DS:0x06A0 }
-  BaseY: Word;              { DS:0x1582 }
+  QuitRequested: Byte absolute UGlobals.G_1520;
+  ScreenMargin: Word absolute UGlobals.G_06A0;
+  BaseY: Word absolute UGlobals.G_1582;
 
 { 0x0C6B0:0x051B }
 procedure LearnAboutTrail;

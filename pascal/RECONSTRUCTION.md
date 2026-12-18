@@ -71,6 +71,7 @@ The Pascal source lives in `pascal/` by original module (see
 | PCX library | `0x182e0` | `UPCXASM.ASM` (complete raw assembly) + `UPCX.PAS` (TP5 invocation stub) |
 | Memory/interrupt helpers | `0x1ce10` | `UMEM.PAS` |
 | Game data tables | shared DS | `UGDATA.PAS` |
+| Shared mutable globals | shared DS | `UGLOBALS.PAS` |
 
 `UGDATA.PAS`, `UMEM.PAS`, `USAVE.PAS`, `OREGON.PAS`, `UIMAGE.PAS`, `ULEARN.PAS`, `UMGMT.PAS`, `UOPTIONS.PAS` and `URIVER.PAS` are the initial
 source files.
@@ -97,15 +98,15 @@ segment addresses and external far-call link targets were allowed to differ.
 
 | Module | Original base | Code bytes orig/compiled | Function offsets | Result |
 |---|---:|---:|---:|---|
-| OREGON | `0x00000` | `0x319 / 0x319` | entry `0x10a` matches | Match modulo DS string addresses |
+| OREGON | `0x00000` | `0x319 / 0x31e` | entry `0x10a` matches | Match modulo DS addresses plus new `UGlobals` use/init hook (+5 bytes) |
 | UTRAVEL | `0x00320` | `0x40f7 / 0x40f7` | `46/46` functions | Match modulo DS addresses except one semantically equivalent jump-threading target at `0x272d` (`jne 0x2736` vs direct `jne 0x2753`) |
 | URIVER | `0x04420` | `0x1c3b / 0x1c3b` | `9/9` | Match modulo DS table/string addresses |
 | UHUNT | `0x06060` | `0x1c7e / 0x1c7e` | `22/22` | Match modulo DS table/string addresses |
 | UARRIVAL | `0x07ce0` | `0x431a / 0x431a` | `25/25` | **Match** modulo allowed DS/link addresses; 5272/5272 instructions, 0 disallowed differences |
 | UMGMT | `0x0c000` | `0x6a6 / 0x6a6` | `2/2` | Match modulo DS addresses |
 | ULEARN | `0x0c6b0` | `0x6fe / 0x6fe` | `1/1` | Exact instruction match (0 differences) |
-| USAVE | `0x0cdb0` | `0x2c5 / 0x2c5` | `1/1` | Match modulo DS addresses after correcting local declaration order/reserved frame slot |
-| USETUP | `0x0d080` | `0x22bb / 0x22bb` | `17/17` | Match modulo DS addresses after moving `OrnamentFrame` before the loop and `SpaceFlag := False` inside the loop |
+| USAVE | `0x0cdb0` | `0x2c5 / 0x2ca` | `1/1` | Match modulo DS addresses after correcting local declaration order/reserved frame slot; +5 bytes for `PackState`/state-buffer save call |
+| USETUP | `0x0d080` | `0x22bb / 0x22cf` | `17/17` | Match modulo DS addresses after moving `OrnamentFrame` before the loop and `SpaceFlag := False` inside the loop; +0x14 bytes for `UnpackState`/`SetThreshold` shared-overlay calls |
 | UOPTIONS | `0x0f340` | `0x114d / 0x114d` | `7/7` | Match modulo DS addresses |
 | UUI | `0x10490` | `0x47c5 / 0x47c5` | `82/82` starts + interrupt wrapper | **Match** modulo allowed DS/link addresses; 83/83 functions, 6575/6575 instructions, zero data/string-gap differences; PlayNote uses the original Real48 division target (`Round(Freq / 2.0)` at `0x10490:0445`) |
 | UIMAGE | `0x14c60` | `0x45e / 0x45e` | `6/6` | Match modulo DS/code-segment addresses after fixing `TPCXHeader` to 128 bytes, parameter order and reserved local frame layout |
@@ -122,7 +123,11 @@ and `UPCX.PAS` invocation stubs, with exact original code spans, instruction
 encodings and offsets modulo relocated data/code-segment operands. `UMEM.PAS`
 retains a TP5 prologue/value-string ABI limitation. Runtime fixes include the
 main program `{$M 65520,0,163840}` directive (64K stack plus enough DOS memory
-for UFONT allocations) and sharing `UUI.GraphicsColourFlag` with `UIMAGE` so
-CGA fallback selects the matching `LOGO.004`/`OTCGA.PCL` resources.
+for UFONT allocations), canonical shared data storage in `UGLOBALS.PAS`
+(including full 4-byte pointers and explicit save-state/event-threshold overlay
+helpers), sharing `UUI.GraphicsColourFlag` with `UIMAGE` so CGA fallback uses
+`LOGO.004`/`OTCGA.PCL`, preserving both ornament/banner crop rectangles in
+`UUI`, and replacing hardcoded Graph far-call inline bytes in `UUI`/`UARRIVAL`
+with relocatable `SetFillPattern` calls.
 Exact compiler flags, directives, hashes and build commands are recorded in
 `pascal/COMPILER_SETTINGS.md`.

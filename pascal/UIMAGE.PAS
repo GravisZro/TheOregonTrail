@@ -4,7 +4,6 @@ unit UIMAGE;
   Graphics driver detection/initialisation and PCX image loading/display. }
 
 interface
-
 procedure InitialiseGraphics;
 procedure LoadAndShowImage(FileName: string; X, Y: Integer);
 procedure LoadImage(FileName: string; var ImageData: Pointer);
@@ -13,7 +12,7 @@ procedure FreeImage(ImageData: Pointer);
 
 implementation
 
-uses Crt, Graph, UUI, UPCX, UFont;
+uses Crt, Graph, UUI, UPCX, UFont, UGlobals;
 
 type
   TPCXHeader = record
@@ -24,8 +23,8 @@ type
 
 var
   { GraphicsColourFlag (DS:0x179A) is shared with UUI and declared there. }
-  ImageHandle: Word;         { DS:0x189C }
-  ArchiveFileName: string;   { DS:0x179C }
+  ImageHandle: Word absolute UGlobals.G_189C;
+  ArchiveFileName: string absolute UGlobals.G_179C;
 
 
 { 0x14C60:0x007D }

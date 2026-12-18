@@ -98,6 +98,17 @@ functions external. The linked UPCX code segment is exactly `0x4B2A` bytes;
 all 49 public entries and internal offsets match the original, with differences
 limited to relocated data offsets, data-segment words and code-segment operands.
 
+`UGLOBALS.PAS` provides the single canonical storage for mutable variables that
+the original game modules shared through one data segment. Each game unit now
+declares its original DS variables as `absolute` aliases to `UGlobals.G_XXXX`;
+the original initialized DS bytes (`0x0000..0x13FF`) seed the canonical store at
+unit initialization. This fixes cross-unit state such as menu cursors, prompts,
+party names, sound flag and timers; pointer-sized globals are stored as full
+4-byte far pointers. The two intentional original memory overlays are preserved
+explicitly: `UGlobals.PackState`/`UnpackState` assemble/split the `0x1588`
+143-byte save-state block used by `SAVE`/`LOAD`, and `SetThreshold` writes the
+`EventThreshold` array elements initialized by `USETUP`.
+
 ### Turbo C version used for UFONT
 
 The Turbo C disk images in `other/TC1.0`, `other/TC1.5`, `other/TC2.0` and
@@ -148,6 +159,7 @@ For a clean build, run commands in this order:
 ```bat
 TASM UFONTASM.ASM
 TASM UPCXASM.ASM
+TPC UGLobals.PAS
 TPC UGDATA.PAS
 TPC UMEM.PAS
 TPC UFONT.PAS   rem invocation stub; links UFONTASM.OBJ
@@ -202,8 +214,10 @@ SDL_VIDEODRIVER=dummy dosbox -conf /dev/null \
 A clean full compile/link of the current source tree succeeds and produces
 `OREGON.EXE`. Running it headlessly in DOSBox from a directory containing the
 original resource files completes `UUI.InitializeProgram` (graphics/font/logo/
-banner initialization) and enters the main menu without runtime errors or the
-earlier `"Not enough memory."` halt.
+banner initialization), enters the main menu at the original coordinates, and
+with scripted keyboard input proceeds through occupation selection, wagon
+leader/party name entry confirmation, month selection and the store flow
+without runtime errors or the earlier `"Not enough memory."` halt.
 
 ## Required compiler directives
 
@@ -284,7 +298,13 @@ All other units — `OREGON`, `UTRAVEL`, `URIVER`, `UHUNT`, `UARRIVAL`, `UMGMT`,
 `ULEARN`, `USAVE`, `USETUP`, `UOPTIONS`, `UUI`, and `UIMAGE` — match the
 original at instruction level modulo DS/link-address operands (see
 [`RECONSTRUCTION.md`](RECONSTRUCTION.md) for exact sizes, offsets, and the
-small documented exceptions).
+small documented exceptions). The shared-global alias conversion adds small
+helper calls to `OREGON`, `USAVE`, and `USETUP` (`PackState`/`UnpackState`,
+`SetThreshold`) so their code spans are slightly larger than the original;
+`UTRAVEL`, `URIVER`, `UHUNT`, `UARRIVAL`, `UMGMT`, `ULEARN`, `UOPTIONS`,
+`UUI`, and `UIMAGE` retain their original code spans. Runtime fixes also include
+sharing the banner/ornament crop rectangles in `UUI` and replacing hardcoded
+Graph far-call inline bytes with relocatable `SetFillPattern` calls.
 
 ## Files in this directory
 
@@ -310,6 +330,7 @@ small documented exceptions).
 | `USOUND.PAS` | external | Minimal interface stub for `SoundCommand`. |
 | `UMEM.PAS` | `0x1ce10` | Interrupt-vector, file-path and low-level memory helpers. |
 | `UGDATA.PAS` | shared `DS` | Data-only constants and tables. |
+| `UGLOBALS.PAS` | shared `DS` | Canonical storage for all mutable shared globals, initialized from the original initialized DS image; provides save-state pack/unpack and event-threshold helpers. |
 
 Further reading:
 
