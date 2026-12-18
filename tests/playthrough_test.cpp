@@ -801,6 +801,14 @@ static bool loadPalette(const std::string& sourceDir, HostPalette& p) {
     return true;
 }
 
+struct PolygonCheck {
+    const char* label;
+    int frame;
+    int x1, y1, x2, y2;
+    uint8_t expectedColor;
+    int minPixels;
+};
+
 struct Scenario {
     std::string name;
     uint32_t seed;
@@ -816,6 +824,7 @@ struct Scenario {
     bool checkRiverAnimation = false;
     bool checkTransitions = false;
     int exactTransitions = -1;
+    std::vector<PolygonCheck> polygonChecks;
 };
 
 static std::vector<int> charKeys(const std::string& s) {
@@ -1027,6 +1036,54 @@ static bool validateTransitions(const Scenario& sc, const ReplayExtras& extras) 
     return true;
 }
 
+static bool validatePolygonChecks(const Scenario& sc,
+                                  const std::vector<std::vector<uint8_t>>& orig,
+                                  const std::vector<std::vector<uint8_t>>& rec)
+{
+    bool ok = true;
+    for (const auto& pc : sc.polygonChecks) {
+        if (pc.frame < 0 || (size_t)pc.frame >= orig.size() ||
+            (size_t)pc.frame >= rec.size()) {
+            std::fprintf(stderr, "[%s] FAIL: polygon %s missing frame %d\n",
+                         sc.name.c_str(), pc.label, pc.frame);
+            ok = false;
+            continue;
+        }
+        const auto& of = orig[pc.frame];
+        const auto& rf = rec[pc.frame];
+        if (of.size() != (size_t)kScrW * kScrH || rf.size() != of.size()) {
+            std::fprintf(stderr, "[%s] FAIL: polygon %s frame %d size mismatch\n",
+                         sc.name.c_str(), pc.label, pc.frame);
+            ok = false;
+            continue;
+        }
+        int polyPixels = 0;
+        int diffs = 0;
+        for (int y = pc.y1; y <= pc.y2; ++y) {
+            for (int x = pc.x1; x <= pc.x2; ++x) {
+                size_t idx = (size_t)y * kScrW + x;
+                if (of[idx] == pc.expectedColor) ++polyPixels;
+                if (of[idx] != rf[idx]) ++diffs;
+            }
+        }
+        if (diffs != 0 || polyPixels < pc.minPixels) {
+            std::fprintf(stderr,
+                         "[%s] FAIL: polygon %s frame %d bbox=(%d,%d)-(%d,%d) "
+                         "color=%u pixels=%d min=%d diffs=%d\n",
+                         sc.name.c_str(), pc.label, pc.frame,
+                         pc.x1, pc.y1, pc.x2, pc.y2,
+                         (unsigned)pc.expectedColor, polyPixels, pc.minPixels, diffs);
+            ok = false;
+        } else {
+            std::printf("[%s] PASS: polygon %s pixel-perfect (%dx%d, %d color-%u pixels)\n",
+                        sc.name.c_str(), pc.label,
+                        pc.x2 - pc.x1 + 1, pc.y2 - pc.y1 + 1,
+                        polyPixels, (unsigned)pc.expectedColor);
+        }
+    }
+    return ok;
+}
+
 static bool runScenario(const Scenario& sc, const std::string& sourceDir,
                         const std::string& unpacked, const HostPalette& pal)
 {
@@ -1062,6 +1119,7 @@ static bool runScenario(const Scenario& sc, const std::string& sourceDir,
         if (sc.checkTrailTiming) dut.setCaptureTrailDelays(true);
         auto dutFrames = dut.run();
         bool dutOk = compareFrames(sc.name, sc.seed, pal, origFrames, dutFrames);
+        if (!validatePolygonChecks(sc, origFrames, dutFrames)) dutOk = false;
         if (sc.checkRiverAnimation) {
             std::string animLabel = sc.name + "_river_anim";
             if (emu.riverFrames().empty() ||
@@ -1106,6 +1164,7 @@ static bool runScenario(const Scenario& sc, const std::string& sourceDir,
     char label[256];
     std::snprintf(label, sizeof(label), "%s", sc.name.c_str());
     if (!compareFrames(label, sc.seed, pal, origFrames, recFrames)) ok = false;
+    if (!validatePolygonChecks(sc, origFrames, recFrames)) ok = false;
     if (!validateTransitions(sc, extras)) ok = false;
     if (sc.checkRiverAnimation) {
         std::string animLabel = sc.name + "_river_anim";
@@ -1778,6 +1837,10 @@ int main(int argc, char** argv) {
         for (int i = 0; i < 12; ++i) ky.push_back(kKeySpace);
         Scenario sy{"event_gravesite_yes", 0x12345678u, ky, gr};
         sy.tombRec = tomb;
+        // Original UUI 0x10490:0x2933 FillPoly(4, DS:0xC70) draws the
+        // left tombstone shadow polygon; frame 10 is the tombstone screen.
+        sy.polygonChecks.push_back({"tombstone_shadow_fillpoly", 10,
+                                    94, 98, 100, 165, 21, 300});
         scenarios.push_back(std::move(sy));
         auto kn = base; kn.push_back('N'); kn.push_back(kKeyEnter);
         for (int i = 0; i < 12; ++i) kn.push_back(kKeySpace);
@@ -2135,6 +2198,12 @@ int main(int argc, char** argv) {
         failure.gamesRec = gr;
         failure.raftStopAtEnd = true;
         for (int f = 1; f <= 200; ++f) failure.raftCaptures.insert(f);
+        // Original UARRIVAL 0x07CE0:0x3C1F/0x3C2D FillPoly(3, ...) draws the
+        // two river-bank triangles; first raft frame is frame 11.
+        failure.polygonChecks.push_back({"raft_left_bank_fillpoly", 11,
+                                         0, 0, 190, 95, 199, 3000});
+        failure.polygonChecks.push_back({"raft_right_bank_fillpoly", 11,
+                                         98, 89, 319, 199, 199, 3000});
         scenarios.push_back(std::move(failure));
 
         // Same all-dead raft failure without stopping at raft end, then the

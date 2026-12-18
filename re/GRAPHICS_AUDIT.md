@@ -255,3 +255,24 @@ generic text wrapping/panels and invented placement rather than transcribed
   and death/epitaph/tombstone flows (N, Y, and changes branches) including
   `0x7ce0:0xdb9` bottom prompt geometry. Severe thunderstorm flash/delay
   sequence and the full-width `0x31df` ox harness line were updated.
+
+
+## Polygon drawing audit
+
+An exhaustive scan of original Graph-segment calls (`lcall 0x2cfb, ...`)
+finds exactly three polygon drawing call sites and no `DrawPoly` calls:
+
+| Original location | Call | Polygon data in original DS | Active C++ counterpart | Pixel-perfect test |
+|---|---|---|---|---|
+| `0x07CE0:0x3C1F` (`UARRIVAL` raft init) | `FillPoly(3, DS:0x5EE)` | Triangle `(0,95), (190,0), (0,0)` | `src/uarrival.cpp` `Simulation::start()` left bank scanline fill | `raft_failure` check `raft_left_bank_fillpoly` (191x96) plus full raft frame suites |
+| `0x07CE0:0x3C2D` (`UARRIVAL` raft init) | `FillPoly(3, DS:0x5E2)` | Triangle `(98,200), (319,89), (319,200)` | `src/uarrival.cpp` `Simulation::start()` right bank scanline fill | `raft_failure` check `raft_right_bank_fillpoly` (222x111) plus full raft frame suites |
+| `0x10490:0x2933` (`UUI` tombstone) | `FillPoly(4, DS:0xC70)` | Quad `(94,98), (100,100), (100,165), (94,157)` (tombstone shadow) | `src/uui.cpp` `renderTombstone()` gray/white row-span renderer | `event_gravesite_yes` check `tombstone_shadow_fillpoly` (7x68), also exercised by death/epitaph scenarios |
+
+The generic BGI-equivalent helpers in `src/re_graphics.cpp`
+(`drawpoly`/`fillpoly`) now use vertex-count semantics (`count` points,
+`2*count` coordinate ints), close the polygon, and honor fill patterns; they
+are covered by `bgi_drawpoly`/`bgi_fillpoly` in `tests/probe.cpp`.
+`re/function_map.tsv` maps original `0x1ceb0:0x16D2` (`FillPoly`) to
+`re_graphics::fillpoly`.  The playthrough harness runs the named polygon
+region checks for both the C++ reconstruction and the optional
+`OT_DUT_EXE=original/OREGON2.EXE` 16-bit executable comparison.
