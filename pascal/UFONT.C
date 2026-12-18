@@ -53,18 +53,18 @@
  *   0x189E uint16_t current_mode
  *   0x18A0 uint16_t display_active
  *   0x18A2 uint16_t current_page
- *   0x18A4 u8  ems_signature[8] ("EMMXXXX0")
- *   0x18AE u8  font_buffer[0x400] (GFT row scratch / header scratch)
+ *   0x18A4 uint8_t  ems_signature[8] ("EMMXXXX0")
+ *   0x18AE uint8_t  font_buffer[0x400] (GFT row scratch / header scratch)
  *   0x1CAE uint16_t scale_x
  *   0x1CB0 uint16_t scale_y
  *   0x1CB2 uint16_t aspect_active
- *   0x1CB4 u8  color_table[4] (00 55 AA FF, CGA colour expansion)
+ *   0x1CB4 uint8_t  color_table[4] (00 55 AA FF, CGA colour expansion)
  *   0x1CB8 uint16_t active_font_handle
- *   0x1CBA u8  drivers_installed
+ *   0x1CBA uint8_t  drivers_installed
  *   0x1CBC TSlotRec font_slots[51] (0x18 bytes each, ends 0x2184)
  *   0x2184 TDriverRec mode_table[22] (0x28 bytes each, ends 0x24F4)
- *   0x24F4 u8  crtc_table_a[12]
- *   0x2500 u8  crtc_table_b[12]
+ *   0x24F4 uint8_t  crtc_table_a[12]
+ *   0x2500 uint8_t  crtc_table_b[12]
  *
  * Linked build (Turbo Pascal 5.0 + TASM 2.01):
  *
@@ -82,12 +82,12 @@
 #include <string.h>
 #define UFONT_LAYOUT_ASSERT(cond) ((cond) ? 1 : -1)
 
-typedef unsigned char  u8;
-typedef signed char    s8;
+typedef unsigned char  uint8_t;
+typedef signed char    int8_t;
 typedef unsigned short uint16_t;
-typedef signed short   s16;
-typedef unsigned long  u32;
-typedef signed long    s32;
+typedef signed short   int16_t;
+typedef unsigned long  uint32_t;
+typedef signed long    int32_t;
 #define UFONT_INLINE static
 #define offsetof(type, member) ((size_t)(&(((type *)0)->member)))
 
@@ -142,14 +142,14 @@ typedef struct UFONT_PACKED {
 
 /* Display mode record at DS:0x2184, size 0x28. */
 typedef struct UFONT_PACKED {
-    u8  index_byte;          /* +0x00 */
-    u8  reserved[0x15];      /* +0x01..+0x15 */
-    u8  video_mode;          /* +0x16 */
-    u8  mode_flags;            /* +0x17 */
+    uint8_t  index_byte;          /* +0x00 */
+    uint8_t  reserved[0x15];      /* +0x01..+0x15 */
+    uint8_t  video_mode;          /* +0x16 */
+    uint8_t  mode_flags;            /* +0x17 */
     uint16_t width;               /* +0x18 */
     uint16_t height;              /* +0x1A */
-    u8  bits_per_pixel;      /* +0x1C */
-    u8  pages;               /* +0x1D */
+    uint8_t  bits_per_pixel;      /* +0x1C */
+    uint8_t  pages;               /* +0x1D */
     uint16_t video_seg;           /* +0x1E */
     uint16_t page_size;           /* +0x20 */
     uint16_t mode_kind;           /* +0x22 */
@@ -175,20 +175,20 @@ typedef struct UFONT_PACKED {
     uint16_t       current_mode;         /* DS:0x189E */
     uint16_t       display_active;       /* DS:0x18A0 */
     uint16_t       current_page;         /* DS:0x18A2 */
-    u8        ems_signature[8];     /* DS:0x18A4 */
-    u8        pad_18ac[2];          /* DS:0x18AC */
-    u8        font_buffer[0x400];   /* DS:0x18AE */
+    uint8_t        ems_signature[8];     /* DS:0x18A4 */
+    uint8_t        pad_18ac[2];          /* DS:0x18AC */
+    uint8_t        font_buffer[0x400];   /* DS:0x18AE */
     uint16_t       scale_x;              /* DS:0x1CAE */
     uint16_t       scale_y;              /* DS:0x1CB0 */
     uint16_t       aspect_active;        /* DS:0x1CB2 */
-    u8        color_table[4];       /* DS:0x1CB4 */
+    uint8_t        color_table[4];       /* DS:0x1CB4 */
     uint16_t       active_font_handle;   /* DS:0x1CB8 */
-    u8        drivers_installed;    /* DS:0x1CBA */
-    u8        pad_1cbb;             /* DS:0x1CBB */
+    uint8_t        drivers_installed;    /* DS:0x1CBA */
+    uint8_t        pad_1cbb;             /* DS:0x1CBB */
     TSlotRec  font_slots[0x33];     /* DS:0x1CBC (51 * 0x18 = 0x4C8) */
     TDriverRec mode_table[0x16];    /* DS:0x2184 (22 * 0x28 = 0x370) */
-    u8        crtc_table_a[12];     /* DS:0x24F4 */
-    u8        crtc_table_b[12];     /* DS:0x2500 */
+    uint8_t        crtc_table_a[12];     /* DS:0x24F4 */
+    uint8_t        crtc_table_b[12];     /* DS:0x2500 */
 } UFontData;
 
 /* Storage is declared by the Turbo Pascal UFONT unit stub so TP5 can link
@@ -208,33 +208,33 @@ typedef char ufont_assert_offs_crtcb[UFONT_LAYOUT_ASSERT((offsetof(UFontData, cr
 
 /* Constant bytes emitted as code, not as a C data segment, so TP5 can link
    the object (TPC cannot merge Turbo C data segments/groups). */
-static u8 version_byte(uint16_t i)
+static uint8_t version_byte(uint16_t i)
 {
     switch (i) {
-    case 0: return (u8)'1';
-    case 1: return (u8)'.';
-    case 2: return (u8)'0';
-    case 3: return (u8)'1';
+    case 0: return (uint8_t)'1';
+    case 1: return (uint8_t)'.';
+    case 2: return (uint8_t)'0';
+    case 3: return (uint8_t)'1';
     default: return 0;
     }
 }
 
-static u8 ems_byte(uint16_t i)
+static uint8_t ems_byte(uint16_t i)
 {
     switch (i) {
-    case 0: return (u8)'E';
-    case 1: return (u8)'M';
-    case 2: return (u8)'M';
-    case 3: return (u8)'X';
-    case 4: return (u8)'X';
-    case 5: return (u8)'X';
-    case 6: return (u8)'X';
-    case 7: return (u8)'0';
+    case 0: return (uint8_t)'E';
+    case 1: return (uint8_t)'M';
+    case 2: return (uint8_t)'M';
+    case 3: return (uint8_t)'X';
+    case 4: return (uint8_t)'X';
+    case 5: return (uint8_t)'X';
+    case 6: return (uint8_t)'X';
+    case 7: return (uint8_t)'0';
     default: return 0;
     }
 }
 
-static u8 color_init_byte(uint16_t i)
+static uint8_t color_init_byte(uint16_t i)
 {
     switch (i) {
     case 0: return 0x00;
@@ -244,7 +244,7 @@ static u8 color_init_byte(uint16_t i)
     }
 }
 
-static u8 crtc_a_byte(uint16_t i)
+static uint8_t crtc_a_byte(uint16_t i)
 {
     switch (i) {
     case 0: return 0x35; case 1: return 0x2D; case 2: return 0x2E;
@@ -254,7 +254,7 @@ static u8 crtc_a_byte(uint16_t i)
     }
 }
 
-static u8 crtc_b_byte(uint16_t i)
+static uint8_t crtc_b_byte(uint16_t i)
 {
     switch (i) {
     case 0: return 0x61; case 1: return 0x50; case 2: return 0x52;
@@ -275,8 +275,8 @@ typedef struct {
     uint16_t flags;
 } X86Regs;
 
-#define REG_AH(r) ((u8)(((r).ax) >> 8))
-#define REG_AL(r) ((u8)(((r).ax) & 0xFF))
+#define REG_AH(r) ((uint8_t)(((r).ax) >> 8))
+#define REG_AL(r) ((uint8_t)(((r).ax) & 0xFF))
 #define REG_CF(r) ((r).flags & 1)
 
 UFONT_INLINE FarPtr make_far(uint16_t seg, uint16_t off)
@@ -290,11 +290,11 @@ UFONT_INLINE FarPtr make_far(uint16_t seg, uint16_t off)
 /* 32-bit arithmetic helpers built from 16-bit operations so Turbo C does not
    emit unresolved LX*@ runtime-library calls into the Pascal object. */
 typedef union {
-    u32 l;
+    uint32_t l;
     struct { uint16_t lo; uint16_t hi; } w;
 } UFontU32;
 
-static u32 ufont_mul16(uint16_t a, uint16_t b)
+static uint32_t ufont_mul16(uint16_t a, uint16_t b)
 {
     UFontU32 r;
     uint16_t al = (uint16_t)(a & 0xFF);
@@ -313,7 +313,7 @@ static u32 ufont_mul16(uint16_t a, uint16_t b)
     return r.l;
 }
 
-static u32 ufont_add32_u16(u32 v, uint16_t x)
+static uint32_t ufont_add32_u16(uint32_t v, uint16_t x)
 {
     UFontU32 r;
     uint16_t oldlo;
@@ -325,7 +325,7 @@ static u32 ufont_add32_u16(u32 v, uint16_t x)
     return r.l;
 }
 
-static u32 ufont_shl_u16(uint16_t v, uint16_t n)
+static uint32_t ufont_shl_u16(uint16_t v, uint16_t n)
 {
     UFontU32 r;
     if (n == 0) {
@@ -338,14 +338,14 @@ static u32 ufont_shl_u16(uint16_t v, uint16_t n)
     return r.l;
 }
 
-static uint16_t ufont_hi16(u32 v)
+static uint16_t ufont_hi16(uint32_t v)
 {
     UFontU32 r;
     r.l = v;
     return r.w.hi;
 }
 
-static uint16_t ufont_lo16(u32 v)
+static uint16_t ufont_lo16(uint32_t v)
 {
     UFontU32 r;
     r.l = v;
@@ -354,7 +354,7 @@ static uint16_t ufont_lo16(u32 v)
 
 static void ufont_zero(void UFONT_FAR *p, uint16_t n)
 {
-    u8 UFONT_FAR *q = (u8 UFONT_FAR *)p;
+    uint8_t UFONT_FAR *q = (uint8_t UFONT_FAR *)p;
     while (n != 0) {
         *q++ = 0;
         n--;
@@ -363,8 +363,8 @@ static void ufont_zero(void UFONT_FAR *p, uint16_t n)
 
 static void ufont_copy_slot(TSlotRec UFONT_FAR *dst, const TSlotRec UFONT_FAR *src)
 {
-    u8 UFONT_FAR *d = (u8 UFONT_FAR *)dst;
-    const u8 UFONT_FAR *s = (const u8 UFONT_FAR *)src;
+    uint8_t UFONT_FAR *d = (uint8_t UFONT_FAR *)dst;
+    const uint8_t UFONT_FAR *s = (const uint8_t UFONT_FAR *)src;
     uint16_t i;
     for (i = 0; i < 0x18; i++)
         d[i] = s[i];
@@ -374,9 +374,9 @@ static void ufont_copy_slot(TSlotRec UFONT_FAR *dst, const TSlotRec UFONT_FAR *s
 #include <dos.h>
 #include <conio.h>
 
-static u8 mem_rd8(FarPtr p, uint16_t off)
+static uint8_t mem_rd8(FarPtr p, uint16_t off)
 {
-    u8 far *q = (u8 far *)MK_FP(p.seg, (uint16_t)(p.off + off));
+    uint8_t far *q = (uint8_t far *)MK_FP(p.seg, (uint16_t)(p.off + off));
     return *q;
 }
 
@@ -386,9 +386,9 @@ static uint16_t mem_rd16(FarPtr p, uint16_t off)
     return *q;
 }
 
-static void mem_wr8(FarPtr p, uint16_t off, u8 v)
+static void mem_wr8(FarPtr p, uint16_t off, uint8_t v)
 {
-    u8 far *q = (u8 far *)MK_FP(p.seg, (uint16_t)(p.off + off));
+    uint8_t far *q = (uint8_t far *)MK_FP(p.seg, (uint16_t)(p.off + off));
     *q = v;
 }
 
@@ -398,14 +398,14 @@ static void mem_wr16(FarPtr p, uint16_t off, uint16_t v)
     *q = v;
 }
 
-static u8 port_in8(uint16_t port)
+static uint8_t port_in8(uint16_t port)
 {
     _DX = port;
     asm in al, dx;
-    return (u8)_AL;
+    return (uint8_t)_AL;
 }
 
-static void port_out8(uint16_t port, u8 v)
+static void port_out8(uint16_t port, uint8_t v)
 {
     _DX = port;
     _AL = v;
@@ -422,7 +422,7 @@ static void port_out16(uint16_t port, uint16_t v)
 /* Real-mode INT wrapper is implemented in UFONTASM.ASM (UFONT_X86_INT):
    Turbo C's _BP pseudo-register assignment clobbers the C frame pointer,
    so the register save/restore and INT instruction live in assembly. */
-void ufont_x86_int(u8 vec, X86Regs UFONT_FAR *r);
+void ufont_x86_int(uint8_t vec, X86Regs UFONT_FAR *r);
 
 /* Far pointer to a C object in the real-mode program's data/stack segment. */
 static FarPtr farptr_of(const void UFONT_FAR *ptr)
@@ -432,9 +432,9 @@ static FarPtr farptr_of(const void UFONT_FAR *ptr)
 
 
 /* Block-relative memory helpers (base is the locked font block). */
-static u8 block_rd8(FarPtr base, uint16_t off)       { return mem_rd8(base, off); }
+static uint8_t block_rd8(FarPtr base, uint16_t off)       { return mem_rd8(base, off); }
 static uint16_t block_rd16(FarPtr base, uint16_t off)     { return mem_rd16(base, off); }
-static void block_wr8(FarPtr base, uint16_t off, u8 v){ mem_wr8(base, off, v); }
+static void block_wr8(FarPtr base, uint16_t off, uint8_t v){ mem_wr8(base, off, v); }
 static void block_wr16(FarPtr base, uint16_t off, uint16_t v){ mem_wr16(base, off, v); }
 
 /* Copy a Pascal string (length byte + chars) from a far pointer into a
@@ -475,7 +475,7 @@ typedef struct {
     FarPtr font_data;           /* DS:SI block base */
     TSlotRec UFONT_FAR *slot_rec;
     TDriverRec UFONT_FAR *drv;
-    u8  page_reg;               /* [bp-0x14] */
+    uint8_t  page_reg;               /* [bp-0x14] */
     uint16_t xor_mask;               /* [bp-0x08] */
     int last_bank;              /* C cache of current hardware bank */
     int first_bank_valid;
@@ -510,7 +510,7 @@ int  GetVersionString(FarPtr buffer);
 static int ufont_resolve_font_slot(uint16_t slot, TSlotRec UFONT_FAR * UFONT_FAR *out);
 int  SetPage(uint16_t page);
 void InitLibrary(void);
-extern void ufont_set_mda_crtc_mode(u8 mode);
+extern void ufont_set_mda_crtc_mode(uint8_t mode);
 extern int  ufont_run_callback(uint16_t callback_ofs, GlyphContext UFONT_FAR *ctx);
 static int ufont_set_video_control(uint16_t value);
 int  SelectFont(uint16_t handle);
@@ -521,9 +521,9 @@ static int ufont_register_font(TMemHandle h);
 static int ufont_clone_font_slot(uint16_t source_slot);
 static int ufont_unregister_font(uint16_t handle);
 static int ufont_check_ems_driver(void);
-static s32 ufont_calc_font_file_size(FarPtr filename);
-static s32 ufont_get_available_memory(uint16_t mode);
-static int ufont_allocate_block(u32 size, TMemHandle UFONT_FAR *h, uint16_t mode);
+static int32_t ufont_calc_font_file_size(FarPtr filename);
+static int32_t ufont_get_available_memory(uint16_t mode);
+static int ufont_allocate_block(uint32_t size, TMemHandle UFONT_FAR *h, uint16_t mode);
 static int ufont_free_block(TMemHandle h);
 static int ufont_lock_block(TMemHandle h, FarPtr UFONT_FAR *out);
 static int ufont_load_font_data(TMemHandle h, FarPtr filename);
@@ -570,7 +570,7 @@ static int ufont_resolve_driver_record(uint16_t index, TDriverRec UFONT_FAR * UF
     if (index > 0x0015)
         { UFONT_LEAVE(); return UFONT_ERR_INVALID_MODE; }
     p = &U.mode_table[index];
-    if (p->index_byte != (u8)index)
+    if (p->index_byte != (uint8_t)index)
         { UFONT_LEAVE(); return UFONT_ERR_FONT_RANGE; }
     *out = p;
     { UFONT_LEAVE(); return 0; }
@@ -617,7 +617,7 @@ static int ufont_set_video_control(uint16_t value)
     v = value;
     if (v != 3 && v != 1)
         v = 1;
-    port_out8(0x03BF, (u8)v);
+    port_out8(0x03BF, (uint8_t)v);
     { UFONT_LEAVE(); return 0; }
 }
 
@@ -635,7 +635,7 @@ static int ufont_set_video_control(uint16_t value)
 static int ufont_copy_font_record(uint16_t slot, FarPtr dest)
 {
     TSlotRec UFONT_FAR *rec;
-    const u8 *src;
+    const uint8_t *src;
     int err;
     uint16_t i;
     UFONT_ENTER();
@@ -643,7 +643,7 @@ static int ufont_copy_font_record(uint16_t slot, FarPtr dest)
     err = ufont_resolve_font_slot(slot, &rec);
     if (err != 0)
         { UFONT_LEAVE(); return err; }
-    src = (const u8 *)rec;
+    src = (const uint8_t *)rec;
     for (i = 0; i < 0x18; i++)
         mem_wr8(dest, i, src[i]);
     { UFONT_LEAVE(); return 0; }
@@ -768,7 +768,7 @@ static int ufont_check_ems_driver(void)
  *   0x456 + row_count * sum(ceil((offset[i+1]-offset[i]) / 8)).
  * Returns -1 for open failure, -2000 for header read failure.
  * ========================================================================= */
-static s32 ufont_calc_font_file_size(FarPtr filename)
+static int32_t ufont_calc_font_file_size(FarPtr filename)
 {
     char name_buf[0x8A];
     uint16_t handle;
@@ -779,7 +779,7 @@ static s32 ufont_calc_font_file_size(FarPtr filename)
     uint16_t diff;
     uint16_t bytes;
     uint16_t seek_lo, seek_hi;
-    s32 result;
+    int32_t result;
     X86Regs r;
     UFONT_ENTER();
 
@@ -854,7 +854,7 @@ static s32 ufont_calc_font_file_size(FarPtr filename)
         row_bytes = (uint16_t)(row_bytes + bytes);
     }
 
-    result = (s32)ufont_add32_u16(ufont_mul16(rows, row_bytes), 0x0456);
+    result = (int32_t)ufont_add32_u16(ufont_mul16(rows, row_bytes), 0x0456);
 
 close_file:
     ufont_zero(&r, sizeof(r));
@@ -868,7 +868,7 @@ close_file:
  * 0x150C0:0D3D -- GetAvailableMemory(mode): 0 = EMS total bytes (INT 67h
  * AH=42h), 1 = largest DOS block bytes (INT 21h AH=48h with BX=FFFFh).
  * ========================================================================= */
-static s32 ufont_get_available_memory(uint16_t mode)
+static int32_t ufont_get_available_memory(uint16_t mode)
 {
     X86Regs r;
     UFONT_ENTER();
@@ -879,12 +879,12 @@ static s32 ufont_get_available_memory(uint16_t mode)
         ufont_x86_int(0x67, &r);
         if (REG_AH(r) != 0)
             { UFONT_LEAVE(); return UFONT_ERR_EMS_STATUS; }
-        { UFONT_LEAVE(); return (s32)ufont_shl_u16(r.bx, 14); }
+        { UFONT_LEAVE(); return (int32_t)ufont_shl_u16(r.bx, 14); }
     } else if (mode == 1) {
         r.bx = 0xFFFF;
         r.ax = 0x4800;                /* DOS allocate probe */
         ufont_x86_int(0x21, &r);
-        { UFONT_LEAVE(); return (s32)ufont_shl_u16(r.bx, 4); }
+        { UFONT_LEAVE(); return (int32_t)ufont_shl_u16(r.bx, 4); }
     }
     { UFONT_LEAVE(); return UFONT_ERR_INVALID_MEM_MODE; }
 }
@@ -894,7 +894,7 @@ static s32 ufont_get_available_memory(uint16_t mode)
  * (mode 0, INT 67h AH=42h/43h) or conventional DOS paragraphs (mode 1,
  * INT 21h AH=48h).  Stores [offset=handle or 0, segment=0 or seg].
  * ========================================================================= */
-static int ufont_allocate_block(u32 size, TMemHandle UFONT_FAR *h, uint16_t mode)
+static int ufont_allocate_block(uint32_t size, TMemHandle UFONT_FAR *h, uint16_t mode)
 {
     X86Regs r;
     uint16_t pages;
@@ -1176,7 +1176,7 @@ static int ufont_load_font_data(TMemHandle h, FarPtr filename)
                         w = (uint16_t)(((uint16_t)U.font_buffer[src_idx] << 8) |
                                   (uint16_t)U.font_buffer[(uint16_t)(src_idx + 1)]);
                         w = (uint16_t)(w << src_cl);
-                        block_wr8(base, bx, (u8)(w >> 8));
+                        block_wr8(base, bx, (uint8_t)(w >> 8));
                         bx++;
                         src_idx++;
                         dx--;
@@ -1184,7 +1184,7 @@ static int ufont_load_font_data(TMemHandle h, FarPtr filename)
                     w = (uint16_t)(((uint16_t)U.font_buffer[src_idx] << 8) |
                               (uint16_t)U.font_buffer[(uint16_t)(src_idx + 1)]);
                     w = (uint16_t)(w << src_cl);
-                    block_wr8(base, bx, (u8)((w >> 8) & mask_ch));
+                    block_wr8(base, bx, (uint8_t)((w >> 8) & mask_ch));
                     bx++;
                     src_idx++;
                 }
@@ -1369,9 +1369,9 @@ void Initialize(uint16_t Mode)
 #ifdef UFONT_C
 int GetCurrentMode(void)
 {
-    s16 m;
+    int16_t m;
     UFONT_ENTER();
-    m = (s16)U.current_mode;
+    m = (int16_t)U.current_mode;
     if (m < 0 || m > 0x15)
         { UFONT_LEAVE(); return UFONT_ERR_INVALID_MODE; }
     { UFONT_LEAVE(); return (int)m; }
@@ -1651,7 +1651,7 @@ int SetPage(uint16_t page)
     err = ufont_resolve_driver_record(U.current_mode, &drv);
     if (err != 0)
         { UFONT_LEAVE(); return err; }
-    if ((u8)page > drv->pages)
+    if ((uint8_t)page > drv->pages)
         { UFONT_LEAVE(); return UFONT_ERR_INVALID_PAGE; }
     U.current_page = (uint16_t)(page & 0x00FF);
     { UFONT_LEAVE(); return 0; }
@@ -1740,7 +1740,7 @@ void InitLibrary(void)
     /* Clear callback fields and identify each of the 22 mode records. */
     for (i = 0; i <= 0x15; i++) {
         d = &U.mode_table[i];
-        d->index_byte = (u8)i;
+        d->index_byte = (uint8_t)i;
         d->callback_ofs = 0;
         d->callback_seg = 0;
     }
@@ -2517,9 +2517,9 @@ void SelectFont(uint16_t FontHandle)
 #ifdef UFONT_C
 int GetActiveFont(void)
 {
-    s16 h;
+    int16_t h;
     UFONT_ENTER();
-    h = (s16)U.active_font_handle;
+    h = (int16_t)U.active_font_handle;
     if (h < 0 || h > 0x32)
         { UFONT_LEAVE(); return UFONT_ERR_BAD_FONT_OBJECT; }
     { UFONT_LEAVE(); return (int)h; }
@@ -3467,8 +3467,8 @@ int LoadFont(uint16_t mode, FarPtr filename)
 {
     int slot;
     int err;
-    s32 avail;
-    s32 size;
+    int32_t avail;
+    int32_t size;
     TMemHandle h;
     UFONT_ENTER();
 
@@ -3481,13 +3481,13 @@ int LoadFont(uint16_t mode, FarPtr filename)
     if (size < 0)
         { UFONT_LEAVE(); return (int)size; }
 
-    if ((u32)size > (u32)avail) {
+    if ((uint32_t)size > (uint32_t)avail) {
         if (mode == 0)
             { UFONT_LEAVE(); return UFONT_ERR_EMS_NO_PAGES; }
         { UFONT_LEAVE(); return UFONT_ERR_OUT_OF_MEMORY; }
     }
 
-    err = ufont_allocate_block((u32)size, &h, mode);
+    err = ufont_allocate_block((uint32_t)size, &h, mode);
     if (err != 0)
         { UFONT_LEAVE(); return err; }
 
@@ -4441,7 +4441,7 @@ int DrawGlyph(uint16_t ch, uint16_t x, uint16_t y)
     glyph_width = block_rd16(base, (uint16_t)(width_table_ofs + glyph_offs));
     glyph_offs = block_rd16(base, (uint16_t)(offset_table_ofs + glyph_offs));
     bitmap_ofs = (uint16_t)(block_rd16(base, 0x4C) + glyph_offs);
-    if ((s16)glyph_width <= 0)
+    if ((int16_t)glyph_width <= 0)
         { UFONT_LEAVE(); return UFONT_ERR_BAD_CHAR; }
 
     err = GetCurrentMode();
@@ -8023,7 +8023,7 @@ int DrawString(FarPtr str, uint16_t x, uint16_t y)
     /* First pass: measure total width. */
     total_width = 0;
     for (i = 0; i < (int)len; i++) {
-        ch = (uint16_t)(u8)buf[i];
+        ch = (uint16_t)(uint8_t)buf[i];
         if (ch >= first_char && ch <= last_char) {
             if (fixed_advance != 0) {
                 adv = fixed_advance;
@@ -8040,22 +8040,22 @@ int DrawString(FarPtr str, uint16_t x, uint16_t y)
     /* Apply alignment encoded in alignment_flags: high byte = X alignment (2 centre,
        4 right), low byte = Y alignment (1 bottom, 2 baseline, 4 middle). */
     if (alignment_flags != 0x0108) {
-        if ((u8)(alignment_flags >> 8) == 2)
+        if ((uint8_t)(alignment_flags >> 8) == 2)
             x = (uint16_t)(x - (total_width >> 1));
-        else if ((u8)(alignment_flags >> 8) == 4)
+        else if ((uint8_t)(alignment_flags >> 8) == 4)
             x = (uint16_t)(x - total_width);
 
-        if ((u8)(alignment_flags & 0xFF) == 1)
+        if ((uint8_t)(alignment_flags & 0xFF) == 1)
             y = (uint16_t)(y - height_rows);
-        else if ((u8)(alignment_flags & 0xFF) == 2)
+        else if ((uint8_t)(alignment_flags & 0xFF) == 2)
             y = (uint16_t)(y - ascent_rows);
-        else if ((u8)(alignment_flags & 0xFF) == 4)
+        else if ((uint8_t)(alignment_flags & 0xFF) == 4)
             y = (uint16_t)(y - (height_rows >> 1));
     }
 
     /* Second pass: draw glyphs and advance cursor. */
     for (i = 0; i < (int)len; i++) {
-        ch = (uint16_t)(u8)buf[i];
+        ch = (uint16_t)(uint8_t)buf[i];
         if (ch >= first_char && ch <= last_char) {
             (void)DrawGlyph(ch, x, y);
             if (layout_flags & 8) {
