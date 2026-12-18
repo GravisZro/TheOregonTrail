@@ -174,8 +174,8 @@ const
 
   WaveX: array[0..9] of Integer = (8, 0, 0, 0, 4, 8, 8, 8, 8, 12);
   WaveY: array[0..9] of Integer = (23, 21, 19, 17, 15, 13, 11, 9, 2, 0);
-  PatternA: FillPatternType = (0, 0, 95, 0, 190, 0, 0, 0);
-  PatternB: FillPatternType = (98, 0, 200, 0, 63, 1, 89, 0);
+  PatternA: array[0..5] of Integer = (0, 95, 190, 0, 0, 0);
+  PatternB: array[0..5] of Integer = (98, 200, 319, 89, 319, 200);
 
   TradeRect1: TClipRect = (A: 0; B: 0; C: 53; D: 32);
   TradeRect2: TClipRect = (A: 59; B: 0; C: 45; D: 44);
@@ -1255,8 +1255,8 @@ var
     LeftBase := $5F;
     SetFillStyle(1, LineColor);
     SetColor(LineColor);
-    SetFillPattern(PatternA, 3);
-    SetFillPattern(PatternB, 3);
+    FillPoly(3, PatternA);
+    FillPoly(3, PatternB);
     while KeyPressed do
       Ch := ReadKey;
     Speed := 0;

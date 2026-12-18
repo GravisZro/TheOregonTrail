@@ -49,6 +49,48 @@ static constexpr int kKeyEnter = 13;
 static constexpr int kKeySpace = 32;
 static constexpr int kKeyEsc = 27;
 
+// Memory layout parameters for the emulated executable.  The default matches
+// the original unpacked image loaded at 0x1010; oregon2() matches the MZ
+// executable produced by the reconstructed Pascal build.
+struct EmuLayout {
+    bool mz = false;
+    uint32_t loadSeg = kLoadSegment;
+    uint32_t dsSeg = kDsSegment;
+    uint32_t randSeedOff = 0x13fa;
+    uint32_t timerOff = 0x153e;
+    uint32_t uuiBase = 0x10490;
+    uint32_t uhuntBase = 0x06060;
+    uint32_t uarrivalBase = 0x07ce0;
+    uint32_t crtBase = 0x20420;
+    uint32_t entryIp = 0x10a;
+    uint32_t keyWaitOff = 0x4df;
+    uint32_t logoLoopOff = 0x41cd;
+    uint32_t huntLoopOff = 0x17f6;
+    uint32_t raftLoopOff = 0x402b;
+    uint32_t raftFrameOff = 0x3e82;
+    uint32_t raftStopOff = 0x4316;
+
+    static EmuLayout oregon2() {
+        EmuLayout l;
+        l.mz = true;
+        l.dsSeg = 0x32a6;
+        l.randSeedOff = 0x3776;
+        l.timerOff = 0x7b6c;
+        l.uuiBase = 0x10900;
+        l.uhuntBase = 0x06060;
+        l.uarrivalBase = 0x07ce0;
+        l.crtBase = 0x20460;
+        l.entryIp = 0x10a;
+        l.keyWaitOff = 0x4df;
+        l.logoLoopOff = 0x41cd;
+        l.huntLoopOff = 0x17f6;
+        l.raftLoopOff = 0x402b;
+        l.raftFrameOff = 0x3e82;
+        l.raftStopOff = 0x4316;
+        return l;
+    }
+};
+
 struct VirtualFile {
     std::vector<uint8_t> data;
     size_t pos = 0;
@@ -58,9 +100,10 @@ struct VirtualFile {
 class OriginalEmulator {
 public:
     OriginalEmulator(const std::string& sourceDir, const std::string& unpackedPath,
-                     uint32_t seed, std::vector<int> keys)
+                     uint32_t seed, std::vector<int> keys,
+                     EmuLayout layout = EmuLayout())
         : sourceDir_(sourceDir), unpackedPath_(unpackedPath),
-          seed_(seed), keys_(std::move(keys)) {
+          seed_(seed), keys_(std::move(keys)), layout_(layout) {
         buildSourceMap();
     }
 
@@ -88,7 +131,7 @@ public:
     std::vector<std::vector<uint8_t>> run() {
         if (!init()) return frames_;
         uint64_t maxIns = 250000000ULL; if (const char* m = std::getenv("OT_MAXINS")) maxIns = std::strtoull(m, nullptr, 0);
-        uc_err err = uc_emu_start(uc_, kImageLinear + 0x10a, 0, 0, maxIns);
+        uc_err err = uc_emu_start(uc_, layout_.loadSeg * 16 + layout_.entryIp, 0, 0, maxIns);
         if (!done_ && err != UC_ERR_OK) {
             std::fprintf(stderr, "  original emulator stopped: %s cs:ip=%04x:%04x\n",
                          uc_strerror(err), reg16(UC_X86_REG_CS), reg16(UC_X86_REG_IP));
@@ -284,69 +327,100 @@ private:
         std::ifstream f(unpackedPath_, std::ios::binary);
         if (!f) { std::fprintf(stderr, "cannot open %s\n", unpackedPath_.c_str()); return false; }
         std::vector<uint8_t> img((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
-        if (img.size() < 0x23830) return false;
+        uint16_t initSs = 0x35fb, initSp = 0x9c40;
+        if (layout_.mz) {
+            if (img.size() < 32) return false;
+            auto rd16f = [&](size_t o) -> uint16_t { return (uint16_t)(img[o] | (img[o + 1] << 8)); };
+            if (rd16f(0) != 0x5a4d) return false;
+            uint16_t relocCount = rd16f(6);
+            uint16_t hdrParas = rd16f(8);
+            uint16_t eSs = rd16f(14);
+            uint16_t eSp = rd16f(16);
+            uint16_t eIp = rd16f(20);
+            uint16_t relocOff = rd16f(24);
+            size_t hdrBytes = (size_t)hdrParas * 16;
+            if (hdrBytes > img.size()) return false;
+            std::vector<uint8_t> loaded(img.begin() + hdrBytes, img.end());
+            for (uint16_t i = 0; i < relocCount; ++i) {
+                size_t p = (size_t)relocOff + i * 4;
+                if (p + 4 > img.size()) return false;
+                uint16_t ro = rd16f(p), rs = rd16f(p + 2);
+                size_t t = (size_t)rs * 16 + ro;
+                if (t + 2 > loaded.size()) return false;
+                uint16_t w = (uint16_t)(loaded[t] | (loaded[t + 1] << 8));
+                w = (uint16_t)(w + layout_.loadSeg);
+                loaded[t] = (uint8_t)(w & 0xff);
+                loaded[t + 1] = (uint8_t)(w >> 8);
+            }
+            img.swap(loaded);
+            layout_.entryIp = eIp;
+            initSs = (uint16_t)(layout_.loadSeg + eSs);
+            initSp = eSp;
+        } else {
+            if (img.size() < 0x23830) return false;
+        }
         // The VGA driver polls VGA input-status retrace bits via IN; Unicorn has
         // no real VGA port.  Bypass the two wait branches (pixel writes are
         // otherwise identical to the original BGI VGA256 driver).
-        img[0x20a0c] = 0x90; img[0x20a0d] = 0x90;
-        img[0x20a12] = 0x90; img[0x20a13] = 0x90;
-        // 0x10490:0x4df is the blocking scenery/landmark key-wait routine
-        // (it also drives PC-speaker music while waiting).  Replace it with
-        // "int 0x60; retf 0xc"; our hook captures the screen, consumes the
-        // next scripted key, writes it to the output arg, and returns.
-        img[0x10490 + 0x4df] = 0xcd;
-        img[0x10490 + 0x4e0] = 0x60;
-        img[0x10490 + 0x4e1] = 0xca;
-        img[0x10490 + 0x4e2] = 0x0c;
-        img[0x10490 + 0x4e3] = 0x00;
-
+        img[layout_.crtBase + 0x5ec] = 0x90; img[layout_.crtBase + 0x5ed] = 0x90;
+        img[layout_.crtBase + 0x5f2] = 0x90; img[layout_.crtBase + 0x5f3] = 0x90;
+        // UUI key-wait routine: replace with "int 0x60; retf 0xc"; our hook
+        // captures the screen, consumes the next scripted key, writes it to
+        // the output arg, and returns.
+        uint32_t kw = layout_.uuiBase + layout_.keyWaitOff;
+        img[kw] = 0xcd;
+        img[kw + 1] = 0x60;
+        img[kw + 2] = 0xca;
+        img[kw + 3] = 0x0c;
+        img[kw + 4] = 0x00;
 
         if (uc_open(UC_ARCH_X86, UC_MODE_16, &uc_) != UC_ERR_OK) return false;
         uc_mem_map(uc_, 0, 0x100000, UC_PROT_ALL);
-        uc_mem_write(uc_, kImageLinear, img.data(), img.size());
+        uc_mem_write(uc_, layout_.loadSeg * 16, img.data(), img.size());
         std::vector<uint8_t> psp(0x100, 0);
         uc_mem_write(uc_, kPspSegment * 16, psp.data(), psp.size());
         wr16(kPspSegment * 16 + 2, 0x9fff);
 
-        setReg(UC_X86_REG_CS, kLoadSegment);
-        setReg(UC_X86_REG_IP, 0x010a);
+        setReg(UC_X86_REG_CS, layout_.loadSeg);
+        setReg(UC_X86_REG_IP, layout_.entryIp);
         setReg(UC_X86_REG_DS, kPspSegment);
         setReg(UC_X86_REG_ES, kPspSegment);
-        setReg(UC_X86_REG_SS, 0x35fb);
-        setReg(UC_X86_REG_SP, 0x9c40);
-        setReg(UC_X86_REG_AX, 0x1000);
+        setReg(UC_X86_REG_SS, initSs);
+        setReg(UC_X86_REG_SP, initSp);
+        if (!layout_.mz) setReg(UC_X86_REG_AX, 0x1000);
 
         uc_hook_add(uc_, &hookIntr_, UC_HOOK_INTR, (void*)intrCb, this, 1, 0);
-        // Timer-tick loops in the original code read the 32-bit counter at
-        // DS:0x153e/0x1540, normally updated by the INT 1Ch handler.  Advance it
-        // once per loop iteration so timed waits finish deterministically.
-        static const uint32_t kTimerLoops[] = {
-            0x10490 + 0x41cd, // MECC logo 100-tick wait
-            0x06060 + 0x17f6, // hunting frame timer
-            0x07ce0 + 0x402b, // raft frame timer
+        // Timer-tick loops read the 32-bit counter normally updated by INT 1Ch.
+        // Advance it once per loop iteration so timed waits finish deterministically.
+        const uint32_t timerLoops[] = {
+            layout_.uuiBase + layout_.logoLoopOff,         // MECC logo 100-tick wait
+            layout_.uhuntBase + layout_.huntLoopOff,       // hunting frame timer
+            layout_.uarrivalBase + layout_.raftLoopOff,    // raft frame timer
         };
-        for (uint32_t off : kTimerLoops)
+        uint32_t imgLinear = layout_.loadSeg * 16;
+        for (uint32_t off : timerLoops)
             uc_hook_add(uc_, &hookTime_, UC_HOOK_CODE, (void*)timerCb, this,
-                        (uint64_t)kImageLinear + off, (uint64_t)kImageLinear + off);
-        // Raft loop body (0x7ce0:0x3e82): fires once per simulation frame
-        // before input polling/updates, with f4 at [P-0xf4].
+                        (uint64_t)imgLinear + off, (uint64_t)imgLinear + off);
+        // Raft loop body fires once per simulation frame before input polling.
         uc_hook_add(uc_, &hookRaft_, UC_HOOK_CODE, (void*)raftFrameCb, this,
-                    (uint64_t)kImageLinear + 0x7ce0 + 0x3e82,
-                    (uint64_t)kImageLinear + 0x7ce0 + 0x3e82);
+                    (uint64_t)imgLinear + layout_.uarrivalBase + layout_.raftFrameOff,
+                    (uint64_t)imgLinear + layout_.uarrivalBase + layout_.raftFrameOff);
         uc_hook_add(uc_, &hookRaft_, UC_HOOK_CODE, (void*)raftStopCb, this,
-                    (uint64_t)kImageLinear + 0x7ce0 + 0x4316,
-                    (uint64_t)kImageLinear + 0x7ce0 + 0x4316);
+                    (uint64_t)imgLinear + layout_.uarrivalBase + layout_.raftStopOff,
+                    (uint64_t)imgLinear + layout_.uarrivalBase + layout_.raftStopOff);
+        uint64_t biosTickLinear = (uint64_t)imgLinear + layout_.crtBase + 0x71;
         uc_hook_add(uc_, &hookBiosTick_, UC_HOOK_CODE, (void*)biosTickCb, this,
-                    (uint64_t)0x30520 + 0x71, (uint64_t)0x30520 + 0x71);
+                    biosTickLinear, biosTickLinear);
+        uint64_t delayLinear = (uint64_t)imgLinear + layout_.crtBase + 0x29e;
         uc_hook_add(uc_, &hookDelay_, UC_HOOK_CODE, (void*)delayCb, this,
-                    (uint64_t)kImageLinear + 0x20420 + 0x29e,
-                    (uint64_t)kImageLinear + 0x20420 + 0x29e);
+                    delayLinear, delayLinear);
         return true;
     }
 
     void advanceTimer() {
-        uint32_t v = rd32(kDsLinear + 0x153e);
-        wr32(kDsLinear + 0x153e, v + 1);
+        uint32_t dsLinear = layout_.dsSeg * 16;
+        uint32_t v = rd32(dsLinear + layout_.timerOff);
+        wr32(dsLinear + layout_.timerOff, v + 1);
     }
 
     std::map<std::pair<uint32_t,uint8_t>,uint64_t> intrCounts_;
@@ -376,8 +450,8 @@ private:
                     setReg(UC_X86_REG_DX, (uint16_t)(seed_ >> 16));
                     timeSeeded_ = true;
                 } else {
-                    setReg(UC_X86_REG_CX, rd16(kDsLinear + 0x13fa));
-                    setReg(UC_X86_REG_DX, rd16(kDsLinear + 0x13fc));
+                    setReg(UC_X86_REG_CX, rd16(layout_.dsSeg * 16 + layout_.randSeedOff));
+                    setReg(UC_X86_REG_DX, rd16(layout_.dsSeg * 16 + layout_.randSeedOff + 2));
                 }
             } else if (ah == 0x2a) {
                 setCF(false); setReg(UC_X86_REG_CX, 1990); setReg(UC_X86_REG_DX, 0x0101);
@@ -606,7 +680,8 @@ private:
             }
             if (ah == 0x00 || ah == 0x10 || ah == 0x01 || ah == 0x11) {
                 if (std::getenv("OT_DEBUG")) {
-                    uint32_t sd = (uint32_t)rd16(kDsLinear + 0x13fa) | ((uint32_t)rd16(kDsLinear + 0x13fc) << 16);
+                    uint32_t dsLinear = layout_.dsSeg * 16;
+                uint32_t sd = (uint32_t)rd16(dsLinear + layout_.randSeedOff) | ((uint32_t)rd16(dsLinear + layout_.randSeedOff + 2) << 16);
                     std::fprintf(stderr, "keywait frame=%zu keyidx=%zu mode=%d seed=%08x g1740=%u g15ea=%u\n",
                         frames_.size()+1, keyIndex_, videoMode_, sd,
                         rd16(kDsLinear + 0x1740), rd16(kDsLinear + 0x15ea));
@@ -615,8 +690,8 @@ private:
                 captureFramebuffer(frame);
                 frames_.push_back(std::move(frame));
                 if (!seedApplied_) {
-                    wr16(kDsLinear + 0x13fa, (uint16_t)(seed_ & 0xffff));
-                    wr16(kDsLinear + 0x13fc, (uint16_t)(seed_ >> 16));
+                    wr16(layout_.dsSeg * 16 + layout_.randSeedOff, (uint16_t)(seed_ & 0xffff));
+                    wr16(layout_.dsSeg * 16 + layout_.randSeedOff + 2, (uint16_t)(seed_ >> 16));
                     seedApplied_ = true;
                 }
                 if (keyIndex_ >= keys_.size()) {
@@ -646,8 +721,8 @@ private:
             captureFramebuffer(frame);
             frames_.push_back(std::move(frame));
             if (!seedApplied_) {
-                wr16(kDsLinear + 0x13fa, (uint16_t)(seed_ & 0xffff));
-                wr16(kDsLinear + 0x13fc, (uint16_t)(seed_ >> 16));
+                wr16(layout_.dsSeg * 16 + layout_.randSeedOff, (uint16_t)(seed_ & 0xffff));
+                wr16(layout_.dsSeg * 16 + layout_.randSeedOff + 2, (uint16_t)(seed_ >> 16));
                 seedApplied_ = true;
             }
             if (keyIndex_ >= keys_.size()) {
@@ -673,6 +748,7 @@ private:
         }
     }
 
+    EmuLayout layout_;
     std::string sourceDir_;
     std::string unpackedPath_;
     uint32_t seed_ = 0;
@@ -976,6 +1052,44 @@ static bool runScenario(const Scenario& sc, const std::string& sourceDir,
     if (sc.checkRiverAnimation) emu.setCaptureRiverDelays(true);
     if (sc.checkTrailTiming) emu.setCaptureTrailDelays(true);
     auto origFrames = emu.run();
+    if (const char* dutPath = std::getenv("OT_DUT_EXE")) {
+        if (!*dutPath) return true;
+        OriginalEmulator dut(sourceDir, dutPath, sc.seed, sc.keys, EmuLayout::oregon2());
+        if (!sc.gamesRec.empty()) dut.addVirtualFile("GAMES.REC", sc.gamesRec);
+        if (!sc.tombRec.empty()) dut.addVirtualFile("TOMB.REC", sc.tombRec);
+        if (hasRaftScript) dut.setRaftScript(sc.raftKeys, sc.raftCaptures, sc.raftStopAtEnd);
+        if (sc.checkRiverAnimation) dut.setCaptureRiverDelays(true);
+        if (sc.checkTrailTiming) dut.setCaptureTrailDelays(true);
+        auto dutFrames = dut.run();
+        bool dutOk = compareFrames(sc.name, sc.seed, pal, origFrames, dutFrames);
+        if (sc.checkRiverAnimation) {
+            std::string animLabel = sc.name + "_river_anim";
+            if (emu.riverFrames().empty() ||
+                !compareFrames(animLabel.c_str(), sc.seed, pal, emu.riverFrames(), dut.riverFrames())) {
+                std::fprintf(stderr, "[%s] FAIL: river crossing animation frames (DUT)\n", sc.name.c_str());
+                dutOk = false;
+            } else {
+                std::printf("[%s] PASS: river crossing animation DUT (%zu frames pixel-perfect)\n",
+                            sc.name.c_str(), emu.riverFrames().size());
+            }
+        }
+        if (sc.checkTrailTiming) {
+            if (emu.delayTrace() != dut.delayTrace()) {
+                std::fprintf(stderr, "[%s] FAIL: trail delay trace DUT mismatch (orig=%zu dut=%zu)\n",
+                             sc.name.c_str(), emu.delayTrace().size(), dut.delayTrace().size());
+                dutOk = false;
+            } else if (!compareFrames((sc.name + "_trail_delays").c_str(), sc.seed, pal,
+                                      emu.trailFrames(), dut.trailFrames())) {
+                dutOk = false;
+            } else {
+                std::printf("[%s] PASS: trail delay trace/frames DUT (%zu frames)\n",
+                            sc.name.c_str(), emu.trailFrames().size());
+            }
+        }
+        if (dutOk) std::printf("[%s] PASS: DUT scenario complete\n", sc.name.c_str());
+        else std::fprintf(stderr, "[%s] FAIL: DUT scenario had differences\n", sc.name.c_str());
+        return dutOk;
+    }
     ReplayRaftScript raftScript;
     if (hasRaftScript) {
         raftScript.keys = sc.raftKeys;

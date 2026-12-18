@@ -304,8 +304,9 @@ helper calls to `OREGON`, `USAVE`, and `USETUP` (`PackState`/`UnpackState`,
 `UTRAVEL`, `URIVER`, `UHUNT`, `UARRIVAL`, `UMGMT`, `ULEARN`, `UOPTIONS`,
 `UUI`, and `UIMAGE` retain their original code spans. Runtime fixes also include
 sharing the banner/ornament crop rectangles in `UUI`, replacing hardcoded
-Graph far-call inline bytes with relocatable `SetFillPattern` calls, and
-restoring the hunting timer interrupt vector via `UMem.SetInterruptVector`
+Graph far-call inline bytes with relocatable `FillPoly` calls (the inline
+polygons had been misidentified as `SetFillPattern` calls), and restoring the
+hunting timer interrupt vector via `UMem.SetInterruptVector`
 (the reconstructed stub previously called the no-op `USound.SoundCommand`,
 leaving `TimerTicks` at zero and freezing the hunting loop).
 

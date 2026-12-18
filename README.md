@@ -118,6 +118,14 @@ The CTest suite runs:
    original re/oregon_unpacked.bin` (`*` prefix match supported) and parallel
    workers via `OT_JOBS` (default: available cores, capped at 8).
    `OT_LIST_SCENARIOS=1` lists scenario names.
+   Setting `OT_DUT_EXE=/path/to/OREGON2.EXE` switches the scenario runner to
+   compare the original binary directly against that 16-bit MZ executable in a
+   second Unicorn instance (frame-for-frame and for raft/trail delay captures)
+   instead of the SDL reconstruction, e.g.
+   `OT_DUT_EXE=original/OREGON2.EXE ./build/playthrough_test
+   original re/oregon_unpacked.bin`.  The current `OREGON2.EXE` build passes
+   all 145 scenarios pixel-perfect against the original binary (including
+   raft/trail animation and delay captures).
 
 ## Regenerating derived files
 

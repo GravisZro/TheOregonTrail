@@ -239,7 +239,7 @@ implementation
 uses Crt, Graph, UFont, UImage, UMem, UPCX;
 
 const
-  FillPattern: Graph.FillPatternType = (94, 0, 98, 0, 100, 0, 100, 0);
+  TombstonePoly: array[0..7] of Integer = (94, 98, 100, 100, 100, 165, 94, 157);
   PanelDefaultOn: Byte = 1;
   PanelDefaultOff: Byte = 0;
   PressSpace: string[27] = 'Press SPACE BAR to continue';
@@ -1414,7 +1414,7 @@ begin
   SetFillStyle(1, LineColor);
   SetColor(LineColor);
   PieSlice($B8, $64, $5A, $B4, $5A);
-  SetFillPattern(FillPattern, 4);
+  FillPoly(4, TombstonePoly);
   SetFillStyle(1, 15);
   SetColor(15);
   PieSlice($BE, $64, 0, $B4, $5A);
