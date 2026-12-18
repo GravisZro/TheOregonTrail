@@ -25,7 +25,7 @@ parity rebuilds of the remaining non-identical Pascal units.
 |---|---|---|---|
 | `UARRIVAL.PAS` | `TPC UARRIVAL.PAS` (defaults, no flags) | No file-scope directives. Required local pairs in `TalkToPeople`: `{$I-}` at line 628 immediately after `Assign(DlgFile, S_DialogsRec);`; `{$I+}` at line 633 immediately after the `until (IOResultCode = 1) or (IOResultCode = 3);` loop. | **Exact parity**: `0x431a` bytes, 25/25 function offsets, 5272/5272 instructions; only allowed DS/link operands differ. |
 | `UUI.PAS` | `TPC UUI.PAS` (defaults, no flags) | No file-scope directives. Local `{$I-}`/`{$I+}` pairs bracket every `Reset`/`Rewrite` call: lines 1155/1157 (`ReadGameRecords`), 1178/1180 (`WriteGameRecords`), 1264/1266 (`ReadHighScores`), 1287/1289 (`WriteHighScores`), 1315/1317 and 1344/1346 (`ReadWriteTombstone`), 1951/1953 (`ReadJoyCalFile`). Required; removing/relocating them breaks parity. | **Exact parity**: map CODE length `0x47c5` (18373 bytes), all 82/82 annotated starts plus interrupt wrapper, 83/83 functions, 6575/6575 instructions; zero data/string-gap differences. |
-| `UFONT.C` + `UFONTASM.ASM` + `UFONT.PAS` (C implementation, raw assembly fragments, TP5 invocation stub) | `TASM UFONTASM.ASM`; `TCC -mm -p -k- -r- -u- -zCCODE -zP -zA -zRCONST -zS -zT -zDDATA -zG -zB -DUFONT_REAL_DOS -c UFONT.C`; then `TPC UFONT.PAS` | `UFONT.PAS`: file-scope `{$F+}` before `interface`; implementation declares private `U: array[0..$C6D] of Byte`, `{$L UFONT.OBJ}`, `{$L UFONTASM.OBJ}`, external declarations, and `begin InitLibrary; end.` `UFONT.C`: C storage is `extern UFontData U`; constants and 32-bit helpers are emitted as code; all non-public functions are `static`; wrapped routines emit `UFONT_ENTER()`/`UFONT_LEAVE()` inline assembly; stack-local pointer/out parameters are far pointers. `UFONTASM.ASM`: raw `0x0922..0x0975` and `0x191E..0x2FDA` fragments, callback frame adapter, MDA shim, real-mode INT wrapper (`NOSMART` preserves 5-byte far calls). | **Functional linkable reconstruction**: TC 2.01/TASM 2.01 objects link with TP5; full project produces `OREGON.EXE`; compiled UFONT unit code is `0x4C50` bytes/`0xC6E` data (latest build) vs original code span `0x321e`/data `0xC6E`. Not yet instruction-identical: raw assembly fragments are present, but C body/helper layout and the TP5/TC attachment shims differ from the original compiler output. |
+| `UFONTASM.ASM` + `UFONT.PAS` (complete raw assembly module + TP5 invocation stub) | `TASM UFONTASM.ASM`; then `TPC UFONT.PAS` | `UFONT.PAS`: file-scope `{$F+}` before `interface`; implementation declares `VersionChars: array[0..4] of Char = ('1', '.', '0', '1', #0)`, private `U: array[0..$C6D] of Byte`, `{$L UFONTASM.OBJ}`, external declarations, and `begin InitLibrary; end.` `UFONTASM.ASM`: complete `0x000B..0x321D` raw assembly reconstruction (5144 instructions) with symbolic U/VersionChars/code-segment relocations and explicit far-call/near-jump encodings so TASM preserves the original instruction layout. | **Instruction-identical modulo relocated operands**: linked UFONT code segment is exactly `0x321E` bytes, all 23 public entries and all internal offsets match original; instruction bytes match except relocated U/VersionChars data offsets and code-segment words in far calls/callback tables. `U` data block `0xC6E`; typed-constant `VersionChars` adds 6 bytes of unit data (`0xC74` total). Full project produces `OREGON.EXE`. |
 | `UPCX.PAS` | `TPC UPCX.PAS` (defaults, no flags) | File-scope, lines 8/9 before `interface`: `{$S-}` and `{$F+}`. No local directives. | **Improved**: original code span `0x4b2a` with `0x288` TP smart-link/init tail (compiled `0x4db2`); all 49/49 compiler-emitted MAP offsets exact and all 79 original entries present; 506/19242 prefix bytes differ (2.63%). |
 | `UMEM.PAS` | `TPC UMEM.PAS` (defaults, no flags) | File-scope line 1: `{$S-}`. No local directives. | **Residual compiler-ABI limitation**: by-value `ResolveFilePath(FileName, SearchPath: string)` is retained so UUI's original literal-argument calls compile; current code `0xc6` vs original `0x94` (original compact prologue/epilogue and copy-free value-string parameter access are not reproducible by TP5 source constructs). A `var` parameter experiment reduces UMEM to `0x9a` but breaks UUI literal calls/parity and the full source link, so it is not used. |
 
@@ -35,18 +35,15 @@ UFONT (`0x150C0`) is not compiled by `TPC`: its original code uses Turbo C
 2.01 code generation (`8B EC` frames, `83 EC imm` stack allocation, `mov cl,imm`
 variable shifts) with Pascal callee-cleanup returns and is linked through a
 Turbo Pascal unit stub using the Borland CPASDEMO `{$L}` interface.
-The reconstruction uses `-mm` (far functions, near data), `-p` Pascal
-convention, `-u-` (no underscore), and the TP-compatible segment names above so
-TPC5 accepts the object. `UFONT.PAS` supplies the TP unit initialization stub
-and the `0xC6E`-byte `U` data block because TPC5 rejects Turbo C data segments
-and group records; `UFONT.C` therefore declares `extern UFontData U` and avoids
-Turbo C runtime-library helpers (`memset`, `outport`, `LX*@`, `SCOPY@`) by
-using local C/inline-assembly equivalents. `UFONTASM.ASM` is assembled with
-TASM 2.01 and linked as a second `{$L}` object; it holds the original raw
-assembly fragments with symbolic relocations to `U`/`DRAWGLYPH` and keeps
-`NOSMART` enabled so internal far calls stay `9A` instructions. The real-mode
-INT wrapper lives in assembly because Turbo C's `_BP` pseudo-register
-assignment clobbers the C frame pointer when saving/restoring `BP`.
+The current linked reconstruction is `UFONTASM.ASM` assembled with TASM 2.01;
+it reproduces the complete original module as raw assembly (all 5144
+instructions, original order, offsets and encodings), with only relocated
+data/code-segment operands. `UFONT.PAS` supplies the TP unit initialization
+stub, the `0xC6E`-byte `U` data block and the 5-byte `VersionChars` typed
+constant. `UFONT.C` is retained as a high-level semantic C reference and is
+not compiled into the unit. The earlier Turbo C 2.01 comparison experiments
+established `-mm -p -u-` and the original code-generation provenance, but the
+byte-identical build no longer depends on TCC.
 
 The relevant Turbo C comparison used disks under `other/TC1.0`,
 `other/TC1.5`, `other/TC2.0`, and `other/TC2.01`; TC 1.0/1.5 are distinct,

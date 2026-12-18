@@ -1,5 +1,8 @@
 /*
- * UFONT.C -- reconstruction of original image module 0x150C0..0x182DF.
+ * UFONT.C -- high-level C reference reconstruction of original module
+ * 0x150C0..0x182DF.  NOTE: UFONT.PAS now links the complete byte-exact raw
+ * assembly reconstruction in UFONTASM.ASM; this C file is retained as a
+ * semantic reference and is not compiled into the merged unit.
  *
  * The original module is the Genus Microprogramming font (GFT) loader and
  * rasteriser glue used by The Oregon Trail v2.0.  It was compiled with
@@ -63,23 +66,16 @@
  *   0x24F4 u8  crtc_table_a[12]
  *   0x2500 u8  crtc_table_b[12]
  *
- * Build for Turbo Pascal 5.0 with Turbo C 2.01 and TASM 2.01:
+ * Linked build (Turbo Pascal 5.0 + TASM 2.01):
  *
  *   TASM UFONTASM.ASM
- *   TCC -mm -p -k- -r- -u- -zCCODE -zP -zA -zRCONST -zS -zT -zDDATA -zG -zB \
- *       -DUFONT_REAL_DOS -c UFONT.C
  *   TPC UFONT.PAS
  *
- * UFONTASM.ASM holds the original raw assembly fragments (0x0922..0x0975 and
- * 0x191E..0x2FDA) plus the raw-callback frame adapter, SetMdaCrtcMode shim,
- * and the real-mode INT wrapper.  UFONT.PAS supplies the TP unit-init stub
- * and the private data block U; these objects have no C data segment, group
- * record, or unresolved Turbo C runtime helpers.  Wrapped functions emit the
- * original ABI wrapper around their C bodies with UFONT_ENTER()/UFONT_LEAVE():
- * push ds/es/si/di, load DS with seg U, and restore them on return;
- * stack-local pointer/out parameters are far pointers (SS:offset).  By default
- * (without __TURBOC__) the file also builds with a portable host simulation
- * for syntax checking.
+ * UFONTASM.ASM is the complete 0x321E-byte module reconstructed from the
+ * original code (all 5144 instructions, 0x000B..0x321D), with only relocated
+ * data/code-segment operands.  This UFONT.C file remains as the high-level C
+ * semantic reference and can still be compiled with Turbo C 2.01 by itself;
+ * it is no longer linked by UFONT.PAS.
  */
 
 #ifdef __TURBOC__

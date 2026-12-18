@@ -1,307 +1,2788 @@
-; UFONTASM.ASM -- raw assembly fragments for UFONT module 0x150C0.
-; Assembled by TASM 2.01 and linked by UFONT.PAS ({$L UFONTASM.OBJ}).
-; Relocated external references use TASM symbols for the TP5 U block and
-; the public C routines instead of the original absolute segment/offsets.
-
-        NOSMART
+; UFONTASM.ASM -- complete byte-exact raw assembly reconstruction of the
+; original UFONT module at 0x150C0..0x182DD (0x321E bytes including the TP5
+; unit-init stub).  Assembled by TASM 2.01 and linked by UFONT.PAS via {$L}.
+; All 5144 instructions retain the original encodings and offsets; only
+; relocated operands (U/version data, code-segment operands) differ.
 
         extrn   U:word
-        extrn   DRAWGLYPH:far
+        extrn   VERSIONCHARS:byte
 
 CODE    segment byte public
         assume  cs:CODE
 
-        public  UFONT_SET_MDA_CRTC_MODE
-        public  UFONT_RUN_CALLBACK
-        public  UFONT_X86_INT
+        public  INITIALIZE
+        public  GETCURRENTMODE
+        public  SETDISPLAYMODE
+        public  GETVERSIONSTRING
+        public  SETPAGE
+        public  INITLIBRARY
+        public  SELECTFONT
+        public  GETACTIVEFONT
+        public  LOADFONT
+        public  CREATEBUILTINFONT
+        public  UNLOADFONT
+        public  SETFONTCOLORS
+        public  SETFONTSTYLE
+        public  SETFONTFIELD0C
+        public  SETFONTFLAGS
+        public  SETFONTFIELD14
+        public  SETFONTSPACING
+        public  SETFONTYADJUST
+        public  SETFONTRENDERMODE
+        public  DRAWGLYPH
+        public  INSTALLDRIVERS
+        public  SETFONTSCALE
+        public  DRAWSTRING
 
-; =========================================================================
-; INT wrapper preserving Turbo C's BP frame across arbitrary register loads.
-; C-callable signature: void ufont_x86_int(u8 vec, X86Regs far *r).
-; =========================================================================
-UFONT_X86_INT:
-        push    bp
-        mov     bp,sp
-        push    si
-        push    di
-        push    ds
-        push    es
-        sub     sp,12
-        mov     ax,word ptr [bp+6]
-        mov     word ptr [bp-10],ax      ; r far offset
-        mov     ax,word ptr [bp+8]
-        mov     word ptr [bp-12],ax      ; r far segment
-        mov     ax,word ptr [bp+10]
-        mov     word ptr [bp-14],ax      ; interrupt vector
-        mov     ax,bp
-        mov     word ptr [bp-20],ax      ; original frame bp (H)
-        mov     es,word ptr [bp-12]
-        mov     bx,word ptr [bp-10]
-        mov     ax,es:[bx+8]
-        mov     word ptr [bp-16],ax      ; r->bp
-        mov     ax,es:[bx+16]
-        mov     word ptr [bp-18],ax      ; r->es
-        mov     ax,es:[bx+0]
-        mov     cx,es:[bx+4]
-        mov     dx,es:[bx+6]
-        mov     si,es:[bx+10]
-        mov     di,es:[bx+12]
-        mov     ds,es:[bx+14]
-        mov     bx,es:[bx+2]       ; r->bx (after using bx as r pointer)
-        cmp     word ptr [bp-14],0010h
-        je      short L_XI10
-        cmp     word ptr [bp-14],0021h
-        je      short L_XI21
-        cmp     word ptr [bp-14],0067h
-        je      short L_XI67
-        jmp     short L_XI_DONE
-L_XI10:
-        mov     es,word ptr [bp-18]
-        mov     bp,word ptr [bp-16]
-        int     10h
-        jmp     short L_XI_AFTER
-L_XI21:
-        mov     es,word ptr [bp-18]
-        mov     bp,word ptr [bp-16]
-        int     21h
-        jmp     short L_XI_AFTER
-L_XI67:
-        mov     es,word ptr [bp-18]
-        mov     bp,word ptr [bp-16]
-        int     67h
-        jmp     short L_XI_AFTER
-L_XI_DONE:
-        mov     es,word ptr [bp-18]
-        mov     bp,word ptr [bp-16]
-L_XI_AFTER:
-        push    bp
-        push    bx
-        push    es
-        mov     bp,sp
-        mov     es,word ptr [bp+14]
-        mov     bx,word ptr [bp+16]
-        mov     word ptr es:[bx+0],ax
-        mov     ax,word ptr [bp+2]
-        mov     word ptr es:[bx+2],ax
-        mov     word ptr es:[bx+4],cx
-        mov     word ptr es:[bx+6],dx
-        mov     ax,word ptr [bp+4]
-        mov     word ptr es:[bx+8],ax
-        mov     word ptr es:[bx+10],si
-        mov     word ptr es:[bx+12],di
-        mov     word ptr es:[bx+14],ds
-        mov     ax,word ptr [bp+0]
-        mov     word ptr es:[bx+16],ax
-        pushf
-        pop     ax
-        mov     word ptr es:[bx+18],ax
-        mov     bp,word ptr [bp+6]
-        mov     sp,bp
-        sub     sp,8
-        pop     es
-        pop     ds
-        pop     di
-        pop     si
-        pop     bp
-        retf    6
-
-; =========================================================================
-; 0x150C0:0922 -- SetMdaCrtcMode raw assembly (original 0x922..0x975).
-; C-callable shim loads AL and DS then calls the unchanged raw routine.
-; =========================================================================
-UFONT_SET_MDA_CRTC_MODE:
-        push    bp
-        mov     bp,sp
-        push    ds
-        push    es
-        push    si
-        push    di
-        mov     ax,word ptr [bp+6]
-        mov     dx,seg U
-        mov     ds,dx
-        call    far ptr UFONT_MDA_CRTC_MODE_RAW
-        pop     di
-        pop     si
-        pop     es
-        pop     ds
-        pop     bp
-        retf    2
-
-UFONT_MDA_CRTC_MODE_RAW:
-        push    ax
-        cmp     al,02h
-        je      short L_0934
-        mov     si,offset U+0C62h
-        mov     bx,0720h
-        push    bx
-        mov     bx,07D0h
-        push    bx
-        jmp     short L_093F
+INITIALIZE:
+        push bp
+        mov bp, sp
+        sub sp, 2
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        mov ax, word ptr [bp+6]
+        cmp ax, 0
+        jb short L_0027
+        cmp ax, 15h
+        jbe short L_002E
+L_0027:
+        mov word ptr [bp-2], 0FFFAh
+        jmp short L_0036
+L_002E:
+        mov word ptr [U], ax
+        mov word ptr [bp-2], 0
+L_0036:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf 2
+GETCURRENTMODE:
+        push bp
+        mov bp, sp
+        sub sp, 2
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        mov ax, word ptr [U]
+        mov word ptr [bp-2], ax
+        cmp ax, 0
+        jl short L_0062
+        cmp ax, 15h
+        jle short L_0067
+L_0062:
+        mov word ptr [bp-2], 0FFFAh
+L_0067:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf
+SETDISPLAYMODE:
+        push bp
+        mov bp, sp
+        sub sp, 2
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        mov word ptr [bp-2], 0
+        mov ax, word ptr [U]
+        push ax
+        db 9Ah
+        dw offset L_010A
+        dw seg CODE
+        cmp ax, 0
+        jae short L_0099
+        mov word ptr [bp-2], ax
+        jmp short L_00FD
+L_0099:
+        mov di, ax
+        mov ax, dx
+        mov es, ax
+        mov bx, word ptr [bp+6]
+        cmp bx, 1
+        jne short L_00D5
+        mov word ptr [U+2h], bx
+        cmp byte ptr es:[di], 9
+        je short L_00CB
+        push bx
+        push bp
+        mov ah, 0Fh
+        int 10h
+        pop bp
+        pop bx
+        cmp al, byte ptr es:[di+16h]
+        je short L_00FD
+        mov al, byte ptr es:[di+16h]
+        push bp
+        mov ah, 0
+        int 10h
+        pop bp
+        jmp short L_00FD
+L_00CB:
+        mov ax, 2
+        db 9Ah
+        dw offset L_0922
+        dw seg CODE
+        jmp short L_00FD
+L_00D5:
+        cmp bx, 0
+        jne short L_00F8
+        mov word ptr [U+2h], bx
+        cmp byte ptr es:[di], 9
+        je short L_00EE
+        mov al, 3
+        push bp
+        mov ah, 0
+        int 10h
+        pop bp
+        jmp short L_00FD
+L_00EE:
+        mov ax, 20h
+        db 9Ah
+        dw offset L_0922
+        dw seg CODE
+        jmp short L_00FD
+L_00F8:
+        mov word ptr [bp-2], 0FFF9h
+L_00FD:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf 2
+L_010A:
+        push bp
+        mov bp, sp
+        sub sp, 2
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        mov ax, word ptr [bp+6]
+        cmp ax, 0
+        jb short L_0126
+        cmp ax, 15h
+        jbe short L_012D
+L_0126:
+        mov word ptr [bp-2], 0FFFAh
+        jmp short L_0155
+L_012D:
+        mov di, offset U+8E6h
+        mov ax, 28h
+        mov cx, word ptr [bp+6]
+        mul cx
+        add di, ax
+        mov ax, seg U
+        mov es, ax
+        mov ax, di
+        mov dx, es
+        mov bl, byte ptr es:[di]
+        cmp bl, byte ptr [bp+6]
+        je short L_0152
+        mov word ptr [bp-2], 0FC19h
+        jmp short L_0155
+L_0152:
+        mov word ptr [bp-2], ax
+L_0155:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf 2
+GETVERSIONSTRING:
+        push bp
+        mov bp, sp
+        sub sp, 2
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        mov ax, word ptr [bp+8]
+        mov es, ax
+        mov di, word ptr [bp+6]
+        mov ax, seg U
+        mov ds, ax
+        mov si, offset VERSIONCHARS
+        mov cx, 4
+        cld
+        rep movsb
+        mov byte ptr es:[di], 0
+        mov word ptr [bp-2], 0
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf 4
+L_019D:
+        push bp
+        mov bp, sp
+        sub sp, 2
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        mov ax, word ptr [bp+6]
+        cmp ax, 0
+        jb short L_01B9
+        cmp ax, 32h
+        jbe short L_01C0
+L_01B9:
+        mov word ptr [bp-2], 0F82Fh
+        jmp short L_01DB
+L_01C0:
+        mov di, offset U+41Eh
+        mov ax, 18h
+        mov cx, word ptr [bp+6]
+        mul cx
+        add di, ax
+        mov ax, seg U
+        mov es, ax
+        mov bx, di
+        mov dx, es
+        mov word ptr [bp-2], 0
+L_01DB:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf 2
+SETPAGE:
+        push bp
+        mov bp, sp
+        sub sp, 2
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        mov ax, word ptr [U]
+        push ax
+        db 9Ah
+        dw offset L_010A
+        dw seg CODE
+        cmp ax, 0
+        jae short L_020A
+        mov word ptr [bp-2], ax
+        jmp short L_022A
+L_020A:
+        mov di, ax
+        mov ax, dx
+        mov es, ax
+        mov ax, word ptr [bp+6]
+        xor ah, ah
+        cmp al, byte ptr es:[di+1Dh]
+        jbe short L_0222
+        mov word ptr [bp-2], 0FFF8h
+        jmp short L_022A
+L_0222:
+        mov word ptr [U+4h], ax
+        mov word ptr [bp-2], 0
+L_022A:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf 2
+INITLIBRARY:
+        push bp
+        mov bp, sp
+        sub sp, 2
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        mov word ptr [bp-2], 0
+        mov word ptr [U], 0FFFFh
+        mov word ptr [U+2h], 0FFFFh
+        mov word ptr [U+4h], 0
+        mov word ptr [U+41Ah], 0FFFFh
+        mov si, offset U+41Eh
+        mov word ptr [si], 0
+        mov word ptr [si+6], 102h
+        mov word ptr [si+8], 0Fh
+        mov word ptr [si+0Ah], 0
+        mov word ptr [si+0Ch], 4
+        mov word ptr [si+0Eh], 0
+        mov word ptr [si+10h], 0
+        mov word ptr [si+12h], 0
+        mov word ptr [si+14h], 0
+        mov word ptr [si+16h], 0
+        mov cx, 32h
+L_029A:
+        add si, 18h
+        mov word ptr [si], 0FFFFh
+        loop L_029A
+        mov word ptr [U+410h], 1
+        mov word ptr [U+412h], 1
+        mov word ptr [U+414h], 0
+        mov byte ptr [U+41Ch], 0
+        mov si, offset U+416h
+        mov byte ptr [si], 0
+        mov byte ptr [si+1], 55h
+        mov byte ptr [si+2], 0AAh
+        mov byte ptr [si+3], 0FFh
+        mov bx, offset U+8E6h
+        mov ax, 28h
+        mov cx, 0
+        mul cx
+        add bx, ax
+        mov byte ptr [bx], 0
+        mov byte ptr [bx+16h], 4
+        mov byte ptr [bx+17h], 2
+        mov word ptr [bx+18h], 140h
+        mov word ptr [bx+1Ah], 0C8h
+        mov byte ptr [bx+1Ch], 1
+        mov byte ptr [bx+1Dh], 1
+        mov word ptr [bx+1Eh], 0B800h
+        mov word ptr [bx+20h], 0
+        mov word ptr [bx+22h], 1
+        mov word ptr [bx+24h], 0
+        mov word ptr [bx+26h], 0
+        mov bx, offset U+8E6h
+        mov ax, 28h
+        mov cx, 1
+        mul cx
+        add bx, ax
+        mov byte ptr [bx], 1
+        mov byte ptr [bx+16h], 6
+        mov byte ptr [bx+17h], 1
+        mov word ptr [bx+18h], 280h
+        mov word ptr [bx+1Ah], 0C8h
+        mov byte ptr [bx+1Ch], 1
+        mov byte ptr [bx+1Dh], 1
+        mov word ptr [bx+1Eh], 0B800h
+        mov word ptr [bx+20h], 0
+        mov word ptr [bx+22h], 2
+        mov word ptr [bx+24h], 0
+        mov word ptr [bx+26h], 0
+        mov bx, offset U+8E6h
+        mov ax, 28h
+        mov cx, 2
+        mul cx
+        add bx, ax
+        mov byte ptr [bx], 2
+        mov byte ptr [bx+16h], 0Dh
+        mov byte ptr [bx+17h], 1
+        mov word ptr [bx+18h], 140h
+        mov word ptr [bx+1Ah], 0C8h
+        mov byte ptr [bx+1Ch], 4
+        mov byte ptr [bx+1Dh], 8
+        mov word ptr [bx+1Eh], 0A000h
+        mov word ptr [bx+20h], 2000h
+        mov word ptr [bx+22h], 3
+        mov word ptr [bx+24h], 0
+        mov word ptr [bx+26h], 0
+        mov bx, offset U+8E6h
+        mov ax, 28h
+        mov cx, 3
+        mul cx
+        add bx, ax
+        mov byte ptr [bx], 3
+        mov byte ptr [bx+16h], 0Eh
+        mov byte ptr [bx+17h], 1
+        mov word ptr [bx+18h], 280h
+        mov word ptr [bx+1Ah], 0C8h
+        mov byte ptr [bx+1Ch], 4
+        mov byte ptr [bx+1Dh], 4
+        mov word ptr [bx+1Eh], 0A000h
+        mov word ptr [bx+20h], 4000h
+        mov word ptr [bx+22h], 3
+        mov word ptr [bx+24h], 0
+        mov word ptr [bx+26h], 0
+        mov bx, offset U+8E6h
+        mov ax, 28h
+        mov cx, 4
+        mul cx
+        add bx, ax
+        mov byte ptr [bx], 4
+        mov byte ptr [bx+16h], 0Fh
+        mov byte ptr [bx+17h], 1
+        mov word ptr [bx+18h], 280h
+        mov word ptr [bx+1Ah], 15Eh
+        mov byte ptr [bx+1Ch], 1
+        mov byte ptr [bx+1Dh], 2
+        mov word ptr [bx+1Eh], 0A000h
+        mov word ptr [bx+20h], 8000h
+        mov word ptr [bx+22h], 0
+        mov word ptr [bx+24h], 0
+        mov word ptr [bx+26h], 0
+        mov bx, offset U+8E6h
+        mov ax, 28h
+        mov cx, 5
+        mul cx
+        add bx, ax
+        mov byte ptr [bx], 5
+        mov byte ptr [bx+16h], 10h
+        mov byte ptr [bx+17h], 1
+        mov word ptr [bx+18h], 280h
+        mov word ptr [bx+1Ah], 15Eh
+        mov byte ptr [bx+1Ch], 4
+        mov byte ptr [bx+1Dh], 2
+        mov word ptr [bx+1Eh], 0A000h
+        mov word ptr [bx+20h], 8000h
+        mov word ptr [bx+22h], 3
+        mov word ptr [bx+24h], 0
+        mov word ptr [bx+26h], 0
+        mov bx, offset U+8E6h
+        mov ax, 28h
+        mov cx, 6
+        mul cx
+        add bx, ax
+        mov byte ptr [bx], 6
+        mov byte ptr [bx+16h], 11h
+        mov byte ptr [bx+17h], 1
+        mov word ptr [bx+18h], 280h
+        mov word ptr [bx+1Ah], 1E0h
+        mov byte ptr [bx+1Ch], 1
+        mov byte ptr [bx+1Dh], 1
+        mov word ptr [bx+1Eh], 0A000h
+        mov word ptr [bx+20h], 0
+        mov word ptr [bx+22h], 0
+        mov word ptr [bx+24h], 0
+        mov word ptr [bx+26h], 0
+        mov bx, offset U+8E6h
+        mov ax, 28h
+        mov cx, 7
+        mul cx
+        add bx, ax
+        mov byte ptr [bx], 7
+        mov byte ptr [bx+16h], 12h
+        mov byte ptr [bx+17h], 1
+        mov word ptr [bx+18h], 280h
+        mov word ptr [bx+1Ah], 1E0h
+        mov byte ptr [bx+1Ch], 4
+        mov byte ptr [bx+1Dh], 1
+        mov word ptr [bx+1Eh], 0A000h
+        mov word ptr [bx+20h], 0
+        mov word ptr [bx+22h], 4
+        mov word ptr [bx+24h], 0
+        mov word ptr [bx+26h], 0
+        mov bx, offset U+8E6h
+        mov ax, 28h
+        mov cx, 8
+        mul cx
+        add bx, ax
+        mov byte ptr [bx], 8
+        mov byte ptr [bx+16h], 13h
+        mov byte ptr [bx+17h], 8
+        mov word ptr [bx+18h], 140h
+        mov word ptr [bx+1Ah], 0C8h
+        mov byte ptr [bx+1Ch], 1
+        mov byte ptr [bx+1Dh], 1
+        mov word ptr [bx+1Eh], 0A000h
+        mov word ptr [bx+20h], 0
+        mov word ptr [bx+22h], 5
+        mov word ptr [bx+24h], 0
+        mov word ptr [bx+26h], 0
+        mov bx, offset U+8E6h
+        mov ax, 28h
+        mov cx, 9
+        mul cx
+        add bx, ax
+        mov byte ptr [bx], 9
+        mov byte ptr [bx+16h], 0
+        mov byte ptr [bx+17h], 1
+        mov word ptr [bx+18h], 2D0h
+        mov word ptr [bx+1Ah], 15Ch
+        mov byte ptr [bx+1Ch], 1
+        mov byte ptr [bx+1Dh], 2
+        mov word ptr [bx+1Eh], 0B000h
+        mov word ptr [bx+20h], 8000h
+        mov word ptr [bx+22h], 0
+        mov word ptr [bx+24h], 0
+        mov word ptr [bx+26h], 0
+        mov bx, offset U+8E6h
+        mov ax, 28h
+        mov cx, 0Ah
+        mul cx
+        add bx, ax
+        mov byte ptr [bx], 0Ah
+        mov byte ptr [bx+16h], 29h
+        mov byte ptr [bx+17h], 1
+        mov word ptr [bx+18h], 320h
+        mov word ptr [bx+1Ah], 258h
+        mov byte ptr [bx+1Ch], 4
+        mov byte ptr [bx+1Dh], 1
+        mov word ptr [bx+1Eh], 0A000h
+        mov word ptr [bx+20h], 0
+        mov word ptr [bx+22h], 4
+        mov word ptr [bx+24h], 0
+        mov word ptr [bx+26h], 0
+        mov bx, offset U+8E6h
+        mov ax, 28h
+        mov cx, 0Bh
+        mul cx
+        add bx, ax
+        mov byte ptr [bx], 0Bh
+        mov byte ptr [bx+16h], 2Dh
+        mov byte ptr [bx+17h], 8
+        mov word ptr [bx+18h], 280h
+        mov word ptr [bx+1Ah], 15Eh
+        mov byte ptr [bx+1Ch], 1
+        mov byte ptr [bx+1Dh], 1
+        mov word ptr [bx+1Eh], 0A000h
+        mov word ptr [bx+20h], 0
+        mov word ptr [bx+22h], 5
+        mov word ptr [bx+24h], 0
+        mov word ptr [bx+26h], 0
+        mov bx, offset U+8E6h
+        mov ax, 28h
+        mov cx, 0Ch
+        mul cx
+        add bx, ax
+        mov byte ptr [bx], 0Ch
+        mov byte ptr [bx+16h], 2Eh
+        mov byte ptr [bx+17h], 8
+        mov word ptr [bx+18h], 280h
+        mov word ptr [bx+1Ah], 1E0h
+        mov byte ptr [bx+1Ch], 1
+        mov byte ptr [bx+1Dh], 1
+        mov word ptr [bx+1Eh], 0A000h
+        mov word ptr [bx+20h], 0
+        mov word ptr [bx+22h], 5
+        mov word ptr [bx+24h], 0
+        mov word ptr [bx+26h], 0
+        mov bx, offset U+8E6h
+        mov ax, 28h
+        mov cx, 0Dh
+        mul cx
+        add bx, ax
+        mov byte ptr [bx], 0Dh
+        mov byte ptr [bx+16h], 30h
+        mov byte ptr [bx+17h], 8
+        mov word ptr [bx+18h], 320h
+        mov word ptr [bx+1Ah], 258h
+        mov byte ptr [bx+1Ch], 1
+        mov byte ptr [bx+1Dh], 1
+        mov word ptr [bx+1Eh], 0A000h
+        mov word ptr [bx+20h], 0
+        mov word ptr [bx+22h], 5
+        mov word ptr [bx+24h], 0
+        mov word ptr [bx+26h], 0
+        mov bx, offset U+8E6h
+        mov ax, 28h
+        mov cx, 0Eh
+        mul cx
+        add bx, ax
+        mov byte ptr [bx], 0Eh
+        mov byte ptr [bx+16h], 58h
+        mov byte ptr [bx+17h], 1
+        mov word ptr [bx+18h], 320h
+        mov word ptr [bx+1Ah], 258h
+        mov byte ptr [bx+1Ch], 4
+        mov byte ptr [bx+1Dh], 1
+        mov word ptr [bx+1Eh], 0A000h
+        mov word ptr [bx+20h], 0
+        mov word ptr [bx+22h], 4
+        mov word ptr [bx+24h], 0
+        mov word ptr [bx+26h], 0
+        mov bx, offset U+8E6h
+        mov ax, 28h
+        mov cx, 0Fh
+        mul cx
+        add bx, ax
+        mov byte ptr [bx], 0Fh
+        mov byte ptr [bx+16h], 59h
+        mov byte ptr [bx+17h], 1
+        mov word ptr [bx+18h], 320h
+        mov word ptr [bx+1Ah], 258h
+        mov byte ptr [bx+1Ch], 1
+        mov byte ptr [bx+1Dh], 1
+        mov word ptr [bx+1Eh], 0A000h
+        mov word ptr [bx+20h], 0
+        mov word ptr [bx+22h], 0
+        mov word ptr [bx+24h], 0
+        mov word ptr [bx+26h], 0
+        mov bx, offset U+8E6h
+        mov ax, 28h
+        mov cx, 10h
+        mul cx
+        add bx, ax
+        mov byte ptr [bx], 10h
+        mov byte ptr [bx+16h], 5Eh
+        mov byte ptr [bx+17h], 8
+        mov word ptr [bx+18h], 280h
+        mov word ptr [bx+1Ah], 190h
+        mov byte ptr [bx+1Ch], 1
+        mov byte ptr [bx+1Dh], 1
+        mov word ptr [bx+1Eh], 0A000h
+        mov word ptr [bx+20h], 0
+        mov word ptr [bx+22h], 5
+        mov word ptr [bx+24h], 0
+        mov word ptr [bx+26h], 0
+        mov bx, offset U+8E6h
+        mov ax, 28h
+        mov cx, 11h
+        mul cx
+        add bx, ax
+        mov byte ptr [bx], 11h
+        mov byte ptr [bx+16h], 5Fh
+        mov byte ptr [bx+17h], 8
+        mov word ptr [bx+18h], 280h
+        mov word ptr [bx+1Ah], 1E0h
+        mov byte ptr [bx+1Ch], 1
+        mov byte ptr [bx+1Dh], 1
+        mov word ptr [bx+1Eh], 0A000h
+        mov word ptr [bx+20h], 0
+        mov word ptr [bx+22h], 5
+        mov word ptr [bx+24h], 0
+        mov word ptr [bx+26h], 0
+        mov bx, offset U+8E6h
+        mov ax, 28h
+        mov cx, 12h
+        mul cx
+        add bx, ax
+        mov byte ptr [bx], 12h
+        mov byte ptr [bx+16h], 16h
+        mov byte ptr [bx+17h], 1
+        mov word ptr [bx+18h], 320h
+        mov word ptr [bx+1Ah], 258h
+        mov byte ptr [bx+1Ch], 4
+        mov byte ptr [bx+1Dh], 1
+        mov word ptr [bx+1Eh], 0A000h
+        mov word ptr [bx+20h], 0
+        mov word ptr [bx+22h], 4
+        mov word ptr [bx+24h], 0
+        mov word ptr [bx+26h], 0
+        mov bx, offset U+8E6h
+        mov ax, 28h
+        mov cx, 13h
+        mul cx
+        add bx, ax
+        mov byte ptr [bx], 13h
+        mov byte ptr [bx+16h], 1Ah
+        mov byte ptr [bx+17h], 8
+        mov word ptr [bx+18h], 280h
+        mov word ptr [bx+1Ah], 190h
+        mov byte ptr [bx+1Ch], 1
+        mov byte ptr [bx+1Dh], 1
+        mov word ptr [bx+1Eh], 0A000h
+        mov word ptr [bx+20h], 0
+        mov word ptr [bx+22h], 5
+        mov word ptr [bx+24h], 0
+        mov word ptr [bx+26h], 0
+        mov bx, offset U+8E6h
+        mov ax, 28h
+        mov cx, 14h
+        mul cx
+        add bx, ax
+        mov byte ptr [bx], 14h
+        mov byte ptr [bx+16h], 1Bh
+        mov byte ptr [bx+17h], 8
+        mov word ptr [bx+18h], 280h
+        mov word ptr [bx+1Ah], 1E0h
+        mov byte ptr [bx+1Ch], 1
+        mov byte ptr [bx+1Dh], 1
+        mov word ptr [bx+1Eh], 0A000h
+        mov word ptr [bx+20h], 0
+        mov word ptr [bx+22h], 5
+        mov word ptr [bx+24h], 0
+        mov word ptr [bx+26h], 0
+        mov bx, offset U+8E6h
+        mov ax, 28h
+        mov cx, 15h
+        mul cx
+        add bx, ax
+        mov byte ptr [bx], 15h
+        mov byte ptr [bx+16h], 1Dh
+        mov byte ptr [bx+17h], 8
+        mov word ptr [bx+18h], 320h
+        mov word ptr [bx+1Ah], 258h
+        mov byte ptr [bx+1Ch], 1
+        mov byte ptr [bx+1Dh], 1
+        mov word ptr [bx+1Eh], 0A000h
+        mov word ptr [bx+20h], 0
+        mov word ptr [bx+22h], 5
+        mov word ptr [bx+24h], 0
+        mov word ptr [bx+26h], 0
+        mov si, offset U+6h
+        mov byte ptr [si], 45h
+        inc si
+        mov byte ptr [si], 4Dh
+        inc si
+        mov byte ptr [si], 4Dh
+        inc si
+        mov byte ptr [si], 58h
+        inc si
+        mov byte ptr [si], 58h
+        inc si
+        mov byte ptr [si], 58h
+        inc si
+        mov byte ptr [si], 58h
+        inc si
+        mov byte ptr [si], 0
+        inc si
+        mov si, offset U+0C56h
+        mov byte ptr [si], 35h
+        inc si
+        mov byte ptr [si], 2Dh
+        inc si
+        mov byte ptr [si], 2Eh
+        inc si
+        mov byte ptr [si], 7
+        inc si
+        mov byte ptr [si], 5Bh
+        inc si
+        mov byte ptr [si], 2
+        inc si
+        mov byte ptr [si], 57h
+        inc si
+        mov byte ptr [si], 57h
+        inc si
+        mov byte ptr [si], 2
+        inc si
+        mov byte ptr [si], 3
+        inc si
+        mov byte ptr [si], 0
+        inc si
+        mov byte ptr [si], 0
+        inc si
+        mov si, offset U+0C62h
+        mov byte ptr [si], 61h
+        inc si
+        mov byte ptr [si], 50h
+        inc si
+        mov byte ptr [si], 52h
+        inc si
+        mov byte ptr [si], 0Fh
+        inc si
+        mov byte ptr [si], 19h
+        inc si
+        mov byte ptr [si], 6
+        inc si
+        mov byte ptr [si], 19h
+        inc si
+        mov byte ptr [si], 19h
+        inc si
+        mov byte ptr [si], 2
+        inc si
+        mov byte ptr [si], 0Dh
+        inc si
+        mov byte ptr [si], 0Bh
+        inc si
+        mov byte ptr [si], 0Ch
+        inc si
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf
+L_0922:
+        push ax
+        cmp al, 2
+        je short L_0934
+        mov si, offset U+0C62h
+        mov bx, 720h
+        push bx
+        mov bx, 7D0h
+        push bx
+        jmp short L_093F
 L_0934:
-        mov     si,offset U+0C56h
-        mov     bx,0
-        push    bx
-        mov     bx,4000h
-        push    bx
+        mov si, offset U+0C56h
+        mov bx, 0
+        push bx
+        mov bx, 4000h
+        push bx
 L_093F:
-        mov     ah,al
-        mov     al,ah
-        mov     dx,03B8h
-        out     dx,al
-        mov     cx,000Ch
-        xor     ah,ah
+        mov ah, al
+        mov al, ah
+        mov dx, 3B8h
+        out dx, al
+        mov cx, 0Ch
+        xor ah, ah
         cld
 L_094D:
-        mov     al,ah
-        mov     dx,03B4h
-        out     dx,al
+        mov al, ah
+        mov dx, 3B4h
+        out dx, al
         lodsb
-        mov     bl,al
-        mov     al,bl
-        mov     dx,03B5h
-        out     dx,al
-        inc     ah
-        loop    L_094D
-        pop     cx
-        mov     ax,0B000h
-        mov     es,ax
-        xor     di,di
-        pop     ax
-        rep     stosw
-        pop     bx
-        add     bl,08h
-        mov     al,bl
-        mov     dx,03B8h
-        out     dx,al
+        mov bl, al
+        mov al, bl
+        mov dx, 3B5h
+        out dx, al
+        inc ah
+        loop L_094D
+        pop cx
+        mov ax, 0B000h
+        mov es, ax
+        xor di, di
+        pop ax
+        rep stosw
+        pop bx
+        add bl, 8
+        mov al, bl
+        mov dx, 3B8h
+        out dx, al
         retf
-
-; =========================================================================
-; Callback/frame dispatcher for the original raw rasteriser entry points.
-; =========================================================================
-UFONT_RUN_CALLBACK:
-        push    bp
-        mov     bp,sp
-        sub     sp,4Ah
-        sub     bp,0Ch
-        ; preserved app registers go in the original DrawGlyph save slots
-        mov     word ptr [bp-3Eh],di
-        mov     word ptr [bp-3Ch],si
-        mov     word ptr [bp-3Ah],es
-        mov     word ptr [bp-38h],ds
-        ; callback return frame: [bp]=old bp, [bp+2]/[bp+4]=trampoline
-        mov     word ptr [bp],bp
-        mov     ax,cs
-        mov     word ptr [bp+2],offset UFONT_CALLBACK_TRAMPOLINE
-        mov     word ptr [bp+4],ax
-        ; ctx far pointer at fakebp+12h/14h; cb_ofs at fakebp+16h
-        ; (helper bp was fakebp+0Ch, so C args are at +12h/+14h/+16h)
-        mov     es,word ptr [bp+14h]
-        mov     bx,word ptr [bp+12h]
-        mov     ax,es:[bx+2]
-        mov     word ptr [bp+6],ax
-        mov     ax,es:[bx]
-        mov     word ptr [bp+8],ax
-        mov     ax,es:[bx+4]
-        mov     word ptr [bp+0Ah],ax
-        mov     ax,es:[bx+26]
-        mov     word ptr [bp-36h],ax
-        mov     ax,es:[bx+22]
-        mov     word ptr [bp-32h],ax
-        mov     ax,es:[bx+10]
-        mov     word ptr [bp-30h],ax
-        mov     ax,es:[bx+8]
-        mov     word ptr [bp-2Eh],ax
-        mov     ax,es:[bx+6]
-        mov     word ptr [bp-2Ch],ax
-        mov     ax,es:[bx+12]
-        mov     word ptr [bp-2Ah],ax
-        mov     ax,es:[bx+24]
-        mov     word ptr [bp-28h],ax
-        mov     ax,es:[bx+14]
-        mov     word ptr [bp-24h],ax
-        mov     ax,es:[bx+16]
-        mov     word ptr [bp-22h],ax
-        mov     word ptr [bp-2],0
-        mov     si,es:[bx+34]
-        mov     di,es:[bx+42]
-        mov     dx,es:[bx+44]
-        mov     ax,es:[bx+36]
-        mov     cx,word ptr [bp+16h]
-        mov     ds,ax
-        mov     es,dx
-        mov     ax,dx
-        cmp     cx,191Eh
-        jne     short L_CB_TRY2
-        jmp     near ptr UFONT_CB_191E
-L_CB_TRY2:
-        cmp     cx,1CDEh
-        jne     short L_CB_TRY3
-        jmp     near ptr UFONT_CB_1CDE
-L_CB_TRY3:
-        cmp     cx,1F7Ch
-        jne     short L_CB_TRY4
-        jmp     near ptr UFONT_CB_1F7C
-L_CB_TRY4:
-        cmp     cx,224Eh
-        jne     short L_CB_TRY5
-        jmp     near ptr UFONT_CB_224E
-L_CB_TRY5:
-        cmp     cx,2416h
-        jne     short L_CB_TRY6
-        jmp     near ptr UFONT_CB_2416
-L_CB_TRY6:
-        cmp     cx,26FDh
-        jne     short L_CB_TRY7
-        jmp     near ptr UFONT_CB_26FD
-L_CB_TRY7:
-        cmp     cx,2A29h
-        jne     short L_CB_TRY8
-        jmp     near ptr UFONT_CB_2A29
-L_CB_TRY8:
-        cmp     cx,2CD7h
-        jne     short L_CB_UNKNOWN
-        jmp     near ptr UFONT_CB_2CD7
-L_CB_UNKNOWN:
-        ; unknown callback: restore and return 0
-        mov     word ptr [bp-2],0
-        jmp     near ptr UFONT_CALLBACK_TRAMPOLINE
-
-; =========================================================================
-; 0x150C0:019D -- ResolveFontSlot ABI used by the raw callbacks.
-; Returns AX=status, DX:BX=far pointer to slot record.
-; =========================================================================
-UFONT_RESOLVE_FONT_SLOT_ABI:
-        push    bp
-        mov     bp,sp
-        mov     ax,word ptr [bp+6]
-        cmp     ax,0032h
-        ja      short L_RS_BAD
-        mov     cx,ax
-        shl     ax,1
-        add     ax,cx
-        shl     ax,1
-        shl     ax,1
-        shl     ax,1
-        mov     bx,ax
-        add     bx,offset U+41Eh
-        mov     dx,seg U
-        xor     ax,ax
-        pop     bp
-        retf    2
-L_RS_BAD:
-        mov     ax,0F82Fh
-        pop     bp
-        retf    2
-
-UFONT_CALLBACK_TRAMPOLINE:
-        pop     bp
-        retf    6
-
-; =========================================================================
-; Original raw rasteriser callbacks (0x191E..0x2FDA), byte-for-byte
-; instruction sequences with relocated branches/data/calls.
-; =========================================================================
-UFONT_CB_191E:
+        push bp
+        mov bp, sp
+        sub sp, 2
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        mov ax, word ptr [bp+6]
+        cmp ax, 3
+        je short L_0995
+        cmp ax, 1
+        je short L_0995
+        mov ax, 1
+L_0995:
+        mov dx, 3BFh
+        out dx, al
+        mov word ptr [bp-2], 0
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf 2
+SELECTFONT:
+        push bp
+        mov bp, sp
+        sub sp, 2
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        mov ax, word ptr [bp+6]
+        push ax
+        db 9Ah
+        dw offset L_019D
+        dw seg CODE
+        cmp ax, 0
+        je short L_09CD
+        mov word ptr [bp-2], ax
+        jmp short L_09EA
+L_09CD:
+        mov di, bx
+        mov ax, dx
+        mov es, ax
+        mov ax, word ptr [bp+6]
+        cmp word ptr es:[di], ax
+        je short L_09E2
+        mov word ptr [bp-2], 0F82Fh
+        jmp short L_09EA
+L_09E2:
+        mov word ptr [U+41Ah], ax
+        mov word ptr [bp-2], 0
+L_09EA:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf 2
+GETACTIVEFONT:
+        push bp
+        mov bp, sp
+        sub sp, 2
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        mov ax, word ptr [U+41Ah]
+        mov word ptr [bp-2], ax
+        cmp ax, 0
+        jl short L_0A16
+        cmp ax, 32h
+        jle short L_0A1B
+L_0A16:
+        mov word ptr [bp-2], 0F82Fh
+L_0A1B:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf
+        push bp
+        mov bp, sp
+        sub sp, 2
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        mov ax, word ptr [bp+0Ah]
+        push ax
+        db 9Ah
+        dw offset L_019D
+        dw seg CODE
+        cmp ax, 0
+        je short L_0A48
+        mov word ptr [bp-2], ax
+        jmp short L_0A61
+L_0A48:
+        mov si, bx
+        mov ax, dx
+        mov ds, ax
+        mov ax, word ptr [bp+8]
+        mov es, ax
+        mov di, word ptr [bp+6]
+        mov cx, 18h
+        cld
+        rep movsb
+        mov word ptr [bp-2], 0
+L_0A61:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf 6
+L_0A6E:
+        push bp
+        mov bp, sp
+        sub sp, 2
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        xor ax, ax
+        push ax
+        db 9Ah
+        dw offset L_019D
+        dw seg CODE
+        mov si, bx
+        mov bx, 1
+        mov cx, 32h
+L_0A8D:
+        add si, 18h
+        cmp word ptr [si], -1
+        je short L_0A9F
+        inc bx
+        loop L_0A8D
+        mov word ptr [bp-2], 0F82Eh
+        jmp short L_0AA2
+L_0A9F:
+        mov word ptr [bp-2], bx
+L_0AA2:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf
+L_0AAD:
+        push bp
+        mov bp, sp
+        sub sp, 4
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        db 9Ah
+        dw offset L_0A6E
+        dw seg CODE
+        cmp ax, 0
+        jg short L_0ACD
+        mov word ptr [bp-2], 0F82Eh
+        jmp short L_0B32
+L_0ACD:
+        mov word ptr [bp-4], ax
+        push ax
+        db 9Ah
+        dw offset L_019D
+        dw seg CODE
+        push bx
+        mov di, bx
+        mov ax, dx
+        mov es, ax
+        xor ax, ax
+        push ax
+        db 9Ah
+        dw offset L_019D
+        dw seg CODE
+        mov si, bx
+        mov cx, 18h
+        cld
+        rep movsb
+        pop di
+        mov ax, word ptr [bp-4]
+        mov word ptr es:[di], ax
+        mov ax, word ptr [bp+8]
+        mov word ptr es:[di+4], ax
+        mov bx, word ptr [bp+6]
+        mov word ptr es:[di+2], bx
+        push ax
+        push bx
+        db 9Ah
+        dw offset L_0EA4
+        dw seg CODE
+        cmp ax, 0
+        je short L_0B13
+        mov word ptr [bp-2], ax
+        jmp short L_0B32
+L_0B13:
+        mov ax, dx
+        mov ds, ax
+        mov si, bx
+        mov ax, word ptr [si+32h]
+        mov word ptr es:[di+14h], ax
+        mov word ptr es:[di+12h], 0
+        mov word ptr es:[di+16h], 0
+        mov ax, word ptr [bp-4]
+        mov word ptr [bp-2], ax
+L_0B32:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf 4
+        push bp
+        mov bp, sp
+        sub sp, 4
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        db 9Ah
+        dw offset L_0A6E
+        dw seg CODE
+        cmp ax, 0
+        jg short L_0B5F
+        mov word ptr [bp-2], 0F82Eh
+        jmp short L_0B9B
+L_0B5F:
+        mov word ptr [bp-4], ax
+        push ax
+        db 9Ah
+        dw offset L_019D
+        dw seg CODE
+        push bx
+        mov di, bx
+        mov ax, dx
+        mov es, ax
+        mov ax, word ptr [bp+6]
+        push ax
+        db 9Ah
+        dw offset L_019D
+        dw seg CODE
+        cmp ax, 0
+        je short L_0B82
+        mov word ptr [bp-2], ax
+        jmp short L_0B9B
+L_0B82:
+        mov si, bx
+        mov ax, dx
+        mov ds, ax
+        mov cx, 18h
+        cld
+        rep movsb
+        pop di
+        mov ax, word ptr [bp-4]
+        mov word ptr es:[di], ax
+        mov ax, word ptr [bp-4]
+        mov word ptr [bp-2], ax
+L_0B9B:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf 2
+L_0BA8:
+        push bp
+        mov bp, sp
+        sub sp, 2
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        mov ax, word ptr [bp+6]
+        push ax
+        db 9Ah
+        dw offset L_019D
+        dw seg CODE
+        cmp ax, 0
+        je short L_0BCA
+        mov word ptr [bp-2], ax
+        jmp short L_0BDA
+L_0BCA:
+        mov di, bx
+        mov ax, dx
+        mov es, ax
+        mov word ptr es:[di], 0FFFFh
+        mov word ptr [bp-2], 0
+L_0BDA:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf 2
+        push bp
+        mov bp, sp
+        sub sp, 2
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        mov si, offset U+6h
+        mov byte ptr [si], 45h
+        inc si
+        mov byte ptr [si], 4Dh
+        inc si
+        mov byte ptr [si], 4Dh
+        inc si
+        mov byte ptr [si], 58h
+        inc si
+        mov byte ptr [si], 58h
+        inc si
+        mov byte ptr [si], 58h
+        inc si
+        mov byte ptr [si], 58h
+        inc si
+        mov byte ptr [si], 30h
+        inc si
+        mov si, offset U+6h
+        mov al, 67h
+        mov ah, 35h
+        int 21h
+        mov di, 0Ah
+        cld
+        mov cx, 8
+        repe cmpsb
+        je short L_0C34
+        mov word ptr [bp-2], 0FFEBh
+        jmp short L_0C39
+L_0C34:
+        mov word ptr [bp-2], 0
+L_0C39:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf
+L_0C44:
+        push bp
+        mov bp, sp
+        sub sp, 8Ah
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        push ds
+        cld
+        mov ax, word ptr [bp+8]
+        mov ds, ax
+        mov ax, ss
+        mov es, ax
+        mov si, word ptr [bp+6]
+        mov cl, byte ptr [si]
+        xor ch, ch
+        inc si
+        mov di, bp
+        sub di, 8Ah
+        mov word ptr [bp+8], es
+        mov word ptr [bp+6], di
+        rep movsb
+        mov byte ptr es:[di], 0
+        pop ds
+        push ds
+        mov dx, word ptr [bp+6]
+        mov ax, word ptr [bp+8]
+        mov ds, ax
+        mov al, 0
+        mov ah, 3Dh
+        int 21h
+        pop ds
+        mov word ptr [bp-4], ax
+        jae short L_0C9A
+        mov word ptr [bp-2], 0FFFFh
+        mov dx, 0FFFFh
+        db 0E9h
+        dw L_0D30 - $ - 2
+L_0C9A:
+        mov si, offset U+10h
+        push ds
+        mov bx, word ptr [bp-4]
+        mov cx, 54h
+        mov dx, si
+        mov ax, ds
+        mov ds, ax
+        mov ah, 3Fh
+        int 21h
+        pop ds
+        cmp ax, 54h
+        je short L_0CBE
+        mov word ptr [bp-2], 0F830h
+        mov dx, 0FFFFh
+        jmp short L_0D25
+L_0CBE:
+        mov ax, word ptr [si+24h]
+        mov word ptr [bp-6], ax
+        mov ax, word ptr [si+26h]
+        mov word ptr [bp-8], ax
+        mov ax, word ptr [si+52h]
+        mov word ptr [bp-0Ah], ax
+        mov dx, word ptr [si+4Ah]
+        mov ax, word ptr [si+48h]
+        mov bx, word ptr [bp-4]
+        mov cx, dx
+        mov dx, ax
+        mov al, 0
+        mov ah, 42h
+        int 21h
+        push ds
+        mov bx, word ptr [bp-4]
+        mov cx, 202h
+        mov dx, si
+        mov ax, ds
+        mov ds, ax
+        mov ah, 3Fh
+        int 21h
+        pop ds
+        mov cx, word ptr [bp-8]
+        sub cx, word ptr [bp-6]
+        inc cx
+        xor dx, dx
+L_0CFE:
+        mov ax, word ptr [si+2]
+        sub ax, word ptr [si]
+        mov bx, ax
+        shr ax, 1
+        shr ax, 1
+        shr ax, 1
+        and bx, 7
+        je short L_0D11
+        inc ax
+L_0D11:
+        add dx, ax
+        inc si
+        inc si
+        loop L_0CFE
+        mov ax, word ptr [bp-0Ah]
+        mul dx
+        add ax, 456h
+        adc dx, 0
+        mov word ptr [bp-2], ax
+L_0D25:
+        push dx
+        push bx
+        mov bx, word ptr [bp-4]
+        mov ah, 3Eh
+        int 21h
+        pop bx
+        pop dx
+L_0D30:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf 4
+L_0D3D:
+        push bp
+        mov bp, sp
+        sub sp, 2
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        mov bx, word ptr [bp+6]
+        cmp bx, 0
+        je short L_0D63
+        cmp bx, 1
+        je short L_0D7C
+        mov word ptr [bp-2], 0FFE8h
+        mov dx, 0FFFFh
+        jmp short L_0D8B
+L_0D63:
+        mov ah, 42h
+        int 67h
+        or ah, ah
+        je short L_0D75
+        mov word ptr [bp-2], 0FFEAh
+        mov dx, 0FFFFh
+        jmp short L_0D8B
+L_0D75:
+        mov ax, 4000h
+        mul bx
+        jmp short L_0D88
+L_0D7C:
+        mov bx, 0FFFFh
+        mov ah, 48h
+        int 21h
+        mov ax, 10h
+        mul bx
+L_0D88:
+        mov word ptr [bp-2], ax
+L_0D8B:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf 2
+L_0D98:
+        push bp
+        mov bp, sp
+        sub sp, 4
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        mov dx, word ptr [bp+8]
+        mov ax, word ptr [bp+6]
+        mov bx, word ptr [bp+0Eh]
+        cmp bx, 0
+        je short L_0DC2
+        cmp bx, 1
+        je short L_0E0F
+        mov word ptr [bp-2], 0FFE8h
+        db 0E9h
+        dw L_0E48 - $ - 2
+L_0DC2:
+        mov bx, 4000h
+        div bx
+        or dx, dx
+        je short L_0DCC
+        inc ax
+L_0DCC:
+        mov word ptr [bp-4], ax
+        mov ah, 42h
+        int 67h
+        or ah, ah
+        je short L_0DDE
+        mov word ptr [bp-2], 0FFEAh
+        jmp short L_0E48
+L_0DDE:
+        cmp word ptr [bp-4], bx
+        jbe short L_0DEA
+        mov word ptr [bp-2], 0FFE9h
+        jmp short L_0E48
+L_0DEA:
+        mov bx, word ptr [bp-4]
+        mov ah, 43h
+        int 67h
+        or ah, ah
+        je short L_0DFC
+        mov word ptr [bp-2], 0FFEAh
+        jmp short L_0E48
+L_0DFC:
+        mov ax, word ptr [bp+0Ch]
+        mov es, ax
+        mov di, word ptr [bp+0Ah]
+        mov word ptr es:[di], dx
+        mov word ptr es:[di+2], 0
+        jmp short L_0E43
+L_0E0F:
+        cmp dx, 10h
+        jb short L_0E1B
+        mov word ptr [bp-2], 0FFE6h
+        jmp short L_0E48
+L_0E1B:
+        mov bx, 10h
+        div bx
+        inc ax
+        mov bx, ax
+        mov ah, 48h
+        int 21h
+        jae short L_0E30
+        mov word ptr [bp-2], 0FFE6h
+        jmp short L_0E48
+L_0E30:
+        mov dx, ax
+        mov ax, word ptr [bp+0Ch]
+        mov es, ax
+        mov di, word ptr [bp+0Ah]
+        mov word ptr es:[di], 0
+        mov word ptr es:[di+2], dx
+L_0E43:
+        mov word ptr [bp-2], 0
+L_0E48:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf 10
+L_0E55:
+        push bp
+        mov bp, sp
+        sub sp, 2
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        mov ax, word ptr [bp+8]
+        cmp ax, 0
+        je short L_0E6E
+        jmp short L_0E80
+L_0E6E:
+        mov dx, word ptr [bp+6]
+        mov ah, 45h
+        int 67h
+        or ah, ah
+        je short L_0E92
+        mov word ptr [bp-2], 0FFEAh
+        jmp short L_0E97
+L_0E80:
+        mov ax, word ptr [bp+8]
+        mov es, ax
+        mov ah, 49h
+        int 21h
+        jae short L_0E92
+        mov word ptr [bp-2], 0FFE7h
+        jmp short L_0E97
+L_0E92:
+        mov word ptr [bp-2], 0
+L_0E97:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf 4
+L_0EA4:
+        push bp
+        mov bp, sp
+        sub sp, 8
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        mov ax, word ptr [bp+8]
+        cmp ax, 0
+        je short L_0EBD
+        jmp short L_0F1A
+L_0EBD:
+        mov dx, word ptr [bp+6]
+        mov word ptr [bp-4], dx
+        mov ah, 4Ch
+        int 67h
+        or ah, ah
+        je short L_0ED2
+        mov word ptr [bp-2], 0FFEAh
+        jmp short L_0F25
+L_0ED2:
+        mov word ptr [bp-6], bx
+        xor ax, ax
+        mov word ptr [bp-8], ax
+        mov cx, word ptr [bp-6]
+        mov ax, 0FFFFh
+        cmp cx, 4
+        jbe short L_0EE8
+        mov cx, 4
+L_0EE8:
+        mov dx, word ptr [bp-4]
+        mov bx, word ptr [bp-8]
+        inc word ptr [bp-8]
+        inc ax
+        push ax
+        mov ah, 44h
+        int 67h
+        or ah, ah
+        pop ax
+        loope L_0EE8
+        je short L_0F05
+        mov word ptr [bp-2], 0FFEAh
+        jmp short L_0F25
+L_0F05:
+        mov ah, 41h
+        int 67h
+        or ah, ah
+        je short L_0F14
+        mov word ptr [bp-2], 0FFEAh
+        jmp short L_0F25
+L_0F14:
+        mov dx, bx
+        xor bx, bx
+        jmp short L_0F20
+L_0F1A:
+        mov dx, word ptr [bp+8]
+        mov bx, word ptr [bp+6]
+L_0F20:
+        mov word ptr [bp-2], 0
+L_0F25:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf 4
+L_0F32:
+        push bp
+        mov bp, sp
+        sub sp, 96h
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        push ds
+        cld
+        mov ax, word ptr [bp+0Ch]
+        mov ds, ax
+        mov ax, ss
+        mov es, ax
+        mov si, word ptr [bp+0Ah]
+        mov cl, byte ptr [si]
+        xor ch, ch
+        inc si
+        mov di, bp
+        sub di, 96h
+        mov word ptr [bp+0Ch], es
+        mov word ptr [bp+0Ah], di
+        rep movsb
+        mov byte ptr es:[di], 0
+        pop ds
+        push ds
+        mov dx, word ptr [bp+0Ah]
+        mov ax, word ptr [bp+0Ch]
+        mov ds, ax
+        mov al, 0
+        mov ah, 3Dh
+        int 21h
+        pop ds
+        mov word ptr [bp-4], ax
+        jae short L_0F85
+        mov word ptr [bp-2], 0FFFFh
+        db 0E9h
+        dw L_1148 - $ - 2
+L_0F85:
+        mov ax, word ptr [bp+8]
+        push ax
+        mov ax, word ptr [bp+6]
+        push ax
+        db 9Ah
+        dw offset L_0EA4
+        dw seg CODE
+        cmp ax, 0
+        je short L_0F9D
+        mov word ptr [bp-2], ax
+        db 0E9h
+        dw L_1141 - $ - 2
+L_0F9D:
+        mov word ptr [bp+8], dx
+        mov word ptr [bp+6], bx
+        mov ax, dx
+        mov es, ax
+        mov di, bx
+        mov si, di
+        push ds
+        mov bx, word ptr [bp-4]
+        mov cx, 54h
+        mov dx, si
+        mov ax, es
+        mov ds, ax
+        mov ah, 3Fh
+        int 21h
+        pop ds
+        mov ax, word ptr es:[di+50h]
+        mov word ptr [bp-0Eh], ax
+        mov bx, 54h
+        mov word ptr es:[di+44h], bx
+        mov word ptr es:[di+46h], 0
+        push bx
+        mov ax, word ptr es:[di+48h]
+        mov bx, word ptr [bp-4]
+        mov cx, 0
+        mov dx, ax
+        mov al, 0
+        mov ah, 42h
+        int 21h
+        pop bx
+        add bx, 200h
+        mov word ptr es:[di+48h], bx
+        add si, bx
+        push bx
+        push ds
+        mov bx, word ptr [bp-4]
+        mov cx, 202h
+        mov dx, si
+        mov ax, es
+        mov ds, ax
+        mov ah, 3Fh
+        int 21h
+        pop ds
+        mov ax, word ptr es:[di+4Ch]
+        mov bx, word ptr [bp-4]
+        mov cx, 0
+        mov dx, ax
+        mov al, 0
+        mov ah, 42h
+        int 21h
+        pop bx
+        add bx, 202h
+        mov ax, es
+        mov word ptr es:[di+4Eh], ax
+        mov word ptr es:[di+4Ch], bx
+        push si
+        push di
+        mov ax, es
+        mov ds, ax
+        mov cx, word ptr es:[di+26h]
+        sub cx, word ptr es:[di+24h]
+        inc cx
+        mov word ptr [bp-12h], cx
+        mov di, word ptr es:[di+44h]
+        inc si
+        inc si
+L_103B:
+        lodsw
+        sub ax, word ptr [si-4]
+        stosw
+        loop L_103B
+        pop di
+        pop si
+        mov ax, word ptr es:[di+4Ch]
+        mov word ptr [bp-16h], ax
+        mov ax, word ptr es:[di+52h]
+        mov word ptr [bp-0Ch], ax
+        mov di, word ptr es:[di+48h]
+        mov word ptr [bp-14h], di
+        mov ax, seg U
+        mov ds, ax
+L_105E:
+        mov si, offset U+10h
+        push ds
+        mov bx, word ptr [bp-4]
+        mov cx, word ptr [bp-0Eh]
+        mov dx, si
+        mov ax, ds
+        mov ds, ax
+        mov ah, 3Fh
+        int 21h
+        pop ds
+        jae short L_107D
+        mov word ptr [bp-2], 0FFFDh
+        db 0E9h
+        dw L_1141 - $ - 2
+L_107D:
+        mov cx, word ptr [bp-12h]
+        mov bx, word ptr [bp-16h]
+L_1083:
+        push cx
+        mov ax, word ptr es:[di]
+        and ax, 7
+        mov word ptr [bp-10h], ax
+        mov si, word ptr es:[di]
+        shr si, 1
+        shr si, 1
+        shr si, 1
+        add si, offset U+10h
+        mov ax, word ptr es:[di+2]
+        sub ax, word ptr es:[di]
+        je short L_10E9
+        mov dx, ax
+        mov cl, 3
+        shr ax, cl
+        and dx, 7
+        je short L_10AF
+        inc ax
+L_10AF:
+        mov cl, dl
+        xor cl, 7
+        inc cl
+        and cl, 7
+        mov ch, 0FFh
+        shl ch, cl
+        xor cl, cl
+        or cx, word ptr [bp-10h]
+        mov dx, ax
+        cmp dx, 0
+        je short L_10E9
+        dec dx
+        je short L_10DB
+L_10CC:
+        mov ah, byte ptr [si]
+        mov al, byte ptr [si+1]
+        inc si
+        shl ax, cl
+        mov byte ptr es:[bx], ah
+        inc bx
+        dec dx
+        jne short L_10CC
+L_10DB:
+        mov ah, byte ptr [si]
+        mov al, byte ptr [si+1]
+        inc si
+        shl ax, cl
+        and ah, ch
+        mov byte ptr es:[bx], ah
+        inc bx
+L_10E9:
+        inc di
+        inc di
+        pop cx
+        loop L_1083
+        dec word ptr [bp-0Ch]
+        je short L_10FC
+        mov word ptr [bp-16h], bx
+        mov di, word ptr [bp-14h]
+        db 0E9h
+        dw L_105E - $ - 2
+L_10FC:
+        mov ax, word ptr [bp+8]
+        mov es, ax
+        mov si, word ptr [bp+6]
+        xor dx, dx
+        mov word ptr es:[si+50h], 0
+        mov di, word ptr es:[si+48h]
+        mov cx, word ptr [bp-12h]
+        mov bx, word ptr es:[di]
+L_1116:
+        mov ax, word ptr es:[di+2]
+        sub ax, bx
+        mov bx, ax
+        shr ax, 1
+        shr ax, 1
+        shr ax, 1
+        and bx, 7
+        je short L_112A
+        inc ax
+L_112A:
+        add dx, ax
+        mov bx, word ptr es:[di+2]
+        mov word ptr es:[di+2], dx
+        inc di
+        inc di
+        loop L_1116
+        mov word ptr es:[si+50h], dx
+        mov word ptr [bp-2], 0
+L_1141:
+        mov bx, word ptr [bp-4]
+        mov ah, 3Eh
+        int 21h
+L_1148:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf 8
+LOADFONT:
+        push bp
+        mov bp, sp
+        sub sp, 10h
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        db 9Ah
+        dw offset L_0A6E
+        dw seg CODE
+        cmp ax, 0
+        jg short L_1176
+        mov word ptr [bp-2], 0F82Eh
+        db 0E9h
+        dw L_1219 - $ - 2
+L_1176:
+        mov ax, word ptr [bp+0Ah]
+        push ax
+        db 9Ah
+        dw offset L_0D3D
+        dw seg CODE
+        mov word ptr [bp-6], dx
+        mov word ptr [bp-8], ax
+        mov ax, word ptr [bp+8]
+        push ax
+        mov ax, word ptr [bp+6]
+        push ax
+        db 9Ah
+        dw offset L_0C44
+        dw seg CODE
+        mov si, ax
+        mov di, dx
+        cmp dx, -1
+        jne short L_11A0
+        mov word ptr [bp-2], ax
+        jmp short L_1219
+L_11A0:
+        cmp dx, word ptr [bp-6]
+        jb short L_11BE
+        ja short L_11AC
+        cmp bx, word ptr [bp-8]
+        jbe short L_11BE
+L_11AC:
+        mov word ptr [bp-2], 0FFE6h
+        cmp word ptr [bp+0Ah], 0
+        jne short L_11BC
+        mov word ptr [bp-2], 0FFE9h
+L_11BC:
+        jmp short L_1219
+L_11BE:
+        mov ax, word ptr [bp+0Ah]
+        push ax
+        lea ax, [bp-10h]
+        push ss
+        push ax
+        push di
+        push si
+        db 9Ah
+        dw offset L_0D98
+        dw seg CODE
+        cmp ax, 0
+        je short L_11D8
+        mov word ptr [bp-2], ax
+        jmp short L_1219
+L_11D8:
+        mov ax, word ptr [bp+8]
+        push ax
+        mov ax, word ptr [bp+6]
+        push ax
+        mov ax, word ptr [bp-0Eh]
+        push ax
+        mov ax, word ptr [bp-10h]
+        push ax
+        db 9Ah
+        dw offset L_0F32
+        dw seg CODE
+        cmp ax, 0
+        je short L_11F7
+        mov word ptr [bp-2], ax
+        jmp short L_1219
+L_11F7:
+        mov ax, word ptr [bp-0Eh]
+        push ax
+        mov ax, word ptr [bp-10h]
+        push ax
+        db 9Ah
+        dw offset L_0AAD
+        dw seg CODE
+        mov word ptr [bp-2], ax
+        cmp ax, 0
+        jge short L_1219
+        mov ax, word ptr [bp-0Eh]
+        push ax
+        mov ax, word ptr [bp-10h]
+        push ax
+        db 9Ah
+        dw offset L_0E55
+        dw seg CODE
+L_1219:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf 6
+CREATEBUILTINFONT:
+        push bp
+        mov bp, sp
+        sub sp, 0Ch
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        db 9Ah
+        dw offset L_0A6E
+        dw seg CODE
+        cmp ax, 0
+        jg short L_1247
+        mov word ptr [bp-2], 0F82Eh
+        db 0E9h
+        dw L_13B1 - $ - 2
+L_1247:
+        mov ax, word ptr [bp+8]
+        push ax
+        lea ax, [bp-0Ch]
+        push ss
+        push ax
+        xor ax, ax
+        push ax
+        mov ax, 456h
+        push ax
+        db 9Ah
+        dw offset L_0D98
+        dw seg CODE
+        cmp ax, 0
+        je short L_1267
+        mov word ptr [bp-2], ax
+        db 0E9h
+        dw L_13B1 - $ - 2
+L_1267:
+        mov ax, word ptr [bp-0Ah]
+        push ax
+        mov ax, word ptr [bp-0Ch]
+        push ax
+        db 9Ah
+        dw offset L_0EA4
+        dw seg CODE
+        mov ax, dx
+        mov ds, ax
+        mov si, bx
+        mov word ptr [si+46h], 0
+        mov word ptr [si+44h], 54h
+        mov word ptr [si+4Ah], 0
+        mov word ptr [si+48h], 254h
+        mov ax, word ptr [bp+6]
+        cmp ax, 3
+        jne short L_12D5
+L_1296:
+        mov word ptr [bp-6], 8
+        mov word ptr [bp-8], 8
+        mov word ptr [si+24h], 0
+        mov word ptr [si+26h], 7Fh
+        mov word ptr [si+2Ah], 6
+        mov word ptr [si+2Eh], 2
+        mov word ptr [si+32h], 8
+        mov word ptr [si+34h], 8
+        mov word ptr [si+50h], 1
+        mov word ptr [si+52h], 8
+        mov word ptr [si+4Eh], 0F000h
+        mov word ptr [si+4Ch], 0FA6Eh
+        db 0E9h
+        dw L_136E - $ - 2
+L_12D5:
+        cmp ax, 2
+        jne short L_1320
+        mov word ptr [bp-6], 8
+        mov word ptr [bp-8], 0Eh
+        mov word ptr [si+24h], 0
+        mov word ptr [si+26h], 0FFh
+        mov word ptr [si+2Ah], 0Ah
+        mov word ptr [si+2Eh], 4
+        mov word ptr [si+32h], 8
+        mov word ptr [si+34h], 8
+        mov word ptr [si+50h], 1
+        mov word ptr [si+52h], 0Eh
+        push bp
+        mov bh, 2
+        mov al, 30h
+        mov ah, 11h
+        int 10h
+        mov di, bp
+        pop bp
+        mov word ptr [si+4Eh], es
+        mov word ptr [si+4Ch], di
+        jmp short L_136E
+L_1320:
+        cmp ax, 6
+        jne short L_136B
+        mov word ptr [bp-6], 8
+        mov word ptr [bp-8], 10h
+        mov word ptr [si+24h], 0
+        mov word ptr [si+26h], 0FFh
+        mov word ptr [si+2Ah], 0Ch
+        mov word ptr [si+2Eh], 4
+        mov word ptr [si+32h], 8
+        mov word ptr [si+34h], 8
+        mov word ptr [si+50h], 1
+        mov word ptr [si+52h], 10h
+        push bp
+        mov bh, 6
+        mov al, 30h
+        mov ah, 11h
+        int 10h
+        mov di, bp
+        pop bp
+        mov word ptr [si+4Eh], es
+        mov word ptr [si+4Ch], di
+        jmp short L_136E
+L_136B:
+        db 0E9h
+        dw L_1296 - $ - 2
+L_136E:
+        mov ax, ds
+        mov es, ax
+        mov di, si
+        add di, 54h
+        cld
+        mov ax, word ptr [bp-6]
+        mov cx, 100h
+        rep stosw
+        xor ax, ax
+        mov cx, 100h
+L_1385:
+        mov word ptr es:[di], ax
+        add ax, word ptr [bp-8]
+        inc di
+        inc di
+        loop L_1385
+        mov ax, word ptr [bp-0Ah]
+        push ax
+        mov ax, word ptr [bp-0Ch]
+        push ax
+        db 9Ah
+        dw offset L_0AAD
+        dw seg CODE
+        mov word ptr [bp-2], ax
+        cmp ax, 0
+        jge short L_13B1
+        mov ax, word ptr [bp-0Ah]
+        push ax
+        mov ax, word ptr [bp-0Ch]
+        push ax
+        db 9Ah
+        dw offset L_0E55
+        dw seg CODE
+L_13B1:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf 4
+UNLOADFONT:
+        push bp
+        mov bp, sp
+        sub sp, 2
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        mov ax, word ptr [bp+6]
+        push ax
+        db 9Ah
+        dw offset L_019D
+        dw seg CODE
+        cmp ax, 0
+        je short L_13E0
+        mov word ptr [bp-2], ax
+        jmp short L_141A
+L_13E0:
+        mov di, bx
+        mov ax, dx
+        mov es, ax
+        mov ax, word ptr [bp+6]
+        cmp word ptr es:[di], ax
+        je short L_13F5
+        mov word ptr [bp-2], 0F82Fh
+        jmp short L_141A
+L_13F5:
+        mov ax, word ptr es:[di+4]
+        push ax
+        mov ax, word ptr es:[di+2]
+        push ax
+        db 9Ah
+        dw offset L_0E55
+        dw seg CODE
+        cmp ax, 0
+        je short L_140E
+        mov word ptr [bp-2], ax
+        jmp short L_141A
+L_140E:
+        mov ax, word ptr [bp+6]
+        push ax
+        db 9Ah
+        dw offset L_0BA8
+        dw seg CODE
+        mov word ptr [bp-2], ax
+L_141A:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf 2
+SETFONTCOLORS:
+        push bp
+        mov bp, sp
+        sub sp, 2
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        db 9Ah
+        dw offset GETACTIVEFONT
+        dw seg CODE
+        cmp ax, 0
+        jae short L_1445
+        mov word ptr [bp-2], ax
+        jmp short L_1464
+L_1445:
+        push ax
+        db 9Ah
+        dw offset L_019D
+        dw seg CODE
+        mov di, bx
+        mov ax, dx
+        mov es, ax
+        mov ax, word ptr [bp+8]
+        mov word ptr es:[di+8], ax
+        mov ax, word ptr [bp+6]
+        mov word ptr es:[di+0Ah], ax
+        mov word ptr [bp-2], 0
+L_1464:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf 4
+SETFONTSTYLE:
+        push bp
+        mov bp, sp
+        sub sp, 2
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        db 9Ah
+        dw offset GETACTIVEFONT
+        dw seg CODE
+        cmp ax, 0
+        jae short L_148F
+        mov word ptr [bp-2], ax
+        jmp short L_14AE
+L_148F:
+        push ax
+        db 9Ah
+        dw offset L_019D
+        dw seg CODE
+        mov di, bx
+        mov ax, dx
+        mov es, ax
+        mov ax, word ptr [bp+8]
+        mov bx, word ptr [bp+6]
+        xchg ah, al
+        or ax, bx
+        mov word ptr es:[di+6], ax
+        mov word ptr [bp-2], 0
+L_14AE:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf 4
+SETFONTFIELD0C:
+        push bp
+        mov bp, sp
+        sub sp, 2
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        db 9Ah
+        dw offset GETACTIVEFONT
+        dw seg CODE
+        cmp ax, 0
+        jae short L_14D9
+        mov word ptr [bp-2], ax
+        jmp short L_14F1
+L_14D9:
+        push ax
+        db 9Ah
+        dw offset L_019D
+        dw seg CODE
+        mov di, bx
+        mov ax, dx
+        mov es, ax
+        mov ax, word ptr [bp+6]
+        mov word ptr es:[di+0Ch], ax
+        mov word ptr [bp-2], 0
+L_14F1:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf 2
+SETFONTFLAGS:
+        push bp
+        mov bp, sp
+        sub sp, 2
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        db 9Ah
+        dw offset GETACTIVEFONT
+        dw seg CODE
+        cmp ax, 0
+        jae short L_151C
+        mov word ptr [bp-2], ax
+        jmp short L_1534
+L_151C:
+        push ax
+        db 9Ah
+        dw offset L_019D
+        dw seg CODE
+        mov di, bx
+        mov ax, dx
+        mov es, ax
+        mov ax, word ptr [bp+6]
+        mov word ptr es:[di+0Eh], ax
+        mov word ptr [bp-2], 0
+L_1534:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf 2
+SETFONTFIELD14:
+        push bp
+        mov bp, sp
+        sub sp, 2
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        db 9Ah
+        dw offset GETACTIVEFONT
+        dw seg CODE
+        cmp ax, 0
+        jae short L_155F
+        mov word ptr [bp-2], ax
+        jmp short L_1577
+L_155F:
+        push ax
+        db 9Ah
+        dw offset L_019D
+        dw seg CODE
+        mov di, bx
+        mov ax, dx
+        mov es, ax
+        mov ax, word ptr [bp+6]
+        mov word ptr es:[di+14h], ax
+        mov word ptr [bp-2], 0
+L_1577:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf 2
+SETFONTSPACING:
+        push bp
+        mov bp, sp
+        sub sp, 2
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        db 9Ah
+        dw offset GETACTIVEFONT
+        dw seg CODE
+        cmp ax, 0
+        jae short L_15A2
+        mov word ptr [bp-2], ax
+        jmp short L_15BA
+L_15A2:
+        push ax
+        db 9Ah
+        dw offset L_019D
+        dw seg CODE
+        mov di, bx
+        mov ax, dx
+        mov es, ax
+        mov ax, word ptr [bp+6]
+        mov word ptr es:[di+16h], ax
+        mov word ptr [bp-2], 0
+L_15BA:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf 2
+SETFONTYADJUST:
+        push bp
+        mov bp, sp
+        sub sp, 2
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        db 9Ah
+        dw offset GETACTIVEFONT
+        dw seg CODE
+        cmp ax, 0
+        jae short L_15E5
+        mov word ptr [bp-2], ax
+        jmp short L_15FD
+L_15E5:
+        push ax
+        db 9Ah
+        dw offset L_019D
+        dw seg CODE
+        mov di, bx
+        mov ax, dx
+        mov es, ax
+        mov ax, word ptr [bp+6]
+        mov word ptr es:[di+12h], ax
+        mov word ptr [bp-2], 0
+L_15FD:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf 2
+SETFONTRENDERMODE:
+        push bp
+        mov bp, sp
+        sub sp, 2
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        db 9Ah
+        dw offset GETACTIVEFONT
+        dw seg CODE
+        cmp ax, 0
+        jae short L_1628
+        mov word ptr [bp-2], ax
+        jmp short L_1640
+L_1628:
+        push ax
+        db 9Ah
+        dw offset L_019D
+        dw seg CODE
+        mov di, bx
+        mov ax, dx
+        mov es, ax
+        mov ax, word ptr [bp+6]
+        mov word ptr es:[di+10h], ax
+        mov word ptr [bp-2], 0
+L_1640:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf 2
+DRAWGLYPH:
+        push bp
+        mov bp, sp
+        sub sp, 36h
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        cmp byte ptr [U+41Ch], 1
+        je short L_1668
+        db 9Ah
+        dw offset INSTALLDRIVERS
+        dw seg CODE
+L_1668:
+        db 9Ah
+        dw offset GETACTIVEFONT
+        dw seg CODE
+        cmp ax, 0
+        ja short L_1678
+        mov word ptr [bp-2], ax
+        db 0E9h
+        dw L_173D - $ - 2
+L_1678:
+        mov word ptr [bp-28h], ax
+        mov bx, word ptr [U+4h]
+        mov word ptr [bp-36h], bx
+        push ax
+        db 9Ah
+        dw offset L_019D
+        dw seg CODE
+        mov di, bx
+        mov ax, dx
+        mov es, ax
+        mov ax, word ptr es:[di+4]
+        push ax
+        mov ax, word ptr es:[di+2]
+        push ax
+        db 9Ah
+        dw offset L_0EA4
+        dw seg CODE
+        cmp ax, 0
+        je short L_16A8
+        mov word ptr [bp-2], ax
+        db 0E9h
+        dw L_173D - $ - 2
+L_16A8:
+        mov ax, dx
+        mov ds, ax
+        mov si, bx
+        mov bx, word ptr [bp+0Ah]
+        cmp bx, word ptr [si+24h]
+        jb short L_16BB
+        cmp bx, word ptr [si+26h]
+        jbe short L_16C2
+L_16BB:
+        mov word ptr [bp-2], 0F82Dh
+        jmp short L_173D
+L_16C2:
+        sub bx, word ptr [si+24h]
+        shl bx, 1
+        push bx
+        add bx, word ptr [si+44h]
+        mov ax, word ptr [bx]
+        mov word ptr [bp-24h], ax
+        pop bx
+        add bx, word ptr [si+48h]
+        mov ax, word ptr [si+4Ch]
+        add ax, word ptr [bx]
+        mov word ptr [bp-22h], ax
+        cmp word ptr [bp-24h], 0
+        jg short L_16E9
+        mov word ptr [bp-2], 0F82Dh
+        jmp short L_173D
+L_16E9:
+        mov ax, word ptr es:[di+8]
+        mov word ptr [bp-2Ch], ax
+        mov ax, word ptr es:[di+0Ah]
+        mov word ptr [bp-2Eh], ax
+        mov ax, word ptr es:[di+0Eh]
+        mov word ptr [bp-30h], ax
+        mov ax, word ptr es:[di+10h]
+        mov word ptr [bp-2Ah], ax
+        mov ax, word ptr [si+52h]
+        sub ax, word ptr [si+2Eh]
+        add ax, word ptr es:[di+12h]
+        mov word ptr [bp-32h], ax
+        db 9Ah
+        dw offset GETCURRENTMODE
+        dw seg CODE
+        cmp ax, 0
+        jge short L_1721
+        mov word ptr [bp-2], ax
+        jmp short L_173D
+L_1721:
+        push ax
+        db 9Ah
+        dw offset L_010A
+        dw seg CODE
+        cmp ax, 0
+        jae short L_1733
+        mov word ptr [bp-2], 0FC19h
+        jmp short L_173D
+L_1733:
+        mov di, ax
+        mov ax, dx
+        mov es, ax
+        jmp dword ptr es:[di+24h]
+L_173D:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf 6
+INSTALLDRIVERS:
+        mov ax, 0
+        push ax
+        db 9Ah
+        dw offset L_010A
+        dw seg CODE
+        mov bx, ax
+        mov word ptr [bx+24h], 191Eh
+        mov word ptr [bx+26h], seg CODE
+        mov ax, 1
+        push ax
+        db 9Ah
+        dw offset L_010A
+        dw seg CODE
+        mov bx, ax
+        mov word ptr [bx+24h], 1CDEh
+        mov word ptr [bx+26h], seg CODE
+        mov ax, 2
+        push ax
+        db 9Ah
+        dw offset L_010A
+        dw seg CODE
+        mov bx, ax
+        mov word ptr [bx+24h], 1F7Ch
+        mov word ptr [bx+26h], seg CODE
+        mov ax, 3
+        push ax
+        db 9Ah
+        dw offset L_010A
+        dw seg CODE
+        mov bx, ax
+        mov word ptr [bx+24h], 1F7Ch
+        mov word ptr [bx+26h], seg CODE
+        mov ax, 4
+        push ax
+        db 9Ah
+        dw offset L_010A
+        dw seg CODE
+        mov bx, ax
+        mov word ptr [bx+24h], 1F7Ch
+        mov word ptr [bx+26h], seg CODE
+        mov ax, 5
+        push ax
+        db 9Ah
+        dw offset L_010A
+        dw seg CODE
+        mov bx, ax
+        mov word ptr [bx+24h], 1F7Ch
+        mov word ptr [bx+26h], seg CODE
+        mov ax, 6
+        push ax
+        db 9Ah
+        dw offset L_010A
+        dw seg CODE
+        mov bx, ax
+        mov word ptr [bx+24h], 1F7Ch
+        mov word ptr [bx+26h], seg CODE
+        mov ax, 7
+        push ax
+        db 9Ah
+        dw offset L_010A
+        dw seg CODE
+        mov bx, ax
+        mov word ptr [bx+24h], 1F7Ch
+        mov word ptr [bx+26h], seg CODE
+        mov ax, 8
+        push ax
+        db 9Ah
+        dw offset L_010A
+        dw seg CODE
+        mov bx, ax
+        mov word ptr [bx+24h], 224Eh
+        mov word ptr [bx+26h], seg CODE
+        mov ax, 9
+        push ax
+        db 9Ah
+        dw offset L_010A
+        dw seg CODE
+        mov bx, ax
+        mov word ptr [bx+24h], 2416h
+        mov word ptr [bx+26h], seg CODE
+        mov ax, 0Ah
+        push ax
+        db 9Ah
+        dw offset L_010A
+        dw seg CODE
+        mov bx, ax
+        mov word ptr [bx+24h], 1F7Ch
+        mov word ptr [bx+26h], seg CODE
+        mov ax, 0Bh
+        push ax
+        db 9Ah
+        dw offset L_010A
+        dw seg CODE
+        mov bx, ax
+        mov word ptr [bx+24h], 26FDh
+        mov word ptr [bx+26h], seg CODE
+        mov ax, 0Ch
+        push ax
+        db 9Ah
+        dw offset L_010A
+        dw seg CODE
+        mov bx, ax
+        mov word ptr [bx+24h], 26FDh
+        mov word ptr [bx+26h], seg CODE
+        mov ax, 0Dh
+        push ax
+        db 9Ah
+        dw offset L_010A
+        dw seg CODE
+        mov bx, ax
+        mov word ptr [bx+24h], 26FDh
+        mov word ptr [bx+26h], seg CODE
+        mov ax, 0Eh
+        push ax
+        db 9Ah
+        dw offset L_010A
+        dw seg CODE
+        mov bx, ax
+        mov word ptr [bx+24h], 1F7Ch
+        mov word ptr [bx+26h], seg CODE
+        mov ax, 0Fh
+        push ax
+        db 9Ah
+        dw offset L_010A
+        dw seg CODE
+        mov bx, ax
+        mov word ptr [bx+24h], 1F7Ch
+        mov word ptr [bx+26h], seg CODE
+        mov ax, 10h
+        push ax
+        db 9Ah
+        dw offset L_010A
+        dw seg CODE
+        mov bx, ax
+        mov word ptr [bx+24h], 2A29h
+        mov word ptr [bx+26h], seg CODE
+        mov ax, 11h
+        push ax
+        db 9Ah
+        dw offset L_010A
+        dw seg CODE
+        mov bx, ax
+        mov word ptr [bx+24h], 2A29h
+        mov word ptr [bx+26h], seg CODE
+        mov ax, 12h
+        push ax
+        db 9Ah
+        dw offset L_010A
+        dw seg CODE
+        mov bx, ax
+        mov word ptr [bx+24h], 1F7Ch
+        mov word ptr [bx+26h], seg CODE
+        mov ax, 13h
+        push ax
+        db 9Ah
+        dw offset L_010A
+        dw seg CODE
+        mov bx, ax
+        mov word ptr [bx+24h], 2CD7h
+        mov word ptr [bx+26h], seg CODE
+        mov ax, 14h
+        push ax
+        db 9Ah
+        dw offset L_010A
+        dw seg CODE
+        mov bx, ax
+        mov word ptr [bx+24h], 2CD7h
+        mov word ptr [bx+26h], seg CODE
+        mov ax, 15h
+        push ax
+        db 9Ah
+        dw offset L_010A
+        dw seg CODE
+        mov bx, ax
+        mov word ptr [bx+24h], 2CD7h
+        mov word ptr [bx+26h], seg CODE
+        mov byte ptr [U+41Ch], 1
+        retf
         push ds
         mov ax, seg U
         mov ds, ax
@@ -379,13 +2860,16 @@ L_1999:
         je short L_19E4
         cmp ax, 3
         jne short L_19D9
-        jmp near ptr L_1AD6
+        db 0E9h
+        dw L_1AD6 - $ - 2
 L_19D9:
         cmp ax, 1
         jne short L_19E1
-        jmp near ptr L_1B43
+        db 0E9h
+        dw L_1B43 - $ - 2
 L_19E1:
-        jmp near ptr L_1BAF
+        db 0E9h
+        dw L_1BAF - $ - 2
 L_19E4:
         cmp cx, 0FF00h
         jne short L_1A42
@@ -432,7 +2916,8 @@ L_1A28:
         add si, word ptr [bp-1Ch]
         dec word ptr [bp-0Ch]
         jne short L_19ED
-        jmp near ptr L_1C23
+        db 0E9h
+        dw L_1C23 - $ - 2
 L_1A42:
         mov bx, word ptr [bp-0Eh]
 L_1A45:
@@ -501,9 +2986,11 @@ L_1AB8:
         add si, word ptr [bp-1Ch]
         dec word ptr [bp-0Ch]
         je short L_1AD3
-        jmp near ptr L_1A45
+        db 0E9h
+        dw L_1A45 - $ - 2
 L_1AD3:
-        jmp near ptr L_1C23
+        db 0E9h
+        dw L_1C23 - $ - 2
 L_1AD6:
         mov bx, word ptr [bp-0Eh]
 L_1AD9:
@@ -557,7 +3044,8 @@ L_1B29:
         xor word ptr [bp-4], 0C050h
         dec word ptr [bp-0Ch]
         jne short L_1AD9
-        jmp near ptr L_1C23
+        db 0E9h
+        dw L_1C23 - $ - 2
 L_1B43:
         mov bx, word ptr [bp-0Eh]
 L_1B46:
@@ -667,11 +3155,14 @@ L_1C02:
         jne short L_1BB2
         test word ptr [bp-30h], 5
         jne short L_1C23
-        jmp near ptr L_1CCC
+        db 0E9h
+        dw L_1CCC - $ - 2
 L_1C23:
         mov ax, word ptr [bp-28h]
         push ax
-        call far ptr UFONT_RESOLVE_FONT_SLOT_ABI
+        db 9Ah
+        dw offset L_019D
+        dw seg CODE
         mov si, bx
         mov ax, dx
         mov ds, ax
@@ -739,7 +3230,9 @@ L_1CA8:
         push ax
         mov ax, word ptr [bp+6]
         push ax
-        call far ptr DRAWGLYPH
+        db 9Ah
+        dw offset DRAWGLYPH
+        dw seg CODE
         mov ax, word ptr [bp-30h]
         mov word ptr [si+0Eh], ax
 L_1CCC:
@@ -752,7 +3245,6 @@ L_1CCC:
         mov sp, bp
         pop bp
         retf 6
-UFONT_CB_1CDE:
         mov word ptr [bp-8], 0FFFFh
         cmp word ptr [bp-2Ch], 0
         je short L_1CF3
@@ -820,13 +3312,16 @@ L_1D4D:
         je short L_1D96
         cmp ax, 3
         jne short L_1D8B
-        jmp near ptr L_1E31
+        db 0E9h
+        dw L_1E31 - $ - 2
 L_1D8B:
         cmp ax, 1
         jne short L_1D93
-        jmp near ptr L_1E59
+        db 0E9h
+        dw L_1E59 - $ - 2
 L_1D93:
-        jmp near ptr L_1E95
+        db 0E9h
+        dw L_1E95 - $ - 2
 L_1D96:
         cmp cx, 0FF00h
         jne short L_1DDC
@@ -860,7 +3355,8 @@ L_1DC3:
         add si, word ptr [bp-1Ch]
         dec word ptr [bp-0Ch]
         jne short L_1D9F
-        jmp near ptr L_1EC5
+        db 0E9h
+        dw L_1EC5 - $ - 2
 L_1DDC:
         mov bx, word ptr [bp-0Eh]
         mov dx, 0FF00h
@@ -902,7 +3398,8 @@ L_1E17:
         add si, word ptr [bp-1Ch]
         dec word ptr [bp-0Ch]
         jne short L_1DE4
-        jmp near ptr L_1EC5
+        db 0E9h
+        dw L_1EC5 - $ - 2
 L_1E31:
         mov bx, word ptr [bp-0Eh]
 L_1E34:
@@ -981,11 +3478,14 @@ L_1E9A:
         jne short L_1E98
         test word ptr [bp-30h], 5
         jne short L_1EC5
-        jmp near ptr L_1F6A
+        db 0E9h
+        dw L_1F6A - $ - 2
 L_1EC5:
         mov ax, word ptr [bp-28h]
         push ax
-        call far ptr UFONT_RESOLVE_FONT_SLOT_ABI
+        db 9Ah
+        dw offset L_019D
+        dw seg CODE
         mov si, bx
         mov ax, dx
         mov ds, ax
@@ -1053,7 +3553,9 @@ L_1F46:
         push ax
         mov ax, word ptr [bp+6]
         push ax
-        call far ptr DRAWGLYPH
+        db 9Ah
+        dw offset DRAWGLYPH
+        dw seg CODE
         mov ax, word ptr [bp-30h]
         mov word ptr [si+0Eh], ax
 L_1F6A:
@@ -1066,7 +3568,6 @@ L_1F6A:
         mov sp, bp
         pop bp
         retf 6
-UFONT_CB_1F7C:
         mov ax, word ptr es:[di+18h]
         mov cl, 3
         shr ax, cl
@@ -1199,7 +3700,8 @@ L_2089:
         add di, word ptr [bp-10h]
         dec word ptr [bp-0Ch]
         jne short L_2074
-        jmp near ptr L_2170
+        db 0E9h
+        dw L_2170 - $ - 2
 L_209D:
         mov bx, 0FFh
         mov al, ch
@@ -1309,15 +3811,19 @@ L_215F:
         add di, word ptr [bp-10h]
         dec word ptr [bp-0Ch]
         je short L_2170
-        jmp near ptr L_20C4
+        db 0E9h
+        dw L_20C4 - $ - 2
 L_2170:
         test word ptr [bp-30h], 5
         jne short L_217A
-        jmp near ptr L_221D
+        db 0E9h
+        dw L_221D - $ - 2
 L_217A:
         mov ax, word ptr [bp-28h]
         push ax
-        call far ptr UFONT_RESOLVE_FONT_SLOT_ABI
+        db 9Ah
+        dw offset L_019D
+        dw seg CODE
         mov si, bx
         mov ax, dx
         mov ds, ax
@@ -1390,7 +3896,9 @@ L_21F9:
         push ax
         mov ax, word ptr [bp+6]
         push ax
-        call far ptr DRAWGLYPH
+        db 9Ah
+        dw offset DRAWGLYPH
+        dw seg CODE
         mov ax, word ptr [bp-30h]
         mov word ptr [si+0Eh], ax
 L_221D:
@@ -1420,7 +3928,6 @@ L_221D:
         mov sp, bp
         pop bp
         retf 6
-UFONT_CB_224E:
         mov ax, word ptr es:[di+18h]
         mov word ptr [bp-10h], ax
         mov ax, word ptr [bp+6]
@@ -1461,7 +3968,8 @@ L_227C:
         je short L_22F1
         cmp ax, 1
         je short L_232D
-        jmp near ptr L_2369
+        db 0E9h
+        dw L_2369 - $ - 2
 L_22B4:
         mov cx, word ptr [bp-24h]
 L_22B7:
@@ -1494,7 +4002,8 @@ L_22E5:
         add di, bx
         dec word ptr [bp-0Ch]
         jne short L_22B4
-        jmp near ptr L_23A3
+        db 0E9h
+        dw L_23A3 - $ - 2
 L_22F1:
         mov cx, word ptr [bp-24h]
 L_22F4:
@@ -1600,7 +4109,9 @@ L_23A3:
 L_23AC:
         mov ax, word ptr [bp-28h]
         push ax
-        call far ptr UFONT_RESOLVE_FONT_SLOT_ABI
+        db 9Ah
+        dw offset L_019D
+        dw seg CODE
         mov si, bx
         mov ax, dx
         mov ds, ax
@@ -1631,7 +4142,9 @@ L_23E0:
         push ax
         mov ax, word ptr [bp+6]
         push ax
-        call far ptr DRAWGLYPH
+        db 9Ah
+        dw offset DRAWGLYPH
+        dw seg CODE
         mov ax, word ptr [bp-30h]
         mov word ptr [si+0Eh], ax
 L_2404:
@@ -1644,7 +4157,6 @@ L_2404:
         mov sp, bp
         pop bp
         retf 6
-UFONT_CB_2416:
         mov word ptr [bp-8], 0FFFFh
         cmp word ptr [bp-2Ch], 0
         je short L_242B
@@ -1714,13 +4226,16 @@ L_248E:
         je short L_24D7
         cmp ax, 3
         jne short L_24CC
-        jmp near ptr L_2584
+        db 0E9h
+        dw L_2584 - $ - 2
 L_24CC:
         cmp ax, 1
         jne short L_24D4
-        jmp near ptr L_25B5
+        db 0E9h
+        dw L_25B5 - $ - 2
 L_24D4:
-        jmp near ptr L_25FA
+        db 0E9h
+        dw L_25FA - $ - 2
 L_24D7:
         cmp cx, 0FF00h
         jne short L_2526
@@ -1758,7 +4273,8 @@ L_2504:
 L_251E:
         dec word ptr [bp-0Ch]
         jne short L_24E0
-        jmp near ptr L_2633
+        db 0E9h
+        dw L_2633 - $ - 2
 L_2526:
         mov bx, word ptr [bp-0Eh]
         mov dx, 0FF00h
@@ -1804,7 +4320,8 @@ L_2561:
 L_257C:
         dec word ptr [bp-0Ch]
         jne short L_252E
-        jmp near ptr L_2633
+        db 0E9h
+        dw L_2633 - $ - 2
 L_2584:
         mov bx, word ptr [bp-0Eh]
 L_2587:
@@ -1895,11 +4412,14 @@ L_2624:
         jne short L_25FD
         test word ptr [bp-30h], 5
         jne short L_2633
-        jmp near ptr L_26EB
+        db 0E9h
+        dw L_26EB - $ - 2
 L_2633:
         mov ax, word ptr [bp-28h]
         push ax
-        call far ptr UFONT_RESOLVE_FONT_SLOT_ABI
+        db 9Ah
+        dw offset L_019D
+        dw seg CODE
         mov si, bx
         mov ax, dx
         mov ds, ax
@@ -1972,7 +4492,9 @@ L_26C7:
         push ax
         mov ax, word ptr [bp+6]
         push ax
-        call far ptr DRAWGLYPH
+        db 9Ah
+        dw offset DRAWGLYPH
+        dw seg CODE
         mov ax, word ptr [bp-30h]
         mov word ptr [si+0Eh], ax
 L_26EB:
@@ -1985,7 +4507,6 @@ L_26EB:
         mov sp, bp
         pop bp
         retf 6
-UFONT_CB_26FD:
         mov ax, word ptr es:[di+18h]
         mov word ptr [bp-10h], ax
         mov ax, word ptr [bp-10h]
@@ -2035,13 +4556,16 @@ L_272E:
         je short L_2781
         cmp ax, 3
         jne short L_2776
-        jmp near ptr L_27F6
+        db 0E9h
+        dw L_27F6 - $ - 2
 L_2776:
         cmp ax, 1
         jne short L_277E
-        jmp near ptr L_286B
+        db 0E9h
+        dw L_286B - $ - 2
 L_277E:
-        jmp near ptr L_28DF
+        db 0E9h
+        dw L_28DF - $ - 2
 L_2781:
         mov cx, word ptr [bp-24h]
 L_2784:
@@ -2106,7 +4630,8 @@ L_27CE:
 L_27EE:
         dec word ptr [bp-0Ch]
         jne short L_2781
-        jmp near ptr L_2951
+        db 0E9h
+        dw L_2951 - $ - 2
 L_27F6:
         mov cx, word ptr [bp-24h]
 L_27F9:
@@ -2171,7 +4696,8 @@ L_2843:
 L_2863:
         dec word ptr [bp-0Ch]
         jne short L_27F6
-        jmp near ptr L_2951
+        db 0E9h
+        dw L_2951 - $ - 2
 L_286B:
         mov cx, word ptr [bp-24h]
 L_286E:
@@ -2304,11 +4830,14 @@ L_294C:
 L_2951:
         test word ptr [bp-30h], 5
         jne short L_295B
-        jmp near ptr L_29EA
+        db 0E9h
+        dw L_29EA - $ - 2
 L_295B:
         mov ax, word ptr [bp-28h]
         push ax
-        call far ptr UFONT_RESOLVE_FONT_SLOT_ABI
+        db 9Ah
+        dw offset L_019D
+        dw seg CODE
         mov si, bx
         mov ax, dx
         mov ds, ax
@@ -2367,7 +4896,9 @@ L_29C6:
         push ax
         mov ax, word ptr [bp+6]
         push ax
-        call far ptr DRAWGLYPH
+        db 9Ah
+        dw offset DRAWGLYPH
+        dw seg CODE
         mov ax, word ptr [bp-30h]
         mov word ptr [si+0Eh], ax
 L_29EA:
@@ -2391,7 +4922,7 @@ L_29EA:
         mov sp, bp
         pop bp
         retf 6
-UFONT_HELPER_2A10:
+L_2A10:
         push bx
         push dx
         mov bh, byte ptr [bp-14h]
@@ -2405,7 +4936,6 @@ UFONT_HELPER_2A10:
         pop bx
         mov di, word ptr [bp+8]
         retf
-UFONT_CB_2A29:
         mov ax, word ptr es:[di+18h]
         mov word ptr [bp-10h], ax
         mov ax, word ptr [bp+6]
@@ -2467,9 +4997,11 @@ L_2A66:
         je short L_2B08
         cmp ax, 1
         jne short L_2ABD
-        jmp near ptr L_2B52
+        db 0E9h
+        dw L_2B52 - $ - 2
 L_2ABD:
-        jmp near ptr L_2B9B
+        db 0E9h
+        dw L_2B9B - $ - 2
 L_2AC0:
         mov cx, word ptr [bp-24h]
 L_2AC3:
@@ -2504,11 +5036,14 @@ L_2AF1:
         add di, bx
         cmp di, 5000h
         jb short L_2B00
-        call far ptr UFONT_HELPER_2A10
+        db 9Ah
+        dw offset L_2A10
+        dw seg CODE
 L_2B00:
         dec word ptr [bp-0Ch]
         jne short L_2AC0
-        jmp near ptr L_2BE2
+        db 0E9h
+        dw L_2BE2 - $ - 2
 L_2B08:
         mov cx, word ptr [bp-24h]
 L_2B0B:
@@ -2543,11 +5078,14 @@ L_2B3B:
         add di, bx
         cmp di, 5000h
         jb short L_2B4A
-        call far ptr UFONT_HELPER_2A10
+        db 9Ah
+        dw offset L_2A10
+        dw seg CODE
 L_2B4A:
         dec word ptr [bp-0Ch]
         jne short L_2B08
-        jmp near ptr L_2BE2
+        db 0E9h
+        dw L_2BE2 - $ - 2
 L_2B52:
         mov cx, word ptr [bp-24h]
 L_2B55:
@@ -2582,7 +5120,9 @@ L_2B85:
         add di, bx
         cmp di, 5000h
         jb short L_2B94
-        call far ptr UFONT_HELPER_2A10
+        db 9Ah
+        dw offset L_2A10
+        dw seg CODE
 L_2B94:
         dec word ptr [bp-0Ch]
         jne short L_2B52
@@ -2621,7 +5161,9 @@ L_2BCE:
         add di, bx
         cmp di, 5000h
         jb short L_2BDD
-        call far ptr UFONT_HELPER_2A10
+        db 9Ah
+        dw offset L_2A10
+        dw seg CODE
 L_2BDD:
         dec word ptr [bp-0Ch]
         jne short L_2B9B
@@ -2632,7 +5174,9 @@ L_2BE2:
 L_2BEB:
         mov ax, word ptr [bp-28h]
         push ax
-        call far ptr UFONT_RESOLVE_FONT_SLOT_ABI
+        db 9Ah
+        dw offset L_019D
+        dw seg CODE
         mov si, bx
         mov ax, dx
         mov ds, ax
@@ -2680,7 +5224,9 @@ L_2C41:
         push ax
         mov ax, word ptr [bp+6]
         push ax
-        call far ptr DRAWGLYPH
+        db 9Ah
+        dw offset DRAWGLYPH
+        dw seg CODE
         mov ax, word ptr [bp-30h]
         mov word ptr [si+0Eh], ax
 L_2C65:
@@ -2701,7 +5247,7 @@ L_2C65:
         mov sp, bp
         pop bp
         retf 6
-UFONT_HELPER_2C87:
+L_2C87:
         inc byte ptr [bp-14h]
         push dx
         push ax
@@ -2744,7 +5290,6 @@ UFONT_HELPER_2C87:
         pop ax
         pop dx
         retf
-UFONT_CB_2CD7:
         mov ax, word ptr es:[di+18h]
         mov word ptr [bp-10h], ax
         mov ax, word ptr [bp-10h]
@@ -2827,9 +5372,11 @@ L_2D08:
         je short L_2DE0
         cmp ax, 1
         jne short L_2D92
-        jmp near ptr L_2E2B
+        db 0E9h
+        dw L_2E2B - $ - 2
 L_2D92:
-        jmp near ptr L_2E75
+        db 0E9h
+        dw L_2E75 - $ - 2
 L_2D95:
         mov cx, word ptr [bp-24h]
 L_2D98:
@@ -2852,7 +5399,9 @@ L_2DB5:
 L_2DB8:
         inc di
         jne short L_2DC0
-        call far ptr UFONT_HELPER_2C87
+        db 9Ah
+        dw offset L_2C87
+        dw seg CODE
 L_2DC0:
         loop L_2DA4
         pop cx
@@ -2864,11 +5413,14 @@ L_2DCD:
         add si, dx
         add di, bx
         jae short L_2DD8
-        call far ptr UFONT_HELPER_2C87
+        db 9Ah
+        dw offset L_2C87
+        dw seg CODE
 L_2DD8:
         dec word ptr [bp-0Ch]
         jne short L_2D95
-        jmp near ptr L_2EBD
+        db 0E9h
+        dw L_2EBD - $ - 2
 L_2DE0:
         mov cx, word ptr [bp-24h]
 L_2DE3:
@@ -2891,7 +5443,9 @@ L_2E00:
 L_2E03:
         inc di
         jne short L_2E0B
-        call far ptr UFONT_HELPER_2C87
+        db 9Ah
+        dw offset L_2C87
+        dw seg CODE
 L_2E0B:
         loop L_2DEF
         pop cx
@@ -2903,11 +5457,14 @@ L_2E18:
         add si, dx
         add di, bx
         jae short L_2E23
-        call far ptr UFONT_HELPER_2C87
+        db 9Ah
+        dw offset L_2C87
+        dw seg CODE
 L_2E23:
         dec word ptr [bp-0Ch]
         jne short L_2DE0
-        jmp near ptr L_2EBD
+        db 0E9h
+        dw L_2EBD - $ - 2
 L_2E2B:
         mov cx, word ptr [bp-24h]
 L_2E2E:
@@ -2930,7 +5487,9 @@ L_2E4B:
 L_2E4E:
         inc di
         jne short L_2E56
-        call far ptr UFONT_HELPER_2C87
+        db 9Ah
+        dw offset L_2C87
+        dw seg CODE
 L_2E56:
         loop L_2E3A
         pop cx
@@ -2942,7 +5501,9 @@ L_2E63:
         add si, dx
         add di, bx
         jae short L_2E6E
-        call far ptr UFONT_HELPER_2C87
+        db 9Ah
+        dw offset L_2C87
+        dw seg CODE
 L_2E6E:
         dec word ptr [bp-0Ch]
         jne short L_2E2B
@@ -2969,7 +5530,9 @@ L_2E95:
 L_2E98:
         inc di
         jae short L_2EA0
-        call far ptr UFONT_HELPER_2C87
+        db 9Ah
+        dw offset L_2C87
+        dw seg CODE
 L_2EA0:
         loop L_2E84
         pop cx
@@ -2981,18 +5544,23 @@ L_2EAD:
         add si, dx
         add di, bx
         jae short L_2EB8
-        call far ptr UFONT_HELPER_2C87
+        db 9Ah
+        dw offset L_2C87
+        dw seg CODE
 L_2EB8:
         dec word ptr [bp-0Ch]
         jne short L_2E75
 L_2EBD:
         test word ptr [bp-30h], 5
         jne short L_2EC7
-        jmp near ptr L_2F78
+        db 0E9h
+        dw L_2F78 - $ - 2
 L_2EC7:
         mov ax, word ptr [bp-28h]
         push ax
-        call far ptr UFONT_RESOLVE_FONT_SLOT_ABI
+        db 9Ah
+        dw offset L_019D
+        dw seg CODE
         mov si, bx
         mov ax, dx
         mov ds, ax
@@ -3051,7 +5619,9 @@ L_2F45:
         mov byte ptr es:[di], al
         inc di
         jae short L_2F50
-        call far ptr UFONT_HELPER_2C87
+        db 9Ah
+        dw offset L_2C87
+        dw seg CODE
 L_2F50:
         loop L_2F45
 L_2F52:
@@ -3065,7 +5635,9 @@ L_2F52:
         push ax
         mov ax, word ptr [bp+6]
         push ax
-        call far ptr DRAWGLYPH
+        db 9Ah
+        dw offset DRAWGLYPH
+        dw seg CODE
         mov ax, word ptr [bp-30h]
         mov word ptr [si+0Eh], ax
         jmp short L_2FC9
@@ -3122,6 +5694,264 @@ L_2FC9:
         mov sp, bp
         pop bp
         retf 6
+SETFONTSCALE:
+        push bp
+        mov bp, sp
+        sub sp, 2
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        mov ax, word ptr [bp+8]
+        mov word ptr [U+410h], ax
+        mov bx, word ptr [bp+6]
+        mov word ptr [U+412h], bx
+        mov word ptr [U+414h], 1
+        cmp ax, 1
+        jne short L_300D
+        cmp bx, 1
+        jne short L_300D
+        mov word ptr [U+414h], 0
+L_300D:
+        mov word ptr [bp-2], 0
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf 4
+DRAWSTRING:
+        push bp
+        mov bp, sp
+        sub sp, 92h
+        push ds
+        push es
+        push si
+        push di
+        mov ax, seg U
+        mov ds, ax
+        push ds
+        cld
+        mov ax, word ptr [bp+0Ch]
+        mov ds, ax
+        mov ax, ss
+        mov es, ax
+        mov si, word ptr [bp+0Ah]
+        mov cl, byte ptr [si]
+        xor ch, ch
+        inc si
+        mov di, bp
+        sub di, 92h
+        mov word ptr [bp+0Ch], es
+        mov word ptr [bp+0Ah], di
+        rep movsb
+        mov byte ptr es:[di], 0
+        pop ds
+        db 9Ah
+        dw offset GETACTIVEFONT
+        dw seg CODE
+        cmp ax, 0
+        jae short L_3065
+        mov word ptr [bp-2], ax
+        db 0E9h
+        dw L_3211 - $ - 2
+L_3065:
+        push ax
+        db 9Ah
+        dw offset L_019D
+        dw seg CODE
+        mov di, bx
+        mov ax, dx
+        mov es, ax
+        mov ax, word ptr es:[di+6]
+        mov word ptr [bp-10h], ax
+        mov ax, word ptr es:[di+0Ch]
+        mov word ptr [bp-12h], ax
+        mov ax, word ptr es:[di+14h]
+        mov word ptr [bp-8], ax
+        mov ax, word ptr es:[di+16h]
+        mov word ptr [bp-0Ah], ax
+        test word ptr es:[di+0Eh], 10h
+        jne short L_309A
+        mov word ptr [bp-8], 0
+L_309A:
+        cmp word ptr [U+414h], 1
+        jne short L_30B3
+        mov ax, word ptr [U+410h]
+        mul word ptr [bp+8]
+        mov word ptr [bp+8], ax
+        mov ax, word ptr [U+412h]
+        mul word ptr [bp+6]
+        mov word ptr [bp+6], ax
+L_30B3:
+        mov ax, word ptr es:[di+4]
+        push ax
+        mov ax, word ptr es:[di+2]
+        push ax
+        db 9Ah
+        dw offset L_0EA4
+        dw seg CODE
+        mov word ptr [bp-4], dx
+        mov word ptr [bp-6], bx
+        cmp ax, 0
+        je short L_30D3
+        mov word ptr [bp-2], ax
+        db 0E9h
+        dw L_3211 - $ - 2
+L_30D3:
+        mov ax, word ptr [bp-4]
+        mov ds, ax
+        mov si, word ptr [bp-6]
+        push si
+        mov si, word ptr [si+44h]
+        mov ax, seg U
+        mov es, ax
+        mov di, offset U+10h
+        mov cx, 200h
+        rep movsb
+        pop si
+        mov ax, word ptr [bp+0Ch]
+        mov es, ax
+        mov di, word ptr [bp+0Ah]
+        cld
+        mov al, 0
+        mov cx, 80h
+        repne scasb
+        sub di, word ptr [bp+0Ah]
+        dec di
+        cmp di, 0
+        ja short L_310E
+        mov word ptr [bp-2], 0
+        db 0E9h
+        dw L_3211 - $ - 2
+L_310E:
+        mov word ptr [bp-0Ch], di
+        mov word ptr [bp-0Eh], 0
+        mov ax, word ptr [bp+0Ch]
+        mov es, ax
+        mov di, word ptr [bp+0Ah]
+        mov cx, word ptr [bp-0Ch]
+L_3121:
+        mov al, byte ptr es:[di]
+        xor ah, ah
+        cmp ax, word ptr [si+24h]
+        jb short L_315B
+        cmp ax, word ptr [si+26h]
+        ja short L_315B
+        mov ax, word ptr [bp-8]
+        cmp ax, 0
+        jne short L_3158
+        mov bl, byte ptr es:[di]
+        xor bh, bh
+        sub bx, word ptr [si+24h]
+        shl bx, 1
+        add bx, offset U+10h
+        push es
+        mov ax, seg U
+        mov es, ax
+        mov ax, word ptr es:[bx]
+        pop es
+        cmp cx, 1
+        je short L_3158
+        add ax, word ptr [bp-0Ah]
+L_3158:
+        add word ptr [bp-0Eh], ax
+L_315B:
+        inc di
+        loop L_3121
+        mov bx, word ptr [bp-10h]
+        cmp bx, 108h
+        je short L_31AC
+        cmp bh, 2
+        jne short L_3176
+        mov ax, word ptr [bp-0Eh]
+        shr ax, 1
+        sub word ptr [bp+8], ax
+        jmp short L_3183
+L_3176:
+        cmp bh, 4
+        jne short L_3183
+        mov ax, word ptr [bp-0Eh]
+        sub word ptr [bp+8], ax
+        jmp short L_3183
+L_3183:
+        cmp bl, 1
+        jne short L_3190
+        mov ax, word ptr [si+52h]
+        sub word ptr [bp+6], ax
+        jmp short L_31AC
+L_3190:
+        cmp bl, 2
+        jne short L_319D
+        mov ax, word ptr [si+2Ah]
+        sub word ptr [bp+6], ax
+        jmp short L_31AC
+L_319D:
+        cmp bl, 4
+        jne short L_31AC
+        mov ax, word ptr [si+52h]
+        shr ax, 1
+        sub word ptr [bp+6], ax
+        jmp short L_31AC
+L_31AC:
+        mov ax, word ptr [bp+0Ch]
+        mov es, ax
+        mov di, word ptr [bp+0Ah]
+L_31B4:
+        mov al, byte ptr es:[di]
+        xor ah, ah
+        cmp ax, word ptr [si+24h]
+        jb short L_3206
+        cmp ax, word ptr [si+26h]
+        ja short L_3206
+        push ax
+        mov ax, word ptr [bp+8]
+        push ax
+        mov ax, word ptr [bp+6]
+        push ax
+        db 9Ah
+        dw offset DRAWGLYPH
+        dw seg CODE
+        test word ptr [bp-12h], 8
+        je short L_31E0
+        mov ax, word ptr [si+52h]
+        add word ptr [bp+6], ax
+        jmp short L_3206
+L_31E0:
+        mov ax, word ptr [bp-8]
+        cmp ax, 0
+        jne short L_3203
+        mov bl, byte ptr es:[di]
+        xor bh, bh
+        sub bx, word ptr [si+24h]
+        shl bx, 1
+        add bx, offset U+10h
+        push es
+        mov ax, seg U
+        mov es, ax
+        mov ax, word ptr es:[bx]
+        pop es
+        add ax, word ptr [bp-0Ah]
+L_3203:
+        add word ptr [bp+8], ax
+L_3206:
+        inc di
+        dec word ptr [bp-0Ch]
+        jne short L_31B4
+        mov word ptr [bp-2], 0
+L_3211:
+        mov ax, word ptr [bp-2]
+        pop di
+        pop si
+        pop es
+        pop ds
+        mov sp, bp
+        pop bp
+        retf 8
 
 CODE ends
 end
