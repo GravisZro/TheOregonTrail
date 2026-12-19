@@ -370,3 +370,22 @@ if Rank > 0 then
 
 `UARRIVAL` now matches the image instruction-for-instruction (6546/6546
 instructions, 6543 identical bytes; size `0x4340` exact).
+
+## Correction applied: `UIMAGE` command-line graphics override
+
+v2.1 added an explicit VGA override (see its README: `OREGON CGA` / `OREGON VGA`):
+
+```pascal
+if ParamCount > 0 then
+begin
+  if (ParamStr(1) = 'cga') or (ParamStr(1) = 'CGA') then
+    GraphicsColourFlag := 0
+  else if (ParamStr(1) = 'vga') or (ParamStr(1) = 'VGA') then
+    GraphicsColourFlag := 1;
+end;
+```
+
+Applied. `UIMAGE` instruction-set coverage rose from 86.1% to 91.7%
+(67 → 40 missing instructions).  The remaining difference is the reshaped
+nested `DetectGraphicsDriver` (it now receives the parent frame through the
+static link and calls into `UPCX`).

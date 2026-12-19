@@ -54,9 +54,13 @@ var
   end;
   {$F-}
 begin
-  if (ParamCount > 0) and
-     ((ParamStr(1) = 'cga') or (ParamStr(1) = 'CGA')) then
-    GraphicsColourFlag := 0;
+  if ParamCount > 0 then
+  begin
+    if (ParamStr(1) = 'cga') or (ParamStr(1) = 'CGA') then
+      GraphicsColourFlag := 0
+    else if (ParamStr(1) = 'vga') or (ParamStr(1) = 'VGA') then
+      GraphicsColourFlag := 1;
+  end;
 
   if (GraphicsColourFlag = 0) or
      (DetectGraphicsDriver = -11) then
