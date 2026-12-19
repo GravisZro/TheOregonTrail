@@ -333,7 +333,7 @@ var
     UImage.DrawImage(TerrainImage, AnimalInitial[15], $1C, $59);
     UImage.DrawImage(TerrainImage, AnimalInitial[16], $27, $3B);
     UUI.WaitSpace;
-    if QuitRequested <> 0 then
+    if DebugFlag2 <> 0 then
       Exit;
     ClearDevice;
   end;
@@ -624,8 +624,11 @@ var
     Key: Char;
   begin
     UUI.GetKey(Key);
-    if QuitRequested <> 0 then
+    if Key = #27 then
+    begin
+      DebugFlag2 := 1;
       Exit;
+    end;
     case Key of
       #13:
         Walking := Ord(Walking = 0);
@@ -763,7 +766,7 @@ var
       if KeyTimer = 0 then
       begin
         HandleKey;
-        if QuitRequested <> 0 then
+        if DebugFlag2 <> 0 then
           Exit;
         if TurnAmount > 0 then
         begin
@@ -835,7 +838,7 @@ var
         Elapsed := Elapsed + TimerTicks;
         TimerTicks := 0;
       end;
-    until (QuitRequested <> 0) or (Elapsed > 564.2);
+    until (DebugFlag2 <> 0) or (Elapsed > 564.2);
   end;
 
 { 0x06060:0x1968 -- hunting game entry point and meat result screen. }
@@ -849,12 +852,12 @@ begin
     UUI.RestorePalette;
     Exit;
   end;
-  if QuitRequested <> 0 then
+  if DebugFlag2 <> 0 then
     Exit;
   ClearDevice;
   UImage.LoadImage('terrain.pcc', TerrainImage);
   ShowHuntingInstructions;
-  if QuitRequested <> 0 then
+  if DebugFlag2 <> 0 then
   begin
     UImage.FreeImage(TerrainImage);
     Exit;
@@ -867,7 +870,7 @@ begin
   UMem.SetInterruptVector($1C, SoundPtrB);
   UImage.FreeImage(AnimalsImage);
   UImage.FreeImage(HunterImage);
-  if QuitRequested <> 0 then
+  if DebugFlag2 <> 0 then
     Exit;
   if Meat >= 3 then
     Meat := Trunc(Meat / 2.0);
