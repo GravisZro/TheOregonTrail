@@ -84,10 +84,9 @@ const
   OriginalTopTenTitle = 'Original Top Ten list';
 
 type
-  TGameName = string[12];
+  TGameName = TStr12;
 
 var
-  SelectPrefix: string;
   QuitRequested: Byte absolute UGlobals.G_1693;
   Answer: string absolute UGlobals.G_158C;
   JoystickEnabled: Boolean absolute UGlobals.G_1583;
@@ -106,41 +105,6 @@ var
   GraphicsColourFlag: Word absolute UGlobals.G_1A0E;
   ChoicePrompt: string absolute UGlobals.G_0684;
   PositionPrompt: string absolute UGlobals.G_0638;
-
-{ Local *.gam selector.  The v2.1 UUI.SelectSavedGame helper is not
-  reconstructed yet, so enumerate the save files here and return the
-  selected file name. }
-procedure SelectSavedGameFile(var Prefix: string; var Name: TGameName);
-var
-  Rec: SearchRec;
-  Names: array[0..39] of string[12];
-  Count, I, Pick: Integer;
-  Menu: string;
-  PickStr: string;
-begin
-  Name := '';
-  Count := 0;
-  FindFirst('*.gam', $3F, Rec);
-  while (DosError = 0) and (Count < 40) do
-  begin
-    Names[Count] := Rec.Name;
-    Count := Count + 1;
-    FindNext(Rec);
-  end;
-  if Count = 0 then
-    Exit;
-  Menu := '';
-  for I := 0 to Count - 1 do
-    Menu := Menu + Names[I] + '\';
-  ClearDevice;
-  UUI.CenteredText(Prefix + 'Saved Games', $A0, 0);
-  UUI.PascalText($10, $20, Menu);
-  UUI.PascalText($10, $C0, 'Enter the number of the game: ');
-  UUI.ReadInput(1, 2, '1-9', PickStr);
-  Pick := UUI.ParseChoice(PickStr);
-  if (Pick >= 1) and (Pick <= Count) then
-    Name := Names[Pick - 1];
-end;
 
 procedure ManagementOptions;
 var
@@ -235,8 +199,7 @@ var
     case Choice of
       1:
         begin
-          SelectPrefix := ErasePrefix;
-          SelectSavedGameFile(SelectPrefix, Name);
+          UUI.SelectSavedGame(ErasePrefix, Name);
           if QuitRequested <> 0 then Exit;
           if Name = '' then Exit;
           ClearDevice;

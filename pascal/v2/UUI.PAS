@@ -5,7 +5,6 @@ unit UUI;
 
 interface
 
-
 uses UGlobals;
 type
   TSaveRecord = record
@@ -73,7 +72,7 @@ procedure RestorePalette;
 function GetLocationName(Index: Byte): TStr27;
 procedure ReadGameRecords(var Recs: TSaveArray);
 procedure WriteGameRecords(Recs: TSaveArray);
-procedure SelectSavedGame(Prefix: TStr6; var Slot: Integer);
+procedure SelectSavedGame(Prefix: TStr6; var Name: TStr12);
 procedure ReadHighScores;
 procedure WriteHighScores;
 procedure ReadWriteTombstone(var Rec: TTombstone; WriteFlag: Boolean);
@@ -165,6 +164,7 @@ var
   Answer: string absolute UGlobals.G_158C;
   SavedExitProc: Pointer absolute UGlobals.G_168E;
   GameQuitFlag: Boolean absolute UGlobals.G_1693;
+  VerifyFlag: Byte absolute UGlobals.G_1692;
   OldTimerVector: Pointer absolute UGlobals.G_16AA;
   TimerVector: Pointer absolute UGlobals.G_16AE;
   DrawRect: array[0..3] of Integer absolute UGlobals.G_0BD8;
@@ -225,7 +225,8 @@ var
   TextCursorY: Word absolute UGlobals.G_1A08;
   SoundKey: Byte absolute UGlobals.G_1A0A;
   FontHandle: Integer absolute UGlobals.G_1A0C;
-  GraphicsColourFlag: Byte absolute UGlobals.G_1A0E;
+  GraphicsColourFlag: Byte absolute UGlobals.G_1A10;
+  DiskRetry: Integer absolute UGlobals.G_1A0E;
   SickCount: Byte absolute UGlobals.G_199E;
   HealthAdj: Byte absolute UGlobals.G_199F;
   ClimateZone: Byte absolute UGlobals.G_19A0;
@@ -237,13 +238,44 @@ var
 
 implementation
 
-uses Crt, Graph, Dos, UFont, UImage, UMem, UPCX;
+uses Crt, Graph, Dos, UFont, UImage, UMem, UPCX, ULicense;
 
 const
   TombstonePoly: array[0..7] of Integer = (94, 98, 100, 100, 100, 165, 94, 157);
   PanelDefaultOn: Byte = 1;
   PanelDefaultOff: Byte = 0;
   PressSpace: string[27] = 'Press SPACE BAR to continue';
+
+type
+  TPCXHeader = record
+    Reserved: array[0..3] of Byte;
+    XMin, YMin, XMax, YMax: Word;
+    Rest: array[0..115] of Byte;
+  end;
+
+  { Overlay of the licence data written by ULICENSE at DS:0x1A10.
+    Version1/Version2 live at 0x1BA8/0x1BAA and the three licence text
+    strings at 0x1BAC, 0x1C50 and 0x1CCB. }
+  TLicenseArea = record
+    Pad0: array[0..$189] of Byte;
+    LicenseFlag: Word;
+    Pad1: array[0..$B] of Byte;
+    Version1: Integer;
+    Version2: Integer;
+    Text1: string[163];
+    Text2: string[122];
+    Text3: string;
+  end;
+
+  TSettingsTail = record
+    Pad: array[0..13] of Byte;
+    Extra: string;
+  end;
+
+var
+  LicenseArea: TLicenseArea absolute UGlobals.G_1A10;
+  { The string just above SettingsName (DS:0x16DA), cleared at startup. }
+  SettingsTail: TSettingsTail absolute UGlobals.G_16CC;
 
 procedure QuitProgram;
 begin
@@ -873,18 +905,19 @@ begin
   end;
   PascalText($3A, $78, 'Press any key to continue.');
   Ch := ReadKey;
+  if Ch = #27 then
+    Halt(0);
   RestorePalette;
 end;
 
 function HandleDiskError: Word;
 var
-  Code, Retry: Integer;
+  Code: Integer;
 begin
   HandleDiskError := 1;
   Code := IOResult;
   if Code = 0 then
     Exit;
-  Retry := 0;
   HandleDiskError := 2;
   if Code = 5 then
   begin
@@ -894,8 +927,8 @@ begin
   else if Code = $A2 then
   begin
     Delay(100);
-    Retry := Retry + 1;
-    if Retry >= 5 then
+    DiskRetry := DiskRetry + 1;
+    if DiskRetry >= 6 then
     begin
       FatalDiskError($A2);
       HandleDiskError := 3;
@@ -1170,6 +1203,7 @@ var
   I: Word;
 begin
   Assign(F, 'games.rec');
+  DiskRetry := 0;
   repeat
     {$I-}
     Reset(F);
@@ -1193,6 +1227,7 @@ var
   I: Word;
 begin
   Assign(F, 'games.rec');
+  DiskRetry := 0;
   repeat
     {$I-}
     Rewrite(F);
@@ -1215,11 +1250,8 @@ end;
 
   The original signature is `(Prefix: TStr6; var Name: TStr12)`: the
   disassembly stores an empty length byte through [bp+6] and copies the
-  twelve-byte directory entry there.  The declaration is kept as
-  `var Slot: Integer` so the pre-compiled v2.0-era USETUP/UOPTIONS units
-  still link; `Byte(Slot) := 0` / `Move(..., Slot, 12)` emit exactly the
-  same code as the original string stores. }
-procedure SelectSavedGame(Prefix: TStr6; var Slot: Integer);
+  twelve-byte directory entry there. }
+procedure SelectSavedGame(Prefix: TStr6; var Name: TStr12);
 var
   Entry: string[13];
   Prompt: string;
@@ -1232,7 +1264,7 @@ var
   Selected, Done, MoreFiles: Boolean;
 begin
   Selected := False;
-  Byte(Slot) := 0;
+  Name[0] := #0;
   MoreFiles := False;
   ClearDevice;
   CenteredText(Prefix + 'Saved Games', $A0, 0);
@@ -1297,7 +1329,7 @@ begin
       begin
         Done := True;
         Selected := True;
-        Move(Names[Choice], Slot, 12);
+        Move(Names[Choice], Name, 12);
       end;
     until Done;
   until Selected;
@@ -1309,7 +1341,7 @@ var
   F: file of TScoreTable;
 begin
   Assign(F, 'hiscores.rec');
-  Code := 0;
+  DiskRetry := 0;
   repeat
     {$I-}
     Reset(F);
@@ -1318,11 +1350,10 @@ begin
   until (Code = 1) or (Code = 3);
   if Code = 1 then
   begin
-    {$I-}
-    Read(F, HighScores);
-    {$I+}
-    if IOResult <> 0 then
-      Code := 3;
+    if Eof(F) then
+      Code := 3
+    else
+      Read(F, HighScores);
     Close(F);
   end;
   if Code = 3 then
@@ -1337,6 +1368,7 @@ begin
   if GameQuitFlag then
     Exit;
   Assign(F, 'hiscores.rec');
+  DiskRetry := 0;
   repeat
     {$I-}
     Rewrite(F);
@@ -1365,6 +1397,7 @@ begin
   if GameQuitFlag then
     Exit;
   Assign(F, 'TOMB.REC');
+  DiskRetry := 0;
   repeat
     {$I-}
     Reset(F);
@@ -1373,8 +1406,11 @@ begin
   until (Code = 1) or (Code = 3);
   if Code = 1 then
   begin
-    for I := 0 to 1 do
-      Read(F, Data[I]);
+    if Eof(F) then
+      Code := 3
+    else
+      for I := 0 to 1 do
+        Read(F, Data[I]);
     Close(F);
   end
   else
@@ -1394,6 +1430,7 @@ begin
   else
   begin
     Move(Rec, Data[Idx], $37);
+    DiskRetry := 0;
     repeat
       {$I-}
       Rewrite(F);
@@ -1944,6 +1981,56 @@ begin
   HealthAdj := 0;
 end;
 
+procedure FilterString(Src: string; var Dest: string);
+var
+  I: Word;
+begin
+  I := 0;
+  Dest := '';
+  while Src[I] <> #0 do
+  begin
+    Dest := Dest + Src[I];
+    I := I + 1;
+  end;
+end;
+
+{$F+}
+procedure ShowLogoImage(FileName: string);
+var
+  X, Y: Integer;
+  Code: Integer;
+  ImageData: Pointer;
+  Header: TPCXHeader;
+begin
+  Code := UPCX.GetImageHeader(FileName, Header);
+  Code := UPCX.LoadImage(1, @ImageData, 8,
+    Header.XMax - Header.XMin + 1,
+    Header.YMax - Header.YMin + 1);
+  Code := UPCX.DecodeImageEx(FileName, ImageData);
+  SetFillStyle(1, $F);
+  Bar(0, 0, $13F, $C7);
+  X := 0;
+  while X <= $140 do
+  begin
+    if X > $13F then
+      X := $13F;
+    Y := 0;
+    while Y < (Header.YMax - Header.YMin - 1) do
+    begin
+      if (Y mod 4) = 0 then
+        Code := UPCX.PutImage(ImageData, Header.XMax - X, Header.YMin + Y,
+          0, Y + $4B, X, Y + $4B + 1, 0)
+      else
+        Code := UPCX.PutImage(ImageData, Header.XMin, Header.YMin + Y,
+          $13F - X, Y + $4B, $13F, Y + $4B + 1, 0);
+      Y := Y + 2;
+    end;
+    X := X + 8;
+  end;
+  Code := UPCX.FreeImage(ImageData);
+end;
+{$F-}
+
 procedure ShowLogo;
 var
   EndPtr: LongInt;
@@ -1957,7 +2044,11 @@ begin
 end;
 
 procedure ShutdownProgram;
+var
+  LicDone: Boolean;
 begin
+  LicDone := ULicense.Done;
+  UMem.SetVerifyFlag(VerifyFlag);
   ExitProc := SavedExitProc;
   CloseGraph;
   UImage.FreeImage(BannerImage);
@@ -1978,6 +2069,8 @@ begin
         end;
       $CB:
         WriteLn('Not enough memory.');
+      $FF:
+        WriteLn(#3#7);
     else
       begin
         WriteLn('Error: ', ExitCode);
@@ -1989,9 +2082,12 @@ end;
 procedure InitializeProgram;
 var
   Mem: LongInt;
+  Licensed: Boolean;
+  Pad1: Byte;
   R: Word;
   PadW: Word;
   Ch: Char;
+  PadB: Byte;
   PadS: string;
   Path: string[79];
 procedure ReadJoyCalFile;
@@ -2001,6 +2097,7 @@ var
   Code: Word;
 begin
   Assign(F, 'JOYCAL.REC');
+  DiskRetry := 0;
   repeat
     {$I-}
     Reset(F);
@@ -2009,42 +2106,48 @@ begin
   until (Code = 1) or (Code = 3);
   if Code = 1 then
   begin
-    Read(F, Data);
+    if Eof(F) then
+      Code := 3
+    else
+      Read(F, Data);
     Close(F);
+  end;
+  if Code = 1 then
+  begin
     JoyXMin := Data.XMin;
     JoyXMax := Data.XMax;
     JoyYMin := Data.YMin;
     JoyYMax := Data.YMax;
     JoystickSaved := Data.Flag;
+  end
+  else
+  begin
+    JoyXMin := 6;
+    JoyXMax := 15;
+    JoyYMin := 6;
+    JoyYMax := 15;
   end;
 end;
 
+procedure ShowLogoDlg;
+var
+  Lic1, Lic2, VerText, Lic3: string;
+  Pad: Word;
+  PadA: Byte;
+  S1: string[2];
+  PadB: Byte;
+  S2: string[2];
 begin
-  Mem := MemAvail;
-  if Mem < $88B8 then
-  begin
-    WriteLn('Your computer must have at least 512K memory to run Oregon Trail.');
-    Halt(0);
-  end;
-  SavedExitProc := ExitProc;
-  ExitProc := @ShutdownProgram;
-  SoundKey := $13;
-  InputResult := 4;
-  SoundFlag := 1;
-  GraphicsColourFlag := 1;
-  UImage.InitialiseGraphics;
-  ClearDevice;
-  LoadFont('BIT8X8.GFT');
-  R := UFont.SetFontColors(3, 0);
   if GraphicsColourFlag <> 0 then
   begin
     SetRGBPalette(0, 0, 0, 0);
-    R := UPCX.DisplayImage('LOGO.256', 0, 0, 0);
+    ShowLogoImage('LOGO.256');
     Path := UMem.ResolveFilePath('OTMCGA.PCL', '');
     while Length(Path) = 0 do
     begin
       DrawResultPanel($2E, $50, $112, $8F);
-      PascalText($3A, $5A, ' Please insert The Oregon\      Trail Disk 2.\\\Press any key to continue.');
+      PascalText($3A, $5A,
+        ' Please insert The Oregon\      Trail Disk 2.\\\Press any key to continue.');
       Ch := ReadKey;
       RestorePalette;
       Path := UMem.ResolveFilePath('OTMCGA.PCL', '');
@@ -2053,21 +2156,59 @@ begin
   else
   begin
     SetBkColor(0);
-    R := UPCX.DisplayImage('LOGO.004', 0, 0, 0);
+    ShowLogoImage('LOGO.004');
   end;
+  SetTextAttr(0, 3);
+  Lic2 := '';
+  Pad := 0;
+  FilterString(LicenseArea.Text3, Lic2);
+  CenteredText(Lic2, $A0, $1E);
+  Str(LicenseArea.Version1, S1);
+  Str(LicenseArea.Version2, S2);
+  VerText := 'Version ' + S1 + '.' + S2;
+  CenteredText(VerText, $A0, $29);
+  FilterString(LicenseArea.Text1, Lic3);
+  CenteredText(Lic3, $A0, $B4);
+  if LicenseArea.LicenseFlag = 1 then
+  begin
+    FilterString(LicenseArea.Text2, Lic1);
+    CenteredText('This product is licensed to:', $A0, $96);
+    CenteredText(Lic1, $A0, $A2);
+  end;
+  SetTextAttr(3, 0);
+end;
+
+begin
+  Licensed := ULicense.Check(Pointer($132), 1);
+  Mem := MemAvail;
+  if Mem < $88B8 then
+  begin
+    WriteLn('Your computer must have at least 512K memory to run Oregon Trail.');
+    Halt(0);
+  end;
+  SavedExitProc := ExitProc;
+  UMem.GetVerifyFlag(VerifyFlag);
+  ExitProc := @ShutdownProgram;
+  SoundKey := $13;
+  InputResult := 4;
+  SoundFlag := 1;
+  GraphicsColourFlag := 1;
+  SettingsTail.Extra := '';
+  UImage.InitialiseGraphics;
+  ClearDevice;
+  LoadFont('BIT8X8.GFT');
+  R := UFont.SetFontColors(3, 0);
+  ShowLogoDlg;
   UImage.LoadImage('banner.pcc', BannerImage);
   PanelActive := PanelDefaultOff;
   ReadHighScores;
   SettingsName := 'global.pit';
-  JoyXMin := 6;
-  JoyXMax := 15;
-  JoyYMin := 6;
-  JoyYMax := 15;
   if ParamStr(1) <> 'nojoy' then
     ReadJoyCalFile;
   JoystickCalibrated := Ord(DetectJoystick);
   UMem.GetInterruptVector($1C, OldTimerVector);
   TimerVector := @TimerISR;
+  UMem.SetVerifyFlag(0);
 end;
 
 end.

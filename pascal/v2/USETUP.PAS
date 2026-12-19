@@ -677,8 +677,7 @@ end;
 procedure LoadOrCreateGame;
 var
   SR: SearchRec;                { bp-0x2C }
-  GameName: string[12];         { bp-0x3A }
-  Slot: Integer absolute GameName;
+  GameName: TStr12;             { bp-0x3A }
   SaveFile: file of TSaveState; { bp-0xBA }
   NewGame: Boolean;             { bp-0xBB }
   Errors: Integer;              { bp-0xBE }
@@ -696,7 +695,7 @@ begin
     begin
       FindNext(SR);
       if DosError = 0 then
-        UUI.SelectSavedGame(EmptyPrefix, Slot);
+        UUI.SelectSavedGame(EmptyPrefix, GameName);
       if QuitRequested <> 0 then Exit;
       {$I-}
       Assign(SaveFile, GameName);

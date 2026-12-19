@@ -6,6 +6,9 @@ unit UGlobals;
 
 interface
 
+type
+  TStr12 = string[12];
+
 var
   G_0000: array[0..1] of Byte;
   G_0002: array[0..1] of Byte;
@@ -39,6 +42,7 @@ var
   G_158C: array[0..255] of Byte;
   G_168C: array[0..1] of Byte;
   G_168E: array[0..3] of Byte;
+  G_1692: array[0..0] of Byte;
   G_1693: array[0..0] of Byte;
   G_16AA: array[0..3] of Byte;
   G_16AE: array[0..3] of Byte;

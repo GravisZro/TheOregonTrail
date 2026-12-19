@@ -10,6 +10,8 @@ interface
 procedure GetInterruptVector(IntNo: Byte; var Vector: Pointer);
 procedure SetInterruptVector(IntNo: Byte; Vector: Pointer);
 function ResolveFilePath(FileName: string; SearchPath: string): string;
+procedure GetVerifyFlag(var Flag: Byte);
+procedure SetVerifyFlag(Flag: Byte);
 
 implementation
 
@@ -18,5 +20,7 @@ implementation
 procedure GetInterruptVector(IntNo: Byte; var Vector: Pointer); external;
 procedure SetInterruptVector(IntNo: Byte; Vector: Pointer); external;
 function ResolveFilePath(FileName: string; SearchPath: string): string; external;
+procedure GetVerifyFlag(var Flag: Byte); external;
+procedure SetVerifyFlag(Flag: Byte); external;
 
 end.
