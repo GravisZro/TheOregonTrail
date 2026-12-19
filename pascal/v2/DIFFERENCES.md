@@ -389,3 +389,30 @@ Applied. `UIMAGE` instruction-set coverage rose from 86.1% to 91.7%
 (67 → 40 missing instructions).  The remaining difference is the reshaped
 nested `DetectGraphicsDriver` (it now receives the parent frame through the
 static link and calls into `UPCX`).
+
+## Correction applied: `USETUP` 20-oxen limit
+
+v2.1 wrapped the oxen prompt in a validation loop mirroring the food prompt:
+
+```pascal
+UImage.DrawImage(SuppliesImage, ImageRects[1], $A3, $83);
+repeat
+  UUI.PascalText(StoreX + $0A, $3B, OxenPromptText);
+  SavedY := CursorY;
+  UUI.ReadChoice(1, 2, DigitChoices, Answer);
+  if QuitRequested <> 0 then Exit;
+  Count := UUI.ParseChoice(Answer) * 2;
+  if Count > 20 then
+  begin
+    UUI.ClearRegion(StoreX + $0A, $26, $13F, SavedY);
+    UUI.PascalText(StoreX + $0A, $3B, OxenLimitText);
+    UUI.WaitSpace;
+    UUI.ClearRegion(StoreX + $0A, $23, $13F, SavedY);
+    if QuitRequested <> 0 then Exit;
+    ShowBill;
+  end;
+until Count <= 20;
+```
+
+with `OxenLimitText = 'You may only take 20 oxen.'`.  `USETUP` coverage rose
+from 97.1% to 98.4%.

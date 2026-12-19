@@ -74,6 +74,7 @@ const
   FoodQuestionText = '\How many pounds of food do\you want? ';
   DigitChoices = '0-9';
   FoodLimitText = 'Your wagon may only carry\2000 pounds of food.';
+  OxenLimitText = 'You may only take 20 oxen.';
   ClothingPromptText =
     'You''ll need warm clothing in\the mountains.  I recommend\taking at least 2 sets of\' +
     'clothes per person.  Each\set is $10.00.\\How many sets of clothes do\you want? ';
@@ -404,11 +405,27 @@ var
 
   { 0x0d080:0x0f5b -- buy oxen. }
   procedure BuyOxen;
+  var
+    Count: Integer;             { bp-2 }
+    SavedY: Word;               { bp-4 }
   begin
     UImage.DrawImage(SuppliesImage, ImageRects[1], $A3, $83);
-    UUI.PascalText(StoreX + $0A, $3B, OxenPromptText);
-    UUI.ReadChoice(1, 1, OxenChoices, Answer);
-    if QuitRequested <> 0 then Exit;
+    repeat
+      UUI.PascalText(StoreX + $0A, $3B, OxenPromptText);
+      SavedY := CursorY;
+      UUI.ReadChoice(1, 2, DigitChoices, Answer);
+      if QuitRequested <> 0 then Exit;
+      Count := UUI.ParseChoice(Answer) * 2;
+      if Count > 20 then
+      begin
+        UUI.ClearRegion(StoreX + $0A, $26, $13F, SavedY);
+        UUI.PascalText(StoreX + $0A, $3B, OxenLimitText);
+        UUI.WaitSpace;
+        UUI.ClearRegion(StoreX + $0A, $23, $13F, SavedY);
+        if QuitRequested <> 0 then Exit;
+        ShowBill;
+      end;
+    until Count <= 20;
     Costs[1] := UUI.ParseChoice(Answer) * 40;
     OxenCount := UUI.ParseChoice(Answer) * 2;
   end;
