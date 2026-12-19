@@ -2,7 +2,7 @@
 
 ## 1. Executable container and unpacking
 
-`original/OREGON.EXE` is a 16-bit MZ executable compressed with **LZEXE v0.91**
+`original/v2.0/OREGON.EXE` is a 16-bit MZ executable compressed with **LZEXE v0.91**
 (`LZ91` signature at file offset `0x1c`).  The MZ header has:
 
 - `e_cparhdr = 2` (32-byte header)
@@ -120,7 +120,7 @@ Extracted values (`src/game_data.h`):
 
 ## 4. Resource files
 
-All resources in `original/` are embedded byte-for-byte as C arrays in
+All resources in `original/v2.0/` are embedded byte-for-byte as C arrays in
 `src/assets_data.cpp` (`tools/generate_assets.py`):
 
 - `OTMCGA.PCL` (321139 bytes): Genus `pcxLib` archive, 28 PCX images.

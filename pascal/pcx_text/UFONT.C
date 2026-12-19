@@ -65,7 +65,7 @@
  *
  * Linked build (Turbo Pascal 5.0 + TASM 2.01):
  *
- *   TASM UFONTASM.ASM
+ *   TCC ... -c UFONT.C
  *   TPC UFONT.PAS
  *
  * This file is the plain C implementation and can be compiled with Turbo C
@@ -535,10 +535,75 @@ static void mem_wr16(FarPtr p, uint16_t off, uint16_t v)
   *q = v;
 }
 
-/* Real-mode INT wrapper is implemented in UFONTASM.ASM (UFONT_X86_INT):
-   Turbo C's _BP pseudo-register assignment clobbers the C frame pointer,
-   so the register save/restore and INT instruction live in assembly. */
+/* Real-mode software-interrupt wrapper.  Turbo C's pseudo-register aliases
+   load the saved X86Regs into the CPU registers and geninterrupt() with a
+   constant vector emits the single INT instruction.  SI stages BX because the
+   far-pointer accesses use ES:BX, and DI preserves the C frame pointer while
+   the interrupt may replace BP (notably INT 10h AH=11h, which returns the BIOS
+   font pointer in ES:BP).  The frame pointer is restored before the result
+   fields and flags are stored. */
+#ifdef __TURBOC__
+#  define UFONT_LOAD_INT_REGS(r)                                                                                       \
+    do                                                                                                                 \
+    {                                                                                                                  \
+      _AX = (r)->ax;                                                                                                   \
+      _CX = (r)->cx;                                                                                                   \
+      _DX = (r)->dx;                                                                                                   \
+      _SI = (r)->bx;                                                                                                   \
+      _DS = (r)->ds;                                                                                                   \
+      _ES = (r)->es;                                                                                                   \
+      _BX = _SI;                                                                                                       \
+    }                                                                                                                  \
+    while (0)
+
+static void ufont_x86_int(uint8_t vec, X86Regs UFONT_FAR* r)
+{
+  uint16_t save_ds, save_es;
+  uint16_t out_ax, out_bx, out_flags;
+
+  save_ds = _DS;
+  save_es = _ES;
+  _DI = _BP;
+  switch (vec)
+  {
+    case 0x10:
+      UFONT_LOAD_INT_REGS(r);
+      geninterrupt(0x10);
+      break;
+    case 0x21:
+      UFONT_LOAD_INT_REGS(r);
+      geninterrupt(0x21);
+      break;
+    case 0x67:
+      UFONT_LOAD_INT_REGS(r);
+      geninterrupt(0x67);
+      break;
+    default:
+      UFONT_LOAD_INT_REGS(r);
+      break;
+  }
+  _SI = _BP;
+  _BP = _DI;
+  _DI = _ES;
+  out_ax = _AX;
+  out_bx = _BX;
+  out_flags = _FLAGS;
+  r->ax = out_ax;
+  r->bx = out_bx;
+  r->cx = _CX;
+  r->dx = _DX;
+  if (vec == 0x10)
+    r->bp = _SI;
+  r->ds = _DS;
+  r->es = _DI;
+  r->flags = out_flags;
+  _DS = save_ds;
+  _ES = save_es;
+}
+#  undef UFONT_LOAD_INT_REGS
+#else
 void ufont_x86_int(uint8_t vec, X86Regs UFONT_FAR* r);
+#endif
 
 /* Far pointer to a C object in the real-mode program's data/stack segment. */
 static FarPtr farptr_of(const void UFONT_FAR* ptr)
@@ -597,7 +662,7 @@ typedef struct UFONT_PACKED
   int16_t first_bank_valid;
 } GlyphContext;
 
-/* Layout contract consumed by UFONTASM.ASM's raw-callback dispatcher. */
+/* Packed layout used by the rasterizer callbacks and GlyphContext ABI. */
 typedef char ufont_assert_ctx_size[LAYOUT_ASSERT((sizeof(GlyphContext) == 0x35))];
 typedef char ufont_assert_ctx_x[LAYOUT_ASSERT((offsetof(GlyphContext, x) == 0))];
 typedef char ufont_assert_ctx_y[LAYOUT_ASSERT((offsetof(GlyphContext, y) == 2))];
@@ -627,17 +692,9 @@ static int ufont_resolve_font_slot(uint16_t slot, TSlotRec UFONT_FAR* UFONT_FAR*
 int SetPage(uint16_t page);
 void InitLibrary(void);
 
-/* =========================================================================
- * 0x150C0:0922 -- SetMdaCrtcMode raw assembly is in UFONTASM.ASM.
- * ========================================================================= */
-extern void ufont_set_mda_crtc_mode(uint8_t mode);
-
-/* =========================================================================
- * 0x150C0:191E..0x2FDA -- mode callbacks and bank-switch helpers are the
- * original raw assembly routines in UFONTASM.ASM, invoked from DrawGlyph
- * through the relocated frame dispatcher UFONT_RUN_CALLBACK.
- * ========================================================================= */
-extern int ufont_run_callback(uint16_t callback_ofs, GlyphContext UFONT_FAR* ctx);
+/* Hardware helpers and rasterizer callbacks (ported from raw assembly). */
+static void ufont_set_mda_crtc_mode(uint8_t mode);
+static int ufont_run_callback(uint16_t callback_ofs, GlyphContext UFONT_FAR* ctx);
 static int ufont_set_video_control(uint16_t value);
 int SelectFont(uint16_t handle);
 int GetActiveFont(void);
@@ -669,6 +726,50 @@ void InstallDrivers(void);
 
 int SetFontScale(uint16_t x_scale, uint16_t y_scale);
 int DrawString(FarPtr str, uint16_t x, uint16_t y);
+
+/* Video-card-specific helpers and rasterizer callbacks. */
+#include "video/vcommon.c"
+#include "video/cga.c"
+#include "video/ega.c"
+#include "video/vga.c"
+#include "video/hercules.c"
+#include "video/trident.c"
+#include "video/gcreg9.c"
+#include "video/tseng.c"
+
+static int ufont_run_callback(uint16_t callback_ofs, GlyphContext UFONT_FAR* ctx)
+{
+  switch (callback_ofs)
+  {
+    case 0x191E:
+      ufont_cb_cga4(ctx);
+      break;
+    case 0x1CDE:
+      ufont_cb_cga2(ctx);
+      break;
+    case 0x1F7C:
+      ufont_cb_ega_planar(ctx);
+      break;
+    case 0x224E:
+      ufont_cb_vga256(ctx);
+      break;
+    case 0x2416:
+      ufont_cb_hercules(ctx);
+      break;
+    case 0x26FD:
+      ufont_cb_banked_3cd(ctx);
+      break;
+    case 0x2A29:
+      ufont_cb_gc_reg9(ctx);
+      break;
+    case 0x2CD7:
+      ufont_cb_tseng(ctx);
+      break;
+    default:
+      break;
+  }
+  return 0;
+}
 
 /* =========================================================================
  * 0x150C0:010A -- Resolve mode index 0..21 to its display-mode record.
@@ -2373,8 +2474,7 @@ int DrawString(FarPtr str, uint16_t x, uint16_t y)
       }
       else
       {
-        adv = ((uint16_t)U.font_buffer[(ch - first_char) * 2 + 1] << 8) |
-                         U.font_buffer[(ch - first_char) * 2];
+        adv = ((uint16_t)U.font_buffer[(ch - first_char) * 2 + 1] << 8) | U.font_buffer[(ch - first_char) * 2];
         if (i < (int)len - 1)
           adv += spacing;
       }
@@ -2415,8 +2515,7 @@ int DrawString(FarPtr str, uint16_t x, uint16_t y)
         if (fixed_advance != 0)
           adv = fixed_advance;
         else
-          adv = ((uint16_t)U.font_buffer[(ch - first_char) * 2 + 1] << 8) |
-                           U.font_buffer[(ch - first_char) * 2];
+          adv = ((uint16_t)U.font_buffer[(ch - first_char) * 2 + 1] << 8) | U.font_buffer[(ch - first_char) * 2];
         if (fixed_advance == 0)
           adv += spacing;
         x += adv;

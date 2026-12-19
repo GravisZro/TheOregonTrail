@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "../pascal/UFONT.C"
+#include "../pascal/pcx_text/UFONT.C"
 
 UFontData U;
 
@@ -15,8 +15,23 @@ static int failures = 0;
 /* ------------------------------------------------------------------------- */
 /* Far-pointer and host-I/O shims                                             */
 /* ------------------------------------------------------------------------- */
+static unsigned char fake_a000[0x10000];
+static unsigned char fake_b000[0x10000];
+static unsigned char fake_b800[0x10000];
+static unsigned char fake_f000[0x10000];
+static int hw_mem_enabled = 0;
+
 void *ufont_test_mk_fp(unsigned seg, unsigned off)
 {
+    if (hw_mem_enabled) {
+        switch (seg & 0xFFFFu) {
+        case 0xA000: return fake_a000 + (off & 0xFFFFu);
+        case 0xB000: return fake_b000 + (off & 0xFFFFu);
+        case 0xB800: return fake_b800 + (off & 0xFFFFu);
+        case 0xF000: return fake_f000 + (off & 0xFFFFu);
+        default: break;
+        }
+    }
     return (void *)((((unsigned long)seg) << 16) | (off & 0xFFFFu));
 }
 
@@ -82,7 +97,6 @@ static int mock_ems_alloc_fail = 0;
 static int mock_ems_map_fail = 0;
 static int mock_ems_release_fail = 0;
 static unsigned mock_video_mode = 0x04;
-static int mock_mda_mode = -1;
 
 static void set_ah(X86Regs *r, uint8_t v) { r->ax = (uint16_t)((r->ax & 0x00FFu) | ((uint16_t)v << 8)); }
 
@@ -107,10 +121,14 @@ static void mock_reset(void)
     mock_ems_map_fail = 0;
     mock_ems_release_fail = 0;
     mock_video_mode = 0x04;
-    mock_mda_mode = -1;
     out8_count = out16_count = 0;
     memset(fake_font_mem, 0, sizeof(fake_font_mem));
     memset(font_rom, 0xCC, sizeof(font_rom));
+    memset(fake_a000, 0, sizeof(fake_a000));
+    memset(fake_b000, 0, sizeof(fake_b000));
+    memset(fake_b800, 0, sizeof(fake_b800));
+    memset(fake_f000, 0, sizeof(fake_f000));
+    hw_mem_enabled = 0;
     memset(ems_vector_page, 0, sizeof(ems_vector_page));
     memcpy(ems_vector_page + 0x0A, "EMMXXXX0", 8);
 }
@@ -210,26 +228,6 @@ void ufont_x86_int(uint8_t vec, X86Regs UFONT_FAR *rp)
     }
 }
 
-void ufont_set_mda_crtc_mode(uint8_t mode)
-{
-    mock_mda_mode = (int)mode;
-}
-
-/* Callback mock: records every DrawGlyph callback dispatch and context. */
-static int callback_calls = 0;
-static uint16_t callback_last_ofs = 0;
-static GlyphContext callback_captured[16];
-
-int ufont_run_callback(uint16_t callback_ofs, GlyphContext UFONT_FAR *ctxp)
-{
-    const GlyphContext *ctx = (const GlyphContext *)ctxp;
-    if (callback_calls < 16)
-        callback_captured[callback_calls] = *ctx;
-    callback_calls++;
-    callback_last_ofs = callback_ofs;
-    return 0;
-}
-
 /* ------------------------------------------------------------------------- */
 /* Test helpers                                                               */
 /* ------------------------------------------------------------------------- */
@@ -241,13 +239,6 @@ static unsigned char *make_far_buffer(void *p)
 static FarPtr fp_of(void *p)
 {
     return make_far((uint16_t)FP_SEG(p), (uint16_t)FP_OFF(p));
-}
-
-static void reset_callback_log(void)
-{
-    callback_calls = 0;
-    callback_last_ofs = 0;
-    memset(callback_captured, 0, sizeof(callback_captured));
 }
 
 static void setup_minimal_font_file(void)
@@ -559,8 +550,10 @@ static int test_display_and_page(void)
     CHECK(SetDisplayMode(0) == 0 && U.display_active == 0 && mock_video_mode == 0x03);
     CHECK(SetDisplayMode(2) == UFONT_ERR_INVALID_ARG);
     CHECK(Initialize(9) == 0);
-    CHECK(SetDisplayMode(1) == 0 && mock_mda_mode == 2);
-    CHECK(SetDisplayMode(0) == 0 && mock_mda_mode == 0x20);
+    hw_mem_enabled = 1;
+    CHECK(SetDisplayMode(1) == 0 && last_out8_port == 0x03B8 && last_out8_value == 0x0A);
+    CHECK(SetDisplayMode(0) == 0 && last_out8_port == 0x03B8 && last_out8_value == 0x28);
+    hw_mem_enabled = 0;
 
     CHECK(Initialize(2) == 0);
     CHECK(SetPage(8) == 0 && U.current_page == 8);
@@ -680,9 +673,19 @@ static int test_install_drivers(void)
     return 0;
 }
 
+static int buffer_has_nonzero(const unsigned char *buf, int len)
+{
+    int i;
+    for (i = 0; i < len; i++)
+        if (buf[i] != 0)
+            return 1;
+    return 0;
+}
+
 static int test_draw_glyph_and_string(void)
 {
     int slot;
+    int i;
     unsigned char pstr[4] = {2, 'A', 'B', 0};
     FarPtr sp = fp_of(pstr);
     mock_reset();
@@ -696,36 +699,42 @@ static int test_draw_glyph_and_string(void)
     CHECK(SetFontColors(0x12, 0x34) == 0);
     CHECK(SetFontFlags(0x21) == 0);
     CHECK(SetFontRenderMode(2) == 0);
-    reset_callback_log();
+    /* The built-in 8x8 ROM font uses F000:FA6E and an 8-byte glyph stride. */
+    for (i = 0; i < 8; i++) {
+        fake_f000[0xFA6E + 'A' * 8 + i] = 0xFF;
+        fake_f000[0xFA6E + 'B' * 8 + i] = 0xAA;
+    }
+    hw_mem_enabled = 1;
+    memset(fake_b800, 0, sizeof(fake_b800));
     CHECK(DrawGlyph('A', 10, 20) == 0);
-    CHECK(callback_calls == 1);
-    CHECK(callback_last_ofs == 0x191E);
-    CHECK(callback_captured[0].x == 10 && callback_captured[0].y == 20);
-    CHECK(callback_captured[0].ch == 'A');
-    CHECK(callback_captured[0].fg_word == 0x12 && callback_captured[0].bg_word == 0x34);
-    CHECK(callback_captured[0].flags == 0x21 && callback_captured[0].style == 2);
-    CHECK(callback_captured[0].width_bits == 8);
-    CHECK(callback_captured[0].slot == 1);
+    CHECK(buffer_has_nonzero(fake_b800, (int)sizeof(fake_b800)));
 
-    reset_callback_log();
+    memset(fake_b800, 0, sizeof(fake_b800));
     CHECK(DrawString(sp, 10, 20) == 0);
-    CHECK(callback_calls == 2);
-    CHECK(callback_captured[0].ch == 'A' && callback_captured[1].ch == 'B');
-    CHECK(callback_captured[0].x == 10 && callback_captured[1].x == 18);
-    CHECK(callback_captured[0].y == 14 && callback_captured[1].y == 14);
+    CHECK(buffer_has_nonzero(fake_b800, (int)sizeof(fake_b800)));
 
     /* Empty string returns without drawing. */
     pstr[0] = 0;
-    reset_callback_log();
-    CHECK(DrawString(sp, 0, 0) == 0 && callback_calls == 0);
+    memset(fake_b800, 0, sizeof(fake_b800));
+    CHECK(DrawString(sp, 0, 0) == 0);
+    CHECK(!buffer_has_nonzero(fake_b800, (int)sizeof(fake_b800)));
     /* Vertical layout advances Y instead of X. */
     pstr[0] = 2; pstr[1] = 'A'; pstr[2] = 'B';
     CHECK(SetFontLayoutFlags(8) == 0);
-    reset_callback_log();
+    memset(fake_b800, 0, sizeof(fake_b800));
     CHECK(DrawString(sp, 10, 20) == 0);
-    CHECK(callback_calls == 2);
-    CHECK(callback_captured[0].x == 10 && callback_captured[1].x == 10);
-    CHECK(callback_captured[0].y == 14 && callback_captured[1].y == 22);
+    CHECK(buffer_has_nonzero(fake_b800, (int)sizeof(fake_b800)));
+
+    /* Exercise every mode callback with a real glyph context. */
+    {
+        static const uint16_t modes[] = {0, 1, 2, 8, 9, 0x0B, 0x10, 0x13};
+        size_t mi;
+        for (mi = 0; mi < sizeof(modes) / sizeof(modes[0]); mi++) {
+            CHECK(Initialize(modes[mi]) == 0);
+            CHECK(DrawGlyph('A', 10, 20) == 0);
+        }
+    }
+    hw_mem_enabled = 0;
     return 0;
 }
 

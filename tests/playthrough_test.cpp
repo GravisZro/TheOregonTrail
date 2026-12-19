@@ -1313,7 +1313,7 @@ static bool scenarioMatches(const std::string& name, const std::string& token)
 }
 
 int main(int argc, char** argv) {
-    std::string sourceDir = argc >= 2 ? argv[1] : "original";
+    std::string sourceDir = argc >= 2 ? argv[1] : "original/v2.0";
     std::string unpacked = argc >= 3 ? argv[2] : "re/oregon_unpacked.bin";
     HostPalette pal;
     if (!loadPalette(sourceDir, pal)) {

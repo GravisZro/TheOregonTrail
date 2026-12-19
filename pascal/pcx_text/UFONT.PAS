@@ -1,11 +1,11 @@
 unit UFONT;
 
-{ Turbo Pascal 5.0 invocation stub for the original C/assembly UFONT
-  module.  UFONT.C is compiled with Turbo C 2.01 to UFONT.ASM,
-  normalized to UFONTASM.ASM with normalize_tc_asm.py, assembled with TASM
-  2.01 into UFONTASM.OBJ, and linked here with the L directive.
-  The F+ directive makes the unit initialization call InitLibrary far, producing the
-  original 11-byte unit-init stub:
+{ Turbo Pascal 5.0 invocation stub for the UFONT module. BUILD.BAT links
+  the plain C build (UFONT.C -> UFONT.OBJ, with a tiny placeholder
+  UFONTASM.OBJ assembled from UFONTNIL.ASM) by default, or UFONT.ASM ->
+  UFONTASM.OBJ with a tiny placeholder UFONT.OBJ when run as
+  "BUILD.BAT /asm". The F+ directive makes the unit initialization call
+  InitLibrary far, producing the original 11-byte unit-init stub:
     push bp; mov bp,sp; push cs; call InitLibrary; mov sp,bp; pop bp; retf
   The large private data block U and the VersionChars string constant are
   declared here because the Turbo Pascal 5.0 linker cannot merge Turbo C data
@@ -46,6 +46,7 @@ const
 var
   U: array[0..$C6D] of Byte;
 
+{$L UFONT.OBJ}
 {$L UFONTASM.OBJ}
 
 procedure InitLibrary; external;
@@ -71,7 +72,6 @@ function DrawGlyph(CharacterCode, XPos, YPos: Word): Integer; external;
 procedure InstallDrivers; external;
 function SetFontScale(HorizontalScale, VerticalScale: Word): Integer; external;
 function DrawString(var Text: string; XPos, YPos: Word): Integer; external;
-
 begin
   InitLibrary;
 end.

@@ -24,12 +24,14 @@ The original `0x150C0` UFONT module (and the other high-level `8B EC` modules
 such as UPCX) is not a TP5 unit body: it is a **Turbo C 2.01** C/assembly
 object linked into a TP-style unit stub using Borland's `{$L}` C/Pascal
 interface (Pascal calling convention, TP-compatible segment names, no Turbo C
-runtime library dependencies). `UFONT.PAS` implements that invocation
-stub. The byte-exact UFONT module is reconstructed in the readable macro-based
-`UFONT.ASM` and assembled with TASM 2.01; `UFONT.C` is the plain high-level C
-implementation. The assembly preserves original instruction bytes and offsets
-modulo relocated data/code-segment operands. The previous raw `UFONTASM.ASM`
-is no longer checked in.
+runtime library dependencies). `pcx_text/UFONT.PAS` implements that invocation
+stub. The default `BUILD.BAT` uses the prebuilt root TPU/OBJ artifacts generated
+from the byte-exact assembly; `BUILD.BAT /C` rebuilds with the plain high-level
+C implementation `pcx_text/UFONT.C` (including C callbacks, bank helpers, and
+the INT wrapper); `BUILD.BAT /ASM` rebuilds the byte-exact reconstruction in the
+readable macro-based `pcx_text/UFONT.ASM` assembled with TASM 2.01. The
+assembly preserves original instruction bytes and offsets modulo relocated
+data/code-segment operands.
 See `pascal/README.md` for the version evidence: Turbo C 1.0/1.5 are excluded
 by frame/shift code generation, Turbo C 2.0 and 2.01 produce identical code
 for the reconstructed UFONT module, and the external source report identifies
@@ -58,24 +60,21 @@ The Pascal source lives in `pascal/` by original module (see
 | Module | Original base | Source |
 |---|---:|---|
 | Main / menu | `0x00000` | `OREGON.PAS` |
-| Travel / events | `0x00320` | `UTRAVEL.PAS` (in progress) |
+| Travel / events | `0x00320` | `UTRAVEL.PAS` (reconstructed; verified below) |
 | River crossings | `0x04420` | `URIVER.PAS` (fully reconstructed; instruction sequence verified) |
-| Hunting | `0x06060` | `UHUNT.PAS` (in progress) |
-| Arrival / Top Ten / store | `0x07ce0` | `UARRIVAL.PAS` (in progress) |
+| Hunting | `0x06060` | `UHUNT.PAS` (reconstructed; verified below) |
+| Arrival / Top Ten / store | `0x07ce0` | `UARRIVAL.PAS` (reconstructed; verified below) |
 | Management / help data | `0x0c000`, `0x0c6b0` | `UMGMT.PAS` (reconstructed), `ULEARN.PAS` (reconstructed) |
 | Save game | `0x0cdb0` | `USAVE.PAS` |
 | New game / Matt's store | `0x0d080` | `USETUP.PAS` |
 | Joystick / options | `0x0f340` | `UOPTIONS.PAS` (reconstructed) |
 | UI/text wrappers | `0x10490` | `UUI.PAS` |
-| Image loader | `0x14c60` | `UIMAGE.PAS` (in progress) |
-| Font library | `0x150c0` | `UFONT.ASM` (macro-based assembly) + `UFONT.C` (plain high-level C implementation) + `UFONT.PAS` (TP5 invocation stub) |
-| PCX library | `0x182e0` | `UPCXASM.ASM` (complete raw assembly) + `UPCX.PAS` (TP5 invocation stub) |
-| Memory/interrupt helpers | `0x1ce10` | `UMEM.PAS` |
-| Game data tables | shared DS | `UGDATA.PAS` |
+| Image loader | `0x14c60` | `UIMAGE.PAS` (reconstructed; verified below) |
+| Font library | `0x150c0` | Prebuilt root `UFONT.TPU` / `pcx_text/UFONT.C` (`/C` plain C implementation) / `pcx_text/UFONT.ASM` (`/ASM` byte-exact assembly) + `pcx_text/UFONT.PAS` (TP5 interface wrapper) |
+| PCX library | `0x182e0` | Prebuilt root `UPCX.TPU` / `pcx_tool/UPCXASM.C` (`/C` plain C port) / `pcx_tool/UPCXASM.ASM` (`/ASM` byte-exact raw assembly) + `pcx_tool/UPCX.PAS` (TP5 interface wrapper) |
+| BGI graphics | `0x1ceb0` | `bgi/BGI.C` (standalone plain C BGI/Graph port) + `bgi/BGI.ASM` (annotated disassembly; executable links compiler `GRAPH.TPU`) |
+| Memory/interrupt helpers | `0x1ce10` | Prebuilt root `UMEM.TPU` / `umem/UMEM.C` (`/C` plain C implementation) / `umem/UMEM.ASM` (`/ASM` byte-exact assembly) + `umem/UMEM.PAS` (interface wrapper) |
 | Shared mutable globals | shared DS | `UGLOBALS.PAS` |
-
-`UGDATA.PAS`, `UMEM.PAS`, `USAVE.PAS`, `OREGON.PAS`, `UIMAGE.PAS`, `ULEARN.PAS`, `UMGMT.PAS`, `UOPTIONS.PAS` and `URIVER.PAS` are the initial
-source files.
 
 `URIVER.PAS` has been reconstructed through all nine original procedures
 (1,954 instructions) and verified by standalone Turbo Pascal 5.0 compilation:
@@ -83,8 +82,10 @@ the code segment is `0x1c3b` bytes, all function offsets match the original
 module (`0x0000`, `0x02be`, `0x0695`, `0x09ef`, `0x0e2c`, `0x1090`, `0x126f`,
 `0x1321`, `0x18bb`), and the normalized instruction sequence matches exactly.
 The only remaining operand differences are linked external call targets and
-shared data-segment addresses outside this unit. Further units are being translated from
-`re/oregon_annotated.asm` and the disassembled machine code in `re/oregon_annotated.asm` only.
+shared data-segment addresses outside this unit. All game Pascal units have
+now been reconstructed and checked against `re/oregon_unpacked.bin` /
+`re/oregon_annotated.asm`; the verification table below records the current
+status, including the documented shared-state integration deltas.
 
 ## Verification build (Turbo Pascal 5.0, fresh rebuild)
 
@@ -111,18 +112,22 @@ segment addresses and external far-call link targets were allowed to differ.
 | UOPTIONS | `0x0f340` | `0x114d / 0x114d` | `7/7` | Match modulo DS addresses |
 | UUI | `0x10490` | `0x47c5 / 0x47c5` | `82/82` starts + interrupt wrapper | **Match** modulo allowed DS/link addresses; 83/83 functions, 6575/6575 instructions, zero data/string-gap differences; PlayNote uses the original Real48 division target (`Round(Freq / 2.0)` at `0x10490:0445`) |
 | UIMAGE | `0x14c60` | `0x45e / 0x45e` | `6/6` | Match modulo DS/code-segment addresses after fixing `TPCXHeader` to 128 bytes, parameter order and reserved local frame layout |
-| UFONT (`UFONT.ASM` + TP `UFONT.PAS` stub; `UFONT.C` plain C implementation) | `0x150c0` | original `0x321e` / U data `0xc6e`; reconstruction code `0x321e` / U data `0xc6e` (+6 bytes VersionChars unit data) | all 23 public entries and internal offsets match; TP-init stub exact | **Instruction-identical modulo relocated operands**: TASM assembles the macro-based `UFONT.ASM` (5144 instructions, original order/encodings); differences from the original binary are limited to relocated U/VersionChars offsets and code-segment operands in far calls/callback tables. Full project builds `OREGON.EXE` |
-| UPCX (`UPCXASM.ASM` + TP `UPCX.PAS` stub) | `0x182e0` | original `0x4b2a`; reconstruction code `0x4b2a` | 49/49 public entries and internal offsets match; TP-init wrapper exact | **Instruction-identical modulo relocated operands**: complete original module code span reconstructed as raw assembly in `UPCXASM.ASM`; linked code segment is exactly `0x4b2a` bytes, all 7566 original instructions/offsets preserved, and the 948 differing bytes are only relocated `CDATA`/`BDATA` data offsets and data/code-segment words in `mov ax, seg`/`lcall`/callback immediates. Full project produces a runnable `OREGON.EXE` |
-| UMEM | `0x1ce10` | `0x94 / 0xc6` | first offset `0` matches | **Residual compiler-ABI limitation**: original compact prologue/epilogue (`8bec`/no `mov sp,bp`) and copy-free value-string access cannot be emitted by TP5 source constructs while retaining the UUI literal-call interface; `var` experiment reached `0x9a` but broke UUI/full build |
-| UGDATA | shared DS | data-only | n/a | No code segment generated; constants are reconstructed DS tables |
+| UFONT (`pcx_text/UFONT.ASM` + TP `pcx_text/UFONT.PAS` wrapper; `pcx_text/UFONT.C` plain C implementation) | `0x150c0` | original `0x321e` / U data `0xc6e`; reconstruction code `0x321e` / U data `0xc6e` (+6 bytes VersionChars unit data) | all 23 public entries and internal offsets match; TP-init stub exact | **Instruction-identical modulo relocated operands**: TASM assembles the macro-based `pcx_text/UFONT.ASM` (5144 instructions, original order/encodings); differences from the original binary are limited to relocated U/VersionChars offsets and code-segment operands in far calls/callback tables. Full project builds `OREGON.EXE` |
+| UPCX (`pcx_tool/UPCXASM.ASM` + TP `pcx_tool/UPCX.PAS` wrapper; `pcx_tool/UPCXASM.C` plain C port) | `0x182e0` | original `0x4b2a`; reconstruction code `0x4b2a` | 49/49 public entries and internal offsets match; TP-init wrapper exact | **Assembly path instruction-identical modulo relocated operands** (prebuilt default TPU and `BUILD.BAT /ASM`): complete original module code span reconstructed as raw assembly in `pcx_tool/UPCXASM.ASM`; linked code segment is exactly `0x4b2a` bytes. `BUILD.BAT /C` compiles the plain C port `pcx_tool/UPCXASM.C`; all modes produce a runnable `OREGON.EXE` |
+| BGI (`bgi/BGI.C` plain C port; `bgi/BGI.ASM` disassembly; compiler `GRAPH.TPU`) | `0x1ceb0` | compiler-supplied TP 5.0 `GRAPH.TPU` runtime | Graph unit entry points link unchanged | Standalone `bgi/BGI.C` (not compiled by `BUILD.BAT`) compiles with Turbo C 2.01 and hosted C; host unit tests cover initialization, graphics primitives, viewport, palette, text, images, and polygons. The DOS executable links the matching compiler `GRAPH.TPU` implicitly through `uses Graph;` with no library path specified |
+| UMEM (`umem/UMEM.C` `/C` / `umem/UMEM.ASM` default-prebuilt and `/ASM` + TP `umem/UMEM.PAS` wrapper) | `0x1ce10` | original `0x94` / assembly reconstruction `0x94` | function offsets `0x00`, `0x18`, `0x2b` match | **Assembly path exact code**: assembled helper object matches original `0x1ce10..0x1cea4` bytes; `/C` path matches the original interrupt-vector and path/attribute behavior; wrapper lives in `pascal/umem/` |
 
 The fixes in `UIMAGE.PAS`, `USAVE.PAS`, `USETUP.PAS`, `UARRIVAL.PAS` and
 `UUI.PAS` bring those modules to instruction-level parity modulo allowed
-absolute/link addresses. `UFONT` and `UPCX` are linked as complete raw assembly
-reconstructions (`UFONT.ASM` and `UPCXASM.ASM`) through their `UFONT.PAS`
-and `UPCX.PAS` invocation stubs, with exact original code spans, instruction
-encodings and offsets modulo relocated data/code-segment operands. `UMEM.PAS`
-retains a TP5 prologue/value-string ABI limitation. Runtime fixes include the
+absolute/link addresses. `UFONT`, `UPCX`, and `UMEM` are available as prebuilt root TPU/OBJ artifacts
+from the byte-exact assembly (default `BUILD.BAT`), as plain C implementations
+(`BUILD.BAT /C`), or rebuilt from byte-exact assembly (`BUILD.BAT /ASM`). The
+default and `/ASM` paths use `pcx_text/UFONT.ASM`, `pcx_tool/UPCXASM.ASM`, and
+`umem/UMEM.ASM` through their interface wrappers, with exact original code
+spans, instruction encodings and offsets modulo relocated data/code-segment
+operands. `bgi/BGI.C` provides a standalone plain C BGI/Graph
+port; the executable build keeps the matching compiler `GRAPH.TPU` runtime
+linked by unit name with no explicit library path. Runtime fixes include the
 main program `{$M 65520,0,163840}` directive (64K stack plus enough DOS memory
 for UFONT allocations), canonical shared data storage in `UGLOBALS.PAS`
 (including full 4-byte pointers and explicit save-state/event-threshold overlay

@@ -10,14 +10,13 @@ emulator.
 
 ## Layout
 
-- `original/` — original DOS distribution files (kept out of git by
-  `.gitignore`, used to regenerate assets and unpacked image).
+- `original/` — original DOS distribution files grouped by release (`original/v2.0/`, `original/v2.1/`, `original/v3.0/`, `original/win1.0/`; kept out of git by `.gitignore`, used to regenerate assets and unpacked image).
 - `tools/` — reproducible reverse-engineering helpers:
   - `unpack_lzexe.py` runs the original LZEXE v0.91 decompressor stub in Unicorn
     and writes `re/oregon_unpacked.bin` (flat loaded image, 0x23830 bytes).
   - `disassemble.py` produces `re/oregon.asm` with NASM's `ndisasm` plus
     `re/oregon_annotated.asm` and `re/functions.txt`.
-  - `generate_assets.py` converts every resource file in `original/` to C arrays
+  - `generate_assets.py` converts every resource file in `original/v2.0/` to C arrays
     (`src/assets_data.cpp`).
   - `generate_game_data.py` extracts the original landmark, month and hunting
     tables from the unpacked image.
@@ -122,7 +121,7 @@ The CTest suite runs:
    compare the original binary directly against that 16-bit MZ executable in a
    second Unicorn instance (frame-for-frame and for raft/trail delay captures)
    instead of the SDL reconstruction, e.g.
-   `OT_DUT_EXE=original/OREGON2.EXE ./build/playthrough_test
+   `OT_DUT_EXE=original/v2.0/OREGON2.EXE ./build/playthrough_test
    original re/oregon_unpacked.bin`.  The current `OREGON2.EXE` build passes
    all 145 scenarios pixel-perfect against the original binary (including
    raft/trail animation and delay captures).
