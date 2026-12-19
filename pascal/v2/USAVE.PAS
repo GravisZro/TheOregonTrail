@@ -4,12 +4,7 @@ unit USAVE;
 { Reconstructed from the v2.1 image module at 0x0CC40 (function at 0x00FD).
   v2.1 replaced the v2.0 "erase another game" flow with named save files:
   the player enters a game name, the code checks for an existing .gam file,
-  offers to replace it, and reports success or "Error writing file.".
-
-  NOTE: the v2.1 save helpers (`DiskFree` handling, filtered name entry,
-  .gam existence check and block write) are inlined here using the standard
-  Dos unit and Turbo Pascal file I/O because the reconstructed v2.0 UUI unit
-  does not yet expose the v2.1 helper entry points. }
+  offers to replace it, and reports success or "Error writing file.". }
 
 interface
 procedure SaveGame;
@@ -25,29 +20,40 @@ const
   NoSpaceWarning =
     'There is not enough space on the\disk to save your game.';
   NamePrompt = 'Please enter a name for this\game: ';
+  ValidNameChars = '0-9@-Za-z_{}~#$%^&()-';
   GameExtension = '.gam';
   ReplacePrefix = 'Replace existing game "';
   ReplaceSuffix = '"? ';
   WriteError = 'Error writing file.';
   GameSaved = 'Your game has been saved.';
 
+type
+  TSaveRecord = array[0..$8F] of Byte;
+  TSaveBlock = record
+    Lead: Byte;
+    Data: TSaveRecord;
+  end;
+
 var
   QuitRequested: Byte absolute UGlobals.G_1693;
   Answer: string absolute UGlobals.G_158C;
   ScreenMargin: Word absolute UGlobals.G_06A0;
   HeaderTop: Word absolute UGlobals.G_069E;
+  GameName: string;
+  { The image writes the save record from DS:0x17FC (one byte before the
+    G_17FD state block).  G_17FB is the closest symbol UGLOBALS exposes, so
+    the record is overlaid with a one-byte lead-in to reach 0x17FC. }
+  SaveBlock: TSaveBlock absolute UGlobals.G_17FB;
 
 { 0x0CC40:0x00FD }
 procedure SaveGame;
 var
-  SavedFlag: Byte;              { bp-0x1B1 }
+  FileInfo: SearchRec;          { bp-0x02C }
+  GameFileName: string;         { bp-0x12C }
   NamePromptActive: Byte;       { bp-0x12D }
-  Space: LongInt;
-  Overwrite: Boolean;
-  GameFileName: string;
-  GameName: string;
-  SaveFile: File;
-  Found: Boolean;
+  SaveFile: file of TSaveRecord;{ bp-0x1AE }
+  Total: Integer;               { bp-0x1B0 }
+  SavedFlag: Byte;              { bp-0x1B1 }
 begin
   SavedFlag := 0;
   QuitRequested := 0;
@@ -55,15 +61,13 @@ begin
   UUI.CenteredText(LeavingTitle, $A0, 0);
   UUI.InitScreen($14, HeaderTop);
   UUI.PascalText($0E, $5C, SaveQuestion);
-  GotoXY($22, $0D);
   UUI.ReadLine(Answer);
   if QuitRequested <> 0 then
     Exit;
   if Answer = NoAnswer then
     Exit;
 
-  Space := DiskFree(0);
-  if (Space <= 0) and (Space >= -$400) then
+  if DiskFree(0) < $400 then
   begin
     UUI.HideCursor;
     UUI.PascalText(ScreenMargin - 4, $43, NoSpaceWarning);
@@ -71,63 +75,50 @@ begin
     Exit;
   end;
 
-  NamePromptActive := 1;
-  while NamePromptActive <> 0 do
-  begin
-    UUI.HideCursor;
-    UUI.PascalText($0E, $5C, NamePrompt);
-    GameName := '';
-    UUI.ReadLine(GameName);
-    if QuitRequested <> 0 then
-      Exit;
-
-    GameFileName := GameName + GameExtension;
-
-    Found := False;
-    {$I-}
-    Assign(SaveFile, GameFileName);
-    Reset(SaveFile, 1);
-    if IOResult = 0 then
-      Found := True;
-    {$I+}
-    Overwrite := True;
-    if Found then
-    begin
-      {$I-}
-      Close(SaveFile);
-      {$I+}
-      UUI.PascalText($0E, $5C, ReplacePrefix + GameFileName + ReplaceSuffix);
-      UUI.ReadLine(Answer);
+  repeat
+    repeat
+      NamePromptActive := 1;
+      UUI.HideCursor;
+      UUI.PascalText($0E, $5C, NamePrompt);
+      UUI.ReadInput(1, 8, ValidNameChars, GameName);
       if QuitRequested <> 0 then
         Exit;
-      if Answer = NoAnswer then
-        Overwrite := False;
-    end;
+      GameFileName := GameName + GameExtension;
+      FindFirst(GameFileName, $3F, FileInfo);
+      if DosError <> 18 then
+      begin
+        Answer := ReplacePrefix + GameName + ReplaceSuffix;
+        { The image really does use these coordinates here (0x0E, 0x78). }
+        GotoXY($0E, $78);
+        UUI.PascalText($0E, $78, Answer);
+        UUI.ReadLine(Answer);
+        if QuitRequested <> 0 then
+          Exit;
+        if Answer = NoAnswer then
+          NamePromptActive := 0;
+      end;
+    until NamePromptActive <> 0;
 
-    if Overwrite then
-    begin
-      {$I-}
     Assign(SaveFile, GameFileName);
-    Rewrite(SaveFile, 1);
-    if IOResult <> 0 then
-    begin
-      UUI.HideCursor;
-      UUI.CenteredText(WriteError, $A0, $5A);
-    end
+    Total := 0;
+    {$I-}
+    Rewrite(SaveFile);
+    Total := Total + IOResult;
+    Write(SaveFile, SaveBlock.Data);
+    Total := Total + IOResult;
+    Close(SaveFile);
+    Total := Total + IOResult;
+    {$I+}
+    UUI.HideCursor;
+    if Total > 0 then
+      UUI.CenteredText(WriteError, $A0, $5A)
     else
     begin
-      BlockWrite(SaveFile, UGlobals.StateBuffer, $90);
-      Close(SaveFile);
       SavedFlag := 1;
-      UUI.HideCursor;
       UUI.CenteredText(GameSaved, $A0, $5A);
     end;
-    {$I+}
-      UUI.WaitSpace;
-      if SavedFlag <> 0 then
-        NamePromptActive := 0;
-    end;
-  end;
+    UUI.WaitSpace;
+  until SavedFlag <> 0;
 end;
 
 end.

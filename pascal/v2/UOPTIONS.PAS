@@ -10,7 +10,7 @@ procedure ManagementOptions;
 
 implementation
 
-uses Crt, Graph, UUI, UGlobals;
+uses Crt, Graph, Dos, UUI, UGlobals;
 
 type
   TTombRecord = array[0..$36] of Byte;
@@ -44,6 +44,7 @@ const
   EraseAllText = 'Are you sure you want to erase\ALL saved games? ';
   SavedNoAnswer = 'N';
   RemovingSavedGames = 'Removing saved games...';
+  CantEraseFileText = 'Can''t erase file.';
   JoyCalFileName = 'JOYCAL.REC';
   CalibrateTitle = 'Calibrate joystick';
   CalibrateIntro = 'You may calibrate joystick "A" for use with this program.';
@@ -82,7 +83,11 @@ const
   CurrentTopTenTitle = 'Current Top Ten list';
   OriginalTopTenTitle = 'Original Top Ten list';
 
+type
+  TGameName = string[12];
+
 var
+  SelectPrefix: string;
   QuitRequested: Byte absolute UGlobals.G_1693;
   Answer: string absolute UGlobals.G_158C;
   JoystickEnabled: Boolean absolute UGlobals.G_1583;
@@ -98,8 +103,44 @@ var
   DefaultHighScores: TScoreTable absolute UGlobals.G_0750;
   CurrentHighScores: TScoreTable absolute UGlobals.G_18E8;
   EmptyGameRecord: TSaveRecord absolute UGlobals.G_0BC0;
+  GraphicsColourFlag: Word absolute UGlobals.G_1A0E;
   ChoicePrompt: string absolute UGlobals.G_0684;
   PositionPrompt: string absolute UGlobals.G_0638;
+
+{ Local *.gam selector.  The v2.1 UUI.SelectSavedGame helper is not
+  reconstructed yet, so enumerate the save files here and return the
+  selected file name. }
+procedure SelectSavedGameFile(var Prefix: string; var Name: TGameName);
+var
+  Rec: SearchRec;
+  Names: array[0..39] of string[12];
+  Count, I, Pick: Integer;
+  Menu: string;
+  PickStr: string;
+begin
+  Name := '';
+  Count := 0;
+  FindFirst('*.gam', $3F, Rec);
+  while (DosError = 0) and (Count < 40) do
+  begin
+    Names[Count] := Rec.Name;
+    Count := Count + 1;
+    FindNext(Rec);
+  end;
+  if Count = 0 then
+    Exit;
+  Menu := '';
+  for I := 0 to Count - 1 do
+    Menu := Menu + Names[I] + '\';
+  ClearDevice;
+  UUI.CenteredText(Prefix + 'Saved Games', $A0, 0);
+  UUI.PascalText($10, $20, Menu);
+  UUI.PascalText($10, $C0, 'Enter the number of the game: ');
+  UUI.ReadInput(1, 2, '1-9', PickStr);
+  Pick := UUI.ParseChoice(PickStr);
+  if (Pick >= 1) and (Pick <= Count) then
+    Name := Names[Pick - 1];
+end;
 
 procedure ManagementOptions;
 var
@@ -151,7 +192,7 @@ var
       if QuitRequested <> 0 then Exit;
       UUI.PascalText(ScreenMargin, $5A, RemovingTombstones);
       Assign(TombFile, TombFileName);
-      Err := 0;
+      GraphicsColourFlag := 0;
       repeat
         {$I-}
         Rewrite(TombFile);
@@ -167,18 +208,19 @@ var
     end;
   end;
 
-  { 0x0F340:0x04B3 -- erase one or all saved games. }
+  { 0x0F300:0x04C0 -- erase one or all saved games. }
   procedure EraseSavedGames;
   var
-    Index: Integer;
-    Slot: Integer;
-    GameRecords: TSaveArray;
+    Name: TGameName;
+    FileInfo: SearchRec;
+    EraseFile: File;
+    Err: Word;
   begin
     UUI.CenteredText(EraseSavedGamesTitle, $A0, 0);
     SetColor(1);
     Line(0, $16, $13F, $16);
-    UUI.ReadGameRecords(GameRecords);
-    if GameRecords[0].Valid = 0 then
+    FindFirst('*.gam', $3F, FileInfo);
+    if DosError > 0 then
     begin
       UUI.CenteredText(NoSavedGamesText, $A0, $5A);
       UUI.WaitSpace;
@@ -193,15 +235,22 @@ var
     case Choice of
       1:
         begin
-          UUI.SelectSavedGame(ErasePrefix, Slot);
-          UUI.ReadGameRecords(GameRecords);
-          if Slot < 39 then
-            for Index := Slot to 38 do
-              Move(GameRecords[Index + 1], GameRecords[Index], $8F);
-          Move(EmptyGameRecord, GameRecords[39], $8F);
+          SelectPrefix := ErasePrefix;
+          SelectSavedGameFile(SelectPrefix, Name);
+          if QuitRequested <> 0 then Exit;
+          if Name = '' then Exit;
           ClearDevice;
           UUI.PascalText(ScreenMargin, $5A, OneMomentText);
-          UUI.WriteGameRecords(GameRecords);
+          Assign(EraseFile, Name);
+          {$I-}
+          Erase(EraseFile);
+          {$I+}
+          if IOResult > 0 then
+          begin
+            ClearDevice;
+            UUI.CenteredText(CantEraseFileText, $A0, $5F);
+            UUI.WaitSpace;
+          end;
         end;
       2:
         begin
@@ -212,9 +261,16 @@ var
           ClearDevice;
           if Answer = SavedNoAnswer then Exit;
           UUI.PascalText(ScreenMargin, $5A, RemovingSavedGames);
-          for Index := 0 to 39 do
-            Move(EmptyGameRecord, GameRecords[Index], $8F);
-          UUI.WriteGameRecords(GameRecords);
+          while DosError = 0 do
+          begin
+            Name := FileInfo.Name;
+            Assign(EraseFile, Name);
+            {$I-}
+            Erase(EraseFile);
+            Err := IOResult;  { kept to match the image's store }
+            {$I+}
+            FindNext(FileInfo);
+          end;
         end;
     end;
   end;
@@ -233,7 +289,7 @@ var
     Cal.Enabled := JoystickEnabled;
     if QuitRequested <> 0 then Exit;
     Assign(JoyFile, JoyCalFileName);
-    Err := 0;
+    GraphicsColourFlag := 0;
     repeat
       {$I-}
       Rewrite(JoyFile);

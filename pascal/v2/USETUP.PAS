@@ -10,13 +10,14 @@ procedure StartNewTravel;
 
 implementation
 
-uses Graph, UUI, UImage, UGlobals;
+uses Graph, Dos, UUI, UImage, UGlobals;
 
 type
   TClipRect = record
     A, B, C, D: Integer;
   end;
   TName18 = string[18];
+  TSaveState = array[0..143] of Byte;
 
 const
   OccupationMenuText =
@@ -112,6 +113,8 @@ const
   ContinueSavedPrompt = 'Would you like to continue\a saved game? ';
   YesChoice = 'Y';
   EmptyPrefix = '';
+  SavedGamePattern = '*.gam';
+  ReadErrorText = 'Error reading file.';
 
   SuggestedNames: array[0..9] of string[5] = (
     'Zeke', 'Jed', 'Anna', 'Mary', 'Joey',
@@ -127,14 +130,6 @@ const
     (A: 67; B: 51; C: 79; D: 41),    { DS:0x0dc0 }
     (A: 59; B: 0; C: 45; D: 44),     { DS:0x0dc8 }
     (A: 0; B: 0; C: 53; D: 32)       { DS:0x0dd0 }
-  );
-
-  EmptySaveRecord: array[0..142] of Byte = (
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
   );
 
 var
@@ -184,6 +179,10 @@ var
   Real1611: Real absolute UGlobals.G_1886;
   InputChar: Byte absolute UGlobals.G_1A0A;
   GraphicsColourFlag: Byte absolute UGlobals.G_1A0E;
+  SaveName: string absolute UGlobals.G_158C;
+  SaveState: TSaveState absolute UGlobals.G_17FD;
+  Thresholds: array[0..14] of Real absolute UGlobals.G_188E;
+  SavedY: Word absolute UGlobals.G_16C8;
 
 procedure StartNewTravel;
 var
@@ -405,27 +404,21 @@ var
 
   { 0x0d080:0x0f5b -- buy oxen. }
   procedure BuyOxen;
-  var
-    Count: Integer;             { bp-2 }
-    SavedY: Word;               { bp-4 }
   begin
     UImage.DrawImage(SuppliesImage, ImageRects[1], $A3, $83);
     repeat
       UUI.PascalText(StoreX + $0A, $3B, OxenPromptText);
       SavedY := CursorY;
       UUI.ReadChoice(1, 2, DigitChoices, Answer);
-      if QuitRequested <> 0 then Exit;
-      Count := UUI.ParseChoice(Answer) * 2;
-      if Count > 20 then
+      if UUI.ParseChoice(Answer) * 2 > 20 then
       begin
         UUI.ClearRegion(StoreX + $0A, $26, $13F, SavedY);
         UUI.PascalText(StoreX + $0A, $3B, OxenLimitText);
         UUI.WaitSpace;
         UUI.ClearRegion(StoreX + $0A, $23, $13F, SavedY);
         if QuitRequested <> 0 then Exit;
-        ShowBill;
       end;
-    until Count <= 20;
+    until UUI.ParseChoice(Answer) * 2 <= 20;
     Costs[1] := UUI.ParseChoice(Answer) * 40;
     OxenCount := UUI.ParseChoice(Answer) * 2;
   end;
@@ -676,42 +669,65 @@ end;
   Real1611 := 0.0;
 end;
 
-{ 0x0d080:0x20ee -- continue a saved game or start a new game. }
+{ 0x0d080:0x20ee -- continue a saved game or start a new game.
+  v2.1 enumerates the "*.gam" files instead of scanning GAMES.REC: the first
+  match is offered directly, and the saved-game picker is only shown when a
+  second file exists.  The chosen file is read into the shared state area and
+  the game name (minus its extension) is kept for later saves. }
 procedure LoadOrCreateGame;
 var
-  Slot: Integer;                { bp-2 }
-  I: Integer;                   { bp-4 }
-  SavedGames: TSaveArray; { bp-0x165c }
+  SR: SearchRec;                { bp-0x2C }
+  GameName: string[12];         { bp-0x3A }
+  Slot: Integer absolute GameName;
+  SaveFile: file of TSaveState; { bp-0xBA }
+  NewGame: Boolean;             { bp-0xBB }
+  Errors: Integer;              { bp-0xBE }
 begin
-  UUI.ReadGameRecords(SavedGames);
-  if SavedGames[0].Valid > 0 then
+  NewGame := True;
+  Errors := 0;
+  FindFirst(SavedGamePattern, $3F, SR);
+  if DosError = 0 then
   begin
+    GameName := SR.Name;
     UUI.PascalText($10, $5F, ContinueSavedPrompt);
     UUI.ReadLine(Answer);
     if QuitRequested <> 0 then Exit;
     if Answer = YesChoice then
     begin
-      if SavedGames[1].Valid > 0 then
-        UUI.SelectSavedGame(EmptyPrefix, Slot)
-      else
-        Slot := 0;
+      FindNext(SR);
+      if DosError = 0 then
+        UUI.SelectSavedGame(EmptyPrefix, Slot);
       if QuitRequested <> 0 then Exit;
-      Move(SavedGames[Slot], UGlobals.StateBuffer, $8F);
-      UGlobals.UnpackState;
-      UUI.ReadGameRecords(SavedGames);
-      if Slot < 39 then
+      {$I-}
+      Assign(SaveFile, GameName);
+      Errors := Errors + IOResult;
+      Reset(SaveFile);
+      Errors := Errors + IOResult;
+      Read(SaveFile, SaveState);
+      Errors := Errors + IOResult;
+      Close(SaveFile);
+      Errors := Errors + IOResult;
+      {$I+}
+      if Errors > 0 then
       begin
-        for I := Slot to 38 do
-          Move(SavedGames[I + 1], SavedGames[I], $8F);
+        ClearDevice;
+        UUI.PascalText($10, $5F, ReadErrorText);
+        UUI.WaitSpace;
+        if QuitRequested <> 0 then Exit;
+      end
+      else
+      begin
+        NewGame := False;
+        SaveName := GameName;
+        Delete(SaveName, Pos(PeriodText, SaveName), 12);
       end;
-      Move(EmptySaveRecord, SavedGames[39], $8F);
-      UUI.WriteGameRecords(SavedGames);
-    end
-    else
-      NewGameSetup;
-  end
-  else
+    end;
+  end;
+  if NewGame then
+  begin
+    SaveName := '';
     NewGameSetup;
+  end;
 end;
 
 begin
@@ -720,14 +736,15 @@ begin
   Flag1587 := 0;
   UUI.HideCursor;
   SetupStarted := 1;
+  FileMode := 0;
   LoadOrCreateGame;
   if QuitRequested <> 0 then Exit;
-  UGlobals.SetThreshold(1, 0.007);
-  UGlobals.SetThreshold(2, 0.0);
-  UGlobals.SetThreshold(7, 0.06);
-  UGlobals.SetThreshold(9, 0.02);
-  UGlobals.SetThreshold(12, 0.01);
-  UGlobals.SetThreshold(13, 0.02);
+  Thresholds[1] := 0.007;
+  Thresholds[2] := 0.0;
+  Thresholds[7] := 0.06;
+  Thresholds[9] := 0.02;
+  Thresholds[12] := 0.01;
+  Thresholds[13] := 0.02;
 end;
 
 end.
