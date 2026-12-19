@@ -268,3 +268,39 @@ disassembly:
 
 This is the piece `USAVE`, `USETUP:0x20EE` and `UOPTIONS:0x04B3` all build on,
 so it should be reconstructed first when the `.gam` subsystem is implemented.
+
+## The v2.1 data segment is re-laid-out (blocker for byte parity)
+
+The shared data segment moved from image `0x22310` (`DS=0x3241`) to
+`0x23480` (`DS=0x3358`) **and the variable layout changed**.  The shift is not
+constant: `tools/derive_globals.py` pairs the 158 instruction-identical
+functions and votes on the k-th data-segment operand of each pair, giving 126
+unambiguous v2.0→v2.1 global mappings.  They fall into blocks with different
+deltas, e.g.:
+
+| v2.0 | v2.1 | delta | example |
+|---:|---:|---:|---|
+| `0x1400` | `0x1572` | `+0x172` | unit-var block |
+| `0x1520` | `0x1693` | `+0x173` | `QuitRequested` |
+| `0x1536` | `0x16AA` | `+0x174` | cursor/answer block |
+| `0x157A` | `0x17EE` | `+0x274` | `CursorX` |
+| `0x157C` | `0x17F0` | `+0x274` | `CursorY` |
+| `0x15EA` | `0x185F` | `+0x275` | `CurrentLandmark` |
+| `0x1729` | `0x199D` | `+0x274` | `AtLandmarkFlag` |
+
+Full table: `re/v21_global_map.tsv`.
+
+Because every absolute data operand is part of the instruction bytes,
+**byte-identical v2.1 code cannot be produced until `UGLOBALS.PAS` is rebuilt
+from this mapping** (and the v2.1 initialised-data image at `0x23480`).
+This is the prerequisite for finishing `UUI`, `USAVE`, `USETUP`, `UOPTIONS`
+and the `.gam` selector: they reference many of these globals.
+
+Order of work now:
+
+1. Rebuild `pascal/v2/UGLOBALS.PAS` from `re/v21_global_map.tsv` + the v2.1
+   initialised data image.
+2. Re-point the unit `absolute` aliases at the new offsets.
+3. Reconstruct the `.gam` save subsystem (new `UUI` selector first).
+4. Finish `UHUNT`, `UIMAGE`, `OREGON` and re-verify each module with
+   `tools/func_diff.py`.
