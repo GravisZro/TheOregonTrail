@@ -663,6 +663,7 @@ var
   Special: Boolean;
 begin
   EscCount := 0;
+  S := '';
   repeat
     ReadInput(a, b, Choices, S);
     Special := (SoundKey = 19) and (InputResult = 4);
@@ -861,6 +862,8 @@ begin
       PascalText($3A, $5A, '   Please remove write\protection from the disk.');
     $98:
       PascalText($3A, $5A, ' Please insert the disk.');
+    $A2:
+      PascalText($3A, $5A, '  Unable to access file.');
   else
     begin
       Str(Code, Tmp);
@@ -1081,6 +1084,7 @@ begin
     SaveY := Y;
     SetTextPos(X, Y);
     DrawFontText('   ');
+    S := '';
     ReadInput(1, 3, 'YESNOyesno', S);
     if GameQuitFlag then
       Exit;
@@ -1305,6 +1309,7 @@ var
   F: file of TScoreTable;
 begin
   Assign(F, 'hiscores.rec');
+  Code := 0;
   repeat
     {$I-}
     Reset(F);
@@ -1313,10 +1318,14 @@ begin
   until (Code = 1) or (Code = 3);
   if Code = 1 then
   begin
+    {$I-}
     Read(F, HighScores);
+    {$I+}
+    if IOResult <> 0 then
+      Code := 3;
     Close(F);
-  end
-  else
+  end;
+  if Code = 3 then
     Move(DefaultHighScores, HighScores, $B4);
 end;
 
