@@ -304,3 +304,19 @@ Order of work now:
 3. Reconstruct the `.gam` save subsystem (new `UUI` selector first).
 4. Finish `UHUNT`, `UIMAGE`, `OREGON` and re-verify each module with
    `tools/func_diff.py`.
+
+### Progress on the data segment
+
+`tools/generate_v21_globals.py` can regenerate `UGLOBALS.PAS` from
+`re/v21_global_map.tsv` and the v2.1 image, but it currently refuses to run
+because the derived map only covers the **unit-variable area (`>= 0x1400`)**.
+The block below `0x1400` is the initialised typed-constant area (the landmark
+table, month/weather names, scene rectangles, …); v2.1 also changed its layout,
+so those offsets must be derived before the unit can be regenerated.
+
+Deriving them: the typed-constant tables are referenced by name in the units
+(`G_0896` landmarks, `G_06A0`, `G_069E`, …), and their v2.1 positions can be
+found by searching the v2.1 image for the table contents (the landmark records
+and name tables are distinctive byte sequences).  That is the next concrete
+task; after it the generator will emit both the declarations and the matching
+`InitData` snapshot, and the unit `absolute` aliases can be re-pointed.
