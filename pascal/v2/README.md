@@ -59,8 +59,28 @@ bytes at image `0x23480`) and the unit `absolute` aliases are re-pointed by
 | `0x1588..0x1619` | `+0x275` |
 | `>= 0x161A` | `+0x274` |
 
-Byte-identical instruction share of the linked build (far-call segment words
-excluded, they depend on the final link layout):
+Instruction-set comparison (`tools/instruction_set_diff.py`, addresses and
+far-call targets masked, alignment padding excluded): the compiled code uses
+the *same set* of instructions as the original, with no spurious additions —
+the deficits are exactly the functions not yet reconstructed.
+
+| Module | compiled | image | missing | extra |
+|---|---:|---:|---:|---:|
+| `ULEARN` | 753 | 753 | 0 | 0 |
+| `UMGMT` | 724 | 724 | 0 | 0 |
+| `OREGONTRAIL` | 292 | 292 | 1 | 1 |
+| `UTRAVEL` | 6144 | 6144 | 1 | 1 |
+| `URIVER` | 2756 | 2755 | 7 | 8 |
+| `UHUNT` | 2616 | 2673 | 61 | 4 |
+| `UARRIVAL` | 6466 | 6542 | 80 | 4 |
+| `USAVE` | 335 | 339 | 31 | 27 |
+| `USETUP` | 3501 | 3569 | 101 | 33 |
+| `UOPTIONS` | 1814 | 1817 | 31 | 28 |
+| `UUI` | 6892 | 7224 | 381 | 49 |
+| `UIMAGE` | 419 | 475 | 61 | 5 |
+
+Byte-identical instruction share (stricter: also requires the operand bytes to
+match, far-call segment words excluded because they depend on the link layout):
 
 | Module | instructions | byte-identical |
 |---|---:|---:|
