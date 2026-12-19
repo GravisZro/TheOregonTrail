@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unpack the LZEXE v0.91 compressed OREGON.EXE using the original
+"""Unpack the LZEXE v0.91 compressed OREGON.EXE (v2.0) using the original
 decompressor stub executed inside Unicorn Engine.
 
 The produced image is a flat memory dump of the loaded program (load segment
@@ -49,7 +49,7 @@ def unpack(data: bytes) -> bytes:
 
 def main():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    src = os.path.join(root, "original", "OREGON.EXE")
+    src = os.path.join(root, "original", "v2.0", "OREGON.EXE")
     dst = os.path.join(root, "re", "oregon_unpacked.bin")
     with open(src, "rb") as f:
         data = f.read()
