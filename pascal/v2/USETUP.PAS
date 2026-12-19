@@ -10,7 +10,7 @@ procedure StartNewTravel;
 
 implementation
 
-uses Graph, Dos, UUI, UImage, UGlobals;
+uses Graph, UMem, UUI, UImage, UGlobals;
 
 type
   TClipRect = record
@@ -676,7 +676,7 @@ end;
   the game name (minus its extension) is kept for later saves. }
 procedure LoadOrCreateGame;
 var
-  SR: SearchRec;                { bp-0x2C }
+  SR: UMem.TSearchRec;                { bp-0x2C }
   GameName: TStr12;             { bp-0x3A }
   SaveFile: file of TSaveState; { bp-0xBA }
   NewGame: Boolean;             { bp-0xBB }
@@ -684,8 +684,8 @@ var
 begin
   NewGame := True;
   Errors := 0;
-  FindFirst(SavedGamePattern, $3F, SR);
-  if DosError = 0 then
+  UMem.FindFirst(SavedGamePattern, $3F, SR);
+  if UMem.DosError = 0 then
   begin
     GameName := SR.Name;
     UUI.PascalText($10, $5F, ContinueSavedPrompt);
@@ -693,8 +693,8 @@ begin
     if QuitRequested <> 0 then Exit;
     if Answer = YesChoice then
     begin
-      FindNext(SR);
-      if DosError = 0 then
+      UMem.FindNext(SR);
+      if UMem.DosError = 0 then
         UUI.SelectSavedGame(EmptyPrefix, GameName);
       if QuitRequested <> 0 then Exit;
       {$I-}

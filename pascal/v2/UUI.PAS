@@ -238,7 +238,7 @@ var
 
 implementation
 
-uses Crt, Graph, Dos, UFont, UImage, UMem, UPCX, ULicense;
+uses Crt, Graph, UFont, UImage, UMem, UPCX, ULicense;
 
 const
   TombstonePoly: array[0..7] of Integer = (94, 98, 100, 100, 100, 165, 94, 157);
@@ -1259,7 +1259,7 @@ var
   Entry: string[13];
   Prompt: string;
   Choices: string;
-  Rec: SearchRec;
+  Rec: UMem.TSearchRec;
   Names: array[1..36] of string[12];
   Count, I: Integer;
   MinLen, MaxLen: Word;
@@ -1277,19 +1277,19 @@ begin
   CursorX := 8;
   repeat
     Done := False;
-    FindFirst('*.gam', $3F, Rec);
-    if DosError > 0 then
+    UMem.FindFirst('*.gam', $3F, Rec);
+    if UMem.DosError > 0 then
       Exit;
     repeat
       ClearRegion(0, $18, $13F, $C7);
       Count := 0;
-      while (Count < $24) and (DosError = 0) do
+      while (Count < $24) and (UMem.DosError = 0) do
       begin
         Count := Count + 1;
         Names[Count] := Rec.Name;
-        FindNext(Rec);
+        UMem.FindNext(Rec);
       end;
-      if DosError = 0 then
+      if UMem.DosError = 0 then
         MoreFiles := True
       else
         Done := True;

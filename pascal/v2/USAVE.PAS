@@ -11,7 +11,7 @@ procedure SaveGame;
 
 implementation
 
-uses Crt, Graph, Dos, UUI, UGlobals;
+uses Crt, Graph, UMem, UUI, UGlobals;
 
 const
   LeavingTitle = 'Leaving the Oregon Trail';
@@ -48,7 +48,7 @@ var
 { 0x0CC40:0x00FD }
 procedure SaveGame;
 var
-  FileInfo: SearchRec;          { bp-0x02C }
+  FileInfo: UMem.TSearchRec;          { bp-0x02C }
   GameFileName: string;         { bp-0x12C }
   NamePromptActive: Byte;       { bp-0x12D }
   SaveFile: file of TSaveRecord;{ bp-0x1AE }
@@ -67,7 +67,7 @@ begin
   if Answer = NoAnswer then
     Exit;
 
-  if DiskFree(0) < $400 then
+  if UMem.DiskFree(0) < $400 then
   begin
     UUI.HideCursor;
     UUI.PascalText(ScreenMargin - 4, $43, NoSpaceWarning);
@@ -84,8 +84,8 @@ begin
       if QuitRequested <> 0 then
         Exit;
       GameFileName := GameName + GameExtension;
-      FindFirst(GameFileName, $3F, FileInfo);
-      if DosError <> 18 then
+      UMem.FindFirst(GameFileName, $3F, FileInfo);
+      if UMem.DosError <> 18 then
       begin
         Answer := ReplacePrefix + GameName + ReplaceSuffix;
         { The image really does use these coordinates here (0x0E, 0x78). }

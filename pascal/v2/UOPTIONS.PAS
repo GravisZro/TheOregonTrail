@@ -10,7 +10,7 @@ procedure ManagementOptions;
 
 implementation
 
-uses Crt, Graph, Dos, UUI, UGlobals;
+uses Crt, Graph, UMem, UUI, UGlobals;
 
 type
   TTombRecord = array[0..$36] of Byte;
@@ -176,15 +176,15 @@ var
   procedure EraseSavedGames;
   var
     Name: TGameName;
-    FileInfo: SearchRec;
+    FileInfo: UMem.TSearchRec;
     EraseFile: File;
     Err: Word;
   begin
     UUI.CenteredText(EraseSavedGamesTitle, $A0, 0);
     SetColor(1);
     Line(0, $16, $13F, $16);
-    FindFirst('*.gam', $3F, FileInfo);
-    if DosError > 0 then
+    UMem.FindFirst('*.gam', $3F, FileInfo);
+    if UMem.DosError > 0 then
     begin
       UUI.CenteredText(NoSavedGamesText, $A0, $5A);
       UUI.WaitSpace;
@@ -224,7 +224,7 @@ var
           ClearDevice;
           if Answer = SavedNoAnswer then Exit;
           UUI.PascalText(ScreenMargin, $5A, RemovingSavedGames);
-          while DosError = 0 do
+          while UMem.DosError = 0 do
           begin
             Name := FileInfo.Name;
             Assign(EraseFile, Name);
@@ -232,7 +232,7 @@ var
             Erase(EraseFile);
             Err := IOResult;  { kept to match the image's store }
             {$I+}
-            FindNext(FileInfo);
+            UMem.FindNext(FileInfo);
           end;
         end;
     end;

@@ -140,7 +140,6 @@ procedure SetThreshold(Index: Integer; Value: Real);
 
 implementation
 
-uses Dos;
 
 var
   Thresholds: array[0..14] of Real absolute G_188E;
