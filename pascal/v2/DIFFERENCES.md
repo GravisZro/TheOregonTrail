@@ -340,3 +340,13 @@ end;
 with `NoBulletsText = 'You cannot go hunting because\you have no bullets.'`.
 Applied and verified: `UHUNT` instruction-set coverage rose from 97.5% to
 99.4% (61 → 15 missing instructions).
+
+## Correction applied: `UARRIVAL` re-reads the high scores
+
+v2.1 inserts `UUI.ReadHighScores` after `Rank := 0` in `ArrivalInOregon`
+(v2.1 `0x0AE5`).  Applied.
+
+A second v2.1 addition in the same function (`0x0D09`, ~79 instructions) saves
+the player's score record, resets `Rank`, calls `ReadHighScores` again and
+re-inserts the record — i.e. the top-ten list is re-read before the final
+write.  That block is not reconstructed yet.

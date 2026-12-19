@@ -369,6 +369,7 @@ begin
     Exit;
 
   Rank := 0;
+  UUI.ReadHighScores;
   for I := 1 to 10 do
     if Rank = 0 then
       if HighScores[I].Score < TotalScore then
