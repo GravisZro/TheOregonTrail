@@ -1,0 +1,138 @@
+# v2.0 → v2.1 differences
+
+Reference images:
+
+- v2.0: `re/oregon_unpacked.bin` (`0x23830`, DS image base `0x22310`)
+- v2.1: `re/oregon_v21_unpacked.bin` (`0x24A00`, DS image base `0x23480`)
+
+Both are LZEXE v0.91 compressed in the shipped releases
+(`original/v2.0/OREGON.EXE`, `original/v2.1/…720K….ima`).
+
+## Module map
+
+| Module | v2.0 base | v2.1 base | v2.0 size | v2.1 size |
+|---|---:|---:|---:|---:|
+| `OREGON` | `0x00000` | `0x00000` | `0x0320` | `0x0330` |
+| `UTRAVEL` | `0x00320` | `0x00330` | `0x4100` | `0x3FA0` |
+| `URIVER` | `0x04420` | `0x042D0` | `0x1C40` | `0x1C00` |
+| `UHUNT` | `0x06060` | `0x05ED0` | `0x1C80` | `0x1C90` |
+| `UARRIVAL` | `0x07CE0` | `0x07B60` | `0x4320` | `0x4340` |
+| `UMGMT` | `0x0C000` | `0x0BEA0` | `0x06B0` | `0x06A0` |
+| `ULEARN` | `0x0C6B0` | `0x0C540` | `0x0700` | `0x0700` |
+| `USAVE` | `0x0CDB0` | `0x0CC40` | `0x02D0` | `0x0360` |
+| `USETUP` | `0x0D080` | `0x0CFA0` | `0x22C0` | `0x2360` |
+| `UOPTIONS` | `0x0F340` | `0x0F300` | `0x1150` | `0x1120` |
+| `UUI` | `0x10490` | `0x10420` | `0x47D0` | `0x48E0` |
+| `UIMAGE` | `0x14C60` | `0x14D00` | `0x0460` | `0x04C0` |
+| *new unit* | — | `0x151C0` | — | `0x09F0` |
+| `UFONT` | `0x150C0` | `0x15BB0` | `0x3220` | `0x3210` |
+| `UPCX` | `0x182E0` | `0x18DC0` | `0x4B30` | `0x4DC0` |
+| `UMEM` | `0x1CE10` | `0x1DB80` | `0x00A0` | `0x0310` |
+| `GRAPH` | `0x1CEB0` | `0x1DE90` | `0x3570` | `0x3540` |
+| `CRT` | `0x20420` | `0x213D0` | `0x0620` | `0x0620` |
+| `SYSTEM` | `0x20A40` | `0x219F0` | — | — |
+
+Note that **`UARRIVAL` and every module after it moved *down*** in v2.1 (the
+module sizes shrank), while a **new ~`0x9F0`-byte unit appears at `0x151C0`**
+between `UIMAGE` and `UFONT`.
+
+## Verified changes
+
+### `UHUNT` — hunting instruction screen
+
+v2.0 strings (module `0x06060`, at `0x636F`):
+
+```text
+'Hunting Instructions'
+'Enter Key\\\\\\\\\\\\\\\\\\\\\\\\\\Space Bar'
+'To start or stop walking\\\To point the rifle\(novice hunters)'
+'\\To point the rifle\(expert hunters)\\To fire the rifle'
+```
+
+v2.1 strings (module `0x05ED0`, at `0x61BF`):
+
+```text
+'Hunting Instructions'
+'Enter Key\\Space Bar\\\\\\\\\\\\Escape Key'
+'To start or stop walking\\To fire the rifle\\To point the rifle\(novice hunters)'
+'\\To point the rifle\(expert hunters)\\To stop hunting'
+```
+
+Changes: an `Escape Key` label was added, the key spacing changed, and the
+action order is now *walk / fire / point / stop hunting* instead of
+*walk / point / point / fire*.  Applied in `UHUNT.PAS`.
+
+### `USAVE` — named save files
+
+v2.0 saved into a free slot of `GAMES.REC`, erasing another game when full.
+v2.1 saves to a user-named `.gam` file and offers to replace an existing one.
+
+v2.1 strings (module `0x0CC40`):
+
+```text
+'Leaving the Oregon Trail'
+'Do you want to save your game? '
+'There is not enough space on the\disk to save your game.'
+'Please enter a name for this\game: '
+'0-9@-Za-z_{}~#$%^&()-'
+'.gam'
+'Replace existing game "'
+'"? '
+'Error writing file.'
+'Your game has been saved.'
+```
+
+The v2.1 `SaveGame` function (`0x0CC40:0x00FD`) queries free disk space,
+returns early with the "not enough space" panel when the drive is nearly
+full, prompts for a name, appends `.gam`, checks for an existing file,
+prompts to replace it, then writes the 0x90-byte save buffer and reports
+success or `Error writing file.`.  `USAVE.PAS` now follows that flow.
+
+### New unit at `0x151C0` (licensing / copy protection)
+
+Strings in this module (not present in v2.0):
+
+```text
+'Version '
+'This product is licensed to:'
+'-- Press any key --'
+'This disk appears to be damaged or some'
+'files are missing.'
+'Please check your disk, use your backup'
+'or contact MECC.'
+'This is a MECC Membership product copy that'
+'has not been properly duplicated and registered.'
+'Please use the MECC duplication program'
+'to make working copies.'
+'This is a MECC Demo product whose time'
+'has run out.'
+'Please contact MECC to purchase'
+'the full working version.'
+'PROGRAM IS NOT AVAILABLE'
+'This product is licensed for use by a single computer'
+'at a time.  It is currently being used by someone else'
+'on the network.'
+'Please try again later.'
+'The network version of this program may be licensed from MECC.  Please call MECC at '
+```
+
+This unit is not reconstructed yet; it is a candidate for a separate
+`ULICENSE` (provisional name) module.
+
+## Other observed differences
+
+- Library stamp changed from `PCX Text 1.01` (v2.0) to `PCX Text 1.00`
+  (v2.1); the PCX Toolkit remains `3.55`.
+- `PRODUCT.PF` v2.1 says `Copyright 1988-1991, MECC`; v2.0 disk has no
+  `PRODUCT.PF` (the v2.0 tree carries `CONFIG.CLS` and a `GAMES.REC` instead).
+- v2.1 ships `README`, `PRODUCT.PF`, and a smaller `LOGO.004`/`LOGO.256`
+  (1,562 / 2,117 bytes vs 4,729 / 7,286 in v2.0).
+- v2.1 adds hunting/save error strings (`You cannot go hunting because\you
+  have no bullets.`, `Error reading file.`, `One moment please...`).
+
+## Not yet applied
+
+`OREGON`, `UTRAVEL`, `URIVER`, `UARRIVAL`, `UMGMT`, `USETUP`, `UOPTIONS`,
+`UUI`, `UIMAGE` still compile at their v2.0 sizes (see the delta table in
+`README.md`).  Their v2.1 edits need to be derived per module from the
+annotated disassembly.
