@@ -245,3 +245,26 @@ centred line is gone, the rule moved to `Line(0, $0C, $13F, $0C)`, the title Y
 is `$1A`, and the menu text uses `PascalText($35, ScreenMargin - $0A, …)`.
 `EraseTombstoneMessages` and `SaveJoystickCalibration` gained the v2.1
 `Err := 0` initialiser before their file-retry loops.
+
+## The new `UUI` function is the `.gam` saved-game selector
+
+The single function `UUI` gained in v2.1 (v2.1 offset `0x1EB9`, ~0x38B bytes,
+between the v2.0 functions at `0x1F84` and `0x202A`) is a rewrite of
+`SelectSavedGame` for the file-based save model.  Structure read from the
+disassembly:
+
+1. Copy the caller's prefix into a local title and clear the result.
+2. `ClearDevice`; build the title `'<prefix>Saved Games'`; `CenteredText`,
+   `SetColor(1)`, `Line(0,$11,$13F,$11)`, `SetTextAttr(0,$0F)`.
+3. `[0x17EE] := 8` (list origin), `FindFirst('*.gam', $3F, Buf)`.
+4. Collect up to 0x24 names into an array of `string[12]` (stride 0x0D) with
+   `FindNext`; stop when `DosError <> 0`.
+5. On the no-file path set flag `[bp-0x333] := 1` (prints
+   `'There are no saved games.'`), otherwise `[bp-0x332] := 1`.
+6. Loop over the collected names: every 12th entry starts a new column
+   (`[0x17F0] := $18`, `[0x17EE] := (i div 12) * $70`), number each entry
+   (`Str(i,2) + '. '` style via `0x31AF:0x115A`), print it, and let the player
+   choose; returns the chosen index or 0.
+
+This is the piece `USAVE`, `USETUP:0x20EE` and `UOPTIONS:0x04B3` all build on,
+so it should be reconstructed first when the `.gam` subsystem is implemented.
