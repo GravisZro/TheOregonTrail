@@ -209,3 +209,39 @@ moves from `0x1B` to `0x1A`, and the menu text's X/Y arguments are swapped
 The other `UOPTIONS` differences are small: `EraseTombstoneMessages` gains a
 leading write/erase call, `EraseSavedGames` and `SaveJoystickCalibration` gain
 one initialising statement each.
+
+## Save-game subsystem change (the big one)
+
+v2.1 replaced the `GAMES.REC` slot model with **named `*.gam` save files**.
+This is a cross-module change and explains most of the remaining size deltas:
+
+| Module | v2.0 | v2.1 |
+|---|---|---|
+| `USAVE` | free-slot search in `GAMES.REC`, "erase another game" prompt | prompt for a game name, append `.gam`, replace-existing prompt, `Error writing file.` |
+| `USETUP` (`0x20EE`) | "Would you like to continue a saved game?" over `GAMES.REC` | same prompt but over the `*.gam` directory |
+| `UOPTIONS` (`0x04B3`) | erase a slot / erase all slots in `GAMES.REC` | `*.gam` file list, `There are no saved games.`, `Can't erase file.` |
+
+v2.1 `UOPTIONS` strings for that function:
+
+```text
+'Erase saved games'
+'*.gam'
+'There are no saved games.'
+'You may:\\  1. Erase a single game\  2. Erase all saved games\\'
+'1-2'
+'One moment please...'
+"Can't erase file."
+'Are you sure you want to erase\ALL saved games? '
+'Removing saved games...'
+```
+
+So `USAVE`, `USETUP:0x20EE` and `UOPTIONS:0x04B3` should be reconstructed
+together as one file-based save subsystem rather than independently.
+
+### `UOPTIONS` header (already applied)
+
+Verified from the v2.1 disassembly and now implemented: the `Version 2.0`
+centred line is gone, the rule moved to `Line(0, $0C, $13F, $0C)`, the title Y
+is `$1A`, and the menu text uses `PascalText($35, ScreenMargin - $0A, …)`.
+`EraseTombstoneMessages` and `SaveJoystickCalibration` gained the v2.1
+`Err := 0` initialiser before their file-retry loops.

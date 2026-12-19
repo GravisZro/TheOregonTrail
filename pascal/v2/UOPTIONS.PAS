@@ -71,7 +71,6 @@ const
   JoystickDuring = '\your joystick during hunting and ';
   FloatingGames = '\floating games.';
   OregonTrailTitle = 'The Oregon Trail';
-  VersionText = 'Version 2.0';
   ManagementTitle = 'Management Options';
   ManagementMenu = 'You may:\\  1. See the current Top Ten list\  2. See the original Top ' +
     'Ten list\  3. Erase the current Top Ten list\  4. Erase the tombstone ' +
@@ -152,6 +151,7 @@ var
       if QuitRequested <> 0 then Exit;
       UUI.PascalText(ScreenMargin, $5A, RemovingTombstones);
       Assign(TombFile, TombFileName);
+      Err := 0;
       repeat
         {$I-}
         Rewrite(TombFile);
@@ -233,6 +233,7 @@ var
     Cal.Enabled := JoystickEnabled;
     if QuitRequested <> 0 then Exit;
     Assign(JoyFile, JoyCalFileName);
+    Err := 0;
     repeat
       {$I-}
       Rewrite(JoyFile);
@@ -348,11 +349,10 @@ begin
   repeat
     ClearDevice;
     UUI.CenteredText(OregonTrailTitle, $A0, 0);
-    UUI.CenteredText(VersionText, $A0, $0A);
     SetColor(1);
-    Line(0, $16, $13F, $16);
-    UUI.CenteredText(ManagementTitle, $A0, $1B);
-    UUI.PascalText(ScreenMargin - 10, $35, ManagementMenu);
+    Line(0, $0C, $13F, $0C);
+    UUI.CenteredText(ManagementTitle, $A0, $1A);
+    UUI.PascalText($35, ScreenMargin - $0A, ManagementMenu);
     if JoystickEnabled then
       UUI.PascalText(TextX, TextY, OnWord)
     else
