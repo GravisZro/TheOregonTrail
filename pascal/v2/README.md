@@ -41,6 +41,36 @@ annotated disassemblies function by function).  `UHUNT`, `UARRIVAL`, `USETUP`, `
 unreconstructed v2.1 changes — the exact functions are listed in
 [`DIFFERENCES.md`](DIFFERENCES.md).
 
+## v2.1 data segment
+
+`UGLOBALS.PAS` is generated for the v2.1 layout by
+`tools/generate_v21_globals.py` (120 globals, `InitData` = the initialised
+bytes at image `0x23480`) and the unit `absolute` aliases are re-pointed by
+`tools/repoint_v21_aliases.py`.  The v2.0→v2.1 shift is block-constant:
+
+| v2.0 range | shift |
+|---|---|
+| `< 0x0C50` | `+0` |
+| `0x0C50..0x0F12` | `-0x90` |
+| `0x0F13..0x151F` | `+0x172` |
+| `0x1520..0x1535` | `+0x173` |
+| `0x1536..0x1565` | `+0x174` |
+| `0x1566..0x1587` | `+0x274` |
+| `0x1588..0x1619` | `+0x275` |
+| `>= 0x161A` | `+0x274` |
+
+Byte-identical instruction share of the linked build (far-call segment words
+excluded, they depend on the final link layout):
+
+| Module | instructions | byte-identical |
+|---|---:|---:|
+| `ULEARN` | 753 | 92.7% |
+| `UMGMT` | 724 | 92.3% |
+| `UTRAVEL` | 5740 | 78.0% |
+| `UHUNT` | 2616 | 28.2% |
+| `UARRIVAL` | 6466 | 15.8% |
+| `UUI` | 6892 | 17.9% |
+
 ## What compiles today
 
 The whole tree compiles and links with Turbo Pascal 5.0 against the v2.0

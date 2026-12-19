@@ -24,8 +24,8 @@ type
 
 var
   { GraphicsColourFlag (DS:0x179A) is shared with UUI and declared there. }
-  ImageHandle: Word absolute UGlobals.G_189C;
-  ArchiveFileName: string absolute UGlobals.G_179C;
+  ImageHandle: Word absolute UGlobals.G_1B10;
+  ArchiveFileName: string absolute UGlobals.G_1A10;
 
 
 { 0x14C60:0x007D }

@@ -39,9 +39,9 @@ const
   JulieRedland = 'Julie Redland';
 
 var
-  QuitRequested: Byte absolute UGlobals.G_1520;
+  QuitRequested: Byte absolute UGlobals.G_1693;
   ScreenMargin: Word absolute UGlobals.G_06A0;
-  BaseY: Word absolute UGlobals.G_1582;
+  BaseY: Word absolute UGlobals.G_17F6;
 
 { 0x0C6B0:0x051B }
 procedure LearnAboutTrail;

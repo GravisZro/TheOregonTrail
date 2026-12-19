@@ -83,20 +83,20 @@ const
   OriginalTopTenTitle = 'Original Top Ten list';
 
 var
-  QuitRequested: Byte absolute UGlobals.G_1520;
-  Answer: string absolute UGlobals.G_141A;
-  JoystickEnabled: Boolean absolute UGlobals.G_1411;
+  QuitRequested: Byte absolute UGlobals.G_1693;
+  Answer: string absolute UGlobals.G_158C;
+  JoystickEnabled: Boolean absolute UGlobals.G_1583;
   ScreenMargin: Word absolute UGlobals.G_06A0;
-  CursorX: Word absolute UGlobals.G_157A;
-  CursorY: Word absolute UGlobals.G_157C;
-  TextX: Word absolute UGlobals.G_157E;
-  TextY: Word absolute UGlobals.G_1580;
-  JoyLeft: Word absolute UGlobals.G_1542;
-  JoyRight: Word absolute UGlobals.G_1544;
-  JoyUp: Word absolute UGlobals.G_1546;
-  JoyDown: Word absolute UGlobals.G_1548;
+  CursorX: Word absolute UGlobals.G_17EE;
+  CursorY: Word absolute UGlobals.G_17F0;
+  TextX: Word absolute UGlobals.G_17F2;
+  TextY: Word absolute UGlobals.G_17F4;
+  JoyLeft: Word absolute UGlobals.G_16B6;
+  JoyRight: Word absolute UGlobals.G_16B8;
+  JoyUp: Word absolute UGlobals.G_16BA;
+  JoyDown: Word absolute UGlobals.G_16BC;
   DefaultHighScores: TScoreTable absolute UGlobals.G_0750;
-  CurrentHighScores: TScoreTable absolute UGlobals.G_1674;
+  CurrentHighScores: TScoreTable absolute UGlobals.G_18E8;
   EmptyGameRecord: TSaveRecord absolute UGlobals.G_0BC0;
   ChoicePrompt: string absolute UGlobals.G_0684;
   PositionPrompt: string absolute UGlobals.G_0638;

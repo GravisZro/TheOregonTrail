@@ -193,22 +193,22 @@ const
 var
   { Shared data-segment variables used by this unit. }
   ScreenMargin: Word absolute UGlobals.G_06A0;
-  Answer: string absolute UGlobals.G_141A;
-  SoundFlag: Byte absolute UGlobals.G_1410;
-  QuitRequested: Byte absolute UGlobals.G_1520;
-  CurrentLandmark: Integer absolute UGlobals.G_15EA;
-  Region: Byte absolute UGlobals.G_172C;
-  FoodTotal: Integer absolute UGlobals.G_15CA;
-  Ammo: Integer absolute UGlobals.G_15CD;
-  TimerTicks: LongInt absolute UGlobals.G_153E;
-  SoundPtrA: Pointer absolute UGlobals.G_153A;
-  SoundPtrB: Pointer absolute UGlobals.G_1536;
-  Flag154B: Byte absolute UGlobals.G_154B;
-  Flag154C: Byte absolute UGlobals.G_154C;
-  HunterImage: Pointer absolute UGlobals.G_1400;
-  TerrainImage: Pointer absolute UGlobals.G_1404;
-  AnimalsImage: Pointer absolute UGlobals.G_1408;
-  SuppliesImage: Pointer absolute UGlobals.G_140C;
+  Answer: string absolute UGlobals.G_158C;
+  SoundFlag: Byte absolute UGlobals.G_1582;
+  QuitRequested: Byte absolute UGlobals.G_1693;
+  CurrentLandmark: Integer absolute UGlobals.G_185F;
+  Region: Byte absolute UGlobals.G_19A0;
+  FoodTotal: Integer absolute UGlobals.G_183F;
+  Ammo: Integer absolute UGlobals.G_1842;
+  TimerTicks: LongInt absolute UGlobals.G_16B2;
+  SoundPtrA: Pointer absolute UGlobals.G_16AE;
+  SoundPtrB: Pointer absolute UGlobals.G_16AA;
+  Flag154B: Byte absolute UGlobals.G_16BF;
+  Flag154C: Byte absolute UGlobals.G_16C0;
+  HunterImage: Pointer absolute UGlobals.G_1572;
+  TerrainImage: Pointer absolute UGlobals.G_1576;
+  AnimalsImage: Pointer absolute UGlobals.G_157A;
+  SuppliesImage: Pointer absolute UGlobals.G_157E;
 
 procedure HuntForFood;
 var

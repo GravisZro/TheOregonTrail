@@ -32,18 +32,18 @@ var
   { Shared data-segment state used by this module. }
   LocationPrompt: string absolute UGlobals.G_0684;
   ScreenMargin: Word absolute UGlobals.G_06A0;
-  SoundEnabled: Boolean absolute UGlobals.G_1410;
-  EscapeCount: Word absolute UGlobals.G_1412;
-  Answer: string absolute UGlobals.G_141A;
-  QuitRequested: Byte absolute UGlobals.G_1520;
-  Choice: Word absolute UGlobals.G_1554;
-  StatusText: string[12] absolute UGlobals.G_1558;
-  CursorX: Word absolute UGlobals.G_157A;
-  CursorY: Word absolute UGlobals.G_157C;
-  EndCursorX: Word absolute UGlobals.G_157E;
-  EndCursorY: Word absolute UGlobals.G_1580;
-  WaitAbortFlag: Byte absolute UGlobals.G_1586;
-  Flag1587: Byte absolute UGlobals.G_1587;
+  SoundEnabled: Boolean absolute UGlobals.G_1582;
+  EscapeCount: Word absolute UGlobals.G_1584;
+  Answer: string absolute UGlobals.G_158C;
+  QuitRequested: Byte absolute UGlobals.G_1693;
+  Choice: Word absolute UGlobals.G_16C8;
+  StatusText: string[12] absolute UGlobals.G_16CC;
+  CursorX: Word absolute UGlobals.G_17EE;
+  CursorY: Word absolute UGlobals.G_17F0;
+  EndCursorX: Word absolute UGlobals.G_17F2;
+  EndCursorY: Word absolute UGlobals.G_17F4;
+  WaitAbortFlag: Byte absolute UGlobals.G_17FA;
+  Flag1587: Byte absolute UGlobals.G_17FB;
 
 begin
   UUI.InitializeProgram;

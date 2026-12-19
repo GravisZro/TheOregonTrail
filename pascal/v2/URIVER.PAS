@@ -107,20 +107,20 @@ var
   { Shared data-segment variables used by this unit. }
   ScreenMargin: Word absolute UGlobals.G_06A0;
   HeaderTop: Word absolute UGlobals.G_069E;
-  QuitRequested: Byte absolute UGlobals.G_1520;
-  Answer: string absolute UGlobals.G_141A;
-  MenuChoice: Word absolute UGlobals.G_1570;
-  CursorX: Word absolute UGlobals.G_157A;
-  CursorY: Word absolute UGlobals.G_157C;
-  CurrentLandmark: Word absolute UGlobals.G_15EA;
-  RiverVariation: Real absolute UGlobals.G_15EC;
-  WaitAbortFlag: Byte absolute UGlobals.G_1586;
-  ClothingCount: Byte absolute UGlobals.G_15CC;
-  Money: Real absolute UGlobals.G_15D2;
-  DrownedCount: Word absolute UGlobals.G_177A;
-  GraphicsColourFlag: Byte absolute UGlobals.G_179A;
-  TravelProgressFlag: Word absolute UGlobals.G_160D;
-  TravelEventFlag: Byte absolute UGlobals.G_1729;
+  QuitRequested: Byte absolute UGlobals.G_1693;
+  Answer: string absolute UGlobals.G_158C;
+  MenuChoice: Word absolute UGlobals.G_17E4;
+  CursorX: Word absolute UGlobals.G_17EE;
+  CursorY: Word absolute UGlobals.G_17F0;
+  CurrentLandmark: Word absolute UGlobals.G_185F;
+  RiverVariation: Real absolute UGlobals.G_1861;
+  WaitAbortFlag: Byte absolute UGlobals.G_17FA;
+  ClothingCount: Byte absolute UGlobals.G_1841;
+  Money: Real absolute UGlobals.G_1847;
+  DrownedCount: Word absolute UGlobals.G_19EE;
+  GraphicsColourFlag: Byte absolute UGlobals.G_1A0E;
+  TravelProgressFlag: Word absolute UGlobals.G_1882;
+  TravelEventFlag: Byte absolute UGlobals.G_199D;
   LocationPrompt: string absolute UGlobals.G_0684;
 
 procedure RiverCrossing;

@@ -38,10 +38,10 @@ const
     ' Oregon\as a carpenter, and triple\points for arriving as a farmer.';
 
 var
-  QuitRequested: Byte absolute UGlobals.G_1520;
-  Answer: string absolute UGlobals.G_141A;
-  CursorX: Word absolute UGlobals.G_157A;
-  CursorY: Word absolute UGlobals.G_157C;
+  QuitRequested: Byte absolute UGlobals.G_1693;
+  Answer: string absolute UGlobals.G_158C;
+  CursorX: Word absolute UGlobals.G_17EE;
+  CursorY: Word absolute UGlobals.G_17F0;
   ScreenMargin: Word absolute UGlobals.G_06A0;
   HeaderTop: Word absolute UGlobals.G_069E;
 

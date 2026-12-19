@@ -32,8 +32,8 @@ const
   GameSaved = 'Your game has been saved.';
 
 var
-  QuitRequested: Byte absolute UGlobals.G_1520;
-  Answer: string absolute UGlobals.G_141A;
+  QuitRequested: Byte absolute UGlobals.G_1693;
+  Answer: string absolute UGlobals.G_158C;
   ScreenMargin: Word absolute UGlobals.G_06A0;
   HeaderTop: Word absolute UGlobals.G_069E;
 
