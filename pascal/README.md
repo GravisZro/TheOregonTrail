@@ -355,7 +355,8 @@ SDL_VIDEODRIVER=dummy dosbox -conf /dev/null \
 ```
 
 For a C-library rebuild, run `-c "BUILD.BAT /C"`; for a byte-exact assembly
-library rebuild, run `-c "BUILD.BAT /ASM"`.
+library rebuild, run `-c "BUILD.BAT /ASM"`. Run `-c "BUILD.BAT /?"` for the
+built-in help message.
 
 The resulting `OREGON.EXE` must be run from a directory containing the game's
 original resource/data files and the BGI driver files used by the Pascal Graph

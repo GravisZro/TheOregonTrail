@@ -1,4 +1,6 @@
 @echo off
+if "%1"=="/?" goto usage
+if "%1"=="-?" goto usage
 if "%1"=="/C" goto build_c
 if "%1"=="/c" goto build_c
 if "%1"=="/ASM" goto build_asm
@@ -108,6 +110,16 @@ TPC OREGON.PAS /GP > OREGON.LOG
 IF ERRORLEVEL 1 GOTO fail
 
 echo BUILD_OK
+GOTO done
+:usage
+echo Usage: BUILD.BAT [/C] [/ASM] [/?]
+echo.
+echo   (no switch)  Build using the prebuilt byte-exact UFONT/UPCX/UMEM TPU and OBJ files.
+echo   /C           Rebuild the library OBJ/TPU files from the C reconstructed libraries.
+echo   /ASM         Rebuild the library OBJ/TPU files from the byte-exact ASM libraries.
+echo   /?           Show this help message.
+echo.
+echo The Graph unit links to GRAPH.TPU implicitly by unit name, with no library path specified.
 GOTO done
 :fail
 echo BUILD_FAIL
