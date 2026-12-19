@@ -200,8 +200,7 @@ var
       1:
         begin
           UUI.SelectSavedGame(ErasePrefix, Name);
-          if QuitRequested <> 0 then Exit;
-          if Name = '' then Exit;
+          if (QuitRequested <> 0) or (Name = '') then Exit;
           ClearDevice;
           UUI.PascalText(ScreenMargin, $5A, OneMomentText);
           Assign(EraseFile, Name);
