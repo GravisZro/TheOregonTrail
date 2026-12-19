@@ -55,7 +55,7 @@ type
   procedure CopyHeader2Raw(P1, P2, P3, P4: Word);
   procedure DetectImageModeRaw(P1, P2: Word);
   function GetImageInfo(var ArchiveName, ImageName: string; Header: Pointer): Integer;
-  function GetImageHeader(FileName: string; var Header): Integer;
+  function GetImageHeader(FileName: string; Header: Pointer): Integer;
   procedure LoadArchiveImage2Raw(P1, P2, P3, P4: Word);
   procedure ConvertPaletteRaw1(P1, P2, P3, P4, P5: Word);
   procedure ConvertPaletteRaw2(P1, P2, P3, P4, P5: Word);
@@ -439,7 +439,7 @@ procedure CopyHeader1Raw(P1, P2, P3, P4: Word); external;
 procedure CopyHeader2Raw(P1, P2, P3, P4: Word); external;
 procedure DetectImageModeRaw(P1, P2: Word); external;
 function GetImageInfo(var ArchiveName, ImageName: string; Header: Pointer): Integer; external;
-function GetImageHeader(FileName: string; var Header): Integer; external;
+function GetImageHeader(FileName: string; Header: Pointer): Integer; external;
 procedure LoadArchiveImage2Raw(P1, P2, P3, P4: Word); external;
 procedure ConvertPaletteRaw1(P1, P2, P3, P4, P5: Word); external;
 procedure ConvertPaletteRaw2(P1, P2, P3, P4, P5: Word); external;

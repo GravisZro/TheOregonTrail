@@ -655,8 +655,10 @@ begin
   SetTextPos(SaveX, SaveY);
   NoEcho := Ord(b = 0);
   if NoEcho = 0 then
+  begin
     DrawFontText('_');
-  S := '';
+    RedrawPrompt;
+  end;
   PrevKey := 0;
   NextInput:
   Key := Ord(ReadKey);
@@ -1253,6 +1255,7 @@ end;
   twelve-byte directory entry there. }
 procedure SelectSavedGame(Prefix: TStr6; var Name: TStr12);
 var
+  PadStr: string[15];  { reserved original local (frame 0x636) }
   Entry: string[13];
   Prompt: string;
   Choices: string;
@@ -1412,8 +1415,8 @@ begin
       for I := 0 to 1 do
         Read(F, Data[I]);
     Close(F);
-  end
-  else
+  end;
+  if Code = 3 then
   begin
     for I := 0 to 1 do
       with Data[I] do
@@ -2002,7 +2005,7 @@ var
   ImageData: Pointer;
   Header: TPCXHeader;
 begin
-  Code := UPCX.GetImageHeader(FileName, Header);
+  Code := UPCX.GetImageHeader(FileName, @Header);
   Code := UPCX.LoadImage(1, @ImageData, 8,
     Header.XMax - Header.XMin + 1,
     Header.YMax - Header.YMin + 1);
@@ -2202,7 +2205,6 @@ begin
   UImage.LoadImage('banner.pcc', BannerImage);
   PanelActive := PanelDefaultOff;
   ReadHighScores;
-  SettingsName := 'global.pit';
   if ParamStr(1) <> 'nojoy' then
     ReadJoyCalFile;
   JoystickCalibrated := Ord(DetectJoystick);
