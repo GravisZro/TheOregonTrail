@@ -1,7 +1,7 @@
 {$S-}
 unit UIMAGE;
 
-{ Reconstructed from image module 0x14C60 (0x14C60..0x150BF).
+{ Reconstructed from image module 0x14D00 (0x14D00..0x151BF).
   Graphics driver detection/initialisation and PCX image loading/display. }
 
 interface
@@ -21,6 +21,10 @@ type
     XMin, YMin, XMax, YMax: Word;
     Rest: array[0..115] of Byte;
   end;
+  TAdapterInfo = record
+    Driver: Word;
+    Mode: Word;
+  end;
 
 var
   { GraphicsColourFlag (DS:0x179A) is shared with UUI and declared there. }
@@ -28,26 +32,25 @@ var
   ArchiveFileName: string absolute UGlobals.G_1A10;
 
 
-{ 0x14C60:0x007D }
+{ 0x14D00:0x00B5 }
 procedure InitialiseGraphics;
 var
   Mode, Driver: Integer;     { bp-2, bp-4 }
-  UnusedA, UnusedB: Word;    { bp-6, bp-8, reserved original locals }
-  GraphError: Integer;       { bp-0xA }
-  Code: Integer;             { bp-0xC }
-  UnusedBuf1: string;        { bp-0x10C, reserved original local }
-  UnusedBuf2: string;        { bp-0x20C, reserved original local }
-  PaletteName: string;       { bp-0x30C }
-  LogoName: string;          { bp-0x40C }
+  Code: Integer;             { bp-6 }
+  UnusedBuf1: string;        { bp-0x106, reserved original local }
+  UnusedBuf2: string;        { bp-0x206, reserved original local }
+  PaletteName: string;       { bp-0x306 }
+  LogoName: string;          { bp-0x406 }
 
-  { 0x14C60:0x0000 }
+  { 0x14D00:0x0020 }
   {$F+}
   function DetectGraphicsDriver: Integer;
   var
-    Mode, Driver: Integer;
+    Info: TAdapterInfo;      { bp-6 }
   begin
-    DetectGraph(Driver, Mode);
-    if (Driver = 9) or (Driver = 2) then
+    Code := UPCX.ApplyPalette(@Info);
+    if (Lo(Info.Driver) in [4, 5]) or
+       (Lo(Info.Mode) in [4, 5]) then
       DetectGraphicsDriver := 0
     else
       DetectGraphicsDriver := -11;
@@ -60,10 +63,11 @@ begin
       GraphicsColourFlag := 0
     else if (ParamStr(1) = 'vga') or (ParamStr(1) = 'VGA') then
       GraphicsColourFlag := 1;
-  end;
+  end
+  else
+    GraphicsColourFlag := Ord(DetectGraphicsDriver = 0);
 
-  if (GraphicsColourFlag = 0) or
-     (DetectGraphicsDriver = -11) then
+  if GraphicsColourFlag = 0 then
   begin
     GraphicsColourFlag := 0;
     Driver := 1;
@@ -77,14 +81,14 @@ begin
   end;
 
   InitGraph(Driver, Mode, '');
-  GraphError := GraphResult;
-  if GraphError <> 0 then
+  Code := GraphResult;
+  if Code <> 0 then
   begin
-    if GraphError = -2 then
+    if Code = -2 then
       Halt(1)
-    else if GraphError = -3 then
+    else if Code = -3 then
       Halt(2)
-    else if GraphError = -5 then
+    else if Code = -5 then
       Halt($CB);
   end;
 
@@ -183,4 +187,5 @@ begin
   Code := UPCX.FreeImage(ImageData);
 end;
 
+begin
 end.
