@@ -238,6 +238,7 @@ var
   MessageText: string;                   { bp-1FC }
   SuffixText: string;                    { bp-2FC }
   DebugFlag: Byte;                       { bp-2FD }
+  DebugFlag2: Byte;                      { bp-2FE }
 
 { 0x06060:0x0131 -- test one positioned sprite against all others and the
   screen edges.  Returns 0 if there is no collision, the collided sprite kind,
@@ -424,6 +425,7 @@ var
     Flag154B := 0;
     Flag154C := 0;
     DebugFlag := 0;
+    DebugFlag2 := 0;
     FrameCounter := 0;
   end;
 
