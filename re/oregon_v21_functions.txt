@@ -1,0 +1,501 @@
+0x00330:0005 
+0x00330:0049 
+0x00330:010d '.PCC' | 'songs.txt' | ' <01>Y"You were able to repair the wagon <01>.<0e>were unable to<07>did not'
+0x00330:0393 'You are now at ' | '.  Would you like to look around? '
+0x00330:04b9 
+0x00330:0633 'just' | ' miles' | ' mile' | ' miles' | 'Your party is now ' | ' past ' | '.  The next landmark is ' | ' away.'
+0x00330:07e3 'Press ENTER to size up the situation'
+0x00330:085d 've more money for supplies\\and services than a carpenter\\or a farmer.\\<9c>However, the harder you ha' | 'e a carpenter from Ohio\\  3. Be a farmer from Illinois\\  4. /Find ' | " that he will take your wagon across the river in exchange for <13> sets of clothing.\\<0f>You don't have <12> sets of clothi" | 've more money for supplies\\and services than a carpenter\\or a farmer.\\<9c>However, the harder you ha' | 'e a carpenter from Ohio\\  3. Be a farmer from Illinois\\  4. /Find ' | " that he will take your wagon across the river in exchange for <13> sets of clothing.\\<0f>You don't have <12> sets of clothi" | ' pounds' | ' miles'
+0x00330:0b0e 
+0x00330:0b93 'Date:' | 'Weather:' | 'Health:' | 'Food:' | 'Next landmark:' | 'Miles traveled:'
+0x00330:0c84 
+0x00330:0ce4 '.  Lose ' | ' day'
+0x00330:0e1e 'events.pcc' | 'Snow bound'
+0x00330:0ea5 ' has a snakebite.'
+0x00330:0f62 'You pass a gravesite.  Would you\\like to look closer? ' | ' <01>Y"You were able to repair the wagon <01>.<0e>were unable to<07>did not' | ' <01>Y"You were able to repair the wagon <01>.<0e>were unable to<07>did not'
+0x00330:1027 'Indians help find food.'
+0x00330:1080 'Rough trail' | 'Impassable trail'
+0x00330:10eb 'Lose trail' | 'Wrong trail'
+0x00330:1156 'A fire in the wagon results\\in the loss of:' | '\\   '
+0x00330:1354 'Ox wanders off'
+0x00330:1378 ' is lost'
+0x00330:13c3 
+0x00330:142a 'One of the oxen ' | 'has died.' | 'is injured.' | 'an ox'
+0x00330:1666 'wheel' | 'axle' | 'tongue' | 'Broken wagon ' | '.  Would you' | ' like to try to repair it? ' | ' <01>Y"You were able to repair the wagon <01>.<0e>were unable to<07>did not' | ' <01>Y"You were able to repair the wagon <01>.<0e>were unable to<07>did not'
+0x00330:1abe ' has a broken ' | 'arm.' | 'leg.'
+0x00330:1bb7 'your\\oxen through mud and\\water-'
+0x00330:1c1c 'Heavy fog' | 'events.pcc' | 'events.pcc' | 'Hail storm'
+0x00330:1d2d 'events.pcc' | 'Severe ' | 'blizzard' | 'thunderstorm'
+0x00330:1f73 'events.pcc' | 'Find wild fruit.'
+0x00330:20cc 'You find an abandoned wagon' | '\\   ' | ',\\but it is empty.' | '\\with the following:'
+0x00330:2318 'A thief comes during the night\\and steals ' | 't operating today because the river is too shallow.UThe ferry operator says that he will charge you $5.00 and t' | 'events.pcc'
+0x00330:2592 
+0x00330:2693 've more money for supplies\\and services than a carpenter\\or a farmer.\\<9c>However, the harder you ha' | 'e a carpenter from Ohio\\  3. Be a farmer from Illinois\\  4. /Find ' | " that he will take your wagon across the river in exchange for <13> sets of clothing.\\<0f>You don't have <12> sets of clothi" | 'Bad Water' | 'Very little water' | 'Inadequate grass'
+0x00330:26f9 'ave more money for supplies\\and services than a carpenter\\or a farmer.\\<9c>However, the harder you have\\to ' | 'e a carpenter from Ohio\\  3. Be a farmer from Illinois\\  4. /Find ' | " that he will take your wagon across the river in exchange for <13> sets of clothing.\\<0f>You don't have <12> sets of clothi"
+0x00330:29b4 
+0x00330:2b98 
+0x00330:2c04 'MAP.PCX'
+0x00330:2ca4 'The trail divides here.  You may:\\\\ 1. head for ' | '\\ 2. head for ' | '\\ 3. see the map\\\\' | ' <01>Y"You were able to repair the wagon <01>.<0e>were unable to<07>did not' | ' <01>Y"You were able to repair the wagon <01>.<0e>were unable to<07>did not'
+0x00330:2ed3 'The trail divides here.\\You may:\\\\\\  1. float down the Columbia River\\\\  2. take the Barlow Toll Road\\\\\\' | ' <01>Y"You were able to repair the wagon <01>.<0e>were unable to<07>did not' | ' <01>Y"You were able to repair the wagon <01>.<0e>were unable to<07>did not' | 'You must pay ' | ' to travel the\\Barlow road.  Are you willing to do\\this?\\' | ' <01>Y"You were able to repair the wagon <01>.<0e>were unable to<07>did not' | ' <01>Y"You were able to repair the wagon <01>.<0e>were unable to<07>did not' | 'You do not have enough cash.'
+0x00330:30b5 
+0x00330:3438 'an ox' | 'You are unable to continue your journey.  You have no oxen to pull your wagon.'
+0x00330:34e0 'River' | 'P16.PCC' | 'P16.PCC' | 'From ' | ' it is ' | ' miles to ' | 'ave more money for supplies\\and services than a carpenter\\or a farmer.\\<9c>However, the harder you have\\to ' | 'e a carpenter from Ohio\\  3. Be a farmer from Illinois\\  4. /Find '
+0x00330:3940 'supplies.pcc'
+0x00330:3a1e 'You must trade for ' | '\\to be able to continue.'
+0x00330:3b61 'Weather: ' | '\\Health: ' | '\\Pace: ' | '\\Rations: ' | 'You may:\\' | '1. Continue on trail\\2. Check supplies\\3. Look at map\\4. Change pace\\5. Change food rations\\6. Stop to rest\\7. Attempt to trade' | '8. Talk to people' | '9. Buy supplies'
+0x00330:3e39 'travelox.pcc' | 'scenery.pcc'
+0x042d0:0000 
+0x042d0:02b7 'You made the crossing successfully.' | 'You become stuck in the mud.  Lose 1 day.' | 'It was a muddy crossing, but you did not get stuck.' | 'It was a rough crossing, but you did not overturn.' | 'The wagon tipped over' | ' but you did not lose anything.' | '.  You lose:' | 'Your supplies got wet.  Lose 1 day.'
+0x042d0:0686 'The river is too shallow' | 'to float across.' | 'You had no trouble floating the wagon across.' | 'The wagon tipped over while floating.  You lose:'
+0x042d0:09d8 'The ferry is not operating today because the river is too shallow.' | 'The ferry operator says that he will charge you $5.00 and that you will have to wait ' | ' days.  Are you ' | 'willing to do this? ' | 'You do not have enough money to pay for the ferry.' | 't was a rough crossing, but you did not overturn.<15>The wagon tipped over<1f> ' | 'The ferry got your party and wagon safely across.' | 'The ferry broke loose from moorings.  You lose:'
+0x042d0:0e0d 'A Shoshoni guide says that he will take your wagon across the river in exchange for ' | ' sets of clothing.\\' | "You don't have " | ' sets of clothing.' | 'Will you accept this\\offer? ' | 'The Shoshoni guide will help you ' | 'ford the river.' | 'float your wagon across.'
+0x042d0:1069 'You camp near the river for a day.'
+0x042d0:1240 'To ford a river means to pull your wagon across a shallow part of the river, with the oxen still attached.' | 'To caulk the wagon means to seal it so that no water can get in.  The wagon can then be floated across like a boat.' | 'To use a ferry means to put your wagon on top of a flat boat that belongs to someone else.  The owner of the ferry will take your wagon acro'
+0x042d0:12ea 'float.pcc' | 'P<8b>~<04><81><c7><d8><ff><16>W<b8><0a><00>P<9a>Z<11><af>1<8b>~<04>6<ff>u<fa>6<ff>u<f8>6<ff>u<f6><b8><03><00>P<b8><01><00>P<8b>~<04><81><c7>'
+0x042d0:187c 'You must cross the river in order to continue.  The river at this point is currently ' | ' feet across, and ' | ' feet deep in the middle.' | 'Weather: ' | '\\River width: ' | ' feet\\' | 'River depth: ' | ' feet\\'
+0x05ed0:0000 
+0x05ed0:0129 
+0x05ed0:01f1 
+0x05ed0:02b1 
+0x05ed0:03ba 'Hunting Instructions' | 'Enter Key\\\\Space Bar\\\\\\\\\\\\\\\\\\\\\\\\Escape Key' | 'To start or stop walking\\\\To fire the rifle\\\\To point the rifle\\(novice hunters)\\\\\\\\To point the rifle\\(expert hunters)\\\\\\\\To stop hunting'
+0x05ed0:0440 
+0x05ed0:059a 'hunter.pcc'
+0x05ed0:07d5 
+0x05ed0:07fa 
+0x05ed0:081f 
+0x05ed0:0857 
+0x05ed0:0b5a 
+0x05ed0:0bd3 
+0x05ed0:0c8d 
+0x05ed0:0d5b 
+0x05ed0:0e47 
+0x05ed0:0e93 
+0x05ed0:0f00 
+0x05ed0:104f 
+0x05ed0:1182 
+0x05ed0:140d 
+0x05ed0:1928 'You cannot go hunting because\\you have no bullets.' | 'terrain.pcc' | 'animals.pcc' | 'You were unable to shoot any food.' | 'From the animals you shot, you got ' | ' pound' | ' of meat.  ' | 'However, your wagon is full.'
+0x07b60:0009 "<ec>]<c2><02><00>[Congratulations!  You have\\made it to Oregon!  Let's\\see how many points you have\\received.<1d>Points for arriving in Oreg"
+0x07b60:0392 "Congratulations!  You have\\made it to Oregon!  Let's\\see how many points you have\\received." | 'Points for arriving in Oregon' | '<11> spare wagon part<01>s<05> sets<04> set<0d> of clothing\\<07> bullet<05>    1<06> pound<09> of food\\<06>      <06> cash\\<09>c' | ' people' | ' person' | ' in ' | ' health\\    1 wagon\\' | ' oxen'
+0x07b60:0e8f '<89><ec>]<c2><02><00>[Congratulations!  You hav' | '<89><ec>]<c2><02><00>[Congratulations!  You hav' | '<89><ec>]<c2><02><00>[Congratulations!  You hav' | 'Press SPACE BAR to continue' | '<17>R <9a><ec><14>R <89><ec>]<cb><16>You cannot afford that<01>.<1a>You may only take 20 oxen..Your wagon may only carry 2000 pounds of food'
+0x07b60:1005 "<ec>]<c2><02><00>[Congratulations!  You have\\made it to Oregon!  Let's\\see how many points you have\\received.<1d>Points for arriving in Oreg" | 'Would you like to write\\an epitaph? ' | "<ec>]<c2><02><00>[Congratulations!  You have\\made it to Oregon!  Let's\\see how many points you have\\received.<1d>Points for arriving in Oreg" | 'What would you like on the\\tombstone?\\' | '0-9A-Za-z ,!?$@#%^&*()"\'.-' | "<ec>]<c2><02><00>[Congratulations!  You have\\made it to Oregon!  Let's\\see how many points you have\\received.<1d>Points for arriving in Oreg" | 'Would you like to make\\changes? ' | "<ec>]<c2><02><00>[Congratulations!  You have\\made it to Oregon!  Let's\\see how many points you have\\received.<1d>Points for arriving in Oreg"
+0x07b60:1289 'supplies.pcc' | '<fe><16>W<9a>4<06><af>1<bf><99><18><0e>W<9a><c1><06><af>1<9a>d<18>R <bf><a5><18><0e>W<9a><c1><06><af>1<9a><89><17>R <ff>6<ee><17><ff>6<f0><1' | 'No one wants to' | 'trade with you today.' | 'You meet another emigrant who wants ' | "You don't have this." | '<04>6<ff><b5><fc><fd><bf><02><00><0e>W<9a><89><17>R <b8><04><01>P<8b>~<04>6<ff><b5><fc><fd><8b>~<04><81><c7><00><fe><16>W<9a><89><17>R <89><' | ' will trade you '
+0x07b60:18a9 'DIALOGS.REC' | ' tells you:'
+0x07b60:1a8a "<ec>]<c2><02><00>[Congratulations!  You have\\made it to Oregon!  Let's\\see how many points you have\\received.<1d>Points for arriving in Oreg" | 'You cannot afford that' | "<ec>]<c2><02><00>[Congratulations!  You have\\made it to Oregon!  Let's\\see how many points you have\\received.<1d>Points for arriving in Oreg" | 'You may only take 20 oxen.' | "<ec>]<c2><02><00>[Congratulations!  You have\\made it to Oregon!  Let's\\see how many points you have\\received.<1d>Points for arriving in Oreg" | 'Your wagon may only carry 2000 pounds of food.' | "<ec>]<c2><02><00>[Congratulations!  You have\\made it to Oregon!  Let's\\see how many points you have\\received.<1d>Points for arriving in Oreg" | 'Your wagon may only carry 3 '
+0x07b60:1def 'You may buy:\\' | '1. Oxen           ' | '2. Clothing\\3. Ammunition\\4. Wagon wheels\\5. Wagon axles\\6. Wagon tongues\\7. Food\\8. Leave store' | ' per ' | "<ec>]<c2><02><00>[Congratulations!  You have\\made it to Oregon!  Let's\\see how many points you have\\received.<1d>Points for arriving in Oreg" | 'You have ' | ' to spend.\\Which number? ' | 'How many '
+0x07b60:256a 'Change pace' | '(currently "' | 'The pace at which you travel\\can change.  Your choices are:\\\\  1. a steady pace\\  2. a strenuous pace\\  3. a grueling pace\\  4. ' | 'find out what these\\different paces mean\\' | '<ff><b5><fc><fd><8b>~<04><81><c7><00><fe><16>W<9a><89><17>R <89><ec>]<c2><02><00>[Congratulations!  You have\\ma' | 'steady - You travel about 8 hours a day, taking frequent rests.  You take care not to get too tired.\\' | '<ff><b5><fc><fd><8b>~<04><81><c7><00><fe><16>W<9a><89><17>R <89><ec>]<c2><02><00>[Congratulations!  You have\\ma' | 'strenuous - You travel about 12 hours a day, starting just after sunrise and stopping shortly before sunset.  You stop to rest only when nec'
+0x07b60:2872 'Change food rations' | '(currently "' | 'The amount of food the people in\\your party eat each day can\\change.  These amounts are:\\\\  1. ' | 'filling - meals are large and\\generous.\\' | '  2. ' | 'meager - meals are small, but\\adequate.\\' | '  3. ' | 'bare bones - meals are very\\small; everyone stays hungry.\\'
+0x07b60:29eb 'How many days would you\\like to rest? ' | ' Type your\\name as you would lik' | "<ec>]<c2><02><00>[Congratulations!  You have\\made it to Oregon!  Let's\\see how many points you have\\received.<1d>Points for arriving in Oreg"
+0x07b60:2aa9 
+0x07b60:2b0e 
+0x07b60:2e20 
+0x07b60:2f7e 'The raft has hit a rock.' | '<fe><16>W<9a>4<06><af>1<bf><99><18><0e>W<9a><c1><06><af>1<9a>d<18>R <bf><a5><18><0e>W<9a><c1><06><af>1<9a><89><17>R <ff>6<ee><17><ff>6<f0><1' | '<fe><16>W<9a>4<06><af>1<bf><99><18><0e>W<9a><c1><06><af>1<9a>d<18>R <bf><a5><18><0e>W<9a><c1><06><af>1<9a><89><17>R <ff>6<ee><17><ff>6<f0><1' | 'The raft has hit the shore.' | '<fe><16>W<9a>4<06><af>1<bf><99><18><0e>W<9a><c1><06><af>1<9a>d<18>R <bf><a5><18><0e>W<9a><c1><06><af>1<9a><89><17>R <ff>6<ee><17><ff>6<f0><1' | '<fe><16>W<9a>4<06><af>1<bf><99><18><0e>W<9a><c1><06><af>1<9a>d<18>R <bf><a5><18><0e>W<9a><c1><06><af>1<9a><89><17>R <ff>6<ee><17><ff>6<f0><1' | 'The raft has missed the landing.' | '  The raft is destroyed; everything has been lost.'
+0x07b60:325f "<ec>]<c2><02><00>[Congratulations!  You have\\made it to Oregon!  Let's\\see how many points you have\\received.<1d>Points for arriving in Oreg"
+0x07b60:3365 
+0x07b60:33fc 
+0x07b60:35af 
+0x07b60:3655 '12 hours a day, starting just af'
+0x07b60:3931 
+0x07b60:3b65 "<ec>]<c2><02><00>[Congratulations!  You have\\made it to Oregon!  Let's\\see how many points you have\\received.<1d>Points for arriving in Oreg"
+0x07b60:3dc5 
+0x07b60:3eac '<07>doubled<06>farmer<07>tripled<0f>For going as a <07>, your <0c> points are <01>.<12>The Oregon Top Ten<00>XCongratulations!  Type your\\na'
+0x07b60:415b 'Use the arrow keys to guide\\your raft through the rushing\\waters of the Columbia River.' | '<ff><b5><fc><fd><8b>~<04><81><c7><00><fe><16>W<9a><89><17>R <89><ec>]<c2><02><00>[Congratulations!  You have\\ma' | 'After passing the third direction sign, land your raft at the trail to the Willamette Valley.' | '<07>doubled<06>farmer<07>tripled<0f>For going as a <07>, your <0c> points are <01>.<12>The Oregon Top Ten<00>XCongratulations!  Type your\\na' | 'float.pcc'
+0x0bea0:0000 'ints are earned? <01>N<15>On Arriving in Oregon<bb>Your most important resource is the\\people you have with you.  You\\re' | 'ints are earned? <01>N<15>On Arriving in Oregon<bb>Your most important resource is the\\people you have with you.  You\\re'
+0x0bea0:042b 'source is the\\people you have with you.  You\\receive points for each member of\\your party who arrives' | 'source is the\\people you have with you.  You\\receive points for each member of\\your party who arrives' | 'The Oregon Top Ten' | '<00><ff><16>W<ff>v<08><ff>v<06><9a>`<1a>R <8d><be><00><fe><16>W<ff>v<08><8b>F<06><05><09><00>P<9a>`<1a>R <b8><03><00>P1<c0>P<9a><0b><0e>R <8' | 'oints are earned? <01>N<15>On Arriving in Oregon<bb>Your most important resource is the\\people you have with you.  You\\re' | 'Would you like to see how\\points are earned? ' | 'source is the\\people you have with you.  You\\receive points for each member of\\your party who arrives' | 'source is the\\people you have with you.  You\\receive points for each member of\\your party who arrives'
+0x0c540:051b 'How will you cross the rivers?\\If you have money, you might\\take a ferry (if there is a\\ferry).  Or, you can ford the\\river and hope you and' | "What about supplies?  Well, if\\you're low on food you can\\hunt.  You might get a buffalo...\\you might.  And there are\\bear in the mountains." | 'At the Dalles, you can try\\navigating the Columbia River,\\but if running the rapids with\\a makeshift raft makes you\\queasy, better take the ' | 'Control-S key' | 'illed ruts or will you\\plod through dust six inches\\deep?<af>How will you cross the rivers?\\If you have m' | 'You may turn the sound on or\\off during the program by\\pressing Control-S.' | 'Esc key' | 'illed ruts or will you\\plod through dust six inches\\deep?<af>How will you cross the rivers?\\If you have m'
+0x0cc40:00fd 'z_{}~#$%^&()-<04>.gam<17>Replace existing game "<03>"?' | '0-9@-Za-z_{}~#$%^&()-' | '<17>R <b0><01>P<b0><02>P<bf>=<13><0e>W<bf><8c><15><1e>W<9a>$<0d>R <80>><93><16><00>t<02><eb>,<bf><8c><15><1e>W<9a>G<17>R <a2>A<18><a0>A<18>0' | '<17>R <b0><01>P<b0><02>P<bf>=<13><0e>W<bf><8c><15><1e>W<9a>$<0d>R <80>><93><16><00>t<02><eb>,<bf><8c><15><1e>W<9a>G<17>R <a2>A<18><a0>A<18>0' | '.gam' | 'Replace existing game "' | '<17>R <b0><01>P<b0><02>P<bf>=<13><0e>W<bf><8c><15><1e>W<9a>$<0d>R <80>><93><16><00>t<02><eb>,<bf><8c><15><1e>W<9a>G<17>R <a2>A<18><a0>A<18>0' | '\\game: <15>0-9@-Za-z_{}~#$%^&()-<04>.gam<17>Replace existing game "<03>"? <13>Error writing file.<19>Your game has been saved.U<89><e5><81><'
+0x0cfa0:01f2 'Find out the differences\\between these choices\\' | "Traveling to Oregon isn't easy!\\But if you're a banker, you'll\\have more money for supplies\\and services than a carpenter\\or a farmer.\\" | 'However, the harder you have\\to try, the more points you\\deserve!  Therefore, the\\farmer earns the greatest\\number of points and the\\banker '
+0x0cfa0:0326 "A-Za-z '.-"
+0x0cfa0:04c0 'family.pcc' | 'What is the first name of the\\wagon leader? ' | "A-Za-z '.-" | 'ral Store\\Independence, Missouri\\<01>\\81. Oxen\\2. Food\\3. Clothing\\4. Ammunition\\5. Spare parts<03>\\\\\\$    ' | 'rpenter\\or a farmer.\\<9c>However, the harder you have\\to try, the more points you\\deserve!  Therefor' | "\\<03>1-4<87>Traveling to Oregon isn't easy!\\But if you're a banker, you'll\\have more money for supplies\\and services than" | 'What are the first names of the\\four other members in your party?\\\\' | "is\\  4. /Find out the differences\\between these choices\\<03>1-4<87>Traveling to Oregon isn't easy!\\But if you're a ba"
+0x0cfa0:0a37 "ween these choices\\<03>1-4<87>Traveling to Oregon isn't easy!\\But if you're a banker, you'll\\have more money for supplies\\" | 'It is 1848.  Your jumping off\\place for Oregon is Independence,\\Missouri.  You must decide which\\month to leave Independence.\\\\' | '   1. March\\   2. April\\   3. May\\   4. June\\   5. July\\   6. Ask for advice\\\\\\' | 'You attend a public meeting held\\for "folks with the California - \\Oregon fever."  You\'re told:\\'
+0x0cfa0:0cdf " you'll\\have more money for supplies\\and ser" | 'Before leaving Independence you should buy equipment and supplies.  You have ' | " in cash, but you don't have" | ' to spend it all now.' | 've more money for supplies\\and services than a carpenter\\or a farmer.\\<9c>However, the harder you ha' | "You can buy whatever you need at Matt's General Store." | "Hello, I'm Matt.  So you're going\\to Oregon!  I can fix you up with\\what you need:" | '- a team of oxen to pull\\  your wagon\\\\- clothing for both\\  summer and winter'
+0x0cfa0:0e68 " choices\\<03>1-4<87>Traveling to Oregon isn't easy!\\But if you're a banker, you'll\\have more money for supp" | 'Bill so far: '
+0x0cfa0:0f46 "he differences\\between these choices\\<03>1-4<87>Traveling to Oregon isn't easy!\\But if you're a banker, you'll\\have more m" | "r from Illinois\\  4. /Find out the differences\\between these choices\\<03>1-4<87>Traveling to Oregon isn't e" | 'There are 2 oxen in a yoke;\\I recommend at least 3 yoke.\\I charge $40 a yoke.\\\\How many yoke do you\\want? ' | 'rpenter\\or a farmer.\\<9c>However, the harder you have\\to try, the more points you\\deserve!  Therefor' | 'You may only take 20 oxen.' | 'rpenter\\or a farmer.\\<9c>However, the harder you have\\to try, the more points you\\deserve!  Therefor'
+0x0cfa0:117b "t the differences\\between these choices\\<03>1-4<87>Traveling to Oregon isn't easy!\\But if you're a banker, you'll\\have more" | ' 4. /Find out the differences\\be' | "I recommend you take at\\least 200 pounds of food\\for each person in your\\family.  I see that you have\\5 people in all.  You'll need\\flour, s" | '\\How many pounds of food do\\you want? ' | 'rpenter\\or a farmer.\\<9c>However, the harder you have\\to try, the more points you\\deserve!  Therefor' | 'Your wagon may only carry\\2000 pounds of food.' | 'rpenter\\or a farmer.\\<9c>However, the harder you have\\to try, the more points you\\deserve!  Therefor'
+0x0cfa0:1341 "t the differences\\between these choices\\<03>1-4<87>Traveling to Oregon isn't easy!\\But if you're a banker, you'll\\have more" | "s\\  4. /Find out the differences\\between these choices\\<03>1-4<87>Traveling to Oregon isn't easy!\\But if you're" | "You'll need warm clothing in\\the mountains.  I recommend\\taking at least 2 sets of\\clothes per person.  Each\\set is $10.00.\\\\How many sets o"
+0x0cfa0:1431 "t the differences\\between these choices\\<03>1-4<87>Traveling to Oregon isn't easy!\\But if you're a banker, you'll\\have more" | 'llinois\\  4. /Find out the differences\\between these choices\\<03>1-4<87>Traveli' | 'I sell ammunition in boxes\\of 20 bullets.  Each box\\costs $2.00.\\\\How many boxes do you\\want? '
+0x0cfa0:1501 'How many wagon ' | 'rpenter\\or a farmer.\\<9c>However, the harder you have\\to try, the more points you\\deserve!  Therefor' | 'Your wagon may only carry 3\\wagon ' | 'rpenter\\or a farmer.\\<9c>However, the harder you have\\to try, the more points you\\deserve!  Therefor'
+0x0cfa0:16e8 "t the differences\\between these choices\\<03>1-4<87>Traveling to Oregon isn't easy!\\But if you're a banker, you'll\\have more" | "rom Illinois\\  4. /Find out the differences\\between these choices\\<03>1-4<87>Traveling to Oregon isn't easy!" | "It's a good idea to have a\\few spare parts for your\\wagon.  Here are the prices:\\" | '  wagon wheel  ' | '  wagon axle\\  wagon tongue\\' | '- $10 each\\- $10 each\\- $10 each\\' | 'wheels' | 'axles'
+0x0cfa0:196b 'rpenter\\or a farmer.\\<9c>However, the harder you have\\to try, the more points you\\deserve!  Therefor' | "\\<03>1-4<87>Traveling to Oregon isn't easy!\\But if you're a banker, you'll\\have more money for supplies\\and services than" | 'rpenter\\or a farmer.\\<9c>However, the harder you have\\to try, the more points you\\deserve!  Therefor' | 'rpenter\\or a farmer.\\<9c>However, the harder you have\\to try, the more points you\\deserve!  Therefor' | 'rpenter\\or a farmer.\\<9c>However, the harder you have\\to try, the more points you\\deserve!  Therefor' | "Matt's General Store\\Independence, Missouri\\" | '1. Oxen\\2. Food\\3. Clothing\\4. Ammunition\\5. Spare parts' | '      Total bill:\\\\\\Amount you have:'
+0x0cfa0:1ea3 'supplies.pcc' | 'buy?' | 'rpenter\\or a farmer.\\<9c>However, the harder you have\\to try, the more points you\\deserve!  Therefor' | "\\<03>1-4<87>Traveling to Oregon isn't easy!\\But if you're a banker, you'll\\have more money for supplies\\and services than" | "Well then, you're ready\\to start.  Good luck!\\You have a long and\\difficult journey ahead\\of you."
+0x0cfa0:1f9f " from Illinois\\  4. /Find out the differences\\between these choices\\<03>1-4<87>Traveling to Oregon isn't easy!\\But if yo"
+0x0cfa0:2125 '*.gam' | 'Would you like to continue\\a saved game? ' | "is\\  4. /Find out the differences\\between these choices\\<03>1-4<87>Traveling to Oregon isn't easy!\\But if you're a ba" | 'neral Store\\Independence, Missouri\\<01>\\81. Oxen\\2. Food\\3. Clothing\\4. Ammunition\\5. Spare parts<03>\\\\\\$  ' | 'Error reading file.' | 'axles' | "nker, you'll\\have more money for supplies\\and services than a carpenter\\or a farmer.\\<9c>However, th" | 'axles'
+0x0cfa0:22b8 
+0x0f300:009b 'Erase tombstone messages'
+0x0f300:025c 'Erase tombstone messages' | 'Erase tombstone messages' | 'rase tombstone messages<c7>There may be one tombstone on the first half ' | 'There may be one tombstone on the first half of the trail and one tombstone on the second half.  If you erase the tombstone messages, they w' | '\\Do you want to do this? ' | 'Erase tombstone messages' | 'Removing tombstones...' | 'TOMB.REC'
+0x0f300:04c0 'Erase saved games' | 'Erase tombstone messages' | '*.gam' | 'There are no saved games.' | 'You may:\\\\  1. Erase a single game\\  2. Erase all saved games\\\\' | 'Erase tombstone messages' | 'Erase ' | 'One moment please...'
+0x0f300:06ea 'JOYCAL.REC'
+0x0f300:097b 'Calibrate joystick' | 'Erase tombstone messages' | 'rase tombstone messages<c7>There may be one tombstone on the first half ' | 'You may calibrate joystick "A" for use with this program.' | '\\Do you want to do this? ' | 'Erase tombstone messages' | 'Can\'t detect joystick "A".' | 'rase tombstone messages<c7>There may be one tombstone on the first half '
+0x0f300:0d47 'off.' | 'ignore' | 'Erase tombstone messages' | 'The joystick is now turned ' | '\\\\The computer will ' | ' input from' | '\\your joystick during hunting and ' | '\\floating games.'
+0x0f300:0f8c 'The Oregon Trail' | 'Erase tombstone messages' | 'Management Options' | 'You may:\\\\  1. See the current Top Ten list\\  2. See the original Top Ten list\\  3. Erase the current Top Ten list\\  4. Erase the tombstone ' | '  7. Calibrate joystick\\  8. Return to the main menu\\\\' | 'Current Top Ten list' | 'Original Top Ten list'
+0x10420:0002 
+0x10420:0050 
+0x10420:007d 
+0x10420:00ae 
+0x10420:0135 
+0x10420:01e3 '1234567890' | '1234567890'
+0x10420:0329 
+0x10420:045f 
+0x10420:04a1 '0123456789' | '1234567890' | '1234567890'
+0x10420:08ff 
+0x10420:0a25 
+0x10420:0a81 
+0x10420:0af0 
+0x10420:0bac 
+0x10420:0d24 
+0x10420:0da5 
+0x10420:0dc4 
+0x10420:0ddf 
+0x10420:0df4 
+0x10420:0e0b 
+0x10420:0e25 
+0x10420:0e75 
+0x10420:0ee8 'Problem unloading font.'
+0x10420:0f0d 
+0x10420:10a9 
+0x10420:1117 
+0x10420:1212 
+0x10420:1304 '   File access denied.' | '   Please remove write\\protection from the disk.' | ' Please insert the disk.' | '  Unable to access file.' | '    Disk error: ' | 'Press any key to continue.'
+0x10420:140d 
+0x10420:147c 
+0x10420:14b1 
+0x10420:14ec 
+0x10420:15a0 
+0x10420:1747 
+0x10420:1789 
+0x10420:1864 
+0x10420:1a60 
+0x10420:1acf 'YESNOyesno'
+0x10420:1b7a 
+0x10420:1c91 
+0x10420:1cfd 
+0x10420:1d47 
+0x10420:1d61 
+0x10420:1dd9 
+0x10420:1e0a 
+0x10420:1eb9 'Saved Games' | '*.gam' | 'Enter the game number' | ' or press\\the Enter Key for more'
+0x10420:2244 'hiscores.rec'
+0x10420:22f5 'hiscores.rec'
+0x10420:2377 'TOMB.REC'
+0x10420:255f 'Here lies'
+0x10420:2850 '  Name            Points    Rating\\\\' | '   Greenhorn' | '   Adventurer' | '   Trail guide'
+0x10420:29e2 
+0x10420:2a18 
+0x10420:2abe 
+0x10420:2b75 
+0x10420:2b9a 
+0x10420:2bd9 
+0x10420:2bff 
+0x10420:2c25 
+0x10420:2c62 
+0x10420:2c93 'network.<17>Please try again later.'
+0x10420:2ce3 
+0x10420:2d7a 
+0x10420:2e6f 
+0x10420:2f2d 
+0x10420:2fdd 
+0x10420:30b6 ' (drowned)\\'
+0x10420:31af ' ox\\' | ' oxen\\'
+0x10420:3310 
+0x10420:3457 
+0x10420:3546 'Your Supplies' | 'oxen             ' | 'money left'
+0x10420:3679 
+0x10420:371a 
+0x10420:3794 ' has ' | 'died.'
+0x10420:3906 
+0x10420:392d 
+0x10420:3ecd 
+0x10420:3f48 
+0x10420:4108 
+0x10420:4272 'No graphics hardware was detected.' | 'Your computer must have at least CGA' | 'graphics capability to run Oregon Trail.' | 'Unable to find necessary files.' | 'Please start the program from the' | 'Oregon Trail directory.' | 'Not enough memory.' | 'Error: '
+0x10420:440b 'JOYCAL.REC'
+0x10420:456e 'LOGO.256' | 'OTMCGA.PCL' | ' Please insert The Oregon\\      Trail Disk 2.\\\\\\Press any key to continue.' | 'OTMCGA.PCL' | 'LOGO.004' | 'Version ' | 'This product is licensed to:'
+0x10420:47ba 'Your computer must have at least 512K memory to run Oregon Trail.' | 'BIT8X8.GFT' | 'banner.pcc' | 'nojoy'
+0x14d00:0020 
+0x14d00:00b5 'OTMCGA.PCL' | 'LOGO.256' | 'OTCGA.PCL' | 'LOGO.004' | 'PAL.256'
+0x14d00:0291 
+0x14d00:0390 
+0x14d00:0451 
+0x14d00:049b 
+0x151c0:0000 
+0x151c0:00bf 
+0x151c0:0150 
+0x151c0:01c5 
+0x151c0:0219 
+0x151c0:02ca 
+0x151c0:0354 '<0d><0a><0d><0a>-- Press any key --'
+0x151c0:03fb 'This disk appears to be damaged or some' | 'files are missing.<0d><0a>' | 'Please check your disk, use your backup' | 'or contact MECC.'
+0x151c0:0505 'This is a MECC Membership product copy that' | 'has not been properly duplicated and registered.<0d><0a>' | 'Please use the MECC duplication program' | 'to make working copies.'
+0x151c0:05e0 'This is a MECC Demo product whose time' | 'has run out.<0d><0a>' | 'Please contact MECC to purchase' | 'the full working version.'
+0x151c0:075c 'PROGRAM IS NOT AVAILABLE' | 'This product is licensed for use by a single computer' | 'at a time.  It is currently being used by someone else' | 'on the network.' | 'Please try again later.' | 'The network version of this program may be licensed' | 'from MECC.  Please call MECC at ' | ' for'
+0x151c0:08e2 
+0x151c0:0941 
+0x151c0:09e5 
+0x15bb0:0000 
+0x15bb0:000b 
+0x15bb0:0043 
+0x15bb0:010a 
+0x15bb0:019d 
+0x15bb0:0237 
+0x15bb0:09ab 
+0x15bb0:09f7 
+0x15bb0:0a6e 
+0x15bb0:0aad 
+0x15bb0:0ba8 
+0x15bb0:0c44 
+0x15bb0:0d3d 
+0x15bb0:0d98 
+0x15bb0:0e55 
+0x15bb0:0ea4 
+0x15bb0:0f32 
+0x15bb0:1155 
+0x15bb0:13a9 
+0x15bb0:1412 
+0x15bb0:15f5 
+0x15bb0:1638 
+0x15bb0:1735 
+0x15bb0:300a 
+0x18dc0:0000 
+0x18dc0:000f 
+0x18dc0:00eb 
+0x18dc0:01ac 
+0x18dc0:026b 
+0x18dc0:0cf4 
+0x18dc0:0d28 
+0x18dc0:0dc2 
+0x18dc0:1a20 
+0x18dc0:1db1 
+0x18dc0:1e2d 
+0x18dc0:1f53 
+0x18dc0:22a0 
+0x18dc0:2339 
+0x18dc0:246f 
+0x18dc0:25b7 
+0x18dc0:27b4 
+0x18dc0:2b4d 
+0x18dc0:30b6 
+0x18dc0:312b 
+0x18dc0:3211 
+0x18dc0:3261 
+0x18dc0:3275 
+0x18dc0:32b6 
+0x18dc0:32d0 
+0x18dc0:330b 
+0x18dc0:3a0b 
+0x18dc0:3c7e 
+0x18dc0:3d3c 
+0x18dc0:3e04 
+0x18dc0:3e53 
+0x18dc0:3fc0 
+0x18dc0:4015 
+0x18dc0:40db 
+0x18dc0:41fa 
+0x18dc0:42fe 
+0x1db80:0000 
+0x1db80:0005 
+0x1db80:0071 
+0x1db80:00a7 
+0x1db80:00e3 
+0x1db80:00f5 
+0x1db80:0104 
+0x1db80:015f 
+0x1db80:017e 
+0x1db80:01bc 
+0x1db80:01d6 
+0x1db80:01f9 
+0x1db80:023d 
+0x1db80:0275 
+0x1db80:028d 
+0x1db80:02a0 
+0x1de90:0055 
+0x1de90:00a5 
+0x1de90:0115 
+0x1de90:017e 
+0x1de90:0279 
+0x1de90:03c8 
+0x1de90:043e 
+0x1de90:0533 '.BGI' | '9:;<=>?uRuntime error <00> at <00>.<0d><0a><00>3<c0><87><06>j<15><cb><83>>j<15><00>u<01><cb><a1>j<15><e9><b5><fe><8b><f4>6' | '9:;<=>?uRuntime error <00> at <00>.<0d><0a><00>3<c0><87><06>j<15><cb><83>>j<15><00>u<01><cb><a1>j<15><e9><b5><fe><8b><f4>6'
+0x1de90:06a8 
+0x1de90:0768 '9:;<=>?uRuntime error <00> at <00>.<0d><0a><00>3<c0><87><06>j<15><cb><83>>j<15><00>u<01><cb><a1>j<15><e9><b5><fe><8b><f4>6'
+0x1de90:0a44 
+0x1de90:0a72 '9:;<=>?uRuntime error <00> at <00>.<0d><0a><00>3<c0><87><06>j<15><cb><83>>j<15><00>u<01><cb><a1>j<15><e9><b5><fe><8b><f4>6'
+0x1de90:0b40 
+0x1de90:0b55 
+0x1de90:0bec 
+0x1de90:0c4e 
+0x1de90:0c6d 
+0x1de90:0ca9 
+0x1de90:0cd6 
+0x1de90:0d31 
+0x1de90:0d64 
+0x1de90:0d87 
+0x1de90:0dbe 
+0x1de90:0e66 
+0x1de90:0e87 
+0x1de90:0ebb 
+0x1de90:0f76 
+0x1de90:0fba '.CHR'
+0x1de90:1209 
+0x1de90:1326 
+0x1de90:1387 
+0x1de90:138a 
+0x1de90:13d5 
+0x1de90:1415 
+0x1de90:1464 
+0x1de90:14d0 
+0x1de90:14ea 
+0x1de90:1514 
+0x1de90:1528 
+0x1de90:1572 
+0x1de90:15dc 
+0x1de90:15fe 
+0x1de90:1620 
+0x1de90:163c 
+0x1de90:1648 
+0x1de90:1670 
+0x1de90:16a1 
+0x1de90:16b8 
+0x1de90:1763 
+0x1de90:17aa 
+0x1de90:17c2 
+0x1de90:17d2 
+0x1de90:17e2 
+0x1de90:180b 
+0x1de90:181c 
+0x1de90:1832 
+0x1de90:1865 
+0x1de90:1877 
+0x1de90:18d3 
+0x1de90:191e 
+0x1de90:19cc 
+0x1de90:19e3 
+0x1de90:1a17 
+0x1de90:1a5b 
+0x1de90:1a91 
+0x1de90:1af8 
+0x1de90:1b16 
+0x1de90:1b56 
+0x1de90:1b65 
+0x1de90:1b86 
+0x1de90:1b89 
+0x1de90:1bbb 
+0x213d0:0000 
+0x213d0:0030 
+0x213d0:0099 
+0x213d0:00e7 
+0x213d0:0145 
+0x213d0:01c2 
+0x213d0:0215 
+0x213d0:029e 
+0x213d0:02be 
+0x213d0:02c6 
+0x213d0:02f3 
+0x213d0:02fa 
+0x213d0:030c 
+0x213d0:032e 
+0x213d0:0474 
+0x213d0:047b 
+0x213d0:04d4 
+0x213d0:04f5 
+0x213d0:04fc 
+0x213d0:0608 
+0x219f0:0000 
+0x219f0:00d8 
+0x219f0:0194 
+0x219f0:01a2 
+0x219f0:01ae 
+0x219f0:01bc 
+0x219f0:01c3 
+0x219f0:01ce 
+0x219f0:01d6 
+0x219f0:0207 
+0x219f0:020e 
+0x219f0:025d 
+0x219f0:0279 
+0x219f0:0294 
+0x219f0:0329 
+0x219f0:0364 
+0x219f0:03b5 
+0x219f0:0446 
+0x219f0:04e2 
+0x219f0:0595 
+0x219f0:05b9 
+0x219f0:05ce 
+0x219f0:0617 
+0x219f0:0625 
+0x219f0:0634 
+0x219f0:064e 
+0x219f0:0680 
+0x219f0:06c1 
+0x219f0:06ed 
+0x219f0:0724 
+0x219f0:074f 
+0x219f0:0761 
+0x219f0:077c 
+0x219f0:07d0 
+0x219f0:08d4 
+0x219f0:0980 
+0x219f0:0984 
+0x219f0:0a5a 
+0x219f0:0ad7 
+0x219f0:0b60 
+0x219f0:0b83 
+0x219f0:0b9a 
+0x219f0:0bad 
+0x219f0:0bec 
+0x219f0:0c48 
+0x219f0:0c4e 
+0x219f0:0c5a 
+0x219f0:0c60 
+0x219f0:0c6a 
+0x219f0:0c6e 
+0x219f0:0c72 
+0x219f0:0c7a 
+0x219f0:0c94 
+0x219f0:0caa 
+0x219f0:0ce3 
+0x219f0:0d1b 
+0x219f0:0d28 
+0x219f0:0da2 
+0x219f0:0e3a 
+0x219f0:0f26 
+0x219f0:0f32 
+0x219f0:109b 
+0x219f0:1127 
+0x219f0:115a 
+0x219f0:11a5 
+0x219f0:11d6 
+0x219f0:126c 
+0x219f0:12dc 
+0x219f0:12e1 
+0x219f0:1335 
+0x219f0:1370 
+0x219f0:14eb 
+0x219f0:150f 
+0x219f0:152b 
+0x219f0:154f 
+0x219f0:155e 
+0x219f0:158f 
+0x219f0:15b8 
+0x219f0:15fd 
+0x219f0:1635 
+0x219f0:16cb 
+0x219f0:1714 
+0x219f0:1742 
+0x219f0:174b 
+0x219f0:17c3 
+0x219f0:17e8 
+0x219f0:17f7 
+0x219f0:17fe 
+0x219f0:182d 
+0x219f0:1895 
+0x219f0:18dc 
+0x219f0:18f7 
+0x219f0:190c 
+0x219f0:1951 
+0x219f0:19b7 
+0x219f0:19da 
+0x219f0:19ee 
+0x219f0:1a3d 
+0x219f0:1a44 
+0x219f0:1a76 

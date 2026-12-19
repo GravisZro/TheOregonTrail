@@ -15,7 +15,12 @@ emulator.
   - `unpack_lzexe.py` runs the original LZEXE v0.91 decompressor stub in Unicorn
     and writes `re/oregon_unpacked.bin` (flat loaded image, 0x23830 bytes).
   - `disassemble.py` produces `re/oregon.asm` with NASM's `ndisasm` plus
-    `re/oregon_annotated.asm` and `re/functions.txt`.
+    `re/oregon_annotated.asm` and `re/functions.txt` for v2.0, and
+    `re/oregon_v21*.asm` / `re/oregon_v21_functions.txt` for v2.1
+    (`python3 tools/disassemble.py v21`).
+  - `extract_lzexe.py` drives the verified `UNLZEXE.EXE` (DOSBox) and writes
+    the flat relocated load image for any LZEXE v0.91 executable
+    (`re/oregon_v21_unpacked.bin` for v2.1).
   - `generate_assets.py` converts every resource file in `original/v2.0/` to C arrays
     (`src/assets_data.cpp`).
   - `generate_game_data.py` extracts the original landmark, month and hunting
@@ -129,11 +134,19 @@ The CTest suite runs:
 ## Regenerating derived files
 
 ```sh
-python3 tools/unpack_lzexe.py
-python3 tools/disassemble.py
+python3 tools/unpack_lzexe.py            # v2.0 flat image -> re/oregon_unpacked.bin
+python3 tools/disassemble.py             # v2.0 disassembly (re/oregon*.asm)
+python3 tools/extract_lzexe.py --source original/v2.0/OREGON.EXE --output re/oregon_unpacked.bin
+python3 tools/extract_lzexe.py --source original/v2.1/OREGON.EXE --output re/oregon_v21_unpacked.bin
+python3 tools/disassemble.py v21         # v2.1 disassembly (re/oregon_v21*.asm)
 python3 tools/generate_assets.py
 python3 tools/generate_game_data.py
 ```
+
+`tools/extract_lzexe.py` drives the verified `tools/UNLZEXE.EXE` through
+headless DOSBox and applies the MZ relocation table for the standard load
+segment `0x1010`; `tools/disassemble.py` accepts `v20` or `v21` to regenerate
+the corresponding `re/oregon*` / `re/oregon_v21*` disassemblies.
 
 ## Controls
 
