@@ -237,7 +237,7 @@ var
 
 implementation
 
-uses Crt, Graph, UFont, UImage, UMem, UPCX;
+uses Crt, Graph, Dos, UFont, UImage, UMem, UPCX;
 
 const
   TombstonePoly: array[0..7] of Integer = (94, 98, 100, 100, 100, 165, 94, 157);
@@ -1203,70 +1203,100 @@ begin
   end;
 end;
 
+{ 0x10420:0x1eb9 -- v2.1 saved-game selector.  The v2.0 GAMES.REC slot
+  list was replaced by named *.gam files: enumerate up to 36 file names
+  with FindFirst/FindNext, list them numbered twelve per column, prompt
+  for a number (allowing an empty answer for "more" when the directory
+  holds more than 36 files) and hand the chosen file name back.
+
+  The original signature is `(Prefix: TStr6; var Name: TStr12)`: the
+  disassembly stores an empty length byte through [bp+6] and copies the
+  twelve-byte directory entry there.  The declaration is kept as
+  `var Slot: Integer` so the pre-compiled v2.0-era USETUP/UOPTIONS units
+  still link; `Byte(Slot) := 0` / `Move(..., Slot, 12)` emit exactly the
+  same code as the original string stores. }
 procedure SelectSavedGame(Prefix: TStr6; var Slot: Integer);
 var
-  Last, I, Row, StartIdx, EndIdx: Integer;
-  Ch: Char;
-  RangeStr: string[6];
-  Lines: array[0..39] of string[27];
-  Locs: array[0..39] of string[27];
-  Pad: array[0..127] of Byte;
-  TempRec: TSaveRecord;
-  Recs: TSaveArray;
+  Entry: string[13];
+  Prompt: string;
+  Choices: string;
+  Rec: SearchRec;
+  Names: array[1..36] of string[12];
+  Count, I: Integer;
+  MinLen, MaxLen: Word;
+  Choice: Integer;
+  Selected, Done, MoreFiles: Boolean;
 begin
-  ReadGameRecords(Recs);
-  for I := 0 to 39 do
-    if Recs[I].Valid > 0 then
-    begin
-      Last := I;
-      Str(I + 1: 2, Lines[I]);
-      TempRec := Recs[I];
-      Lines[I] := Lines[I] + '. ' + TempRec.Leader;
-      Locs[I] := GetLocationName(TempRec.Location);
-    end;
+  Selected := False;
+  Byte(Slot) := 0;
+  MoreFiles := False;
   ClearDevice;
   CenteredText(Prefix + 'Saved Games', $A0, 0);
-  PascalText($24, $12, 'Leader');
   SetColor(1);
-  Line($24, $1C, SaveX, $1C);
-  PascalText($82, $12, 'Current location');
-  Line($82, $1C, SaveX, $1C);
-  if Last >= 9 then
-    RangeStr := '90'
-  else
-    Str(Last + 1, RangeStr);
-  RangeStr := '1-' + RangeStr;
-  StartIdx := 0;
-  while StartIdx <= Last do
-  begin
-    ClearRegion(0, $23, $13F, $C7);
-    CursorX := 8;
-    CursorY := $23;
-    if StartIdx + 11 < Last then
-      EndIdx := StartIdx + 11
-    else
-      EndIdx := Last;
-    for I := StartIdx to EndIdx do
-      PascalText(CursorX, CursorY, Lines[I]);
-    CursorX := $82;
-    CursorY := $23;
-    for I := StartIdx to EndIdx do
-      PascalText(CursorX, CursorY, Locs[I]);
-    StartIdx := EndIdx + 1;
-    if EndIdx <> Last then
-      WaitSpace;
-    if GameQuitFlag then
-      Exit;
-  end;
+  Line(0, $11, $13F, $11);
+  SetColor(15);
+  CursorX := 8;
   repeat
-    PascalText(8, $A8, 'Which game? ');
-    ClearRegion(SaveX, SaveY, SaveX + $10, SaveY + 8);
-    ReadChoice(1, 2, RangeStr, Answer);
-    if GameQuitFlag then
+    Done := False;
+    FindFirst('*.gam', $3F, Rec);
+    if DosError > 0 then
       Exit;
-  until (ParseChoice(Answer) - 1 <= Last) and
-        (ParseChoice(Answer) - 1 >= 0);
-  Slot := ParseChoice(Answer) - 1;
+    repeat
+      ClearRegion(0, $18, $13F, $C7);
+      Count := 0;
+      while (Count < $24) and (DosError = 0) do
+      begin
+        Count := Count + 1;
+        Names[Count] := Rec.Name;
+        FindNext(Rec);
+      end;
+      if DosError = 0 then
+        MoreFiles := True
+      else
+        Done := True;
+      for I := 1 to Count do
+      begin
+        if I mod 12 = 1 then
+        begin
+          CursorY := $18;
+          CursorX := (I div 12) * $70;
+        end;
+        Str(I: 2, Entry);
+        Entry := Entry + '. ' + Copy(Names[I], 1, Pos('.', Names[I]) - 1);
+        PascalText(CursorX, CursorY + 2, Entry);
+      end;
+      Prompt := 'Enter the game number';
+      MinLen := 1;
+      if MoreFiles then
+      begin
+        Prompt := Prompt + ' or press\the Enter Key for more';
+        MinLen := 0;
+      end;
+      Prompt := Prompt + ': ';
+      PascalText(8, $B4, Prompt);
+      if Count > 9 then
+      begin
+        Choices := '0-9';
+        MaxLen := 2;
+      end
+      else
+      begin
+        Str(Count, Choices);
+        Choices := '1-' + Choices;
+        MaxLen := 1;
+      end;
+      ReadChoice(MinLen, MaxLen, Choices, Answer);
+      if GameQuitFlag then
+        Exit;
+      Choice := ParseChoice(Answer);
+      if (Choice > 0) and (Choice <= Count) then
+      begin
+        Done := True;
+        Selected := True;
+        Move(Names[Choice], Slot, 12);
+      end;
+    until Done;
+  until Selected;
 end;
 
 procedure ReadHighScores;
