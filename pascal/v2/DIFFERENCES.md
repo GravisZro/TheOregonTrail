@@ -348,5 +348,25 @@ v2.1 inserts `UUI.ReadHighScores` after `Rank := 0` in `ArrivalInOregon`
 
 A second v2.1 addition in the same function (`0x0D09`, ~79 instructions) saves
 the player's score record, resets `Rank`, calls `ReadHighScores` again and
-re-inserts the record — i.e. the top-ten list is re-read before the final
-write.  That block is not reconstructed yet.
+re-inserts the record before the final write.  Reconstructed:
+
+```pascal
+until Answer = S_N;
+SavedScore := HighScores[Rank];
+Rank := 0;
+UUI.ReadHighScores;
+for I := 1 to 10 do
+  if Rank = 0 then
+    if HighScores[I].Score < TotalScore then
+    begin
+      for J := 10 downto I + 1 do
+        HighScores[J] := HighScores[J - 1];
+      HighScores[I] := SavedScore;
+      Rank := I;
+    end;
+if Rank > 0 then
+  UUI.WriteHighScores;
+```
+
+`UARRIVAL` now matches the image instruction-for-instruction (6546/6546
+instructions, 6543 identical bytes; size `0x4340` exact).

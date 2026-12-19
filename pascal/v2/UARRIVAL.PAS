@@ -250,6 +250,7 @@ var
   Pad8: array[0..7] of Byte;
   Strs: TStr6Pack;
   Rank: Integer;
+  SavedScore: TScoreRecord;
 
   procedure ComputeScore;
   var
@@ -409,7 +410,20 @@ begin
         UUI.DrawTopTenTable('', HighScores, Rank);
       end;
     until Answer = S_N;
-    UUI.WriteHighScores;
+    SavedScore := HighScores[Rank];
+    Rank := 0;
+    UUI.ReadHighScores;
+    for I := 1 to 10 do
+      if Rank = 0 then
+        if HighScores[I].Score < TotalScore then
+        begin
+          for J := 10 downto I + 1 do
+            HighScores[J] := HighScores[J - 1];
+          HighScores[I] := SavedScore;
+          Rank := I;
+        end;
+    if Rank > 0 then
+      UUI.WriteHighScores;
   end
   else
   begin
