@@ -155,9 +155,9 @@ below are the remaining size deltas (0 = unchanged).
 | `USETUP` | `0x0F5B` | buy oxen prompt | `+113` |
 | `USETUP` | `0x1F7C` | new-game setup | `+23` |
 | `USETUP` | `0x20EE` | continue saved game | `+109` |
-| `UOPTIONS` | `0x0264` | erase tombstone messages | `+24` |
-| `UOPTIONS` | `0x04B3` | erase saved games | `-12` |
-| `UOPTIONS` | `0x0D54` | joystick toggle | `-17` |
+| `UOPTIONS` | `0x04B3` | erase saved games | rewritten |
+| `UOPTIONS` | `0x06EC` | JOYCAL read/write | rewritten |
+| `UOPTIONS` | `0x0FAD` | main management menu | rewritten |
 | `UUI` | `0x12DA` | detect joystick | `+20` |
 | `UUI` | `0x13BB` | fatal disk error | `+33` |
 | `UUI` | (new) | added function | `~+900` |

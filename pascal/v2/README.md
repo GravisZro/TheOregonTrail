@@ -29,10 +29,15 @@ runtime stack checks).  Verified against the v2.1 image:
 - **`ULEARN`** — exact (753/753 instructions).
 - **`UMGMT`** — exact (724/724) after adding the v2.1 `UUI.ReadHighScores` call.
 - **`URIVER`** — all 9 functions identical; size exact.
+- **`UMGMT`** — 2/2 functions identical.
+- **`ULEARN`** — 1/1 function identical.
 - **`UTRAVEL`** — 45/46 functions identical, size exact (remaining function is
   the song-file retry loop, which in v2.1 starts with `Status := 0`).
 - `UTRAVEL`/`UARRIVAL` now include the v2.1 `Status := 0` /
-  `IOResultCode := 0` initialisers before their file-retry loops.  `UHUNT`, `UARRIVAL`, `USETUP`, `UUI`, `UIMAGE` still contain
+  `IOResultCode := 0` initialisers before their file-retry loops.
+
+Function-level status is produced by `tools/func_diff.py MODULE` (pairs the two
+annotated disassemblies function by function).  `UHUNT`, `UARRIVAL`, `USETUP`, `UUI`, `UIMAGE` still contain
 unreconstructed v2.1 changes — the exact functions are listed in
 [`DIFFERENCES.md`](DIFFERENCES.md).
 
