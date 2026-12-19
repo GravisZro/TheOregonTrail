@@ -11,23 +11,28 @@ reconstructions and the compiler-supplied `GRAPH.TPU` are used unchanged.
 | Unit | v2.1 image base | Compiled | v2.1 target | Delta |
 |---|---:|---:|---:|---:|
 | `OREGON` | `0x00000` | `0x31E` | `0x330` | `-0x12` |
-| `UTRAVEL` | `0x00330` | `0x40F7` | `0x3FA0` | `+0x157` |
-| `URIVER` | `0x042D0` | `0x1C3B` | `0x1C00` | `+0x3B` |
-| `UHUNT` | `0x05ED0` | `0x1C99` | `0x1C90` | `+0x9` |
-| `UARRIVAL` | `0x07B60` | `0x431A` | `0x4340` | `-0x26` |
+| `UTRAVEL` | `0x00330` | `0x3F96` | `0x3FA0` | exact |
+| `URIVER` | `0x042D0` | `0x1BF4` | `0x1C00` | exact |
+| `UHUNT` | `0x05ED0` | `0x1BEC` | `0x1C90` | `-0xA4` |
+| `UARRIVAL` | `0x07B60` | `0x425A` | `0x4340` | `-0xE6` |
 | `UMGMT` | `0x0BEA0` | `0x69B` | `0x6A0` | exact |
 | `ULEARN` | `0x0C540` | `0x6FB` | `0x700` | exact |
 | `USAVE` | `0x0CC40` | `0x35C` | `0x360` | rewrite pending |
 | `USETUP` | `0x0CFA0` | `0x22CF` | `0x2360` | `-0x91` |
-| `UOPTIONS` | `0x0F300` | `0x114D` | `0x1120` | `+0x2D` |
-| `UIMAGE` | `0x14D00` | `0x45E` | `0x4C0` | `-0x62` |
+| `UOPTIONS` | `0x0F300` | `0x1115` | `0x1120` | size exact |
+| `UIMAGE` | `0x14D00` | `0x42E` | `0x4C0` | `-0x92` |
 | `UUI` | `0x10420` | `0x47C5` | `0x48E0` | `-0x11B` |
 
-All units now compile with the v2.1-wide `{$S-}` directive (v2.1 contains no
-runtime stack checks).  With that, **`ULEARN` and `UMGMT` are instruction-exact
-against the v2.1 image** (753/753 and 724/724 instructions), and `UTRAVEL`,
-`URIVER`, `UOPTIONS`, `USAVE` are within the module-alignment padding of the
-v2.1 boundaries.  `UHUNT`, `UARRIVAL`, `USETUP`, `UUI`, `UIMAGE` still contain
+All units compile with the v2.1-wide `{$S-}` directive (v2.1 contains no
+runtime stack checks).  Verified against the v2.1 image:
+
+- **`ULEARN`** — exact (753/753 instructions).
+- **`UMGMT`** — exact (724/724) after adding the v2.1 `UUI.ReadHighScores` call.
+- **`URIVER`** — all 9 functions identical; size exact.
+- **`UTRAVEL`** — 45/46 functions identical, size exact (remaining function is
+  the song-file retry loop, which in v2.1 starts with `Status := 0`).
+- `UTRAVEL`/`UARRIVAL` now include the v2.1 `Status := 0` /
+  `IOResultCode := 0` initialisers before their file-retry loops.  `UHUNT`, `UARRIVAL`, `USETUP`, `UUI`, `UIMAGE` still contain
 unreconstructed v2.1 changes — the exact functions are listed in
 [`DIFFERENCES.md`](DIFFERENCES.md).
 

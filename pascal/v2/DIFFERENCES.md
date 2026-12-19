@@ -145,8 +145,11 @@ below are the remaining size deltas (0 = unchanged).
 
 | Module | Function (v2.0 offset) | Name | Delta |
 |---|---|---:|---:|
-| `UHUNT` | `0x02C9` | apply velocity table | `+22` |
-| `UHUNT` | `0x1480` | hunting frame step | `+54` |
+| `UHUNT` | `0x03BF` | hunting instructions | `+2 insns` |
+| `UHUNT` | `0x05AE` | start game | `+2 insns` |
+| `UHUNT` | `0x0F61` | key handling | `+2 insns` |
+| `UHUNT` | `0x1480` | hunting frame step | `+2 insns` |
+| `UHUNT` | `0x1968` | hunt completion | `+11 insns` |
 | `UARRIVAL` | `0x039A` | arrival in Oregon | `+225` |
 | `USETUP` | `0x0E90` | Bill-so-far display | `+22` |
 | `USETUP` | `0x0F5B` | buy oxen prompt | `+113` |

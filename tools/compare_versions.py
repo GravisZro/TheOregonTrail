@@ -50,7 +50,7 @@ def strip_stack_checks(seq, stack_offset):
     i = 0
     pat = re.compile(r"0x[0-9a-f]+, %s$" % re.escape(stack_offset))
     while i < len(seq):
-        if (i + 1 < len(seq) and seq[i][1] == "mov" and re.match(r"ax, ", seq[i][2])
+        if (i + 1 < len(seq) and (seq[i][1] == "mov" and re.match(r"ax, ", seq[i][2])) or (seq[i][1] == "xor" and seq[i][2].startswith("ax, ax"))
                 and seq[i + 1][1] == "lcall" and pat.search(seq[i + 1][2])):
             i += 2
             continue

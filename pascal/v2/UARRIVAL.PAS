@@ -629,6 +629,7 @@ begin
   if QuitRequested <> 0 then
     Exit;
   Assign(DlgFile, S_DialogsRec);
+  IOResultCode := 0;
   {$I-}
   repeat
     Reset(DlgFile);

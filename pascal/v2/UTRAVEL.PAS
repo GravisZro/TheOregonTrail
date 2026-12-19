@@ -321,6 +321,7 @@ var
     UUI.SetTextAttr(3, 0);
     GotoXY(1, 1);
     Assign(SongFile, 'songs.txt');
+    Status := 0;
     repeat
       {$I-} Reset(SongFile); {$I+}
       Status := UUI.HandleDiskError;
