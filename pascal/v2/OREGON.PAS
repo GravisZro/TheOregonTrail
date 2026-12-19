@@ -10,7 +10,7 @@ program OregonTrail;
   Original module entry is 0x00000:0x010a. }
 
 uses
-  UGlobals,   Crt, Graph, UMem, UPCX, UFont, UUI, UImage, UOptions, USetup,
+  UGlobals,   Crt, Graph, UMem, UPCX, UFont, UUI, UImage, ULicense, UOptions, USetup,
   USave, ULearn, UMgmt, UArrival, UHunt, URiver, UTravel;
 
 const

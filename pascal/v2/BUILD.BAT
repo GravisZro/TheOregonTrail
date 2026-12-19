@@ -6,7 +6,9 @@ if "%1"=="/c" goto build_c
 if "%1"=="/ASM" goto build_asm
 if "%1"=="/asm" goto build_asm
 
-rem --- Default build: use prebuilt byte-exact TPU/OBJ library artifacts ---
+rem --- Default build: use prebuilt byte-exact v2.1 TPU/OBJ library artifacts ---
+IF EXIST lib\UPCX.TPU COPY lib\*.TPU . > NUL
+IF EXIST lib\UPCXASM.OBJ COPY lib\*.OBJ . > NUL
 IF NOT EXIST UFONT.TPU GOTO fail
 IF NOT EXIST UFONT.OBJ GOTO fail
 IF NOT EXIST UFONTASM.OBJ GOTO fail
@@ -14,6 +16,8 @@ IF NOT EXIST UPCX.TPU GOTO fail
 IF NOT EXIST UPCXASM.OBJ GOTO fail
 IF NOT EXIST UMEM.TPU GOTO fail
 IF NOT EXIST UMEM.OBJ GOTO fail
+IF NOT EXIST ULICENSE.TPU GOTO fail
+IF NOT EXIST ULICENSE.OBJ GOTO fail
 GOTO build_units
 
 :build_c
@@ -42,7 +46,7 @@ IF ERRORLEVEL 1 GOTO fail
 GOTO build_units
 
 :build_asm
-rem --- /ASM build: byte-exact ASM reconstructions -> OBJ/TPU ---
+rem --- /ASM build: rebuild the v2.1 library OBJ/TPU from lib\*.ASM ---
 if exist UFONT.OBJ del UFONT.OBJ
 if exist UFONTASM.OBJ del UFONTASM.OBJ
 if exist UFONT.TPU del UFONT.TPU
@@ -50,19 +54,28 @@ if exist UMEM.OBJ del UMEM.OBJ
 if exist UMEM.TPU del UMEM.TPU
 if exist UPCXASM.OBJ del UPCXASM.OBJ
 if exist UPCX.TPU del UPCX.TPU
-TASM UFONTNIL.ASM,UFONT.OBJ > TASM_NIL.LOG
+if exist ULICENSE.OBJ del ULICENSE.OBJ
+if exist ULICENSE.TPU del ULICENSE.TPU
+TASM lib\UFONTNIL.ASM,UFONT.OBJ > TASM_NIL.LOG
 IF ERRORLEVEL 1 GOTO fail
-TASM /ml UFONT.ASM,UFONTASM.OBJ > TASM_UFONT.LOG
+TASM /ml lib\UFONTASM.ASM,UFONTASM.OBJ > TASM_UFONT.LOG
 IF ERRORLEVEL 1 GOTO fail
-TASM UMEM.ASM > UMEM_TASM.LOG
+TASM lib\UMEM.ASM,UMEM.OBJ > UMEM_TASM.LOG
 IF ERRORLEVEL 1 GOTO fail
-TASM UPCXASM.ASM > TASM_UPCX.LOG
+TASM /ml lib\UPCXASM.ASM,UPCXASM.OBJ > TASM_UPCX.LOG
 IF ERRORLEVEL 1 GOTO fail
+TASM lib\ULICENSE.ASM,ULICENSE.OBJ > TASM_ULICENSE.LOG
+IF ERRORLEVEL 1 GOTO fail
+copy lib\UFONT.PAS UFONT.PAS > NUL
+copy lib\UPCX.PAS UPCX.PAS > NUL
+copy lib\UMEM.PAS UMEM.PAS > NUL
 TPC UMEM.PAS > UMEM.LOG
 IF ERRORLEVEL 1 GOTO fail
 TPC UFONT.PAS > UFONT.LOG
 IF ERRORLEVEL 1 GOTO fail
 TPC UPCX.PAS > UPCX.LOG
+IF ERRORLEVEL 1 GOTO fail
+TPC ULICENSE.PAS > ULICENSE.LOG
 IF ERRORLEVEL 1 GOTO fail
 
 :build_units
@@ -114,9 +127,9 @@ GOTO done
 :usage
 echo Usage: BUILD.BAT (v2.1 tree) [/C] [/ASM] [/?]
 echo.
-echo   (no switch)  Build using the prebuilt byte-exact UFONT/UPCX/UMEM TPU and OBJ files.
-echo   /C           Rebuild the library OBJ/TPU files from the C reconstructed libraries.
-echo   /ASM         Rebuild the library OBJ/TPU files from the byte-exact ASM libraries.
+echo   (no switch)  Build using the prebuilt byte-exact v2.1 library TPU/OBJ files in lib\.
+echo   /C           Legacy v2.0 C-library build (not used by the v2.1 reconstruction).
+echo   /ASM         Rebuild the v2.1 library OBJ/TPU files from lib\*.ASM.
 echo   /?           Show this help message.
 echo.
 echo Compiles the v2.1 game units in this directory; the UFONT/UPCX/UMEM

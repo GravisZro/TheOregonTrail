@@ -48,7 +48,7 @@ var
   var
     Info: TAdapterInfo;      { bp-6 }
   begin
-    Code := UPCX.ApplyPalette(@Info);
+    Code := UPCX.InitDisplaySystemRaw(@Info);
     if (Lo(Info.Driver) in [4, 5]) or
        (Lo(Info.Mode) in [4, 5]) then
       DetectGraphicsDriver := 0
