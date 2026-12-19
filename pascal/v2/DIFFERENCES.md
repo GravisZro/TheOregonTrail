@@ -155,9 +155,10 @@ below are the remaining size deltas (0 = unchanged).
 | `USETUP` | `0x0F5B` | buy oxen prompt | `+113` |
 | `USETUP` | `0x1F7C` | new-game setup | `+23` |
 | `USETUP` | `0x20EE` | continue saved game | `+109` |
-| `UOPTIONS` | `0x04B3` | erase saved games | rewritten |
-| `UOPTIONS` | `0x06EC` | JOYCAL read/write | rewritten |
-| `UOPTIONS` | `0x0FAD` | main management menu | rewritten |
+| `UOPTIONS` | `0x0264` | erase tombstone messages | `+2 insns` |
+| `UOPTIONS` | `0x04B3` | erase saved games | `+1 insn` |
+| `UOPTIONS` | `0x06EC` | JOYCAL read/write | `+2 insns` |
+| `UOPTIONS` | `0x0FAD` | main management menu | `-4 insns` |
 | `UUI` | `0x12DA` | detect joystick | `+20` |
 | `UUI` | `0x13BB` | fatal disk error | `+33` |
 | `UUI` | (new) | added function | `~+900` |
@@ -174,3 +175,37 @@ module growth.
 `OREGON`, `UTRAVEL`, `URIVER`, `UHUNT`, `UARRIVAL`, `USETUP`, `UOPTIONS`,
 `UUI`, `UIMAGE` still need the per-function edits above.  `UMGMT` and
 `ULEARN` are exact.
+
+## `UOPTIONS` main menu detail (v2.1 `0x0F8C`)
+
+v2.1 rewrote the menu header.  v2.0 draws:
+
+```pascal
+ClearDevice;
+UUI.CenteredText(OregonTrailTitle, $A0, 0);
+UUI.CenteredText(VersionText, $A0, $0A);
+SetColor(1);
+Line(0, $16, $13F, $16);
+UUI.CenteredText(ManagementTitle, $A0, $1B);
+UUI.PascalText(ScreenMargin - 10, $35, ManagementMenu);
+```
+
+v2.1 instead calls the Graph unit directly:
+
+```asm
+lcall <GRAPH>,0x0B40        ; ClearDevice
+CenteredText('The Oregon Trail', 0xA0, 0)
+push 1 ; lcall <GRAPH>,0x17AA
+push 0,0xC,0x13F,0xC ; lcall <GRAPH>,0x1670   ; Bar(...) fills the rule
+CenteredText('Management Options', 0xA0, 0x1A)
+PascalText(0x35, ScreenMargin-0x0A, 'You may:...')
+```
+
+So the separate `VersionText` line and `Line` are replaced by a filled bar
+(Graph `Bar` at `0x1670`, `SetFillStyle`/`SetColor` at `0x17AA`), the title Y
+moves from `0x1B` to `0x1A`, and the menu text's X/Y arguments are swapped
+(`PascalText(0x35, ScreenMargin-0x0A, …)`).
+
+The other `UOPTIONS` differences are small: `EraseTombstoneMessages` gains a
+leading write/erase call, `EraseSavedGames` and `SaveJoystickCalibration` gain
+one initialising statement each.
