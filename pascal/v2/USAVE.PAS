@@ -1,3 +1,4 @@
+{$S-}
 unit USAVE;
 
 { Reconstructed from the v2.1 image module at 0x0CC40 (function at 0x00FD).

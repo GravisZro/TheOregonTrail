@@ -1,3 +1,4 @@
+{$S-}
 unit ULEARN;
 
 { Reconstructed from image module 0x0C6B0 (function at 0x051B).

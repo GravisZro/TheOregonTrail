@@ -1,3 +1,4 @@
+{$S-}
 program OregonTrail;
 
 { Keep enough TP heap for image buffers while leaving DOS-conventional memory

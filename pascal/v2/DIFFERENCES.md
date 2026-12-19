@@ -130,9 +130,44 @@ This unit is not reconstructed yet; it is a candidate for a separate
 - v2.1 adds hunting/save error strings (`You cannot go hunting because\you
   have no bullets.`, `Error reading file.`, `One moment please...`).
 
+## `{$S-}` across all units
+
+The v2.1 image contains **no stack-check calls** (`lcall <runtime>,0x244`) in
+any game module, while v2.0 has one per function (46 in `UTRAVEL`, 82 in
+`UUI`, ...).  Every v2.1 unit is therefore compiled with stack checking off.
+Adding file-scope `{$S-}` to all units reproduces the v2.0→v2.1 size shrink and
+makes `ULEARN` and `UMGMT` instruction-exact.
+
+## Per-function changes still to reconstruct
+
+Function sizes were compared after removing the v2.0 stack checks; the values
+below are the remaining size deltas (0 = unchanged).
+
+| Module | Function (v2.0 offset) | Name | Delta |
+|---|---|---:|---:|
+| `UHUNT` | `0x02C9` | apply velocity table | `+22` |
+| `UHUNT` | `0x1480` | hunting frame step | `+54` |
+| `UARRIVAL` | `0x039A` | arrival in Oregon | `+225` |
+| `USETUP` | `0x0E90` | Bill-so-far display | `+22` |
+| `USETUP` | `0x0F5B` | buy oxen prompt | `+113` |
+| `USETUP` | `0x1F7C` | new-game setup | `+23` |
+| `USETUP` | `0x20EE` | continue saved game | `+109` |
+| `UOPTIONS` | `0x0264` | erase tombstone messages | `+24` |
+| `UOPTIONS` | `0x04B3` | erase saved games | `-12` |
+| `UOPTIONS` | `0x0D54` | joystick toggle | `-17` |
+| `UUI` | `0x12DA` | detect joystick | `+20` |
+| `UUI` | `0x13BB` | fatal disk error | `+33` |
+| `UUI` | (new) | added function | `~+900` |
+| `UIMAGE` | `0x0000` | graphics detect | `+27` (32-byte data prefix) |
+| `UIMAGE` | `0x007D` | initialise graphics | `+66` |
+| `OREGON` | — | main init | `+18` |
+
+`UUI` gained exactly one function in v2.1 (83 vs 82); it sits between the
+v2.0 functions at `0x1F84` and `0x202A` and accounts for most of the `+0x399`
+module growth.
+
 ## Not yet applied
 
-`OREGON`, `UTRAVEL`, `URIVER`, `UARRIVAL`, `UMGMT`, `USETUP`, `UOPTIONS`,
-`UUI`, `UIMAGE` still compile at their v2.0 sizes (see the delta table in
-`README.md`).  Their v2.1 edits need to be derived per module from the
-annotated disassembly.
+`OREGON`, `UTRAVEL`, `URIVER`, `UHUNT`, `UARRIVAL`, `USETUP`, `UOPTIONS`,
+`UUI`, `UIMAGE` still need the per-function edits above.  `UMGMT` and
+`ULEARN` are exact.

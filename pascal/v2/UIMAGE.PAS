@@ -1,3 +1,4 @@
+{$S-}
 unit UIMAGE;
 
 { Reconstructed from image module 0x14C60 (0x14C60..0x150BF).

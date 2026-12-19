@@ -1,3 +1,4 @@
+{$S-}
 unit UARRIVAL;
 
 { Reconstructed from image module 0x07ce0. }

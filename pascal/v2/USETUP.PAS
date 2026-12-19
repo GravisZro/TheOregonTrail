@@ -1,3 +1,4 @@
+{$S-}
 unit USetup;
 
 { Reconstructed from image module 0x0d080 (0x0d080..0x0f33f).

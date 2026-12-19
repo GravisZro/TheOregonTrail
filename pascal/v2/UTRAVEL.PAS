@@ -1,3 +1,4 @@
+{$S-}
 unit UTravel;
 
 { Reconstructed from image module 0x00320 (0x00320..0x04420).

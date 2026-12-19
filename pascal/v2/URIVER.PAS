@@ -1,3 +1,4 @@
+{$S-}
 unit URIVER;
 
 { Reconstructed from image module 0x04420.

@@ -15,19 +15,21 @@ reconstructions and the compiler-supplied `GRAPH.TPU` are used unchanged.
 | `URIVER` | `0x042D0` | `0x1C3B` | `0x1C00` | `+0x3B` |
 | `UHUNT` | `0x05ED0` | `0x1C99` | `0x1C90` | `+0x9` |
 | `UARRIVAL` | `0x07B60` | `0x431A` | `0x4340` | `-0x26` |
-| `UMGMT` | `0x0BEA0` | `0x6A6` | `0x6A0` | `+0x6` |
-| `ULEARN` | `0x0C540` | `0x6FE` | `0x700` | `-0x2` |
-| `USAVE` | `0x0CC40` | `0x35F` | `0x360` | `-0x1` |
+| `UMGMT` | `0x0BEA0` | `0x69B` | `0x6A0` | exact |
+| `ULEARN` | `0x0C540` | `0x6FB` | `0x700` | exact |
+| `USAVE` | `0x0CC40` | `0x35C` | `0x360` | rewrite pending |
 | `USETUP` | `0x0CFA0` | `0x22CF` | `0x2360` | `-0x91` |
 | `UOPTIONS` | `0x0F300` | `0x114D` | `0x1120` | `+0x2D` |
 | `UIMAGE` | `0x14D00` | `0x45E` | `0x4C0` | `-0x62` |
 | `UUI` | `0x10420` | `0x47C5` | `0x48E0` | `-0x11B` |
 
-`UHUNT` and `USAVE` already carry their verified v2.1 changes (hunting
-instruction text and the named-save flow); their compiled sizes are within a
-few bytes of the v2.1 module sizes.  The other units still compile at their
-v2.0 sizes, so their v2.1 edits are not yet applied (see
-[`DIFFERENCES.md`](DIFFERENCES.md)).
+All units now compile with the v2.1-wide `{$S-}` directive (v2.1 contains no
+runtime stack checks).  With that, **`ULEARN` and `UMGMT` are instruction-exact
+against the v2.1 image** (753/753 and 724/724 instructions), and `UTRAVEL`,
+`URIVER`, `UOPTIONS`, `USAVE` are within the module-alignment padding of the
+v2.1 boundaries.  `UHUNT`, `UARRIVAL`, `USETUP`, `UUI`, `UIMAGE` still contain
+unreconstructed v2.1 changes — the exact functions are listed in
+[`DIFFERENCES.md`](DIFFERENCES.md).
 
 ## What compiles today
 

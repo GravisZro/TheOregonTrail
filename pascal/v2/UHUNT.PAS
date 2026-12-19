@@ -1,3 +1,4 @@
+{$S-}
 unit UHunt;
 
 { Reconstructed from image module 0x06060 (0x06060..0x07cdf).

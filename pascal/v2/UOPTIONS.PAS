@@ -1,3 +1,4 @@
+{$S-}
 unit UOPTIONS;
 
 { Reconstructed from image module 0x0F340.

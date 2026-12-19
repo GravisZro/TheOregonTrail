@@ -1,3 +1,4 @@
+{$S-}
 unit UMGMT;
 
 { Reconstructed from image module 0x0C000.
@@ -69,6 +70,7 @@ begin
   Line(0, 0, $13F, 0);
   Line(0, $14, $13F, $14);
   UUI.CenteredText(TopTenTitle, $A0, 7);
+  UUI.ReadHighScores;
   UUI.DrawTopTenTable(EmptyTitle, UUI.HighScores, 9);
   UUI.DrawRiverShape($1C, $98, $FE, $B5, 3);
   UUI.PascalText(CursorX, CursorY, PointsQuestion);

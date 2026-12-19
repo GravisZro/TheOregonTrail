@@ -1,3 +1,4 @@
+{$S-}
 unit UUI;
 
 { Reconstructed from image module 0x10490 (0x10490..0x14c60). }
