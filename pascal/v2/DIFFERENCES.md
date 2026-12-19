@@ -320,3 +320,23 @@ found by searching the v2.1 image for the table contents (the landmark records
 and name tables are distinctive byte sequences).  That is the next concrete
 task; after it the generator will emit both the declarations and the matching
 `InitData` snapshot, and the unit `absolute` aliases can be re-pointed.
+
+## Correction applied: `UHUNT` no-bullets guard
+
+v2.1 added an early-out at the start of `HuntForFood` (v2.0 `0x1968`):
+
+```pascal
+if Ammo = 0 then
+begin
+  UUI.DrawResultPanel($20, $50, $11A, $76);
+  UUI.PascalText($5A, $2A, NoBulletsText);
+  UUI.ClearRegion(1, $BE, $13E, $C7);
+  UUI.WaitSpace;
+  UUI.RestorePalette;
+  Exit;
+end;
+```
+
+with `NoBulletsText = 'You cannot go hunting because\you have no bullets.'`.
+Applied and verified: `UHUNT` instruction-set coverage rose from 97.5% to
+99.4% (61 → 15 missing instructions).

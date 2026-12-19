@@ -47,6 +47,7 @@ type
   end;
 
 const
+  NoBulletsText = 'You cannot go hunting because\you have no bullets.';
   FacingLeft: Byte = 0;
   FacingRight: Byte = 1;
 
@@ -837,6 +838,15 @@ var
 
 { 0x06060:0x1968 -- hunting game entry point and meat result screen. }
 begin
+  if Ammo = 0 then
+  begin
+    UUI.DrawResultPanel($20, $50, $11A, $76);
+    UUI.PascalText($5A, $2A, NoBulletsText);
+    UUI.ClearRegion(1, $BE, $13E, $C7);
+    UUI.WaitSpace;
+    UUI.RestorePalette;
+    Exit;
+  end;
   if QuitRequested <> 0 then
     Exit;
   ClearDevice;
