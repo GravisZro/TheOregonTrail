@@ -149,6 +149,35 @@ const
   S_RaftInstr2 = 'After passing the third direction sign, land your raft at the trail to the Willamette Valley.';
   S_FloatPcc = 'float.pcc';
 
+  ArrivalPad: array[0..17] of Byte = (
+    $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,
+    $FF,$7F
+  );
+  KeyWaitTextInit: array[0..255] of Byte = (
+    $60,$74,$39,$30,$6F,$35,$6C,$38,$63,$2E,$6C,$31,$36,$63,$6C,$32,
+    $66,$2E,$6C,$38,$63,$2E,$6C,$31,$36,$66,$6C,$32,$61,$2E,$6C,$38,
+    $63,$2E,$6C,$31,$36,$66,$6C,$34,$61,$6C,$38,$63,$2E,$6C,$31,$36,
+    $66,$6C,$34,$61,$6C,$38,$63,$2E,$6C,$31,$36,$66,$6C,$32,$61,$2E,
+    $6C,$38,$66,$2E,$6C,$31,$36,$61,$6C,$32,$3E,$63,$6C,$34,$3C,$61,
+    $66,$6C,$32,$63,$2E,$6C,$38,$63,$2E,$6C,$31,$36,$63,$6C,$32,$66,
+    $2E,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,
+    $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,
+    $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,
+    $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,
+    $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,
+    $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,
+    $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,
+    $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,
+    $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,
+    $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+  );
+
+  ItemNames: array[0..6] of string[6] = (
+    'ox', 'set', 'box', 'wheel', 'axle', 'tongue', 'pound'
+  );
+  ItemSuffix: array[0..6] of string[2] = (
+    'en', 's', 'es', 's', 's', 's', 's'
+  );
   AnimRects: array[0..13] of TClipRect = (
     (A: 148; B: 85; C: 20; D: 1),
     (A: 140; B: 83; C: 32; D: 1),
@@ -183,12 +212,6 @@ const
   TradeRect3: TClipRect = (A: 109; B: 0; C: 71; D: 49);
   TradeRect4: TClipRect = (A: 67; B: 51; C: 79; D: 41);
 
-  ItemNames: array[0..6] of string[6] = (
-    'ox', 'set', 'box', 'wheel', 'axle', 'tongue', 'pound'
-  );
-  ItemSuffix: array[0..6] of string[2] = (
-    'en', 's', 'es', 's', 's', 's', 's'
-  );
   BasePrices: array[0..6] of Real = (
     20.0, 10.0, 2.0, 10.0, 10.0, 10.0, 0.2
   );
@@ -234,7 +257,7 @@ var
   EventFlag: Byte absolute UGlobals.G_19F0;
   EventItem: string[10] absolute UGlobals.G_19F2;
   HighScores: TScoreTable absolute UGlobals.G_18E8;
-  KeyWaitText: string absolute UGlobals.G_03D8;
+  KeyWaitText: string absolute KeyWaitTextInit;
   KeyResult: Char absolute UGlobals.G_19FD;
   TalkCounter: Integer absolute UGlobals.G_19B4;
 

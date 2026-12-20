@@ -10,7 +10,6 @@ type
   TStr12 = string[12];
 
 var
-  G_03D8: array[0..255] of Byte;
   G_04D8: array[0..0] of Byte;
   G_0638: array[0..255] of Byte;
   G_0662: array[0..0] of Byte;
@@ -488,7 +487,6 @@ const
 
 procedure InitGlobals;
 begin
-  Move(InitData[$03D8], G_03D8, 256);
   Move(InitData[$04D8], G_04D8, 1);
   Move(InitData[$0638], G_0638, 256);
   Move(InitData[$0662], G_0662, 1);
