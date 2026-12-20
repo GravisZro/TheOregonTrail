@@ -28,6 +28,14 @@ Locked cross-unit moves already applied:
 
 Do not reorder or edit any declaration contributing to the locked ranges.
 
+## IN PROGRESS (UUI)
+
+Tiled and verified by `data_placement.py` / `data_order_fix.py`:
+PressSpace 0x664, LocationPrompt 0x684, MonthNames 0x6CC,
+DefaultHighScores 0x750, ResourceNames 0x804, LocationNames 0x896.
+Remaining: 1-byte alignment at 0x889 (TP word-aligns LocationNames, shifting
+the 13-byte gap to 0x88A); then 0xB30..0xD17.
+
 ## PENDING (current unit: UUI, starts at `DATA+0x0664`)
 
 Target order and sizes from the image:

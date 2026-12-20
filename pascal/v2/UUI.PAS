@@ -107,35 +107,44 @@ procedure ShutdownProgram;
 procedure InitializeProgram;
 
 const
-  ResourceNames: array[0..6] of string[18] = (
-    'oxen', 'sets of clothing', 'bullets', 'wagon wheels',
-    'wagon axles', 'wagon tongues', 'pounds of food');
-  RationNames: array[0..2] of string[10] = (
-    'filling', 'meager', 'bare bones');
-  IllnessNames: array[3..8] of string[10] = (
-    'exhaustion', 'typhoid', 'cholera', 'measles', 'dysentery', 'a fever');
-  HealthNames: array[0..3] of string[10] = (
-    'good', 'fair', 'poor', 'very poor');
-  PaceNames: array[0..2] of string[10] = (
-    'steady', 'strenuous', 'grueling');
-  WeatherNames: array[0..9] of string[10] = (
-    'very cold', 'cold', 'cool', 'warm', 'hot', 'very hot',
-    'rainy', 'snowy', 'very rainy', 'very snowy');
+
+  PressSpace: string[27] = 'Press SPACE BAR to continue';
+
+  LocGlobals: array[0..75] of Byte = (
+    $00,$00,$00,$00,$15,$57,$68,$61,$74,$20,$69,$73,$20,$79,$6F,$75,
+    $72,$20,$63,$68,$6F,$69,$63,$65,$3F,$20,$00,$00,$00,$00,$AA,$00,
+    $24,$00,$85,$00,$00,$00,$00,$20,$84,$00,$00,$00,$00,$20,$82,$00,
+    $00,$00,$00,$00,$84,$00,$00,$00,$00,$20,$84,$00,$00,$00,$00,$20,
+    $84,$00,$00,$00,$00,$20,$7E,$CD,$CC,$CC,$CC,$4C
+  );
+
   MonthNames: array[1..12] of string[10] = (
     'January', 'February', 'March', 'April', 'May', 'June',
     'July', 'August', 'September', 'October', 'November', 'December');
-  DaysInMonth: array[1..12] of Byte = (
-    31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31);
-  TempTable: array[0..6, 0..23] of Byte = (
-    (0, 59, 43, 63, 44, 73, 56, 86, 63, 95, 78, 105, 78, 110, 69, 108, 70, 100, 72, 89, 60, 75, 49, 64),
-    (45, 53, 35, 58, 35, 66, 40, 79, 51, 89, 60, 99, 63, 105, 57, 103, 52, 93, 46, 81, 40, 67, 35, 57),
-    (35, 53, 35, 57, 35, 62, 39, 72, 46, 82, 51, 92, 43, 101, 40, 99, 36, 88, 39, 77, 39, 63, 37, 56),
-    (35, 49, 35, 54, 37, 62, 42, 73, 53, 82, 55, 91, 43, 99, 38, 97, 35, 87, 41, 76, 44, 61, 38, 51),
-    (36, 60, 45, 66, 43, 72, 43, 80, 42, 88, 42, 95, 39, 104, 33, 102, 33, 93, 36, 82, 40, 70, 43, 62),
-    (44, 68, 87, 73, 71, 76, 66, 81, 53, 87, 51, 91, 46, 96, 35, 96, 40, 93, 47, 84, 63, 76, 84, 71),
-    (94, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
-  NoteFreq: array[0..11] of Word = (
-    2093, 2218, 2349, 2489, 2637, 2794, 2960, 3136, 3322, 3520, 3729, 3951);
+
+  DefaultHighScoresInit: array[0..179] of Byte = (
+    $0C,$53,$74,$65,$70,$68,$65,$6E,$20,$4D,$65,$65,$6B,$00,$00,$00,
+    $E2,$1D,$0D,$43,$65,$6C,$69,$6E,$64,$61,$20,$48,$69,$6E,$65,$73,
+    $00,$00,$3E,$16,$0F,$41,$6E,$64,$72,$65,$77,$20,$53,$75,$62,$6C,
+    $65,$74,$74,$65,$2A,$10,$0E,$44,$61,$76,$69,$64,$20,$48,$61,$73,
+    $74,$69,$6E,$67,$73,$00,$81,$0B,$0B,$45,$7A,$72,$61,$20,$4D,$65,
+    $65,$6B,$65,$72,$00,$00,$00,$00,$04,$08,$0E,$57,$69,$6C,$6C,$69,
+    $61,$6D,$20,$56,$61,$75,$67,$68,$6E,$00,$79,$05,$0D,$4D,$61,$72,
+    $79,$20,$42,$61,$72,$74,$6C,$65,$74,$74,$00,$00,$A9,$03,$0F,$57,
+    $69,$6C,$6C,$69,$61,$6D,$20,$57,$69,$67,$67,$69,$6E,$73,$67,$02,
+    $0E,$43,$68,$61,$72,$6C,$65,$73,$20,$48,$6F,$70,$70,$65,$72,$00,
+    $8C,$01,$0C,$45,$6C,$69,$6A,$61,$68,$20,$57,$68,$69,$74,$65,$00,
+    $00,$00,$FA,$00
+  );
+
+  ResourceNames: array[0..6] of string[18] = (
+    'oxen', 'sets of clothing', 'bullets', 'wagon wheels',
+    'wagon axles', 'wagon tongues', 'pounds of food');
+
+  Gap889: array[0..10] of Byte = (
+    $00,$1F,$1C,$1F,$1E,$1F,$1E,$1F,$1F,$1E,$1F
+  );
+
   LocationNames: array[0..17] of string[36] = (
     'Independence',
     'the Kansas River crossing',
@@ -155,6 +164,30 @@ const
     'Fort Walla Walla',
     'The Dalles',
     'the Willamette Valley');
+
+  RationNames: array[0..2] of string[10] = (
+    'filling', 'meager', 'bare bones');
+  IllnessNames: array[3..8] of string[10] = (
+    'exhaustion', 'typhoid', 'cholera', 'measles', 'dysentery', 'a fever');
+  HealthNames: array[0..3] of string[10] = (
+    'good', 'fair', 'poor', 'very poor');
+  PaceNames: array[0..2] of string[10] = (
+    'steady', 'strenuous', 'grueling');
+  WeatherNames: array[0..9] of string[10] = (
+    'very cold', 'cold', 'cool', 'warm', 'hot', 'very hot',
+    'rainy', 'snowy', 'very rainy', 'very snowy');
+  DaysInMonth: array[1..12] of Byte = (
+    31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31);
+  TempTable: array[0..6, 0..23] of Byte = (
+    (0, 59, 43, 63, 44, 73, 56, 86, 63, 95, 78, 105, 78, 110, 69, 108, 70, 100, 72, 89, 60, 75, 49, 64),
+    (45, 53, 35, 58, 35, 66, 40, 79, 51, 89, 60, 99, 63, 105, 57, 103, 52, 93, 46, 81, 40, 67, 35, 57),
+    (35, 53, 35, 57, 35, 62, 39, 72, 46, 82, 51, 92, 43, 101, 40, 99, 36, 88, 39, 77, 39, 63, 37, 56),
+    (35, 49, 35, 54, 37, 62, 42, 73, 53, 82, 55, 91, 43, 99, 38, 97, 35, 87, 41, 76, 44, 61, 38, 51),
+    (36, 60, 45, 66, 43, 72, 43, 80, 42, 88, 42, 95, 39, 104, 33, 102, 33, 93, 36, 82, 40, 70, 43, 62),
+    (44, 68, 87, 73, 71, 76, 66, 81, 53, 87, 51, 91, 46, 96, 35, 96, 40, 93, 47, 84, 63, 76, 84, 71),
+    (94, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
+  NoteFreq: array[0..11] of Word = (
+    2093, 2218, 2349, 2489, 2637, 2794, 2960, 3136, 3322, 3520, 3729, 3951);
 
 var
   SoundFlag: Byte absolute UGlobals.G_1582;
@@ -244,7 +277,6 @@ const
   TombstonePoly: array[0..7] of Integer = (94, 98, 100, 100, 100, 165, 94, 157);
   PanelDefaultOn: Byte = 1;
   PanelDefaultOff: Byte = 0;
-  PressSpace: string[27] = 'Press SPACE BAR to continue';
 
 type
   TPCXHeader = record
@@ -271,6 +303,8 @@ type
     Pad: array[0..13] of Byte;
     Extra: string;
   end;
+
+
 
 var
   LicenseArea: TLicenseArea absolute UGlobals.G_1A10;
