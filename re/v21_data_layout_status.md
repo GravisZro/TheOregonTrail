@@ -131,3 +131,28 @@ Investigation dumps: `/tmp/v21_data_tables/` (README.txt + .bin files).
 The 13-byte `Gap889` is `1 pad + DaysInMonth[1..12]`. `DaysInMonth` is
 already declared in UUI; it belongs at `0x88A`, not later in the const list.
 Replace the opaque `Gap889` blob with the real `DaysInMonth` constant.
+
+### `0x0684` prompt region (v2.1)
+`LocationPrompt` (OREGON) / `ChoicePrompt` (UOPTIONS) is a **short string**
+(`0x15` = "What is your choice? ", ends `0x0699`), NOT a 256-byte string.
+Real layout:
+```
+0x0684  15 "What is your choice? "
+0x069A  00 00                       pad
+0x069C  0000  FrameLeft (shared)
+0x069E  00AA  HeaderTop (shared)
+0x06A0  0024  ScreenMargin (shared)
+0x06A2..0x06C5  six 3-word records:
+        (0085,0000,2000) (0084,0000,2000) (0082,0000,0000)
+        (0084,0000,2000) (0084,0000,2000) (0084,0000,2000)
+0x06C6..0x06CB  6-byte TP Real
+0x06CC  MonthNames
+```
+The six-record table is likely menu-option layout/coordinates (X-like values
+133,132,130,132,132,132; attribute 0x2000). Declaring `LocationPrompt` as
+`string[21]`/`string[23]` de-overlaps `G_0684`; then `0x69C` and the table sit
+at their real offsets.
+
+### Investigation dumps
+`/tmp/v21_data_tables/` — regenerated. Identified files removed; remaining
+`QUESTION` files are `06A2_menu_table`, `0B30_unresolved`, `0BC0_offsets`.
