@@ -1,8 +1,3 @@
-# name	target(hex)	size(decimal)
-PressSpace	0x664	28
-LocGlobals	0x680	76
-MonthNames	0x6cc	132
-DefaultHighScoresInit	0x750	180
-ResourceNames	0x804	133
-Gap889	0x889	13
-LocationNames	0x896	666
+# UUI block DATA+0x0664..0x0D17 is LOCKED and byte-identical.
+# See re/v21_data_layout_status.md for the verified UUI order.
+# Next: USETUP late ImageRects at DATA+0x0D18 (built prefix matches to 0x0D4B).

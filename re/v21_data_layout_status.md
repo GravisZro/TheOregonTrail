@@ -8,7 +8,7 @@ declarations are never moved/edited again. Only declarations in the current
 Addresses below are `DATA`-relative; DATA base must be `0x23480` in the final
 image (`DS=0x3358`).
 
-## LOCKED (verified byte-identical, `DATA+0x0000..0x0663`)
+## LOCKED (verified byte-identical, `DATA+0x0000..0x0D17`)
 
 | range | unit | contents |
 |---|---|---|
@@ -17,7 +17,11 @@ image (`DS=0x3358`).
 | `0x007A..0x03C5` | UHUNT | HunterFrames, AnimalInitial, AnimalFrames, Facing/DirectionVelocity, RegionChoices, BulletOffsets, SpawnTable |
 | `0x03C6..0x05F9` | UARRIVAL | EmptyScore, KeyWaitText, ShowSuppliesFlag, ItemNames, ItemSuffix, AnimRects, AnimRectsTail, WaveX/Y, PatternB/A |
 | `0x05FA..0x0637` | USETUP (early) | SuggestedNames, StoreX=75 |
-| `0x0638..0x0663` | UOPTIONS | PositionPrompt + pad/flag |
+| `0x0638..0x0663` | UOPTIONS | PositionPrompt + pad/flag; `PanelDefaultOn/Off` = `0x0662/0x0663` |
+| `0x0664..0x0D17` | **UUI** | PressSpace, prompt/layout, MonthNames, DefaultHighScores, ResourceNames, DaysInMonth, Landmarks, TempTable, NoteFreq, DrawRect, TombstonePoly, BannerRect, Weather/Health/Pace/Ration/Illness names |
+
+UUI data is complete: the built DATA prefix `0x0000..0x0D17` is byte-identical to
+the image. First mismatch is at `0x0D4C` (a later USETUP block).
 
 Locked cross-unit moves already applied:
 - UTRAVEL SceneRects/AllRects/SmallRects -> UIMAGE (aliased)
@@ -28,38 +32,35 @@ Locked cross-unit moves already applied:
 
 Do not reorder or edit any declaration contributing to the locked ranges.
 
-## IN PROGRESS (UUI)
+## UUI final order (LOCKED, `0x0664..0x0D17`)
 
-Tiled and verified by `data_placement.py` / `data_order_fix.py`:
-PressSpace 0x664, LocationPrompt 0x684, MonthNames 0x6CC,
-DefaultHighScores 0x750, ResourceNames 0x804, LocationNames 0x896.
-Remaining: 1-byte alignment at 0x889 (TP word-aligns LocationNames, shifting
-the 13-byte gap to 0x88A); then 0xB30..0xD17.
+| offset | size | item |
+|---|---:|---|
+| `0x0664` | 28 | `PressSpace: string[27]` |
+| `0x0680` | 72 | `LocGlobals` = prompt + frame words + 6-entry layout + Real |
+| `0x06CC` | 132 | `MonthNames` |
+| `0x0750` | 180 | `DefaultHighScoresInit` |
+| `0x0804` | 133 | `ResourceNames` |
+| `0x088A` | 12 | `DaysInMonth` (`0x0889` pad from word alignment) |
+| `0x0896` | 666 | `LocationNames: array[0..17] of TLandmarkRec` |
+| `0x0B30` | 144 | `TempTable: array[0..5,1..24] of Byte` |
+| `0x0BC0` | 24 | `NoteFreq` |
+| `0x0BD8` | 8 | `DrawRectInit` |
+| `0x0BE0` | 16 | `TombstonePoly` |
+| `0x0BF0` | 8 | `BannerRectInit` |
+| `0x0BF8` | 110 | `WeatherNames` |
+| `0x0C66` | 44 | `HealthNames` |
+| `0x0C92` | 33 | `PaceNames` |
+| `0x0CB4` | 33 | `RationNames` (`0x0CB3` pad) |
+| `0x0CD6` | 66 | `IllnessNames` (`0x0CD5` pad) |
 
-## PENDING (current unit: UUI, starts at `DATA+0x0664`)
+`PanelDefaultOn/Off` alias `DS:0x0662/0x0663` (not separate typed constants);
+the original `SetPanelMode` compiles to `mov al,[0x662]`.
 
-Target order and sizes from the image:
+## NEXT
 
-| offset | size | item | source status |
-|---|---:|---|---|
-| `0x0664` | 28 | PressSpace (string[27]) | const; moving to first already puts it at `+0x665` |
-| `0x0680` | 0x48 | LocationPrompt + `0x069C` shared-global block | currently UGLOBALS; needs writable typed consts in UUI |
-| `0x06CC` | 132 | MonthNames | const |
-| `0x0750` | 180 | DefaultHighScores | currently UGLOBALS (`G_0750`); needs writable typed const in UUI |
-| `0x0804` | 133 | ResourceNames | const |
-| `0x0889` | 13 | (unmodeled/gap) | identify |
-| `0x0896` | 666 | LocationNames | const |
-| ... | ... | ... | continue to `0x0D17` |
-
-Next: insert the `0x0680` and `0x0750` shared-global blocks (writable typed
-consts, from the image) in the above order, then order
-`MonthNames -> ResourceNames -> LocationNames`. Rebuild and check each
-`DATA+offset`; lock items as they match and move on.
-
-## Then
-
-- USETUP late `ImageRects` must land at `DATA+0x0D18` (currently blocked by the
-  UUI block length; `ImageRects[5]` shares 8 bytes with `SceneRects[0]`).
+- USETUP late `ImageRects` starts at `DATA+0x0D18`; the built prefix diverges at
+  `0x0D4C`. `ImageRects[5]` shares 8 bytes with `SceneRects[0]`.
 - Remaining units / library data through `0x157F`.
 
 ## Discoveries (DATA tables, 2026-12-19)
@@ -72,54 +73,59 @@ MapX/MapY` = 9 bytes). `LocationNames[Index]` is `Landmarks[Index].Name`, the
 first field of the struct — not a parallel `string[36]` array. Next landmark
 name begins at `0x08BB` (`0x896 + 0x25`).
 
-### `0x0B30..0x0BF7` (CORRECTED — 0xBC0 is NoteFreq, not code offsets)
-- `0x0B30..0x0BBF` (`0x90` bytes): still unidentified (printable bytes).
+### `0x0B30..0x0BF7`
+- `0x0B30..0x0BBF` (`0x90` bytes): **`TempTable[0..5,1..24]`**, the climate
+  temperature table (6 rows x 24 columns). Read by `UUI 0x10420:2C80`
+  and `:2CD0`:
+  `mov al, byte ptr [di + 0xB2F]` with
+  `di = ClimateZone*24 + (Month*2-1)` (or `Month*2`). The base shows as
+  `0xB2F` because the columns are 1-based, so the compiler subtracts 1 from
+  a declaration located at `0xB30`. There is no overlap and no dead blob.
+  Row 0 is `59,43,63,44,73,56,86,63,95,78,105,78,110,69,108,70,100,72,89,
+  60,75,49,64,45`; the earlier 7x24 model's leading `0` was the high byte of
+  `Landmarks[17].MapY`.
 - `0x0BC0..0x0BD7` (`0x18` bytes): **`NoteFreq[0..11]`**, the 12 chromatic
   semitone frequencies for C7..B7:
   `2093, 2218, 2349, 2489, 2637, 2794, 2960, 3136, 3322, 3520, 3729, 3951`.
-  These are *values*, not offsets. Read by `UUI 0x10420:03DC
-  mov ax, word ptr [di + 0xbc0]` (`di = index << 1`); `PlayNote` halves the
-  frequency once per octave step from 7 downto `Octave`.
+  Read by `UUI 0x10420:03DC  mov ax, word ptr [di + 0xbc0]`
+  (`di = NoteMode << 1`); `PlayNote` halves the frequency per octave step.
   (`src/uui.cpp` `kNoteFreq` is exactly these 12 numbers.)
 - `0x0BD8..0x0BDF`: `DrawRect[0..3]` = `(0, 36, 306, 19)`.
 - `0x0BE0..0x0BEF`: `TombstonePoly[0..7]` =
-  `94, 98, 100, 100, 100, 165, 94, 157` (starts at **0x0BE0**, not 0xBE4;
-  these are 8 words, not bytes).
+  `94, 98, 100, 100, 100, 165, 94, 157` (8 words, starts at `0x0BE0`).
 - `0x0BF0..0x0BF7`: `BannerRect[0..3]` = `(0, 0, 306, 29)`.
 
 ### Boundaries
 - `WeatherNames` starts at `0x0BF8` (`09 "very cold"`), size `0x6E`.
 - `HealthNames` starts at `0x0C66`, size `0x2C`.
+- `PaceNames 0x0C92`, `RationNames 0x0CB4`, `IllnessNames 0x0CD6` (1-byte
+  alignment pads at `0x0CB3`/`0x0CD5`); IllnessNames ends exactly at `0x0D18`.
 - `USETUP.ImageRects` late block at `0x0D18`; `ImageRects[5]=(0,0,53,32)`
   shares its 8 bytes with `SceneRects[0]`.
 
-### UUI tiling verified so far
-`PressSpace 0x664 (28)`, `LocationPrompt 0x684`, `MonthNames 0x6CC (132)`,
-`DefaultHighScores 0x750 (180)`, `ResourceNames 0x804 (133)`,
-gap `0x889` (compiler 0x00 pad; 12 image bytes from `0x88A..0x895`),
-`LocationNames/Landmarks 0x896`. `tools/data_placement.py` reports ALL FIT for
-`0x664..0xB2F`; verified byte prefix reached `0x8B2` before the TLandmark
-type correction.
+### UUI tiling
+Complete: built `DATA+0x0000..0x0D17` is byte-identical. First mismatch is
+`0x0D4C` in the next USETUP block.
 
 Investigation dumps: `/tmp/v21_data_tables/` (README.txt + .bin files).
 
-### Cross-references (0xB30 / 0xBC0)
-- `DS:0xB30..0xBBF`: **no** absolute or indexed reader found in the v2.1
-  code (no `[0xbxx]`, no `mov reg,0xbxx` with `push ds`, no pointer word
-  `0x0B30` in initialized data, no `[reg+0xbxx]`). It appears unreferenced
-  (resource/dead data) unless read through a runtime-computed pointer.
+### Cross-references (0xB2F / 0xBC0)
+- `DS:0xB30..0xBBF`: **is referenced** via base `0xB2F`:
+  `UUI 0x10420:2C80  mov al, byte ptr [di + 0xB2F]` with
+  `di = ClimateZone*24 + (Month*2-1)`; likewise `:2CD0` for `Month*2`.
+  Because the table's columns are 1-based, the declaration sits at `0xB30`
+  while the compiled base is `0xB2F`. The earlier scan for `0xB30` / bytes
+  `30 0B` correctly found nothing, which is what hid the reference.
 - `DS:0xBC0..0xBF7`: **is referenced**:
   `UUI 0x10420:03DC  mov ax, word ptr [di + 0xbc0]`
   where `di = ss:[parent-0x20E] << 1` and the value at `parent-0x20E` is the
-  **`NoteMode` (0..11)**. The 12 words are the note frequencies listed above;
-  `PlayNote` uses them to drive the speaker, dividing by 2 per octave.
+  **`NoteMode` (0..11)**. The 12 words are the note frequencies;
   `DrawRect`, `TombstonePoly`, `BannerRect` follow immediately.
 
 ### v2.0 vs v2.1 for the 0xB30 / 0xBC0 regions
 - `0xB30..0xBBF`: **identical** in both releases (v2.0 file `0x22E40`,
-  v2.1 file `0x23FB0`; 0 differing bytes) and **unreferenced in both**
-  (no DS memory operand, no pointer; the `mov di,0xBxx` hits are `push cs`
-  code strings). Legacy dead/static data from v2.0.
+  v2.1 file `0x23FB0`; 0 differing bytes). This is `TempTable` (6x24
+  temperature data); it is live in both (read at base `0xB2F`).
 - `0xBC0..0xBF7`: **v2.0 is all zeros** (these were uninitialized vars in
   v2.0, so they are absent from the initialized image). In v2.1 the same
   declaration slots became initialized typed constants (`NoteFreq`,
@@ -181,17 +187,15 @@ little-endian offsets; as decimal frequencies they are the chromatic scale.
 `PlayNote` halves the value per octave step. Read by `UUI 0x10420:03DC
 mov ax,[di+0xbc0]` with `di = NoteMode << 1`.
 
-### 0xB30 remains unreferenced
-- No code in the **whole** v2.1 image contains the immediate/pointer bytes
-  `30 0B` (a `mov/lea/add/push` of `0x0B30` would contain them): **0
-  occurrences**. No `0x0B30` word anywhere in the image, and no far pointer
-  `2348:0B30`. Same for v2.0.
-- Therefore `0xB30..0xBBF` is dead initialized data in both releases and can
-  be emitted as an opaque 144-byte constant. It sits immediately after
-  `Landmarks` (`0x896+18*0x25 = 0xB30`) and immediately before `NoteFreq`.
-  Its bytes are printable ASCII (0x21..0x6E, no spaces), but ROT47,
-  XOR/substitution shifts, ASCII85 and Base91 do not yield text or a known
-  header. It may be a leftover music/asset blob; semantics are not needed.
+### 0xB30 is `TempTable` (not dead data)
+- 144 bytes = 6 rows x 24 columns of climate temperatures, columns 1..24.
+  Read by `GetTemperature`/`TempChangeProb` as `[di+0xB2F]` (see above).
+- The previous 7x24 reconstruction was one byte off: its leading `0` was
+  `Landmarks[17].MapY`'s high byte, and it ran into `NoteFreq`. With
+  `array[0..5,1..24]` the bytes tile exactly: `Landmarks` ends at `0xB2F`,
+  `TempTable` is `0xB30..0xBBF`, `NoteFreq` is `0xBC0..0xBD7`.
+- Row 0 = 59,43,63,44,73,56,86,63,95,78,105,78,110,69,108,70,100,72,89,
+  60,75,49,64,45 gives a plausible zone-0 monthly curve (9..60 after -50).
 
 ### Landmark record layout — verified (stride `0x25` = 37)
 The 18 landmark records are `TLandmark` at `0x896 + k*0x25`, **name first**.
@@ -246,5 +250,6 @@ Boundaries around the range:
 0x885..0x889  5 zero pad bytes
 0x88A..0x895  DaysInMonth[1..12]
 0x896..0xB2F  Landmarks[0..17], stride 0x25
-0xB30         dead/unreferenced blob
+0xB30..0xBBF  TempTable[0..5,1..24] (climate temperatures)
+0xBC0..0xBD7  NoteFreq[0..11]
 ```

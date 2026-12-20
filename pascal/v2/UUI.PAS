@@ -35,6 +35,14 @@ end;
     XMin, XMax, YMin, YMax: Word;
     Flag: Byte;
   end;
+  TLandmarkRec = packed record
+    Name: string[27];
+    Field0: Byte;
+    NextLandmark: array[1..2] of Byte;
+    Distance: array[1..2] of Byte;
+    MapX: Word;
+    MapY: Word;
+  end;
 
 procedure QuitProgram;
 function RandomInt(n: Word): Integer;
@@ -141,53 +149,55 @@ const
     'oxen', 'sets of clothing', 'bullets', 'wagon wheels',
     'wagon axles', 'wagon tongues', 'pounds of food');
 
-  Gap889: array[0..10] of Byte = (
-    $00,$1F,$1C,$1F,$1E,$1F,$1E,$1F,$1F,$1E,$1F
-  );
+  DaysInMonth: array[1..12] of Byte = (
+    31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31);
 
-  LocationNames: array[0..17] of string[36] = (
-    'Independence',
-    'the Kansas River crossing',
-    'the Big Blue River crossing',
-    'Fort Kearney',
-    'Chimney Rock',
-    'Fort Laramie',
-    'Independence Rock',
-    'South Pass',
-    'Fort Bridger',
-    'Green River crossing',
-    'Soda Springs',
-    'Fort Hall',
-    'the Snake River crossing',
-    'Fort Boise',
-    'the Blue Mountains',
-    'Fort Walla Walla',
-    'The Dalles',
-    'the Willamette Valley');
+  LocationNames: array[0..17] of TLandmarkRec = (
+    (Name: 'Independence'; Field0: 20; NextLandmark: (1,0); Distance: (102,0); MapX: 579; MapY: 149),
+    (Name: 'the Kansas River crossing'; Field0: 20; NextLandmark: (2,0); Distance: (83,0); MapX: 551; MapY: 145),
+    (Name: 'the Big Blue River crossing'; Field0: 20; NextLandmark: (3,0); Distance: (119,0); MapX: 535; MapY: 136),
+    (Name: 'Fort Kearney'; Field0: 20; NextLandmark: (4,0); Distance: (250,0); MapX: 503; MapY: 134),
+    (Name: 'Chimney Rock'; Field0: 20; NextLandmark: (5,0); Distance: (86,0); MapX: 461; MapY: 130),
+    (Name: 'Fort Laramie'; Field0: 12; NextLandmark: (6,0); Distance: (190,0); MapX: 414; MapY: 123),
+    (Name: 'Independence Rock'; Field0: 12; NextLandmark: (7,0); Distance: (102,0); MapX: 371; MapY: 111),
+    (Name: 'South Pass'; Field0: 12; NextLandmark: (9,8); Distance: (57,125); MapX: 338; MapY: 117),
+    (Name: 'Fort Bridger'; Field0: 12; NextLandmark: (10,0); Distance: (162,0); MapX: 305; MapY: 136),
+    (Name: 'Green River crossing'; Field0: 12; NextLandmark: (10,0); Distance: (144,0); MapX: 306; MapY: 121),
+    (Name: 'Soda Springs'; Field0: 12; NextLandmark: (11,0); Distance: (57,0); MapX: 292; MapY: 116),
+    (Name: 'Fort Hall'; Field0: 12; NextLandmark: (12,0); Distance: (182,0); MapX: 257; MapY: 107),
+    (Name: 'the Snake River crossing'; Field0: 12; NextLandmark: (13,0); Distance: (114,0); MapX: 212; MapY: 100),
+    (Name: 'Fort Boise'; Field0: 12; NextLandmark: (14,0); Distance: (160,0); MapX: 194; MapY: 85),
+    (Name: 'the Blue Mountains'; Field0: 12; NextLandmark: (15,16); Distance: (55,125); MapX: 165; MapY: 71),
+    (Name: 'Fort Walla Walla'; Field0: 12; NextLandmark: (16,0); Distance: (120,0); MapX: 160; MapY: 57),
+    (Name: 'The Dalles'; Field0: 12; NextLandmark: (17,0); Distance: (100,0); MapX: 139; MapY: 62),
+    (Name: 'the Willamette Valley'; Field0: 12; NextLandmark: (99,0); Distance: (0,0); MapX: 109; MapY: 62));
 
-  RationNames: array[0..2] of string[10] = (
-    'filling', 'meager', 'bare bones');
-  IllnessNames: array[3..8] of string[10] = (
-    'exhaustion', 'typhoid', 'cholera', 'measles', 'dysentery', 'a fever');
+  TempTable: array[0..5, 1..24] of Byte = (
+    (59, 43, 63, 44, 73, 56, 86, 63, 95, 78, 105, 78, 110, 69, 108, 70, 100, 72, 89, 60, 75, 49, 64, 45),
+    (53, 35, 58, 35, 66, 40, 79, 51, 89, 60, 99, 63, 105, 57, 103, 52, 93, 46, 81, 40, 67, 35, 57, 35),
+    (53, 35, 57, 35, 62, 39, 72, 46, 82, 51, 92, 43, 101, 40, 99, 36, 88, 39, 77, 39, 63, 37, 56, 35),
+    (49, 35, 54, 37, 62, 42, 73, 53, 82, 55, 91, 43, 99, 38, 97, 35, 87, 41, 76, 44, 61, 38, 51, 36),
+    (60, 45, 66, 43, 72, 43, 80, 42, 88, 42, 95, 39, 104, 33, 102, 33, 93, 36, 82, 40, 70, 43, 62, 44),
+    (68, 87, 73, 71, 76, 66, 81, 53, 87, 51, 91, 46, 96, 35, 96, 40, 93, 47, 84, 63, 76, 84, 71, 94));
+
+  NoteFreq: array[0..11] of Word = (
+    2093, 2218, 2349, 2489, 2637, 2794, 2960, 3136, 3322, 3520, 3729, 3951);
+
+  DrawRectInit: array[0..3] of Integer = (0, 36, 306, 19);
+  TombstonePoly: array[0..7] of Integer = (94, 98, 100, 100, 100, 165, 94, 157);
+  BannerRectInit: array[0..3] of Integer = (0, 0, 306, 29);
+
+  WeatherNames: array[0..9] of string[10] = (
+    'very cold', 'cold', 'cool', 'warm', 'hot', 'very hot',
+    'rainy', 'snowy', 'very rainy', 'very snowy');
   HealthNames: array[0..3] of string[10] = (
     'good', 'fair', 'poor', 'very poor');
   PaceNames: array[0..2] of string[10] = (
     'steady', 'strenuous', 'grueling');
-  WeatherNames: array[0..9] of string[10] = (
-    'very cold', 'cold', 'cool', 'warm', 'hot', 'very hot',
-    'rainy', 'snowy', 'very rainy', 'very snowy');
-  DaysInMonth: array[1..12] of Byte = (
-    31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31);
-  TempTable: array[0..6, 0..23] of Byte = (
-    (0, 59, 43, 63, 44, 73, 56, 86, 63, 95, 78, 105, 78, 110, 69, 108, 70, 100, 72, 89, 60, 75, 49, 64),
-    (45, 53, 35, 58, 35, 66, 40, 79, 51, 89, 60, 99, 63, 105, 57, 103, 52, 93, 46, 81, 40, 67, 35, 57),
-    (35, 53, 35, 57, 35, 62, 39, 72, 46, 82, 51, 92, 43, 101, 40, 99, 36, 88, 39, 77, 39, 63, 37, 56),
-    (35, 49, 35, 54, 37, 62, 42, 73, 53, 82, 55, 91, 43, 99, 38, 97, 35, 87, 41, 76, 44, 61, 38, 51),
-    (36, 60, 45, 66, 43, 72, 43, 80, 42, 88, 42, 95, 39, 104, 33, 102, 33, 93, 36, 82, 40, 70, 43, 62),
-    (44, 68, 87, 73, 71, 76, 66, 81, 53, 87, 51, 91, 46, 96, 35, 96, 40, 93, 47, 84, 63, 76, 84, 71),
-    (94, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
-  NoteFreq: array[0..11] of Word = (
-    2093, 2218, 2349, 2489, 2637, 2794, 2960, 3136, 3322, 3520, 3729, 3951);
+  RationNames: array[0..2] of string[10] = (
+    'filling', 'meager', 'bare bones');
+  IllnessNames: array[3..8] of string[10] = (
+    'exhaustion', 'typhoid', 'cholera', 'measles', 'dysentery', 'a fever');
 
 var
   SoundFlag: Byte absolute UGlobals.G_1582;
@@ -202,6 +212,8 @@ var
   TimerVector: Pointer absolute UGlobals.G_16AE;
   DrawRect: array[0..3] of Integer absolute UGlobals.G_0BD8;
   BannerRect: array[0..3] of Integer absolute UGlobals.G_0BF0;
+  PanelDefaultOn: Byte absolute UGlobals.G_0662;
+  PanelDefaultOff: Byte absolute UGlobals.G_0663;
   TimerCounter: Pointer absolute UGlobals.G_16B2;
   JoyXMin: Integer absolute UGlobals.G_16B6;
   JoyXMax: Integer absolute UGlobals.G_16B8;
@@ -272,11 +284,6 @@ var
 implementation
 
 uses Crt, Graph, UFont, UImage, UMem, UPCX, ULicense;
-
-const
-  TombstonePoly: array[0..7] of Integer = (94, 98, 100, 100, 100, 165, 94, 157);
-  PanelDefaultOn: Byte = 1;
-  PanelDefaultOff: Byte = 0;
 
 type
   TPCXHeader = record
@@ -1226,7 +1233,7 @@ function GetLocationName(Index: Byte): TStr27;
 var
   Tmp: string[27];
 begin
-  Tmp := LocationNames[Index];
+  Tmp := LocationNames[Index].Name;
   if Tmp[1] = 't' then
     Delete(Tmp, 1, 4);
   GetLocationName := Tmp;
