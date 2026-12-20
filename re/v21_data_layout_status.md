@@ -156,3 +156,9 @@ at their real offsets.
 ### Investigation dumps
 `/tmp/v21_data_tables/` — regenerated. Identified files removed; remaining
 `QUESTION` files are `06A2_menu_table`, `0B30_unresolved`, `0BC0_offsets`.
+
+### 0x6A2 table is part of the 0x684 region (not separate)
+`0x06A2..0x06C5` lies inside the `0x0684..0x06CB` prompt/layout record
+(`0684_prompt_region`). It is the six-entry layout/coordinate table of that
+record, so it is not a separate unidentified block. The redundant
+`06A2_menu_table.bin` dump was removed.
