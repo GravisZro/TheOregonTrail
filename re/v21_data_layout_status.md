@@ -192,3 +192,59 @@ mov ax,[di+0xbc0]` with `di = NoteMode << 1`.
   Its bytes are printable ASCII (0x21..0x6E, no spaces), but ROT47,
   XOR/substitution shifts, ASCII85 and Base91 do not yield text or a known
   header. It may be a leftover music/asset blob; semantics are not needed.
+
+### Landmark record layout — verified (stride `0x25` = 37)
+The 18 landmark records are `TLandmark` at `0x896 + k*0x25`, **name first**.
+Proof from code (UTRAVEL, image `0x00000:034E`):
+```
+mov ax,[0x185f]      ; CurrentLandmark
+mov dx,0x25 ; mul dx ; mov di,ax
+add di,0x896         ; Landmarks[k]
+```
+and MapX/MapY are read as `[di+0x8B7]` / `[di+0x8B9]` (record `+0x21`/`+0x23`).
+
+```
++0   Name: string[27]            28 bytes  (length byte + up to 27 chars)
++28  Field0: Byte                 1   daily-mileage factor (20 early, 12 later;
+                                       UTRAVEL `DailyMiles := Field0*T*(Pace+2)/2`)
++29  NextLandmark[1..2]: Byte     2   branch targets (fork records have 2)
++31  Distance[1..2]: Byte         2   miles to those targets (0 when unused)
++33  MapX: Word                   2   trail-map x (pixels)
++35  MapY: Word                   2   trail-map y (pixels)
+```
+
+Full table (F0 / N1,N2 / D1,D2 / MapX,MapY):
+```
+ 0 0x0896 Independence                  20  1, 0 /102,  0  579,149
+ 1 0x08BB the Kansas River crossing     20  2, 0 / 83,  0  551,145
+ 2 0x08E0 the Big Blue River crossing   20  3, 0 /119,  0  535,136
+ 3 0x0905 Fort Kearney                  20  4, 0 /250,  0  503,134
+ 4 0x092A Chimney Rock                  20  5, 0 / 86,  0  461,130
+ 5 0x094F Fort Laramie                  12  6, 0 /190,  0  414,123
+ 6 0x0974 Independence Rock             12  7, 0 /102,  0  371,111
+ 7 0x0999 South Pass                    12  9, 8 / 57,125  338,117
+ 8 0x09BE Fort Bridger                  12 10, 0 /162,  0  305,136
+ 9 0x09E3 Green River crossing          12 10, 0 /144,  0  306,121
+10 0x0A08 Soda Springs                  12 11, 0 / 57,  0  292,116
+11 0x0A2D Fort Hall                     12 12, 0 /182,  0  257,107
+12 0x0A52 the Snake River crossing      12 13, 0 /114,  0  212,100
+13 0x0A77 Fort Boise                    12 14, 0 /160,  0  194, 85
+14 0x0A9C the Blue Mountains             12 15,16 / 55,125  165, 71
+15 0x0AC1 Fort Walla Walla              12 16, 0 /120,  0  160, 57
+16 0x0AE6 The Dalles                    12 17, 0 /100,  0  139, 62
+17 0x0B0B the Willamette Valley         12 99, 0 /  0,  0  109, 62
+```
+
+The values that looked like "compact prefixes" in a 38-byte view are actually the
+**tail of the preceding record**. Reading `14 01 00 66 ...` as `0x0114` merges
+`Field0=0x14` with `Next[1]=0x01`; the real distance is `0x66=102`. `0x0243` and
+`0x0095` are MapX/MapY and are the only genuinely correct words in that view.
+
+Boundaries around the range:
+```
+0x804..0x884  ResourceNames (last entry 0x0E "pounds of food", ends 0x884)
+0x885..0x889  5 zero pad bytes
+0x88A..0x895  DaysInMonth[1..12]
+0x896..0xB2F  Landmarks[0..17], stride 0x25
+0xB30         dead/unreferenced blob
+```
