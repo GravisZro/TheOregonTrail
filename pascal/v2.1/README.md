@@ -41,9 +41,8 @@ As of 2026-12-20:
   `ULICENSE` differs (7-byte init stub at offset 0, original at `0x9E5`);
   `SYSTEM` differs only in a DS-address data table; `UGLOBALS` is an extra
   reconstruction-only unit.
-- **DIFF:** all other units. `UTRAVEL` has a jump-threading byte at
-  `+0x263B` plus five `SceneTable` base-offset bytes (`0x0C` vs `0x0E`);
-  `UHUNT +0x405` (plus `+0x18` size overflow), `UUI +0x1F5B`,
+- **DIFF:** all other units. `UTRAVEL` has one jump-threading byte at
+  `+0x263B`; `UHUNT +0x405` (plus `+0x18` size overflow), `UUI +0x1F5B`,
   `OREGONTRAIL +0x128`, `UIMAGE +0x4B5`. See
   `re/v21_data_layout_status.md` for the full table.
 - **Fixed 2026-12-20:** `UMEM.FindFirst` now takes `Attr: Word` (the ASM reads
@@ -51,13 +50,12 @@ As of 2026-12-20:
   check inside `if DosError = 0`; `UOPTIONS` passes `PascalText`'s X/Y in the
   original order and has `Exit` inside the `if IOResult > 0` block;
   `UTRAVEL`/`UARRIVAL`/`UOPTIONS` reset the word `DiskRetry` rather than a
-  local or `GraphicsColourFlag`; the v2.1 image needs `SceneTable` at
-  `DS:0x000C` (overlapping the fill-pattern bytes), but the current v2.1 tree
-  places it at `0x0E` (`+2`, five bytes off). Do not copy the v2.0
-  absolute-alias declarations; v2.1 needs its own overlap/storage solution.
-  `UUI.ReadChoice` resets `S` inside the loop and font failure calls
-  `Halt(2)`. These make `USAVE`, `USETUP`, `UOPTIONS` and `UARRIVAL`
-  byte-identical.
+  local or `GraphicsColourFlag`; `SceneTable` is declared `array[1..17]` at
+  `0x0E`, so the 1-based lower bound folds the `-1` into the displacement and
+  reproduces the original `[di+0x0C]` access without extra code. This removed
+  the five `SceneTable` offset bytes. `UUI.ReadChoice` resets `S` inside the
+  loop and font failure calls `Halt(2)`. These make `USAVE`, `USETUP`,
+  `UOPTIONS` and `UARRIVAL` byte-identical.
 
 All units compile with the v2.1-wide `{$S-}` directive (v2.1 contains no
 runtime stack checks).  Verified against the v2.1 image:
@@ -121,7 +119,7 @@ instructions only, so this is a detail view rather than a module verdict):
 | Module | instructions | byte-identical | share |
 |---|---:|---:|---:|
 | `OREGONTRAIL` | 186 | 12 | 6.5% |
-| `UTRAVEL` | 5280 | 5274 | 99.9% |
+| `UTRAVEL` | 5280 | 5279 | 99.98% |
 | `URIVER` | 1934 | 1934 | **100%** |
 | `UHUNT` | 2412 | 327 | 13.6% |
 | `UARRIVAL` | 5304 | 5304 | **100%** |
@@ -132,7 +130,7 @@ instructions only, so this is a detail view rather than a module verdict):
 | `UOPTIONS` | 1088 | 1088 | **100%** |
 | `UUI` | 6693 | 3066 | 45.8% |
 | `UIMAGE` | 419 | 419 | **100%*** |
-| **TOTAL** | **26148** | **20256** | **77.47%** |
+| **TOTAL** | **26148** | **20261** | **77.49%** |
 
 \* `UIMAGE` matches at every annotated instruction, but the rebuilt module adds
 a 7-byte function after the original code ends, so the authoritative
@@ -168,8 +166,8 @@ Priority order:
    `mov ax,0x63` vs `mov ax,0x59`. Fixing this restores the intended module
    bases.
 2. **Remaining code deltas**, in module order: `OREGONTRAIL +0x128`,
-   `UTRAVEL +0x263B` (jump threading) plus the `SceneTable` overlay
-   (`0x000C` vs `0x000E`), `UUI +0x1F5B`, `UIMAGE +0x4B5`.
+   `UTRAVEL +0x263B` (single jump-threading byte), `UUI +0x1F5B`,
+   `UIMAGE +0x4B5`.
 3. **Remove the `UGLOBALS` init segment and fix `ULICENSE`.** `UGLOBALS` is a
    reconstruction-only unit adding `0x135` bytes with no original counterpart;
    `ULICENSE` emits its 7-byte init stub at offset 0 instead of the original

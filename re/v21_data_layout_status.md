@@ -80,7 +80,7 @@ never masked.
 | module | compiled | span | verdict | first real difference (image vs rebuilt) |
 |---|---:|---:|---|---|
 | `OREGONTRAIL` | `0x32D` | `0x330` | DIFF | `+0x128`: image `55 89 e5 …` (function prologue) vs build `9a …` (far call) |
-| `UTRAVEL` | `0x3F95` | `0x3FA0` | DIFF | `+0x263B`: `jne` target `75 07` vs `75 24`; plus `SceneTable` base `+0x0C` vs `+0x0E` at `+0x30C6/+0x30E2/+0x30FB/+0x332D/+0x3371` |
+| `UTRAVEL` | `0x3F95` | `0x3FA0` | DIFF | `+0x263B`: one `jne` target byte `75 07` vs `75 24` (jump threading only) |
 | `URIVER` | `0x1BF4` | `0x1C00` | **OK** | none |
 | `UHUNT` | `0x1CA8` | `0x1C90` | DIFF | `+0x405`: `mov ax,0x63` vs `0x59`; module is `+0x18` too large |
 | `UARRIVAL` | `0x433F` | `0x4340` | **OK** | none |
@@ -93,10 +93,9 @@ never masked.
 | `UIMAGE` | `0x4BC` | `0x4C0` | DIFF | `+0x4B5`: image padding zeros vs rebuilt 7-byte prologue/epilogue |
 
 So `URIVER`, `UARRIVAL`, `UMGMT`, `ULEARN`, `USAVE`, `USETUP` and `UOPTIONS`
-are byte-identical modulo link/data addresses. `UTRAVEL` has one jump-threading
-byte at `+0x263B` plus five `SceneTable` base-offset bytes; `UHUNT` is the only
-module that overflows its target span (`+0x18`), shifting every later module by
-`+0x20`.
+are byte-identical modulo link/data addresses. `UTRAVEL` is down to a single
+jump-threading byte at `+0x263B`; `UHUNT` is the only module that overflows its
+target span (`+0x18`), shifting every later module by `+0x20`.
 
 ### Fixed 2026-12-20: three source-level deltas
 
@@ -137,12 +136,15 @@ module that overflows its target span (`+0x18`), shifting every later module by
    - an 8-byte `FillPatternType` at `0x06..0x0D` overlaid with an 18-entry
      `SceneTable` at `0x0C` (absolute aliases, as in the v2.0 source).
 
-   The binary cannot distinguish these. The v2.1 source's original typed
-   constants used the 6-byte + 18-entry model; the current tree instead uses
-   an 8-byte pattern + 17-entry table at `0x0E`, which is `+2` for the five
-   table offsets. `SceneTable[NextLandmark - 1]` is not the fix; it emits an
-   extra `dec ax`. A v2.1-appropriate declaration or call expression is still
-   needed.
+   The current v2.1 tree resolves this without an overlap declaration:
+   `FillPatternData` is the 8-byte `FillPatternType` at `0x06`, and
+   `SceneTable` is declared `array[1..17]` at `0x0E` with 17 real entries.
+   The 1-based lower bound makes the compiler fold the `-1` into the
+   displacement: `SceneTable[NextLandmark]` becomes
+   `0x0E + (NextLandmark-1)*2 = 0x0C + NextLandmark*2`, exactly the original
+   `[di+0x0C]`, with no `dec ax` and no extra instructions. This fixed all
+   five `SceneTable` offset bytes; only the `+0x263B` jump-threading byte
+   remains.
 
 6. **`UUI.ReadChoice` / font failure.** `S := ''` belongs inside the `repeat`
    (the original jumps back to it each iteration), and a failed font load
@@ -177,7 +179,7 @@ The complete rebuilt flat image is **not** byte-identical yet:
 | | rebuilt | original |
 |---|---:|---:|
 | flat size | `0x26370` | `0x24A00` |
-| sha256 | `728cb25a…f2c8` | `8801bb4b…bdbb89e` |
+| sha256 | `85f85b97…f7f896a` | `8801bb4b…bdbb89e` |
 | first raw diff | `0x10D` (relocated far-call segment `0x31c4` vs `0x31af`) | — |
 
 Reasons, in order:

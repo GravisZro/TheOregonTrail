@@ -152,7 +152,7 @@ const
   BaseWord2: Integer = $00D4;
   BaseWord4: Integer = $001F;
   FillPatternData: FillPatternType = ($AA,$AA,$AA,$AA,$AA,$AA,$AA,$AA);
-  SceneTable: array[0..16] of TSceneEntry = (
+  SceneTable: array[1..17] of TSceneEntry = (
     (A:$0A;B:$00),(A:$0A;B:$00),(A:$08;B:$06),
     (A:$09;B:$09),(A:$06;B:$07),(A:$0C;B:$12),(A:$0D;B:$13),
     (A:$03;B:$0A),(A:$0A;B:$00),(A:$0E;B:$10),(A:$07;B:$08),
