@@ -278,7 +278,7 @@ void handleHunt()
 #  include "uhunt.h"
 #  include <algorithm>
 
-// Exact translation of pascal/UHUNT.PAS (original module base 0x6060).
+// Exact translation of pascal/v2.0/UHUNT.PAS (original module base 0x6060).
 namespace uhunt
 {
 

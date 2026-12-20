@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "../pascal/bgi/BGI.C"
+#include "../pascal/v2.0/bgi/BGI.C"
 
 #define CHECK(c)                                                                                                       \
   do                                                                                                                   \

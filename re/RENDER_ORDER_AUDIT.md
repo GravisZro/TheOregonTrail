@@ -2,7 +2,7 @@
 
 Scope: the order in which screens, backgrounds, ornaments, images, primitives,
 text, popups, delays and frame captures are issued in the reconstructed C++
-(`src/`) compared with the reconstructed Pascal (`pascal/`, verified against
+(`src/`) compared with the reconstructed Pascal (`pascal/v2.0/`, verified against
 the original 16-bit image) and the original executable under Unicorn.
 
 This audit is about **draw/present/delay ordering**, including overwrite and

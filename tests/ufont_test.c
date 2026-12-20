@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "../pascal/pcx_text/UFONT.C"
+#include "../pascal/v2.0/pcx_text/UFONT.C"
 
 UFontData U;
 

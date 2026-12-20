@@ -32,7 +32,7 @@ the INT wrapper); `BUILD.BAT /ASM` rebuilds the byte-exact reconstruction in the
 readable macro-based `pcx_text/UFONT.ASM` assembled with TASM 2.01. The
 assembly preserves original instruction bytes and offsets modulo relocated
 data/code-segment operands.
-See `pascal/README.md` for the version evidence: Turbo C 1.0/1.5 are excluded
+See `pascal/v2.0/README.md` for the version evidence: Turbo C 1.0/1.5 are excluded
 by frame/shift code generation, Turbo C 2.0 and 2.01 produce identical code
 for the reconstructed UFONT module, and the external source report identifies
 2.01 specifically.
@@ -54,8 +54,8 @@ for the reconstructed UFONT module, and the external source report identifies
 
 ## Source tree
 
-The Pascal source lives in `pascal/` by original module (see
-`pascal/README.md` for a file-by-file guide):
+The Pascal source lives in `pascal/v2.0/` by original module (see
+`pascal/v2.0/README.md` for a file-by-file guide):
 
 | Module | Original base | Source |
 |---|---:|---|
@@ -89,7 +89,7 @@ status, including the documented shared-state integration deltas.
 
 ## Verification build (Turbo Pascal 5.0, fresh rebuild)
 
-Each current `pascal/*.PAS` was compiled freshly with the bundled TP 5.0
+Each current `pascal/v2.0/*.PAS` was compiled freshly with the bundled TP 5.0
 toolchain and linked with interface-only stubs where needed (the historical
 cross-unit identifiers are not always named consistently across independently
 reconstructed units).  The resulting unit code segments were compared against
@@ -115,7 +115,7 @@ segment addresses and external far-call link targets were allowed to differ.
 | UFONT (`pcx_text/UFONT.ASM` + TP `pcx_text/UFONT.PAS` wrapper; `pcx_text/UFONT.C` plain C implementation) | `0x150c0` | original `0x321e` / U data `0xc6e`; reconstruction code `0x321e` / U data `0xc6e` (+6 bytes VersionChars unit data) | all 23 public entries and internal offsets match; TP-init stub exact | **Instruction-identical modulo relocated operands**: TASM assembles the macro-based `pcx_text/UFONT.ASM` (5144 instructions, original order/encodings); differences from the original binary are limited to relocated U/VersionChars offsets and code-segment operands in far calls/callback tables. Full project builds `OREGON.EXE` |
 | UPCX (`pcx_tool/UPCXASM.ASM` + TP `pcx_tool/UPCX.PAS` wrapper; `pcx_tool/UPCXASM.C` plain C port) | `0x182e0` | original `0x4b2a`; reconstruction code `0x4b2a` | 49/49 public entries and internal offsets match; TP-init wrapper exact | **Assembly path instruction-identical modulo relocated operands** (prebuilt default TPU and `BUILD.BAT /ASM`): complete original module code span reconstructed as raw assembly in `pcx_tool/UPCXASM.ASM`; linked code segment is exactly `0x4b2a` bytes. `BUILD.BAT /C` compiles the plain C port `pcx_tool/UPCXASM.C`; all modes produce a runnable `OREGON.EXE` |
 | BGI (`bgi/BGI.C` plain C port; `bgi/BGI.ASM` disassembly; compiler `GRAPH.TPU`) | `0x1ceb0` | compiler-supplied TP 5.0 `GRAPH.TPU` runtime | Graph unit entry points link unchanged | Standalone `bgi/BGI.C` (not compiled by `BUILD.BAT`) compiles with Turbo C 2.01 and hosted C; host unit tests cover initialization, graphics primitives, viewport, palette, text, images, and polygons. The DOS executable links the matching compiler `GRAPH.TPU` implicitly through `uses Graph;` with no library path specified |
-| UMEM (`umem/UMEM.C` `/C` / `umem/UMEM.ASM` default-prebuilt and `/ASM` + TP `umem/UMEM.PAS` wrapper) | `0x1ce10` | original `0x94` / assembly reconstruction `0x94` | function offsets `0x00`, `0x18`, `0x2b` match | **Assembly path exact code**: assembled helper object matches original `0x1ce10..0x1cea4` bytes; `/C` path matches the original interrupt-vector and path/attribute behavior; wrapper lives in `pascal/umem/` |
+| UMEM (`umem/UMEM.C` `/C` / `umem/UMEM.ASM` default-prebuilt and `/ASM` + TP `umem/UMEM.PAS` wrapper) | `0x1ce10` | original `0x94` / assembly reconstruction `0x94` | function offsets `0x00`, `0x18`, `0x2b` match | **Assembly path exact code**: assembled helper object matches original `0x1ce10..0x1cea4` bytes; `/C` path matches the original interrupt-vector and path/attribute behavior; wrapper lives in `pascal/v2.0/umem/` |
 
 The fixes in `UIMAGE.PAS`, `USAVE.PAS`, `USETUP.PAS`, `UARRIVAL.PAS` and
 `UUI.PAS` bring those modules to instruction-level parity modulo allowed
@@ -139,4 +139,4 @@ misidentified as fill-pattern data), and restoring the hunting timer
 interrupt installation through `UMem.SetInterruptVector` (previously routed to
 the no-op `USound.SoundCommand` stub).
 Exact compiler flags, directives, hashes and build commands are recorded in
-`pascal/COMPILER_SETTINGS.md`.
+`pascal/v2.0/COMPILER_SETTINGS.md`.

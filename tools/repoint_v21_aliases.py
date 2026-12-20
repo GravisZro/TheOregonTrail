@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-UNIT_DIR = ROOT / "pascal" / "v2"
+UNIT_DIR = ROOT / "pascal" / "v2.1"
 LOW_BLOCKS = [(0x0000, 0x0000), (0x0C50, -0x0090), (0x0F13, 0x0172)]
 MAP = ROOT / "re" / "v21_global_map.tsv"
 

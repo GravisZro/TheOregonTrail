@@ -309,7 +309,7 @@ and the `.gam` selector: they reference many of these globals.
 
 Order of work now:
 
-1. Rebuild `pascal/v2/UGLOBALS.PAS` from `re/v21_global_map.tsv` + the v2.1
+1. Rebuild `pascal/v2.1/UGLOBALS.PAS` from `re/v21_global_map.tsv` + the v2.1
    initialised data image.
 2. Re-point the unit `absolute` aliases at the new offsets.
 3. Reconstruct the `.gam` save subsystem (new `UUI` selector first).

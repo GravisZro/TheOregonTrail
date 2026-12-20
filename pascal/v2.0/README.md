@@ -11,7 +11,7 @@ linked libraries: Genus PCX Text (`UFONT`), Genus PCX Programmer's Toolkit
 (`UPCX`), and the low-level `UMEM` helper, plus Borland's BGI/Graph runtime from
 Turbo Pascal 5.0 (`bgi/BGI.C` is the standalone plain C port; the DOS executable
 links the compiler-supplied TP 5.0 `GRAPH.TPU` by unit name via `uses Graph;`,
-with no library path configured). `pascal/BUILD.BAT` supports three modes:
+with no library path configured). `pascal/v2.0/BUILD.BAT` supports three modes:
 - **Default:** uses the prebuilt root `UFONT.TPU`, `UPCX.TPU`, `UMEM.TPU` and
   matching root `.OBJ` link objects generated from the byte-exact assembly
   reconstructions.
@@ -79,7 +79,7 @@ The game logic is in the `.PAS` files:
 | `UUI.PAS` | `0x10490` | Shared UI, text/input, PRNG, daily update, resource loss, save, high-score, and tombstone helpers. |
 | `UIMAGE.PAS` | `0x14c60` | Graphics bootstrap and image loading/display wrappers. Shares `UUI.GraphicsColourFlag` so CGA fallback uses `LOGO.004`/`OTCGA.PCL` consistently. |
 | `BUILD.BAT` | build script | Builds `OREGON.EXE`; default uses prebuilt library `.TPU`/`.OBJ` artifacts, `/C` rebuilds with C libraries, `/ASM` rebuilds with byte-exact assembly libraries. |
-| `UFONT.TPU`, `UPCX.TPU`, `UMEM.TPU` | compiled library units | Prebuilt Turbo Pascal unit artifacts in the `pascal/` root generated from the byte-exact assembly objects; used by the default build. |
+| `UFONT.TPU`, `UPCX.TPU`, `UMEM.TPU` | compiled library units | Prebuilt Turbo Pascal unit artifacts in the `pascal/v2.0/` root generated from the byte-exact assembly objects; used by the default build. |
 | `UFONT.OBJ`, `UFONTASM.OBJ`, `UPCXASM.OBJ`, `UMEM.OBJ` | compiled library objects | Root link objects referenced by the prebuilt `.TPU` files; `UFONT.OBJ` is the empty `UFONTNIL.ASM` placeholder for the byte-exact UFONT slot. |
 | `pcx_text/UFONT.C` | `0x150c0` | Plain high-level C implementation of the Genus PCX Text 1.01 / UFONT module, including core font/rasterizer logic and the INT wrapper. |
 | `pcx_text/video/` | `0x150c0` | Video-card-specific C backends belonging to UFONT: `vcommon.c` (shared raster helpers), `cga.c`, `ega.c`, `vga.c`, `hercules.c` (also MDA/CRTC), `trident.c` (3CDh banked), `gcreg9.c` (GC reg-9 banked), and `tseng.c` (Tseng banked). |
@@ -151,7 +151,7 @@ Create a clean build directory and copy into it:
 
 1. `TPC.EXE`, `TURBO.TPL`, `GRAPH.TPU`, and optionally `TCC.EXE`/`TASM.EXE`
    for `/C` and `/ASM` library rebuilds
-2. All game `.PAS` files from `pascal/`, plus `BUILD.BAT`, `UFONTNIL.ASM`, and
+2. All game `.PAS` files from `pascal/v2.0/`, plus `BUILD.BAT`, `UFONTNIL.ASM`, and
    the root prebuilt `UFONT.TPU`, `UPCX.TPU`, `UMEM.TPU`, `UFONT.OBJ`,
    `UFONTASM.OBJ`, `UPCXASM.OBJ`, `UMEM.OBJ`. Copy the library sources needed
    by `/C` or `/ASM` builds into the build-directory root:
@@ -308,7 +308,7 @@ units; only the main program uses `/GP` to emit the map.
 
 ### Complete `BUILD.BAT`
 
-The repository includes `pascal/BUILD.BAT` for the complete clean build. Its
+The repository includes `pascal/v2.0/BUILD.BAT` for the complete clean build. Its
 library-selection header is:
 
 ```bat

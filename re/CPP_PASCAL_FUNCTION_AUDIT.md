@@ -1,13 +1,13 @@
 # C++ vs. Pascal function-level audit
 
-Scope: compare implementation routines in `pascal/*.PAS` with the actual
+Scope: compare implementation routines in `pascal/v2.0/*.PAS` with the actual
 production code paths in `src/*.{h,cpp}` and with the address map
 `re/function_map.tsv`.  This is a source-function audit, not the
 address-coverage audit in `re/AUDIT.md`.
 
 ## Method and status
 
-- Pascal implementation bodies were extracted from `pascal/*.PAS`
+- Pascal implementation bodies were extracted from `pascal/v2.0/*.PAS`
   (375 routine definitions including nested procedures and forwards; 359
   unique names).  `OREGON.PAS` and `UGDATA.PAS` have no implementation
   routines (program flow and data respectively).
@@ -15,7 +15,7 @@ address-coverage audit in `re/AUDIT.md`.
   symbol names.  Library-heavy units (`UFONT`, `UPCX`, `UIMAGE`, `UMEM`) are
   additionally grouped by replacement layer.
 - Pascal itself is the reference here.  Updated Turbo Pascal verification
-  (`pascal/RECONSTRUCTION.md`, `pascal/COMPILER_SETTINGS.md`) now has
+  (`pascal/v2.0/RECONSTRUCTION.md`, `pascal/v2.0/COMPILER_SETTINGS.md`) now has
   `UARRIVAL` and `UUI` at exact instruction-level parity modulo allowed
   DS/link operands, `UFONT` as a functionally linkable Turbo C 2.01 object plus
   TP5 invocation stub with documented instruction-level residuals, `UPCX` with

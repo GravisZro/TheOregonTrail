@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild `pascal/v2/UGLOBALS.PAS` for the v2.1 data-segment layout.
+"""Rebuild `pascal/v2.1/UGLOBALS.PAS` for the v2.1 data-segment layout.
 
 The v2.1 shared data segment lives at image offset 0x23480 and its variable
 layout differs from v2.0 in blocks (see re/v21_global_map.tsv).  This tool:
@@ -18,8 +18,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC_UNIT = ROOT / "pascal" / "v2" / "UGLOBALS.PAS"
-OUT_UNIT = ROOT / "pascal" / "v2" / "UGLOBALS.PAS"
+SRC_UNIT = ROOT / "pascal" / "v2.1" / "UGLOBALS.PAS"
+OUT_UNIT = ROOT / "pascal" / "v2.1" / "UGLOBALS.PAS"
 MAP = ROOT / "re" / "v21_global_map.tsv"
 IMAGE = ROOT / "re" / "oregon_v21_unpacked.bin"
 DS_BASE = 0x23480
