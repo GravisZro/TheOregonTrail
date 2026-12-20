@@ -31,9 +31,7 @@ type
     DX, DY: Integer;
   end;
 
-  TFrameRect = record
-    X, Y, W, H: Integer;
-  end;
+  TFrameRect = UImage.TFrameRect;
 
   TPoint = record
     X, Y: Integer;
@@ -48,19 +46,6 @@ type
 
 const
   NoBulletsText = 'You cannot go hunting because\you have no bullets.';
-  FacingLeft: Byte = 0;
-  FacingRight: Byte = 1;
-
-  DirectionVelocity: array[-4..3] of TVelocity = (
-    (DX: 0; DY: -4),
-    (DX: -4; DY: -2),
-    (DX: -4; DY: 0),
-    (DX: -4; DY: 2),
-    (DX: 0; DY: 4),
-    (DX: 4; DY: 2),
-    (DX: 4; DY: 0),
-    (DX: 4; DY: -2)
-  );
 
   HunterFrames: array[-12..11] of TFrameRect = (
     (X: 8; Y: 11; W: 24; H: 26),
@@ -160,6 +145,28 @@ const
     (X: 270; Y: 116; W: 28; H: 8)
   );
 
+  FacingLeft: Byte = 0;
+  FacingRight: Byte = 1;
+
+  DirectionVelocity: array[-4..3] of TVelocity = (
+    (DX: 0; DY: -4),
+    (DX: -4; DY: -2),
+    (DX: -4; DY: 0),
+    (DX: -4; DY: 2),
+    (DX: 0; DY: 4),
+    (DX: 4; DY: 2),
+    (DX: 4; DY: 0),
+    (DX: 4; DY: -2)
+  );
+
+  RegionChoices: array[0..4] of array[0..5] of Byte = (
+    (0, 1, 2, 6, 7, 8),
+    (6, 7, 8, 6, 7, 8),
+    (3, 4, 5, 12, 13, 14),
+    (9, 10, 11, 12, 13, 14),
+    (3, 4, 5, 3, 4, 5)
+  );
+
   BulletOffsets: array[-4..3] of TPoint = (
     (X: 16; Y: -1),
     (X: 0; Y: -1),
@@ -180,16 +187,8 @@ const
     (A: 4; B: 4; C: 3; D: 4)
   );
 
-  RegionChoices: array[0..4] of array[0..5] of Byte = (
-    (0, 1, 2, 6, 7, 8),
-    (6, 7, 8, 6, 7, 8),
-    (3, 4, 5, 12, 13, 14),
-    (9, 10, 11, 12, 13, 14),
-    (3, 4, 5, 3, 4, 5)
-  );
 
-  SuppliesRect: TFrameRect = (X: 67; Y: 51; W: 79; H: 41);
-  PressSpaceText: string[27] = 'Press SPACE BAR to continue';
+  PressSpaceText = 'Press SPACE BAR to continue';
 
 var
   { Shared data-segment variables used by this unit. }
@@ -914,7 +913,7 @@ begin
   end;
   ClearDevice;
   UImage.LoadImage('supplies.pcc', SuppliesImage);
-  UImage.DrawImage(SuppliesImage, SuppliesRect, $14, $B4 - SuppliesRect.H);
+  UImage.DrawImage(SuppliesImage, UImage.SuppliesRect, $14, $B4 - UImage.SuppliesRect.H);
   UImage.FreeImage(SuppliesImage);
   MessageText := UUI.WrapText($F0, MessageText);
   UUI.PascalText(ScreenMargin, $32, MessageText);

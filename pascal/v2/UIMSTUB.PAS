@@ -9,6 +9,9 @@ type
   TClipRect = record
     A, B, C, D: Integer;
   end;
+  TFrameRect = record
+    X, Y, W, H: Integer;
+  end;
 
 const
   SceneRects: array[0..16] of TClipRect = (
@@ -51,6 +54,8 @@ const
     (A: 172; B: 3; C: 40; D: 17),
     (A: 224; B: 3; C: 16; D: 22)
   );
+
+  SuppliesRect: TFrameRect = (X: 67; Y: 51; W: 79; H: 41);
 
 implementation
 procedure InitialiseGraphics; begin end;
