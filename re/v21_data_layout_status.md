@@ -80,7 +80,7 @@ never masked.
 | module | compiled | span | verdict | first real difference (image vs rebuilt) |
 |---|---:|---:|---|---|
 | `OREGONTRAIL` | `0x32D` | `0x330` | DIFF | `+0x128`: image `55 89 e5 …` (function prologue) vs build `9a …` (far call) |
-| `UTRAVEL` | `0x3F95` | `0x3FA0` | DIFF | `+0x263B`: `jne` target `75 07` vs `75 24` (one jump-threading site; rest matches) |
+| `UTRAVEL` | `0x3F95` | `0x3FA0` | DIFF | `+0x263B`: `jne` target `75 07` vs `75 24`; plus `SceneTable` base `+0x0C` vs `+0x0E` at `+0x30C6/+0x30E2/+0x30FB/+0x332D/+0x3371` |
 | `URIVER` | `0x1BF4` | `0x1C00` | **OK** | none |
 | `UHUNT` | `0x1CA8` | `0x1C90` | DIFF | `+0x405`: `mov ax,0x63` vs `0x59`; module is `+0x18` too large |
 | `UARRIVAL` | `0x433F` | `0x4340` | **OK** | none |
@@ -93,9 +93,10 @@ never masked.
 | `UIMAGE` | `0x4BC` | `0x4C0` | DIFF | `+0x4B5`: image padding zeros vs rebuilt 7-byte prologue/epilogue |
 
 So `URIVER`, `UARRIVAL`, `UMGMT`, `ULEARN`, `USAVE`, `USETUP` and `UOPTIONS`
-are byte-identical modulo link/data addresses. `UTRAVEL` is down to a single
-6-byte jump-threading difference at `+0x263B`; `UHUNT` is the only module that
-overflows its target span (`+0x18`), shifting every later module by `+0x20`.
+are byte-identical modulo link/data addresses. `UTRAVEL` has one jump-threading
+byte at `+0x263B` plus five `SceneTable` base-offset bytes; `UHUNT` is the only
+module that overflows its target span (`+0x18`), shifting every later module by
+`+0x20`.
 
 ### Fixed 2026-12-20: three source-level deltas
 
@@ -125,11 +126,16 @@ overflows its target span (`+0x18`), shifting every later module by `+0x20`.
    `DS:0x1A10`, not `0x1A0E`. Fixing `UTRAVEL`, `UARRIVAL` and `UOPTIONS`
    removes the 1-byte store-size differences and their enclosing branch deltas.
 
-5. **`FillPatternData` / `SceneTable` layout.** `FillPatternData` is the full
-   8-byte `FillPatternType` at `DS:0x0006`; the last two `$AA` bytes had been
-   mis-attributed to a fake first `SceneTable` entry. The real `SceneTable`
-   has 17 entries and starts at `0x000E`. Passing the typed constant directly
-   to `SetFillPattern` reproduces the original `mov di,6; push ds; push di`.
+5. **`FillPatternData` / `SceneTable` overlay.** The original declares
+   `FillPatternData: FillPatternType` at `DS:0x0006` (8 bytes) and
+   `SceneTable: array[0..17] of TSceneEntry` at `DS:0x000C`, so the first
+   `SceneTable` entry is the last two `$AA` bytes of the fill pattern. This is
+   an overlapping absolute-alias layout, as in the v2.0 source
+   (`... absolute UGlobals.G_0006/G_000C`). The current v2.1 tree still uses
+   two non-overlapping typed constants, which places `SceneTable` at `0x0E`
+   and produces the five `+0x30C6/+0x30E2/+0x30FB/+0x332D/+0x3371` diffs.
+   `SceneTable[NextLandmark - 1]` is **not** the fix; it emits an extra
+   `dec ax` and does not match.
 
 6. **`UUI.ReadChoice` / font failure.** `S := ''` belongs inside the `repeat`
    (the original jumps back to it each iteration), and a failed font load

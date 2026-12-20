@@ -41,8 +41,9 @@ As of 2026-12-20:
   `ULICENSE` differs (7-byte init stub at offset 0, original at `0x9E5`);
   `SYSTEM` differs only in a DS-address data table; `UGLOBALS` is an extra
   reconstruction-only unit.
-- **DIFF:** all other units. `UTRAVEL` has one 6-byte jump-threading site at
-  `+0x263B`; `UHUNT +0x405` (plus `+0x18` size overflow), `UUI +0x1F5B`,
+- **DIFF:** all other units. `UTRAVEL` has a jump-threading byte at
+  `+0x263B` plus five `SceneTable` base-offset bytes (`0x0C` vs `0x0E`);
+  `UHUNT +0x405` (plus `+0x18` size overflow), `UUI +0x1F5B`,
   `OREGONTRAIL +0x128`, `UIMAGE +0x4B5`. See
   `re/v21_data_layout_status.md` for the full table.
 - **Fixed 2026-12-20:** `UMEM.FindFirst` now takes `Attr: Word` (the ASM reads
@@ -50,8 +51,10 @@ As of 2026-12-20:
   check inside `if DosError = 0`; `UOPTIONS` passes `PascalText`'s X/Y in the
   original order and has `Exit` inside the `if IOResult > 0` block;
   `UTRAVEL`/`UARRIVAL`/`UOPTIONS` reset the word `DiskRetry` rather than a
-  local or `GraphicsColourFlag`; `FillPatternData` is the full 8-byte typed
-  constant; `UUI.ReadChoice` resets `S` inside the loop and font failure calls
+  local or `GraphicsColourFlag`; `FillPatternData` is the 8-byte typed
+  constant at `0x0006` and the original `SceneTable` overlays it from
+  `0x000C` (current tree: `0x000E`, still 5 bytes off);
+  `UUI.ReadChoice` resets `S` inside the loop and font failure calls
   `Halt(2)`. These make `USAVE`, `USETUP`, `UOPTIONS` and `UARRIVAL`
   byte-identical.
 
@@ -164,8 +167,8 @@ Priority order:
    `mov ax,0x63` vs `mov ax,0x59`. Fixing this restores the intended module
    bases.
 2. **Remaining code deltas**, in module order: `OREGONTRAIL +0x128`,
-   `UTRAVEL +0x263B` (one 6-byte jump-threading site),
-   `UUI +0x1F5B`, `UIMAGE +0x4B5`.
+   `UTRAVEL +0x263B` (jump threading) plus the `SceneTable` overlay
+   (`0x000C` vs `0x000E`), `UUI +0x1F5B`, `UIMAGE +0x4B5`.
 3. **Remove the `UGLOBALS` init segment and fix `ULICENSE`.** `UGLOBALS` is a
    reconstruction-only unit adding `0x135` bytes with no original counterpart;
    `ULICENSE` emits its 7-byte init stub at offset 0 instead of the original
