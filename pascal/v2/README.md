@@ -51,9 +51,10 @@ As of 2026-12-20:
   check inside `if DosError = 0`; `UOPTIONS` passes `PascalText`'s X/Y in the
   original order and has `Exit` inside the `if IOResult > 0` block;
   `UTRAVEL`/`UARRIVAL`/`UOPTIONS` reset the word `DiskRetry` rather than a
-  local or `GraphicsColourFlag`; `FillPatternData` is the 8-byte typed
-  constant at `0x0006` and the original `SceneTable` overlays it from
-  `0x000C` (current tree: `0x000E`, still 5 bytes off);
+  local or `GraphicsColourFlag`; the v2.1 image needs `SceneTable` at
+  `DS:0x000C` (overlapping the fill-pattern bytes), but the current v2.1 tree
+  places it at `0x0E` (`+2`, five bytes off). Do not copy the v2.0
+  absolute-alias declarations; v2.1 needs its own overlap/storage solution.
   `UUI.ReadChoice` resets `S` inside the loop and font failure calls
   `Halt(2)`. These make `USAVE`, `USETUP`, `UOPTIONS` and `UARRIVAL`
   byte-identical.

@@ -126,16 +126,18 @@ module that overflows its target span (`+0x18`), shifting every later module by
    `DS:0x1A10`, not `0x1A0E`. Fixing `UTRAVEL`, `UARRIVAL` and `UOPTIONS`
    removes the 1-byte store-size differences and their enclosing branch deltas.
 
-5. **`FillPatternData` / `SceneTable` overlay.** The original declares
-   `FillPatternData: FillPatternType` at `DS:0x0006` (8 bytes) and
-   `SceneTable: array[0..17] of TSceneEntry` at `DS:0x000C`, so the first
-   `SceneTable` entry is the last two `$AA` bytes of the fill pattern. This is
-   an overlapping absolute-alias layout, as in the v2.0 source
-   (`... absolute UGlobals.G_0006/G_000C`). The current v2.1 tree still uses
-   two non-overlapping typed constants, which places `SceneTable` at `0x0E`
-   and produces the five `+0x30C6/+0x30E2/+0x30FB/+0x332D/+0x3371` diffs.
-   `SceneTable[NextLandmark - 1]` is **not** the fix; it emits an extra
-   `dec ax` and does not match.
+5. **`FillPatternData` / `SceneTable` overlay.** The **v2.1 image** requires
+   `SceneTable` at `DS:0x000C`: the code indexes `[NextLandmark*2 + 0x0C]`,
+   and the first table entry is the last two `$AA` bytes of the 8-byte
+   fill-pattern area at `0x0006`. The **v2.0** source expresses this with
+   overlapping absolute aliases (`FillPatternType absolute G_0006`,
+   `SceneTable absolute G_000C`); the v2.1 source instead used typed
+   constants. Do **not** copy the v2.0 absolute-alias declarations into v2.1.
+   The current v2.1 tree uses an 8-byte `FillPatternData` plus a 17-entry
+   `SceneTable` at `0x000E`: that matches the `SetFillPattern` call but is
+   still `+2` for the five table offsets. A v2.1-specific overlap/storage
+   solution remains. `SceneTable[NextLandmark - 1]` is not it; it emits an
+   extra `dec ax`.
 
 6. **`UUI.ReadChoice` / font failure.** `S := ''` belongs inside the `repeat`
    (the original jumps back to it each iteration), and a failed font load
