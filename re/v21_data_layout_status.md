@@ -112,3 +112,12 @@ Investigation dumps: `/tmp/v21_data_tables/` (README.txt + .bin files).
   `UUI 0x10420:03DC  mov ax, word ptr [di + 0xbc0]`
   where `di = ss:[parent-0x20E] << 1` (a landmark/event index). So it is a
   live 12-entry word table (0x082D..0x0F6F), not raw dead data.
+
+### v2.0 vs v2.1 for the 0xB30 / 0xBC0 regions
+- `0xB30..0xBBF`: **identical** in both releases (v2.0 file `0x22E40`,
+  v2.1 file `0x23FB0`; 0 differing bytes) and **unreferenced in both**
+  (no DS memory operand, no pointer; the `mov di,0xBxx` hits are `push cs`
+  code strings). Legacy dead/static data from v2.0.
+- `0xBC0..0xBF7`: **v2.0 is all zeros**; the 12-word table (`0x082D..0x0F6F`)
+  exists only in v2.1, and is read by v2.1 `UUI 0x10420:03DC
+  mov ax,[di+0xbc0]`. New in v2.1.
