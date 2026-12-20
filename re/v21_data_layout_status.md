@@ -102,3 +102,13 @@ gap `0x889` (compiler 0x00 pad; 12 image bytes from `0x88A..0x895`),
 type correction.
 
 Investigation dumps: `/tmp/v21_data_tables/` (README.txt + .bin files).
+
+### Cross-references (0xB30 / 0xBC0)
+- `DS:0xB30..0xBBF`: **no** absolute or indexed reader found in the v2.1
+  code (no `[0xbxx]`, no `mov reg,0xbxx` with `push ds`, no pointer word
+  `0x0B30` in initialized data, no `[reg+0xbxx]`). It appears unreferenced
+  (resource/dead data) unless read through a runtime-computed pointer.
+- `DS:0xBC0..0xBF7`: **is referenced**:
+  `UUI 0x10420:03DC  mov ax, word ptr [di + 0xbc0]`
+  where `di = ss:[parent-0x20E] << 1` (a landmark/event index). So it is a
+  live 12-entry word table (0x082D..0x0F6F), not raw dead data.
