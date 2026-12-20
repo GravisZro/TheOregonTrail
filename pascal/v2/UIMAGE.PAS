@@ -63,6 +63,12 @@ const
 
   SuppliesRect: TFrameRect = (X: 67; Y: 51; W: 79; H: 41);
 
+  TradeRect1: TClipRect = (A: 0; B: 0; C: 53; D: 32);
+  TradeRect2: TClipRect = (A: 59; B: 0; C: 45; D: 44);
+  TradeRect3: TClipRect = (A: 109; B: 0; C: 71; D: 49);
+  TradeRect4: TClipRect = (A: 67; B: 51; C: 79; D: 41);
+  BasePrices: array[0..6] of Real = (20.0, 10.0, 2.0, 10.0, 10.0, 10.0, 0.2);
+
 implementation
 
 uses Crt, Graph, UUI, UPCX, UFont, UGlobals;

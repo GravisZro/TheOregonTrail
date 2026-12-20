@@ -172,6 +172,8 @@ const
     $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
   );
 
+  ShowSuppliesFlag: Byte = 0;
+
   ItemNames: array[0..6] of string[6] = (
     'ox', 'set', 'box', 'wheel', 'axle', 'tongue', 'pound'
   );
@@ -204,24 +206,16 @@ const
 
   WaveX: array[0..9] of Integer = (8, 0, 0, 0, 4, 8, 8, 8, 8, 12);
   WaveY: array[0..9] of Integer = (23, 21, 19, 17, 15, 13, 11, 9, 2, 0);
-  PatternA: array[0..5] of Integer = (0, 95, 190, 0, 0, 0);
   PatternB: array[0..5] of Integer = (98, 200, 319, 89, 319, 200);
 
-  TradeRect1: TClipRect = (A: 0; B: 0; C: 53; D: 32);
-  TradeRect2: TClipRect = (A: 59; B: 0; C: 45; D: 44);
-  TradeRect3: TClipRect = (A: 109; B: 0; C: 71; D: 49);
-  TradeRect4: TClipRect = (A: 67; B: 51; C: 79; D: 41);
 
-  BasePrices: array[0..6] of Real = (
-    20.0, 10.0, 2.0, 10.0, 10.0, 10.0, 0.2
-  );
-  EmptyScore: array[0..17] of Byte = (
-    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,$FF,$7F
-  );
+  PatternA: array[0..5] of Integer = (0, 95, 190, 0, 0, 0);
+
+
+
 
 var
   GraphicsColourFlag: Byte absolute UGlobals.G_1A0E;
-  ShowSuppliesFlag: Byte absolute UGlobals.G_04D8;
   LocationPrompt: string absolute UGlobals.G_0684;
   ScreenZero: Word absolute UGlobals.G_069C;
   HeaderTop: Word absolute UGlobals.G_069E;
@@ -400,7 +394,7 @@ begin
       begin
         for J := 10 downto I + 1 do
           HighScores[J] := HighScores[J - 1];
-        Move(EmptyScore, HighScores[I], SizeOf(TScoreRecord));
+        Move(ArrivalPad, HighScores[I], SizeOf(TScoreRecord));
         Rank := I;
       end;
 
@@ -551,10 +545,10 @@ begin
   UUI.LoadResourceRecord(Supplies);
   ClearDevice;
   UImage.LoadImage(S_SuppliesPcc, ImageData);
-  UImage.DrawImage(ImageData, TradeRect1, $0A, $26);
-  UImage.DrawImage(ImageData, TradeRect2, $18, $56);
-  UImage.DrawImage(ImageData, TradeRect3, $64, $60);
-  UImage.DrawImage(ImageData, TradeRect4, $C8, $5E);
+  UImage.DrawImage(ImageData, UImage.TradeRect1, $0A, $26);
+  UImage.DrawImage(ImageData, UImage.TradeRect2, $18, $56);
+  UImage.DrawImage(ImageData, UImage.TradeRect3, $64, $60);
+  UImage.DrawImage(ImageData, UImage.TradeRect4, $C8, $5E);
   UImage.FreeImage(ImageData);
   UUI.ShowSupplies(ShowSuppliesFlag);
   UUI.AddDay(0);
@@ -570,13 +564,13 @@ begin
     Factor := $14
   else
     Factor := 1;
-  PriceR := BasePrices[RType] / Factor;
+  PriceR := UImage.BasePrices[RType] / Factor;
 
   if GType = 2 then
     Factor := $14
   else
     Factor := 1;
-  PriceG := BasePrices[GType] / Factor;
+  PriceG := UImage.BasePrices[GType] / Factor;
 
   Ratio := Random * 1.2 + 1.0;
   Ratio := PriceR / (PriceG * Ratio);
@@ -776,7 +770,7 @@ begin
 
   for LoopI := 0 to 6 do
   begin
-    Prices[LoopI] := BasePrices[LoopI] * PriceMult;
+    Prices[LoopI] := UImage.BasePrices[LoopI] * PriceMult;
     Str(Prices[LoopI]:5:2, SuffixStr);
     UUI.PascalText(CursorX, CursorY, SuffixStr + S_Per + ItemNames[LoopI]);
   end;
