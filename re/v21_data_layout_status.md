@@ -121,3 +121,13 @@ Investigation dumps: `/tmp/v21_data_tables/` (README.txt + .bin files).
 - `0xBC0..0xBF7`: **v2.0 is all zeros**; the 12-word table (`0x082D..0x0F6F`)
   exists only in v2.1, and is read by v2.1 `UUI 0x10420:03DC
   mov ax,[di+0xbc0]`. New in v2.1.
+
+### `0x889` gap is `DaysInMonth`
+```
+0x889  00                                   alignment pad
+0x88A  1F 1C 1F 1E 1F 1E 1F 1F 1E 1F 1E 1F   31,28,31,30,31,30,31,31,30,31,30,31
+0x896  LocationNames / Landmarks
+```
+The 13-byte `Gap889` is `1 pad + DaysInMonth[1..12]`. `DaysInMonth` is
+already declared in UUI; it belongs at `0x88A`, not later in the const list.
+Replace the opaque `Gap889` blob with the real `DaysInMonth` constant.
