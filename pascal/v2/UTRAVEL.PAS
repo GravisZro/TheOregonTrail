@@ -12,9 +12,7 @@ implementation
 uses Crt, Graph, UUI, UImage, UMem, URiver, UHunt, UArrival, UFont, UPCX, UGlobals;
 
 type
-  TClipRect = record
-    A, B, C, D: Integer;
-  end;
+  TClipRect = UImage.TClipRect;
 
   TLandmark = record
     Name: string[27];
@@ -148,58 +146,18 @@ const
   PressSpaceText = 'Press SPACE BAR to continue';
   LocationPromptText = 'What is your choice? ';
 
-  SceneRects: array[0..16] of TClipRect = (
-    (A: 0; B: 0; C: 53; D: 32),
-    (A: 0; B: 0; C: 319; D: 19),
-    (A: 0; B: 24; C: 319; D: 21),
-    (A: 0; B: 51; C: 56; D: 22),
-    (A: 60; B: 53; C: 48; D: 17),
-    (A: 112; B: 53; C: 48; D: 20),
-    (A: 160; B: 53; C: 52; D: 19),
-    (A: 216; B: 51; C: 80; D: 21),
-    (A: 0; B: 82; C: 48; D: 19),
-    (A: 51; B: 84; C: 28; D: 20),
-    (A: 84; B: 83; C: 64; D: 21),
-    (A: 162; B: 85; C: 60; D: 17),
-    (A: 0; B: 114; C: 40; D: 13),
-    (A: 52; B: 116; C: 44; D: 13),
-    (A: 110; B: 110; C: 44; D: 15),
-    (A: 164; B: 112; C: 54; D: 13),
-    (A: 220; B: 108; C: 84; D: 20)
-  );
-
-  AllRects: array[0..3] of TClipRect = (
-    (A: 109; B: 0; C: 71; D: 49),
-    (A: 0; B: 49; C: 60; D: 36),
-    (A: 67; B: 51; C: 79; D: 41),
-    (A: 59; B: 0; C: 45; D: 44)
-  );
-
-  SmallRects: array[0..10] of TClipRect = (
-    (A: 88; B: 0; C: 80; D: 31),
-    (A: 0; B: 0; C: 80; D: 31),
-    (A: 176; B: 0; C: 80; D: 31),
-    (A: 0; B: 35; C: 80; D: 34),
-    (A: 88; B: 37; C: 88; D: 31),
-    (A: 0; B: 0; C: 28; D: 18),
-    (A: 80; B: 2; C: 36; D: 16),
-    (A: 36; B: 0; C: 36; D: 16),
-    (A: 124; B: 3; C: 40; D: 17),
-    (A: 172; B: 3; C: 40; D: 17),
-    (A: 224; B: 3; C: 16; D: 22)
-  );
 
 const
   BaseWord0: Integer = $0046;
   BaseWord2: Integer = $00D4;
   BaseWord4: Integer = $001F;
-  FillPatternData: FillPatternType = ($AA,$AA,$AA,$AA,$AA,$AA,$AA,$AA);
+  FillPatternData: array[0..5] of Byte = ($AA,$AA,$AA,$AA,$AA,$AA);
   SceneTable: array[0..17] of TSceneEntry = (
-    (A:$0A;B:$00),(A:$0A;B:$00),(A:$08;B:$06),(A:$09;B:$09),
-    (A:$06;B:$07),(A:$0C;B:$12),(A:$0D;B:$13),(A:$03;B:$0A),
-    (A:$0A;B:$00),(A:$0E;B:$10),(A:$07;B:$08),(A:$0A;B:$00),
-    (A:$05;B:$08),(A:$0F;B:$12),(A:$04;B:$08),(A:$10;B:$0B),
-    (A:$0B;B:$0E),(A:$01;B:$00));
+    (A:$AA;B:$AA),(A:$0A;B:$00),(A:$0A;B:$00),(A:$08;B:$06),
+    (A:$09;B:$09),(A:$06;B:$07),(A:$0C;B:$12),(A:$0D;B:$13),
+    (A:$03;B:$0A),(A:$0A;B:$00),(A:$0E;B:$10),(A:$07;B:$08),
+    (A:$0A;B:$00),(A:$05;B:$08),(A:$0F;B:$12),(A:$04;B:$08),
+    (A:$10;B:$0B),(A:$0B;B:$0E));
   ShowSuppliesFlag: Byte = 1;
 var
   GameTick662: Byte absolute UGlobals.G_0662;
@@ -490,7 +448,7 @@ var
         begin
           SetFillStyle(1, Color1);
           if GraphicsColourFlag = 0 then
-            SetFillPattern(FillPatternData, Color1);
+            SetFillPattern(FillPatternType(Pointer(@FillPatternData)^), Color1);
           Bar(0, BaseWord0 + 1, $13F, $72);
         end;
         StatusColor := 2;

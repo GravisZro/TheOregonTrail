@@ -85,13 +85,6 @@ const
   WaitOption = '. wait to see if conditions improve';
   InfoOption = '. get more information';
   ChoicePrefix = '1-';
-  AnimRects: array[0..3] of TClipRect = (
-    (A: 92; B: 4; C: 76; D: 42),
-    (A: 168; B: 4; C: 56; D: 38),
-    (A: 4; B: 5; C: 80; D: 51),
-    (A: 8; B: 71; C: 64; D: 30)
-  );
-
   RiverInfo: array[0..3] of TRiverInfo = (
     (DepthBase: 1; WidthBase: 600; RiskBase: 3;
      ForDHazard: 0; ExtraValue: 3),
@@ -101,6 +94,12 @@ const
      ForDHazard: 2; ExtraValue: 12),
     (DepthBase: 6; WidthBase: 1000; RiskBase: 7;
      ForDHazard: 2; ExtraValue: 9)
+  );
+  AnimRects: array[0..3] of TClipRect = (
+    (A: 92; B: 4; C: 76; D: 42),
+    (A: 168; B: 4; C: 56; D: 38),
+    (A: 4; B: 5; C: 80; D: 51),
+    (A: 8; B: 71; C: 64; D: 30)
   );
 
 var

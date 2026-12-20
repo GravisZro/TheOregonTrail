@@ -11,6 +11,53 @@ procedure LoadImage(FileName: string; var ImageData: Pointer);
 procedure DrawImage(ImageData: Pointer; var ClipRect; X, Y: Integer);
 procedure FreeImage(ImageData: Pointer);
 
+type
+  TClipRect = record
+    A, B, C, D: Integer;
+  end;
+
+const
+  SceneRects: array[0..16] of TClipRect = (
+    (A: 0; B: 0; C: 53; D: 32),
+    (A: 0; B: 0; C: 319; D: 19),
+    (A: 0; B: 24; C: 319; D: 21),
+    (A: 0; B: 51; C: 56; D: 22),
+    (A: 60; B: 53; C: 48; D: 17),
+    (A: 112; B: 53; C: 48; D: 20),
+    (A: 160; B: 53; C: 52; D: 19),
+    (A: 216; B: 51; C: 80; D: 21),
+    (A: 0; B: 82; C: 48; D: 19),
+    (A: 51; B: 84; C: 28; D: 20),
+    (A: 84; B: 83; C: 64; D: 21),
+    (A: 162; B: 85; C: 60; D: 17),
+    (A: 0; B: 114; C: 40; D: 13),
+    (A: 52; B: 116; C: 44; D: 13),
+    (A: 110; B: 110; C: 44; D: 15),
+    (A: 164; B: 112; C: 54; D: 13),
+    (A: 220; B: 108; C: 84; D: 20)
+  );
+
+  AllRects: array[0..3] of TClipRect = (
+    (A: 109; B: 0; C: 71; D: 49),
+    (A: 0; B: 49; C: 60; D: 36),
+    (A: 67; B: 51; C: 79; D: 41),
+    (A: 59; B: 0; C: 45; D: 44)
+  );
+
+  SmallRects: array[0..10] of TClipRect = (
+    (A: 88; B: 0; C: 80; D: 31),
+    (A: 0; B: 0; C: 80; D: 31),
+    (A: 176; B: 0; C: 80; D: 31),
+    (A: 0; B: 35; C: 80; D: 34),
+    (A: 88; B: 37; C: 88; D: 31),
+    (A: 0; B: 0; C: 28; D: 18),
+    (A: 80; B: 2; C: 36; D: 16),
+    (A: 36; B: 0; C: 36; D: 16),
+    (A: 124; B: 3; C: 40; D: 17),
+    (A: 172; B: 3; C: 40; D: 17),
+    (A: 224; B: 3; C: 16; D: 22)
+  );
+
 implementation
 
 uses Crt, Graph, UUI, UPCX, UFont, UGlobals;
