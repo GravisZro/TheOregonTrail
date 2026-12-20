@@ -12,6 +12,13 @@ implementation
 
 uses Crt, Graph, UMem, UUI, UGlobals;
 
+const
+  PositionPromptInit: array[0..43] of Byte = (
+    $18,$50,$6F,$73,$69,$74,$69,$6F,$6E,$20,$79,$6F,$75,$72,$20,$6A,
+    $6F,$79,$73,$74,$69,$63,$6B,$3A,$20,$00,$00,$00,$00,$00,$00,$00,
+    $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$01,$00
+  );
+
 type
   TTombRecord = array[0..$36] of Byte;
   TJoyCalRecord = record
@@ -104,7 +111,9 @@ var
   EmptyGameRecord: TSaveRecord absolute UGlobals.G_0BC0;
   GraphicsColourFlag: Word absolute UGlobals.G_1A0E;
   ChoicePrompt: string absolute UGlobals.G_0684;
-  PositionPrompt: string absolute UGlobals.G_0638;
+
+var
+  PositionPrompt: string absolute PositionPromptInit;
 
 procedure ManagementOptions;
 var
