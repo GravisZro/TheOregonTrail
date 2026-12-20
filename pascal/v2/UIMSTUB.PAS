@@ -14,6 +14,15 @@ type
   end;
 
 const
+  ImageRects: array[0..5] of TClipRect = (
+    (A: 200; B: 0; C: 48; D: 109),   { DS:0x0da8 }
+    (A: 109; B: 0; C: 71; D: 49),    { DS:0x0db0 }
+    (A: 0; B: 49; C: 60; D: 36),     { DS:0x0db8 }
+    (A: 67; B: 51; C: 79; D: 41),    { DS:0x0dc0 }
+    (A: 59; B: 0; C: 45; D: 44),     { DS:0x0dc8 }
+    (A: 0; B: 0; C: 53; D: 32)       { DS:0x0dd0 }
+  );
+
   SceneRects: array[0..16] of TClipRect = (
     (A: 0; B: 0; C: 53; D: 32),
     (A: 0; B: 0; C: 319; D: 19),

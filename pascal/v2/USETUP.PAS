@@ -123,14 +123,6 @@ const
 
   StoreX: Word = 75;  { DS:0x0636 }
 
-  ImageRects: array[0..5] of TClipRect = (
-    (A: 200; B: 0; C: 48; D: 109),   { DS:0x0da8 }
-    (A: 109; B: 0; C: 71; D: 49),    { DS:0x0db0 }
-    (A: 0; B: 49; C: 60; D: 36),     { DS:0x0db8 }
-    (A: 67; B: 51; C: 79; D: 41),    { DS:0x0dc0 }
-    (A: 59; B: 0; C: 45; D: 44),     { DS:0x0dc8 }
-    (A: 0; B: 0; C: 53; D: 32)       { DS:0x0dd0 }
-  );
 
 var
   { Shared data-segment state. }
@@ -382,7 +374,7 @@ var
     UUI.WaitSpace;
     if QuitRequested <> 0 then Exit;
     ClearDevice;
-    UImage.DrawImage(SuppliesImage, ImageRects[0], 0, $34);
+    UImage.DrawImage(SuppliesImage, UImage.ImageRects[0], 0, $34);
     UUI.PascalText(ScreenMargin, $14, MattGreetingText);
     UUI.PascalText(StoreX + 8, $50, MattList1Text);
     UUI.WaitSpace;
@@ -405,7 +397,7 @@ var
   { 0x0d080:0x0f5b -- buy oxen. }
   procedure BuyOxen;
   begin
-    UImage.DrawImage(SuppliesImage, ImageRects[1], $A3, $83);
+    UImage.DrawImage(SuppliesImage, UImage.ImageRects[1], $A3, $83);
     repeat
       UUI.PascalText(StoreX + $0A, $3B, OxenPromptText);
       SavedY := CursorY;
@@ -430,7 +422,7 @@ var
     SavedY: Word;               { bp-4 }
   begin
     repeat
-      UImage.DrawImage(SuppliesImage, ImageRects[5], $A0, $94);
+      UImage.DrawImage(SuppliesImage, UImage.ImageRects[5], $A0, $94);
       UUI.PascalText(StoreX + $0A, $26, FoodPromptText);
       UUI.PascalText(CursorX, CursorY, FoodQuestionText);
       SavedY := CursorY;
@@ -454,7 +446,7 @@ var
   { 0x0d080:0x12f0 -- buy clothing. }
   procedure BuyClothing;
   begin
-    UImage.DrawImage(SuppliesImage, ImageRects[2], $A0, $91);
+    UImage.DrawImage(SuppliesImage, UImage.ImageRects[2], $A0, $91);
     UUI.PascalText(StoreX + $0A, $29, ClothingPromptText);
     UUI.ReadChoice(1, 2, DigitChoices, Answer);
     if QuitRequested <> 0 then Exit;
@@ -465,7 +457,7 @@ var
   { 0x0d080:0x13e7 -- buy ammunition. }
   procedure BuyAmmunition;
   begin
-    UImage.DrawImage(SuppliesImage, ImageRects[3], $A0, $8B);
+    UImage.DrawImage(SuppliesImage, UImage.ImageRects[3], $A0, $8B);
     UUI.PascalText(StoreX + $0A, $3B, AmmoPromptText);
     UUI.ReadChoice(1, 2, DigitChoices, Answer);
     if QuitRequested <> 0 then Exit;
@@ -505,7 +497,7 @@ var
     end;
 
   begin
-    UImage.DrawImage(SuppliesImage, ImageRects[4], $A0, $86);
+    UImage.DrawImage(SuppliesImage, UImage.ImageRects[4], $A0, $86);
     UUI.PascalText(StoreX + $0A, $28, SparePartsIntroText);
     UUI.PascalText(CursorX, CursorY, WagonWheelLabel);
     SavedEndX := EndCursorX;
