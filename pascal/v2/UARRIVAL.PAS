@@ -564,13 +564,13 @@ begin
     Factor := $14
   else
     Factor := 1;
-  PriceR := UImage.BasePrices[RType] / Factor;
+  PriceR := UUI.BasePrices[RType] / Factor;
 
   if GType = 2 then
     Factor := $14
   else
     Factor := 1;
-  PriceG := UImage.BasePrices[GType] / Factor;
+  PriceG := UUI.BasePrices[GType] / Factor;
 
   Ratio := Random * 1.2 + 1.0;
   Ratio := PriceR / (PriceG * Ratio);
@@ -770,7 +770,7 @@ begin
 
   for LoopI := 0 to 6 do
   begin
-    Prices[LoopI] := UImage.BasePrices[LoopI] * PriceMult;
+    Prices[LoopI] := UUI.BasePrices[LoopI] * PriceMult;
     Str(Prices[LoopI]:5:2, SuffixStr);
     UUI.PascalText(CursorX, CursorY, SuffixStr + S_Per + ItemNames[LoopI]);
   end;

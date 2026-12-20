@@ -221,6 +221,7 @@ var
             ClearDevice;
             UUI.CenteredText(CantEraseFileText, $A0, $5F);
             UUI.WaitSpace;
+            Exit;
           end;
         end;
       2:
@@ -379,7 +380,7 @@ begin
     SetColor(1);
     Line(0, $0C, $13F, $0C);
     UUI.CenteredText(ManagementTitle, $A0, $1A);
-    UUI.PascalText($35, ScreenMargin - $0A, ManagementMenu);
+    UUI.PascalText(ScreenMargin - $0A, $35, ManagementMenu);
     if JoystickEnabled then
       UUI.PascalText(TextX, TextY, OnWord)
     else

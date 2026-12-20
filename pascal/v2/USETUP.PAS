@@ -687,8 +687,10 @@ begin
     begin
       UMem.FindNext(SR);
       if UMem.DosError = 0 then
+      begin
         UUI.SelectSavedGame(EmptyPrefix, GameName);
-      if QuitRequested <> 0 then Exit;
+        if QuitRequested <> 0 then Exit;
+      end;
       {$I-}
       Assign(SaveFile, GameName);
       Errors := Errors + IOResult;

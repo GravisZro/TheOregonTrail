@@ -1,3 +1,5 @@
-# UUI block DATA+0x0664..0x0D17 is LOCKED and byte-identical.
-# See re/v21_data_layout_status.md for the verified UUI order.
-# Next: USETUP late ImageRects at DATA+0x0D18 (built prefix matches to 0x0D4B).
+# DATA+0x0000..0x157F is LOCKED and byte-identical in the current v2.1 build.
+# There is no pending DATA block.
+# See re/v21_data_layout_status.md for the module code byte-parity table.
+# Next work: UHUNT (+0x18 size overflow) and OREGONTRAIL, then the remaining
+# code deltas (UTRAVEL, UARRIVAL, UUI, UIMAGE).

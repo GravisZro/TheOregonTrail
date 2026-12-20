@@ -25,6 +25,10 @@ emulator.
     (`src/assets_data.cpp`).
   - `generate_game_data.py` extracts the original landmark, month and hunting
     tables from the unpacked image.
+  - `verify_module_bytes.py` compares each rebuilt v2.1 module against the
+    image and reports byte-identity modulo link/data addresses;
+    `true_code_diff.py` gives the per-instruction detail and
+    `instruction_set_diff.py` compares instruction sets.
   - The SDL renderer loads the decoded original `BIT8X8.GFT` font directly;
     no generated/substitute artwork is used.
 - `re/` — unpacked image, full NASM disassembly, annotated disassembly, function
@@ -32,8 +36,13 @@ emulator.
   C++/Pascal audit (`re/CPP_PASCAL_FUNCTION_AUDIT.md`), rendering audit
   (`re/GRAPHICS_AUDIT.md`, `re/RENDER_ORDER_AUDIT.md`) and reverse-engineering
   notes (`re/NOTES.md`).
-- `pascal/` — reconstructed Turbo Pascal 5.0 source units and main program,
-  with a file-by-file guide in `pascal/README.md`.
+- `pascal/` — reconstructed Turbo Pascal 5.0 source units and main program
+  (v2.0), with a file-by-file guide in `pascal/README.md`.
+  - `pascal/v2/` — v2.1 source tree. Its initialized DATA segment is
+    byte-identical; module code is byte-identical modulo link/data addresses
+    for `URIVER`, `UMGMT`, `ULEARN`, `USAVE`, `USETUP` and `UOPTIONS`, while
+    the remaining modules still differ. See `pascal/v2/README.md` and
+    `re/v21_data_layout_status.md`.
 - `src/` — C++/SDL reconstruction, organised one C++ module per Pascal unit:
   - `ugdata.{h,cpp}` — reconstructed `UGDATA.PAS`: shared tables, Real48
     constants, calendar/climate data and pure helpers.

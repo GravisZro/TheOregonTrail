@@ -118,13 +118,13 @@ const
 
   PressSpace: string[27] = 'Press SPACE BAR to continue';
 
-  LocGlobals: array[0..75] of Byte = (
+  LocGlobals: array[0..33] of Byte = (
     $00,$00,$00,$00,$15,$57,$68,$61,$74,$20,$69,$73,$20,$79,$6F,$75,
     $72,$20,$63,$68,$6F,$69,$63,$65,$3F,$20,$00,$00,$00,$00,$AA,$00,
-    $24,$00,$85,$00,$00,$00,$00,$20,$84,$00,$00,$00,$00,$20,$82,$00,
-    $00,$00,$00,$00,$84,$00,$00,$00,$00,$20,$84,$00,$00,$00,$00,$20,
-    $84,$00,$00,$00,$00,$20,$7E,$CD,$CC,$CC,$CC,$4C
+    $24,$00
   );
+  BasePrices: array[0..6] of Real = (
+    20.0, 10.0, 2.0, 10.0, 10.0, 10.0, 0.2);
 
   MonthNames: array[1..12] of string[10] = (
     'January', 'February', 'March', 'April', 'May', 'June',
@@ -2046,8 +2046,8 @@ var
   ImageData: Pointer;
   Header: TPCXHeader;
 begin
-  Code := UPCX.GetImageHeader(FileName, @Header);
-  Code := UPCX.LoadImage(1, @ImageData, 8,
+  Code := UPCX.GetImageHeader(FileName, Header);
+  Code := UPCX.LoadImage(1, ImageData, 8,
     Header.XMax - Header.XMin + 1,
     Header.YMax - Header.YMin + 1);
   Code := UPCX.DecodeImageEx(FileName, ImageData);

@@ -8,20 +8,48 @@ reconstructions and the compiler-supplied `GRAPH.TPU` are used unchanged.
 
 ## Status
 
+Sizes below are the current 2026-12-20 build; they supersede the earlier table.
+
 | Unit | v2.1 image base | Compiled | v2.1 target | Delta |
 |---|---:|---:|---:|---:|
-| `OREGON` | `0x00000` | `0x31E` | `0x330` | `-0x12` |
-| `UTRAVEL` | `0x00330` | `0x3F96` | `0x3FA0` | exact |
-| `URIVER` | `0x042D0` | `0x1BF4` | `0x1C00` | exact |
-| `UHUNT` | `0x05ED0` | `0x1BEC` | `0x1C90` | `-0xA4` |
-| `UARRIVAL` | `0x07B60` | `0x425A` | `0x4340` | `-0xE6` |
-| `UMGMT` | `0x0BEA0` | `0x69B` | `0x6A0` | exact |
-| `ULEARN` | `0x0C540` | `0x6FB` | `0x700` | exact |
-| `USAVE` | `0x0CC40` | `0x35C` | `0x360` | rewrite pending |
-| `USETUP` | `0x0CFA0` | `0x22CF` | `0x2360` | `-0x91` |
-| `UOPTIONS` | `0x0F300` | `0x1115` | `0x1120` | size exact |
-| `UIMAGE` | `0x14D00` | `0x42E` | `0x4C0` | `-0x92` |
-| `UUI` | `0x10420` | `0x47C5` | `0x48E0` | `-0x11B` |
+| `OREGONTRAIL` | `0x00000` | `0x32D` | `0x330` | `-0x3` |
+| `UTRAVEL` | `0x00330` | `0x3F9C` | `0x3FA0` | `-0x4` |
+| `URIVER` | `0x042D0` | `0x1BF4` | `0x1C00` | `-0xC` |
+| `UHUNT` | `0x05ED0` | `0x1CA8` | `0x1C90` | **`+0x18`** |
+| `UARRIVAL` | `0x07B60` | `0x4340` | `0x4340` | exact |
+| `UMGMT` | `0x0BEA0` | `0x69B` | `0x6A0` | `-0x5` |
+| `ULEARN` | `0x0C540` | `0x6F6` | `0x700` | `-0xA` |
+| `USAVE` | `0x0CC40` | `0x358` | `0x360` | `-0x8` |
+| `USETUP` | `0x0CFA0` | `0x2359` | `0x2360` | `-0x7` |
+| `UOPTIONS` | `0x0F300` | `0x1112` | `0x1120` | `-0xE` |
+| `UIMAGE` | `0x14D00` | `0x4BC` | `0x4C0` | `-0x4` |
+| `UUI` | `0x10420` | `0x48D2` | `0x48E0` | `-0xE` |
+
+Module code byte parity (modulo far-call targets and DS-relative addresses) is
+reproduced with:
+
+```sh
+python3 tools/verify_module_bytes.py /tmp/tp-build/OREGON.EXE /tmp/tp-build/OREGON.MAP
+python3 tools/verify_module_bytes.py /tmp/tp-build/OREGON.EXE /tmp/tp-build/OREGON.MAP --linked
+```
+
+As of 2026-12-20:
+
+- **OK:** `URIVER`, `UMGMT`, `ULEARN`, `USAVE`, `USETUP`, `UOPTIONS` — entire
+  module code matches modulo link/data addresses.
+- **Linked units:** `UFONT`, `UPCX`, `UMEM`, `GRAPH`, `CRT` are OK;
+  `ULICENSE` differs (7-byte init stub at offset 0, original at `0x9E5`);
+  `SYSTEM` differs only in a DS-address data table; `UGLOBALS` is an extra
+  reconstruction-only unit.
+- **DIFF:** all other units. First real differences: `OREGONTRAIL +0x128`,
+  `UTRAVEL +0x16A` (one jump-threading delta), `UHUNT +0x405` (plus `+0x18`
+  size overflow), `UARRIVAL +0x18B8`, `UUI +0xD9E`, `UIMAGE +0x4B5` (extra
+  7-byte function). See `re/v21_data_layout_status.md` for the full table.
+- **Fixed 2026-12-20:** `UMEM.FindFirst` now takes `Attr: Word` (the ASM reads
+  a word; `TSearchRec.Attr` stays `Byte`); `USETUP` nests the `QuitRequested`
+  check inside `if DosError = 0`; `UOPTIONS` passes `PascalText`'s X/Y in the
+  original order and has `Exit` inside the `if IOResult > 0` block. These make
+  `USAVE`, `USETUP` and `UOPTIONS` byte-identical.
 
 All units compile with the v2.1-wide `{$S-}` directive (v2.1 contains no
 runtime stack checks).  Verified against the v2.1 image:
@@ -29,17 +57,16 @@ runtime stack checks).  Verified against the v2.1 image:
 - **`ULEARN`** — exact (753/753 instructions).
 - **`UMGMT`** — exact (724/724) after adding the v2.1 `UUI.ReadHighScores` call.
 - **`URIVER`** — all 9 functions identical; size exact.
-- **`UMGMT`** — 2/2 functions identical.
-- **`ULEARN`** — 1/1 function identical.
 - **`UTRAVEL`** — 45/46 functions identical, size exact (remaining function is
   the song-file retry loop, which in v2.1 starts with `Status := 0`).
 - `UTRAVEL`/`UARRIVAL` now include the v2.1 `Status := 0` /
   `IOResultCode := 0` initialisers before their file-retry loops.
 
 Function-level status is produced by `tools/func_diff.py MODULE` (pairs the two
-annotated disassemblies function by function).  `UHUNT`, `UARRIVAL`, `USETUP`, `UUI`, `UIMAGE` still contain
-unreconstructed v2.1 changes — the exact functions are listed in
-[`DIFFERENCES.md`](DIFFERENCES.md).
+annotated disassemblies function by function). `OREGONTRAIL`, `UTRAVEL`
+(one function), `UHUNT`, `UARRIVAL`, `USAVE`, `USETUP`, `UOPTIONS`, `UUI` and
+`UIMAGE` still contain unreconstructed v2.1 changes — the exact functions are
+listed in [`DIFFERENCES.md`](DIFFERENCES.md).
 
 ## v2.1 data segment
 
@@ -60,41 +87,53 @@ bytes at image `0x23480`) and the unit `absolute` aliases are re-pointed by
 | `>= 0x161A` | `+0x274` |
 
 Instruction-set comparison (`tools/instruction_set_diff.py`, addresses and
-far-call targets masked, alignment padding excluded): the compiled code uses
-the *same set* of instructions as the original, with no spurious additions —
-the deficits are exactly the functions not yet reconstructed.
+far-call targets masked): the compiled code uses essentially the same set of
+instructions as the original; remaining gaps correspond to the functions and
+codegen deltas above. Padding bytes are counted as instructions by this tool,
+so the image counts are slightly higher than the annotated counts.
 
-| Module | compiled | image | missing | extra |
+| Module | compiled | image | common | coverage |
 |---|---:|---:|---:|---:|
-| `ULEARN` | 753 | 753 | 0 | 0 |
-| `UMGMT` | 724 | 724 | 0 | 0 |
-| `OREGONTRAIL` | 292 | 292 | 1 | 1 |
-| `UTRAVEL` | 6144 | 6144 | 1 | 1 |
-| `URIVER` | 2756 | 2755 | 7 | 8 |
-| `UHUNT` | 2616 | 2673 | 61 | 4 |
-| `UARRIVAL` | 6466 | 6542 | 80 | 4 |
-| `USAVE` | 335 | 339 | 31 | 27 |
-| `USETUP` | 3501 | 3569 | 101 | 33 |
-| `UOPTIONS` | 1814 | 1817 | 31 | 28 |
-| `UUI` | 6892 | 7224 | 381 | 49 |
-| `UIMAGE` | 419 | 475 | 61 | 5 |
+| `OREGONTRAIL` | 295 | 299 | 293 | 98.0% |
+| `UTRAVEL` | 6147 | 6149 | 6143 | 99.9% |
+| `URIVER` | 2754 | 2761 | 2752 | 99.7% |
+| `UHUNT` | 2693 | 2681 | 2669 | 99.6% |
+| `UARRIVAL` | 6546 | 6546 | 6544 | 100.0% |
+| `UMGMT` | 724 | 726 | 724 | 99.7% |
+| `ULEARN` | 753 | 758 | 753 | 99.3% |
+| `USAVE` | 340 | 344 | 340 | 98.8% |
+| `USETUP` | 3573 | 3576 | 3573 | 99.9% |
+| `UOPTIONS` | 1819 | 1826 | 1819 | 99.6% |
+| `UUI` | 7225 | 7232 | 7219 | 99.8% |
+| `UIMAGE` | 483 | 483 | 478 | 99.0% |
 
-Byte-identical instruction share (stricter: also requires the operand bytes to
-match, far-call segment words excluded because they depend on the link layout):
+Per-instruction byte equality (`tools/true_code_diff.py`; annotated
+instructions only, so this is a detail view rather than a module verdict):
 
-| Module | instructions | byte-identical |
-|---|---:|---:|
-| `ULEARN` | 753 | 92.7% |
-| `UMGMT` | 724 | 92.3% |
-| `UTRAVEL` | 5740 | 78.0% |
-| `UHUNT` | 2616 | 28.2% |
-| `UARRIVAL` | 6466 | 15.8% |
-| `UUI` | 6892 | 17.9% |
+| Module | instructions | byte-identical | share |
+|---|---:|---:|---:|
+| `OREGONTRAIL` | 186 | 12 | 6.5% |
+| `UTRAVEL` | 5280 | 286 | 5.4% |
+| `URIVER` | 1934 | 1934 | **100%** |
+| `UHUNT` | 2412 | 327 | 13.6% |
+| `UARRIVAL` | 5304 | 2061 | 38.9% |
+| `UMGMT` | 348 | 348 | **100%** |
+| `ULEARN` | 173 | 173 | **100%** |
+| `USAVE` | 231 | 231 | **100%** |
+| `USETUP` | 2080 | 2080 | **100%** |
+| `UOPTIONS` | 1088 | 1088 | **100%** |
+| `UUI` | 6693 | 3064 | 45.8% |
+| `UIMAGE` | 419 | 419 | **100%*** |
+| **TOTAL** | **26148** | **12023** | **45.98%** |
+
+\* `UIMAGE` matches at every annotated instruction, but the rebuilt module adds
+a 7-byte function after the original code ends, so the authoritative
+`tools/verify_module_bytes.py` verdict is DIFF.
 
 ## What compiles today
 
-The whole tree compiles and links with Turbo Pascal 5.0 against the v2.0
-library `.TPU`/`.OBJ` files and `GRAPH.TPU`:
+The whole tree compiles and links with Turbo Pascal 5.0 against the v2.1
+`lib/` `.TPU`/`.OBJ` files and the compiler-supplied `GRAPH.TPU`:
 
 ```sh
 TPC UGlobals.PAS
@@ -108,15 +147,40 @@ TPC OREGON.PAS /GP
 
 ## Remaining work
 
-Byte-identical parity for v2.1 needs the same per-module iteration used for
-v2.0: apply the identified changes, recompile, compare the resulting code
-segment against the v2.1 image, and repeat.  `re/oregon_v21_unpacked.bin` and
-`re/oregon_v21_annotated.asm` provide the reference, and
-`tools/extract_lzexe.py` / `tools/disassemble.py v21` regenerate them.
+Current state (2026-12-20): the initialized DATA segment (`0x0000..0x157F`) is
+byte-identical; module code is byte-identical modulo link/data addresses for
+`URIVER`, `UMGMT`, `ULEARN`, `USAVE`, `USETUP` and `UOPTIONS`. The full
+decompressed executable is still not byte-identical.
 
-`UGLOBALS.PAS` is still the v2.0 shared-data snapshot (DS base `0x22310`); the
-v2.1 shared data lives at image `0x23480` (`DS=0x3358`) and its initialised
-overlay must be re-derived before the absolute DS aliases line up.
+Priority order:
+
+1. **`UHUNT` size overflow.** It compiles to `0x1CA8` but its target span is
+   `0x1C90` (`+0x18`), which shifts `UARRIVAL` and every later module by
+   `+0x20`. First real difference: `+0x405`,
+   `mov ax,0x63` vs `mov ax,0x59`. Fixing this restores the intended module
+   bases.
+2. **Remaining code deltas**, in module order: `OREGONTRAIL +0x128`,
+   `UTRAVEL +0x16A` (one function / jump-threading delta),
+   `UARRIVAL +0x18B8`, `UUI +0xD9E`, `UIMAGE +0x4B5`.
+3. **Remove the `UGLOBALS` init segment and fix `ULICENSE`.** `UGLOBALS` is a
+   reconstruction-only unit adding `0x135` bytes with no original counterpart;
+   `ULICENSE` emits its 7-byte init stub at offset 0 instead of the original
+   `0x9E5`. Together these are the main reason DATA links at `0x235E0`
+   instead of `0x23480` (`+0x160`).
+4. **Full-image verification.** Once modules and bases match, compare the
+   rebuilt flat image against `re/oregon_v21_unpacked.bin` (size `0x24A00`,
+   sha256 `8801bb4b…bdbb89e`). A byte-identical build must reproduce that size
+   and hash.
+
+`re/oregon_v21_unpacked.bin` and `re/oregon_v21_annotated.asm` provide the
+reference, and `tools/extract_lzexe.py` / `tools/disassemble.py v21` regenerate
+them. Use `tools/verify_module_bytes.py` for the module verdict and
+`tools/true_code_diff.py` for per-instruction detail.
+
+`UGLOBALS.PAS` is now generated for the v2.1 layout by
+`tools/generate_v21_globals.py` (DS base `0x23480`, `DS=0x3358`) and the unit
+`absolute` aliases are re-pointed by `tools/repoint_v21_aliases.py`; the DATA
+prefix verifies byte-identical, so no further DATA re-derivation is pending.
 
 ## v2.1 statically linked libraries (`lib/`)
 
@@ -137,6 +201,15 @@ reconstructed v2.1 entry-point labels.  Compiled and linked in the v2.1 build,
 the `UFONT` and `UPCX` modules are byte-identical to the image (verified with
 `cmp` on the linked segment).  The prebuilt `lib/*.TPU` / `lib/*.OBJ` files are
 used by the default `BUILD.BAT`; `BUILD.BAT /ASM` rebuilds them from `lib\*.ASM`.
+
+`ULICENSE` is not yet byte-identical: the default prebuilt TPU emits the
+7-byte empty unit-init stub at offset 0, while the original stub sits at
+`0x9E5`. The rest of the unit matches. See
+[`re/v21_data_layout_status.md`](../../re/v21_data_layout_status.md).
+
+`lib/UMEM.TPU` was rebuilt after correcting `FindFirst`'s attribute parameter
+to `Word` (matching `mov cx,[bp+0x0A]`). `TSearchRec.Attr` remains `Byte`;
+changing that record field shifts `SR.Name` to offset `0x1F` and is wrong.
 
 `UPCX.PAS` in `lib/` keeps the v2.0 signatures for the classic API and adds:
 

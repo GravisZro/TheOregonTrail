@@ -23,7 +23,7 @@ var
 function DiskFree(Drive: Byte): LongInt;
 procedure GetVerifyFlag(var Flag: Byte);
 procedure SetVerifyFlag(Flag: Byte);
-procedure FindFirst(Path: string; Attr: Byte; var Rec: TSearchRec);
+procedure FindFirst(Path: string; Attr: Word; var Rec: TSearchRec);
 procedure FindNext(var Rec: TSearchRec);
 procedure GetInterruptVector(IntNo: Byte; var Vector: Pointer);
 procedure SetInterruptVector(IntNo: Byte; Vector: Pointer);
@@ -36,7 +36,7 @@ implementation
 function DiskFree(Drive: Byte): LongInt; external;
 procedure GetVerifyFlag(var Flag: Byte); external;
 procedure SetVerifyFlag(Flag: Byte); external;
-procedure FindFirst(Path: string; Attr: Byte; var Rec: TSearchRec); external;
+procedure FindFirst(Path: string; Attr: Word; var Rec: TSearchRec); external;
 procedure FindNext(var Rec: TSearchRec); external;
 procedure GetInterruptVector(IntNo: Byte; var Vector: Pointer); external;
 procedure SetInterruptVector(IntNo: Byte; Vector: Pointer); external;

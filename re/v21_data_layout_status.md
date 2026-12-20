@@ -8,7 +8,7 @@ declarations are never moved/edited again. Only declarations in the current
 Addresses below are `DATA`-relative; DATA base must be `0x23480` in the final
 image (`DS=0x3358`).
 
-## LOCKED (verified byte-identical, `DATA+0x0000..0x0D17`)
+## LOCKED (verified byte-identical, `DATA+0x0000..0x157F`)
 
 | range | unit | contents |
 |---|---|---|
@@ -19,14 +19,20 @@ image (`DS=0x3358`).
 | `0x05FA..0x0637` | USETUP (early) | SuggestedNames, StoreX=75 |
 | `0x0638..0x0663` | UOPTIONS | PositionPrompt + pad/flag; `PanelDefaultOn/Off` = `0x0662/0x0663` |
 | `0x0664..0x0D17` | **UUI** | PressSpace, prompt/layout, MonthNames, DefaultHighScores, ResourceNames, DaysInMonth, Landmarks, TempTable, NoteFreq, DrawRect, TombstonePoly, BannerRect, Weather/Health/Pace/Ration/Illness names |
+| `0x0D18..0x0D47` | USETUP/UIMAGE | late `ImageRects`; `ImageRects[5]` aliases `SceneRects[0]` |
+| `0x0D48..0x0DC7` | UIMAGE | `SceneRectsTail[1..16]` |
+| `0x0DC8..0x0E1F` | UIMAGE | `SmallRects[0..10]` |
+| `0x0E20..0x157F` | UIMAGE | `LibraryData` (initialized UPCX/GRAPH/UFONT data) |
 
-UUI data is complete: the built DATA prefix `0x0000..0x0D17` is byte-identical to
-the image. First mismatch is at `0x0D4C` (a later USETUP block).
+The built DATA prefix `0x0000..0x157F` (the entire initialized original DATA
+segment) is byte-identical to the image in the 2026-12-20 build. **There is no
+pending DATA block.** The previous first mismatch at `0x0D4C` is fixed by the
+late `ImageRects` / `SceneRectsTail` / `SmallRects` / `LibraryData` layout.
 
 Locked cross-unit moves already applied:
 - UTRAVEL SceneRects/AllRects/SmallRects -> UIMAGE (aliased)
 - UHUNT SuppliesRect -> UIMAGE (aliased)
-- UARRIVAL TradeRect1..4, BasePrices -> UIMAGE (qualified)
+- UARRIVAL TradeRect1..4, BasePrices -> UIMAGE/UUI (qualified)
 - USETUP ImageRects -> UIMAGE (aliased)
 - KeyWaitText/EmptyScore/PositionPrompt -> writable typed-const overlays
 
@@ -57,11 +63,100 @@ Do not reorder or edit any declaration contributing to the locked ranges.
 `PanelDefaultOn/Off` alias `DS:0x0662/0x0663` (not separate typed constants);
 the original `SetPanelMode` compiles to `mov al,[0x662]`.
 
-## NEXT
+## Module code byte parity (2026-12-20)
 
-- USETUP late `ImageRects` starts at `DATA+0x0D18`; the built prefix diverges at
-  `0x0D4C`. `ImageRects[5]` shares 8 bytes with `SceneRects[0]`.
-- Remaining units / library data through `0x157F`.
+Command:
+
+```sh
+python3 tools/verify_module_bytes.py /tmp/tp-build/OREGON.EXE /tmp/tp-build/OREGON.MAP
+```
+
+`verify_module_bytes.py` compares each module at its `OREGON.MAP` start against
+`re/oregon_v21_unpacked.bin`, masking only far-call/jump targets, immediates
+`>= 0x100`, and memory displacements `>= 0x100` (Turbo Pascal DS-relative
+addresses). Opcodes, instruction lengths, registers and small constants are
+never masked.
+
+| module | compiled | span | verdict | first real difference (image vs rebuilt) |
+|---|---:|---:|---|---|
+| `OREGONTRAIL` | `0x32D` | `0x330` | DIFF | `+0x128`: image `55 89 e5 …` (function prologue) vs build `9a …` (far call) |
+| `UTRAVEL` | `0x3F9C` | `0x3FA0` | DIFF | `+0x16A`: jump displacement `e9 ec 01` vs `e9 ed 01` |
+| `URIVER` | `0x1BF4` | `0x1C00` | **OK** | none |
+| `UHUNT` | `0x1CA8` | `0x1C90` | DIFF | `+0x405`: `mov ax,0x63` vs `0x59`; module is `+0x18` too large |
+| `UARRIVAL` | `0x4340` | `0x4340` | DIFF | `+0x18B8`: jump displacement `e9 4c 01` vs `e9 4d 01` |
+| `UMGMT` | `0x69B` | `0x6A0` | **OK** | none |
+| `ULEARN` | `0x6F6` | `0x700` | **OK** | none |
+| `USAVE` | `0x358` | `0x360` | **OK** | none |
+| `USETUP` | `0x2359` | `0x2360` | **OK** | none |
+| `UOPTIONS` | `0x1112` | `0x1120` | **OK** | none |
+| `UUI` | `0x48D2` | `0x48E0` | DIFF | `+0xD9E`: `je` displacement `74 a5` vs `74 ac`; `-0x6` |
+| `UIMAGE` | `0x4BC` | `0x4C0` | DIFF | `+0x4B5`: image padding zeros vs rebuilt 7-byte prologue/epilogue |
+
+So `URIVER`, `UMGMT`, `ULEARN`, `USAVE`, `USETUP` and `UOPTIONS` are
+byte-identical modulo link/data addresses. `UTRAVEL` is one function away (its
+single jump-threading delta); `UHUNT` is the only module that overflows its
+target span (`+0x18`), shifting `UARRIVAL` and every later module by `+0x20`.
+
+### Fixed 2026-12-20: three source-level deltas
+
+1. **`UMEM.FindFirst` attribute width.** `UMEM.ASM` reads the attribute as a
+   **word** (`mov cx,[bp+0x0A]`), but `lib/UMEM.PAS` declared `Attr: Byte`, so
+   callers emitted an 8-bit load (`mov al,0x3f`). Changing only the parameter
+   to `Attr: Word` (and rebuilding `UMEM.TPU`) makes `USAVE` byte-identical
+   and moves the `USETUP`/`UOPTIONS` deltas later. `TSearchRec.Attr` remains
+   `Byte`; changing the record field moves `SR.Name` from `+0x1E` to `+0x1F`
+   and is wrong.
+
+2. **`USETUP.LoadOrCreateGame` nesting.** The `QuitRequested` check after
+   `FindNext` belongs inside the `if UMem.DosError = 0` block. The original
+   branch skips both `SelectSavedGame` and the check; nesting makes `USETUP`
+   byte-identical.
+
+3. **`UOPTIONS` argument order / `Exit` placement.** The management menu call
+   is `PascalText(ScreenMargin - $0A, $35, …)`, not `($35, ScreenMargin - $0A,
+   …)`. In `EraseSavedGames`, the `Exit` belongs inside the
+   `if IOResult > 0` block; that reproduces the original's two-jump layout and
+   makes `UOPTIONS` byte-identical.
+
+### Linked units (`--linked`)
+
+| module | compiled | span | verdict | note |
+|---|---:|---:|---|---|
+| `ULICENSE` | `0x9EC` | `0x9F0` | DIFF | 7-byte empty init stub emitted at offset 0; original stub is at `0x9E5` |
+| `UFONT` | `0x3210` | `0x3210` | **OK** | |
+| `UPCX` | `0x4DC0` | `0x4DC0` | **OK** | |
+| `UMEM` | `0x310` | `0x310` | **OK** | wrapper fixed: `FindFirst` `Attr` is `Word` |
+| `GRAPH` | `0x353B` | `0x3540` | **OK** | |
+| `CRT` | `0x613` | `0x620` | **OK** | |
+| `SYSTEM` | `0x1A89` | `0x1A90` | DIFF | `+0xCD3` is a runtime data table containing DS offsets (`0x156C` vs `0x2D80`); needs data-table normalization |
+| `UGLOBALS` | `0x135` | — | **extra** | reconstruction-only unit; the original image has no counterpart, so its init segment must disappear before the flat image can match |
+
+`UGLOBALS` is the main reason the compiled DATA base is high: the other
+runtime units fit (or nearly fit) their original spans, but the extra
+`0x135`-byte unit pushes everything after it toward `0x235E0`.
+
+## Full decompressed-executable status
+
+The complete rebuilt flat image is **not** byte-identical yet:
+
+| | rebuilt | original |
+|---|---:|---:|
+| flat size | `0x26370` | `0x24A00` |
+| sha256 | `b8dcd6ed…f22a52` | `8801bb4b…bdbb89e` |
+| first raw diff | `0x10D` (relocated far-call segment `0x31c4` vs `0x31af`) | — |
+
+Reasons, in order:
+
+1. `UHUNT` is `+0x18` too large, moving `UARRIVAL` and all later modules by
+   `+0x20`.
+2. `UGLOBALS` is a reconstruction-only unit with a `0x135`-byte init segment
+   that has no counterpart in the original; `ULICENSE` also emits its 7-byte
+   init stub at the wrong end. DATA therefore lands at `0x235E0` instead of
+   `0x23480` (`+0x160`).
+3. The remaining code differences listed above.
+
+The DATA content itself is already exact; fixing the module code/size deltas is
+what remains before a byte-identical executable build.
 
 ## Discoveries (DATA tables, 2026-12-19)
 
@@ -104,8 +199,9 @@ name begins at `0x08BB` (`0x896 + 0x25`).
   shares its 8 bytes with `SceneRects[0]`.
 
 ### UUI tiling
-Complete: built `DATA+0x0000..0x0D17` is byte-identical. First mismatch is
-`0x0D4C` in the next USETUP block.
+Complete: the whole built `DATA+0x0000..0x157F` is byte-identical. There is no
+remaining DATA mismatch; the old `0x0D4C` divergence was fixed by the late
+USETUP/UIMAGE rects and `LibraryData`.
 
 Investigation dumps: `/tmp/v21_data_tables/` (README.txt + .bin files).
 

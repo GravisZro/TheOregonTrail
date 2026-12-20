@@ -8,6 +8,16 @@ Reference images:
 Both are LZEXE v0.91 compressed in the shipped releases
 (`original/v2.0/OREGON.EXE`, `original/v2.1/…720K….ima`).
 
+> **Current verification status (2026-12-20).** The v2.1 initialized DATA
+> segment (`0x0000..0x157F`) is byte-identical. Module code is byte-identical
+> modulo link/data addresses for `URIVER`, `UMGMT`, `ULEARN`, `USAVE`,
+> `USETUP` and `UOPTIONS` only; see
+> [`re/v21_data_layout_status.md`](../../re/v21_data_layout_status.md) for the
+> per-module table and first differences. The full decompressed image is not
+> byte-identical yet. Use `tools/verify_module_bytes.py` to reproduce the
+> verdict. `UMEM.FindFirst` now declares its attribute parameter as `Word`
+> (matching `mov cx,[bp+0x0A]`); `TSearchRec.Attr` remains `Byte`.
+
 ## Module map
 
 | Module | v2.0 base | v2.1 base | v2.0 size | v2.1 size |
@@ -172,9 +182,10 @@ module growth.
 
 ## Not yet applied
 
-`OREGON`, `UTRAVEL`, `URIVER`, `UHUNT`, `UARRIVAL`, `USETUP`, `UOPTIONS`,
-`UUI`, `UIMAGE` still need the per-function edits above.  `UMGMT` and
-`ULEARN` are exact.
+`OREGONTRAIL`, `UTRAVEL` (one function), `UHUNT`, `UARRIVAL`, `UUI` and
+`UIMAGE` still need the per-function edits above. `URIVER`, `UMGMT`, `ULEARN`,
+`USAVE`, `USETUP` and `UOPTIONS` are byte-identical modulo link/data addresses
+in the 2026-12-20 build.
 
 ## `UOPTIONS` main menu detail (v2.1 `0x0F8C`)
 
