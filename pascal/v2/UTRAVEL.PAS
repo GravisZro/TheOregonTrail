@@ -189,13 +189,19 @@ const
     (A: 224; B: 3; C: 16; D: 22)
   );
 
+const
+  BaseWord0: Integer = $0046;
+  BaseWord2: Integer = $00D4;
+  BaseWord4: Integer = $001F;
+  FillPatternData: FillPatternType = ($AA,$AA,$AA,$AA,$AA,$AA,$AA,$AA);
+  SceneTable: array[0..17] of TSceneEntry = (
+    (A:$0A;B:$00),(A:$0A;B:$00),(A:$08;B:$06),(A:$09;B:$09),
+    (A:$06;B:$07),(A:$0C;B:$12),(A:$0D;B:$13),(A:$03;B:$0A),
+    (A:$0A;B:$00),(A:$0E;B:$10),(A:$07;B:$08),(A:$0A;B:$00),
+    (A:$05;B:$08),(A:$0F;B:$12),(A:$04;B:$08),(A:$10;B:$0B),
+    (A:$0B;B:$0E),(A:$01;B:$00));
+  ShowSuppliesFlag: Byte = 1;
 var
-  BaseWord0: Integer absolute UGlobals.G_0000;
-  BaseWord2: Integer absolute UGlobals.G_0002;
-  BaseWord4: Integer absolute UGlobals.G_0004;
-  FillPatternData: FillPatternType absolute UGlobals.G_0006;
-  SceneTable: array[0..17] of TSceneEntry absolute UGlobals.G_000C;
-  ShowSuppliesFlag: Byte absolute UGlobals.G_0030;
   GameTick662: Byte absolute UGlobals.G_0662;
   GameTick663: Byte absolute UGlobals.G_0663;
   SecondMargin: Word absolute UGlobals.G_069C;
