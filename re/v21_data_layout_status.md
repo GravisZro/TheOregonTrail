@@ -61,3 +61,44 @@ consts, from the image) in the above order, then order
 - USETUP late `ImageRects` must land at `DATA+0x0D18` (currently blocked by the
   UUI block length; `ImageRects[5]` shares 8 bytes with `SceneRects[0]`).
 - Remaining units / library data through `0x157F`.
+
+## Discoveries (DATA tables, 2026-12-19)
+
+### `0x0896` is `TLandmark`, not a string array
+`UTRAVEL.Landmarks` and `UUI.LocationNames` are the **same storage** (`DS:0x0896`,
+map symbol `235D:0896 LOCATIONNAMES`). It is an array of `TLandmark` (stride
+`0x25` = 37: `Name: string[27]` = 28 bytes + `Field0/NextLandmark/Distance/
+MapX/MapY` = 9 bytes). `LocationNames[Index]` is `Landmarks[Index].Name`, the
+first field of the struct — not a parallel `string[36]` array. Next landmark
+name begins at `0x08BB` (`0x896 + 0x25`).
+
+### `0x0B30..0x0BF7`
+- `0x0B30..0x0BBF` (`0x90` bytes): still unidentified.
+- `0x0BC0..0x0BE3` (`0x24` bytes): 12-word table of **UTRAVEL code-segment
+  offsets**:
+  `0x082D, 0x08AA, 0x092D, 0x09B9, 0x0A4D, 0x0AEA, 0x0B90, 0x0C40,
+   0x0CFA, 0x0DC0, 0x0E91, 0x0F6F`.
+  Deltas (entry lengths): `0x7D, 0x83, 0x8C, 0x94, 0x9D, 0xA6, 0xB0, 0xBA,
+  0xC6, 0xD1, 0xDE`. Several spans delimit embedded text, e.g.
+  `0x092D` `"...arty is now . past .. The next landmark..."`,
+  `0x0AEA` `"Press ENTER to size up the situation"`,
+  `0x0E91` `"...ther:.Health:.Food:.Next landmark:.Miles..."`.
+  Looks like a landmark/scene dispatch table.
+- `0x0BE4..0x0BF3`: `TombstonePoly` = `94,98,100,100,100,165,94,157`
+  (already declared in UUI; it belongs here).
+
+### Boundaries
+- `WeatherNames` starts at `0x0BF8` (`09 "very cold"`), size `0x6E`.
+- `HealthNames` starts at `0x0C66`, size `0x2C`.
+- `USETUP.ImageRects` late block at `0x0D18`; `ImageRects[5]=(0,0,53,32)`
+  shares its 8 bytes with `SceneRects[0]`.
+
+### UUI tiling verified so far
+`PressSpace 0x664 (28)`, `LocationPrompt 0x684`, `MonthNames 0x6CC (132)`,
+`DefaultHighScores 0x750 (180)`, `ResourceNames 0x804 (133)`,
+gap `0x889` (compiler 0x00 pad; 12 image bytes from `0x88A..0x895`),
+`LocationNames/Landmarks 0x896`. `tools/data_placement.py` reports ALL FIT for
+`0x664..0xB2F`; verified byte prefix reached `0x8B2` before the TLandmark
+type correction.
+
+Investigation dumps: `/tmp/v21_data_tables/` (README.txt + .bin files).
