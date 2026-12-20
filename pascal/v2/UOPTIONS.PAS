@@ -109,7 +109,8 @@ var
   DefaultHighScores: TScoreTable absolute UGlobals.G_0750;
   CurrentHighScores: TScoreTable absolute UGlobals.G_18E8;
   EmptyGameRecord: TSaveRecord absolute UGlobals.G_0BC0;
-  GraphicsColourFlag: Word absolute UGlobals.G_1A0E;
+  GraphicsColourFlag: Byte absolute UGlobals.G_1A10;
+  DiskRetry: Integer absolute UGlobals.G_1A0E;
   ChoicePrompt: string absolute UGlobals.G_0684;
 
 var
@@ -165,7 +166,7 @@ var
       if QuitRequested <> 0 then Exit;
       UUI.PascalText(ScreenMargin, $5A, RemovingTombstones);
       Assign(TombFile, TombFileName);
-      GraphicsColourFlag := 0;
+      DiskRetry := 0;
       repeat
         {$I-}
         Rewrite(TombFile);
@@ -261,7 +262,7 @@ var
     Cal.Enabled := JoystickEnabled;
     if QuitRequested <> 0 then Exit;
     Assign(JoyFile, JoyCalFileName);
-    GraphicsColourFlag := 0;
+    DiskRetry := 0;
     repeat
       {$I-}
       Rewrite(JoyFile);

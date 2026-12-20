@@ -80,22 +80,22 @@ never masked.
 | module | compiled | span | verdict | first real difference (image vs rebuilt) |
 |---|---:|---:|---|---|
 | `OREGONTRAIL` | `0x32D` | `0x330` | DIFF | `+0x128`: image `55 89 e5 …` (function prologue) vs build `9a …` (far call) |
-| `UTRAVEL` | `0x3F9C` | `0x3FA0` | DIFF | `+0x16A`: jump displacement `e9 ec 01` vs `e9 ed 01` |
+| `UTRAVEL` | `0x3F95` | `0x3FA0` | DIFF | `+0x263B`: `jne` target `75 07` vs `75 24` (one jump-threading site; rest matches) |
 | `URIVER` | `0x1BF4` | `0x1C00` | **OK** | none |
 | `UHUNT` | `0x1CA8` | `0x1C90` | DIFF | `+0x405`: `mov ax,0x63` vs `0x59`; module is `+0x18` too large |
-| `UARRIVAL` | `0x4340` | `0x4340` | DIFF | `+0x18B8`: jump displacement `e9 4c 01` vs `e9 4d 01` |
+| `UARRIVAL` | `0x433F` | `0x4340` | **OK** | none |
 | `UMGMT` | `0x69B` | `0x6A0` | **OK** | none |
 | `ULEARN` | `0x6F6` | `0x700` | **OK** | none |
 | `USAVE` | `0x358` | `0x360` | **OK** | none |
 | `USETUP` | `0x2359` | `0x2360` | **OK** | none |
 | `UOPTIONS` | `0x1112` | `0x1120` | **OK** | none |
-| `UUI` | `0x48D2` | `0x48E0` | DIFF | `+0xD9E`: `je` displacement `74 a5` vs `74 ac`; `-0x6` |
+| `UUI` | `0x48D2` | `0x48E0` | DIFF | `+0x1F5B`: forward `jmp`/`jne` target differs; module `-0x6` |
 | `UIMAGE` | `0x4BC` | `0x4C0` | DIFF | `+0x4B5`: image padding zeros vs rebuilt 7-byte prologue/epilogue |
 
-So `URIVER`, `UMGMT`, `ULEARN`, `USAVE`, `USETUP` and `UOPTIONS` are
-byte-identical modulo link/data addresses. `UTRAVEL` is one function away (its
-single jump-threading delta); `UHUNT` is the only module that overflows its
-target span (`+0x18`), shifting `UARRIVAL` and every later module by `+0x20`.
+So `URIVER`, `UARRIVAL`, `UMGMT`, `ULEARN`, `USAVE`, `USETUP` and `UOPTIONS`
+are byte-identical modulo link/data addresses. `UTRAVEL` is down to a single
+6-byte jump-threading difference at `+0x263B`; `UHUNT` is the only module that
+overflows its target span (`+0x18`), shifting every later module by `+0x20`.
 
 ### Fixed 2026-12-20: three source-level deltas
 
@@ -117,6 +117,28 @@ target span (`+0x18`), shifting `UARRIVAL` and every later module by `+0x20`.
    …)`. In `EraseSavedGames`, the `Exit` belongs inside the
    `if IOResult > 0` block; that reproduces the original's two-jump layout and
    makes `UOPTIONS` byte-identical.
+
+4. **`DiskRetry` vs `GraphicsColourFlag`.** Several retry loops wrote
+   `GraphicsColourFlag := 0` / `Status := 0` / `IOResultCode := 0`, but the
+   original writes the **word** `DiskRetry` at `DS:0x1A0E`
+   (`xor ax,ax; mov [0x1a0e],ax`). `GraphicsColourFlag` is the **byte** at
+   `DS:0x1A10`, not `0x1A0E`. Fixing `UTRAVEL`, `UARRIVAL` and `UOPTIONS`
+   removes the 1-byte store-size differences and their enclosing branch deltas.
+
+5. **`FillPatternData` / `SceneTable` layout.** `FillPatternData` is the full
+   8-byte `FillPatternType` at `DS:0x0006`; the last two `$AA` bytes had been
+   mis-attributed to a fake first `SceneTable` entry. The real `SceneTable`
+   has 17 entries and starts at `0x000E`. Passing the typed constant directly
+   to `SetFillPattern` reproduces the original `mov di,6; push ds; push di`.
+
+6. **`UUI.ReadChoice` / font failure.** `S := ''` belongs inside the `repeat`
+   (the original jumps back to it each iteration), and a failed font load
+   calls `Halt(2)`, not `Halt($CB)`. These move the `UUI` first difference to
+   `+0x1F5B`.
+
+No signedness mismatch was found in the remaining branch deltas;
+`DiskRetry` is a signed `Integer`, matching the original `jl` after
+`cmp [0x1a0e],6`.
 
 ### Linked units (`--linked`)
 
@@ -142,7 +164,7 @@ The complete rebuilt flat image is **not** byte-identical yet:
 | | rebuilt | original |
 |---|---:|---:|
 | flat size | `0x26370` | `0x24A00` |
-| sha256 | `b8dcd6ed…f22a52` | `8801bb4b…bdbb89e` |
+| sha256 | `728cb25a…f2c8` | `8801bb4b…bdbb89e` |
 | first raw diff | `0x10D` (relocated far-call segment `0x31c4` vs `0x31af`) | — |
 
 Reasons, in order:

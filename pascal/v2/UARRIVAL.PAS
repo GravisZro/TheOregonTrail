@@ -215,7 +215,8 @@ const
 
 
 var
-  GraphicsColourFlag: Byte absolute UGlobals.G_1A0E;
+  GraphicsColourFlag: Byte absolute UGlobals.G_1A10;
+  DiskRetry: Integer absolute UGlobals.G_1A0E;
   LocationPrompt: string absolute UGlobals.G_0684;
   ScreenZero: Word absolute UGlobals.G_069C;
   HeaderTop: Word absolute UGlobals.G_069E;
@@ -661,7 +662,7 @@ begin
   if QuitRequested <> 0 then
     Exit;
   Assign(DlgFile, S_DialogsRec);
-  IOResultCode := 0;
+  DiskRetry := 0;
   {$I-}
   repeat
     Reset(DlgFile);

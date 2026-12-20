@@ -13,10 +13,10 @@ Sizes below are the current 2026-12-20 build; they supersede the earlier table.
 | Unit | v2.1 image base | Compiled | v2.1 target | Delta |
 |---|---:|---:|---:|---:|
 | `OREGONTRAIL` | `0x00000` | `0x32D` | `0x330` | `-0x3` |
-| `UTRAVEL` | `0x00330` | `0x3F9C` | `0x3FA0` | `-0x4` |
+| `UTRAVEL` | `0x00330` | `0x3F95` | `0x3FA0` | `-0xB` |
 | `URIVER` | `0x042D0` | `0x1BF4` | `0x1C00` | `-0xC` |
 | `UHUNT` | `0x05ED0` | `0x1CA8` | `0x1C90` | **`+0x18`** |
-| `UARRIVAL` | `0x07B60` | `0x4340` | `0x4340` | exact |
+| `UARRIVAL` | `0x07B60` | `0x433F` | `0x4340` | `-0x1` |
 | `UMGMT` | `0x0BEA0` | `0x69B` | `0x6A0` | `-0x5` |
 | `ULEARN` | `0x0C540` | `0x6F6` | `0x700` | `-0xA` |
 | `USAVE` | `0x0CC40` | `0x358` | `0x360` | `-0x8` |
@@ -35,21 +35,25 @@ python3 tools/verify_module_bytes.py /tmp/tp-build/OREGON.EXE /tmp/tp-build/OREG
 
 As of 2026-12-20:
 
-- **OK:** `URIVER`, `UMGMT`, `ULEARN`, `USAVE`, `USETUP`, `UOPTIONS` — entire
-  module code matches modulo link/data addresses.
+- **OK:** `URIVER`, `UARRIVAL`, `UMGMT`, `ULEARN`, `USAVE`, `USETUP`,
+  `UOPTIONS` — entire module code matches modulo link/data addresses.
 - **Linked units:** `UFONT`, `UPCX`, `UMEM`, `GRAPH`, `CRT` are OK;
   `ULICENSE` differs (7-byte init stub at offset 0, original at `0x9E5`);
   `SYSTEM` differs only in a DS-address data table; `UGLOBALS` is an extra
   reconstruction-only unit.
-- **DIFF:** all other units. First real differences: `OREGONTRAIL +0x128`,
-  `UTRAVEL +0x16A` (one jump-threading delta), `UHUNT +0x405` (plus `+0x18`
-  size overflow), `UARRIVAL +0x18B8`, `UUI +0xD9E`, `UIMAGE +0x4B5` (extra
-  7-byte function). See `re/v21_data_layout_status.md` for the full table.
+- **DIFF:** all other units. `UTRAVEL` has one 6-byte jump-threading site at
+  `+0x263B`; `UHUNT +0x405` (plus `+0x18` size overflow), `UUI +0x1F5B`,
+  `OREGONTRAIL +0x128`, `UIMAGE +0x4B5`. See
+  `re/v21_data_layout_status.md` for the full table.
 - **Fixed 2026-12-20:** `UMEM.FindFirst` now takes `Attr: Word` (the ASM reads
   a word; `TSearchRec.Attr` stays `Byte`); `USETUP` nests the `QuitRequested`
   check inside `if DosError = 0`; `UOPTIONS` passes `PascalText`'s X/Y in the
-  original order and has `Exit` inside the `if IOResult > 0` block. These make
-  `USAVE`, `USETUP` and `UOPTIONS` byte-identical.
+  original order and has `Exit` inside the `if IOResult > 0` block;
+  `UTRAVEL`/`UARRIVAL`/`UOPTIONS` reset the word `DiskRetry` rather than a
+  local or `GraphicsColourFlag`; `FillPatternData` is the full 8-byte typed
+  constant; `UUI.ReadChoice` resets `S` inside the loop and font failure calls
+  `Halt(2)`. These make `USAVE`, `USETUP`, `UOPTIONS` and `UARRIVAL`
+  byte-identical.
 
 All units compile with the v2.1-wide `{$S-}` directive (v2.1 contains no
 runtime stack checks).  Verified against the v2.1 image:
@@ -95,10 +99,10 @@ so the image counts are slightly higher than the annotated counts.
 | Module | compiled | image | common | coverage |
 |---|---:|---:|---:|---:|
 | `OREGONTRAIL` | 295 | 299 | 293 | 98.0% |
-| `UTRAVEL` | 6147 | 6149 | 6143 | 99.9% |
+| `UTRAVEL` | 6144 | 6149 | 6144 | 99.9% |
 | `URIVER` | 2754 | 2761 | 2752 | 99.7% |
 | `UHUNT` | 2693 | 2681 | 2669 | 99.6% |
-| `UARRIVAL` | 6546 | 6546 | 6544 | 100.0% |
+| `UARRIVAL` | 6546 | 6546 | 6545 | 100.0% |
 | `UMGMT` | 724 | 726 | 724 | 99.7% |
 | `ULEARN` | 753 | 758 | 753 | 99.3% |
 | `USAVE` | 340 | 344 | 340 | 98.8% |
@@ -113,18 +117,18 @@ instructions only, so this is a detail view rather than a module verdict):
 | Module | instructions | byte-identical | share |
 |---|---:|---:|---:|
 | `OREGONTRAIL` | 186 | 12 | 6.5% |
-| `UTRAVEL` | 5280 | 286 | 5.4% |
+| `UTRAVEL` | 5280 | 5274 | 99.9% |
 | `URIVER` | 1934 | 1934 | **100%** |
 | `UHUNT` | 2412 | 327 | 13.6% |
-| `UARRIVAL` | 5304 | 2061 | 38.9% |
+| `UARRIVAL` | 5304 | 5304 | **100%** |
 | `UMGMT` | 348 | 348 | **100%** |
 | `ULEARN` | 173 | 173 | **100%** |
 | `USAVE` | 231 | 231 | **100%** |
 | `USETUP` | 2080 | 2080 | **100%** |
 | `UOPTIONS` | 1088 | 1088 | **100%** |
-| `UUI` | 6693 | 3064 | 45.8% |
+| `UUI` | 6693 | 3066 | 45.8% |
 | `UIMAGE` | 419 | 419 | **100%*** |
-| **TOTAL** | **26148** | **12023** | **45.98%** |
+| **TOTAL** | **26148** | **20256** | **77.47%** |
 
 \* `UIMAGE` matches at every annotated instruction, but the rebuilt module adds
 a 7-byte function after the original code ends, so the authoritative
@@ -149,8 +153,8 @@ TPC OREGON.PAS /GP
 
 Current state (2026-12-20): the initialized DATA segment (`0x0000..0x157F`) is
 byte-identical; module code is byte-identical modulo link/data addresses for
-`URIVER`, `UMGMT`, `ULEARN`, `USAVE`, `USETUP` and `UOPTIONS`. The full
-decompressed executable is still not byte-identical.
+`URIVER`, `UARRIVAL`, `UMGMT`, `ULEARN`, `USAVE`, `USETUP` and `UOPTIONS`. The
+full decompressed executable is still not byte-identical.
 
 Priority order:
 
@@ -160,8 +164,8 @@ Priority order:
    `mov ax,0x63` vs `mov ax,0x59`. Fixing this restores the intended module
    bases.
 2. **Remaining code deltas**, in module order: `OREGONTRAIL +0x128`,
-   `UTRAVEL +0x16A` (one function / jump-threading delta),
-   `UARRIVAL +0x18B8`, `UUI +0xD9E`, `UIMAGE +0x4B5`.
+   `UTRAVEL +0x263B` (one 6-byte jump-threading site),
+   `UUI +0x1F5B`, `UIMAGE +0x4B5`.
 3. **Remove the `UGLOBALS` init segment and fix `ULICENSE`.** `UGLOBALS` is a
    reconstruction-only unit adding `0x135` bytes with no original counterpart;
    `ULICENSE` emits its 7-byte init stub at offset 0 instead of the original

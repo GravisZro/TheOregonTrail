@@ -10,8 +10,8 @@ Both are LZEXE v0.91 compressed in the shipped releases
 
 > **Current verification status (2026-12-20).** The v2.1 initialized DATA
 > segment (`0x0000..0x157F`) is byte-identical. Module code is byte-identical
-> modulo link/data addresses for `URIVER`, `UMGMT`, `ULEARN`, `USAVE`,
-> `USETUP` and `UOPTIONS` only; see
+> modulo link/data addresses for `URIVER`, `UARRIVAL`, `UMGMT`, `ULEARN`,
+> `USAVE`, `USETUP` and `UOPTIONS` only; see
 > [`re/v21_data_layout_status.md`](../../re/v21_data_layout_status.md) for the
 > per-module table and first differences. The full decompressed image is not
 > byte-identical yet. Use `tools/verify_module_bytes.py` to reproduce the
@@ -379,8 +379,8 @@ if Rank > 0 then
   UUI.WriteHighScores;
 ```
 
-`UARRIVAL` now matches the image instruction-for-instruction (6546/6546
-instructions, 6543 identical bytes; size `0x4340` exact).
+`UARRIVAL` is now byte-identical modulo link/data addresses
+(6546/6546 annotated instructions; size `0x433F`).
 
 ## Correction applied: `UIMAGE` command-line graphics override
 

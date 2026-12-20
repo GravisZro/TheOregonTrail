@@ -117,7 +117,7 @@ var
   ClothingCount: Byte absolute UGlobals.G_1841;
   Money: Real absolute UGlobals.G_1847;
   DrownedCount: Word absolute UGlobals.G_19EE;
-  GraphicsColourFlag: Byte absolute UGlobals.G_1A0E;
+  GraphicsColourFlag: Byte absolute UGlobals.G_1A10;
   TravelProgressFlag: Word absolute UGlobals.G_1882;
   TravelEventFlag: Byte absolute UGlobals.G_199D;
   LocationPrompt: string absolute UGlobals.G_0684;

@@ -40,8 +40,8 @@ emulator.
   (v2.0), with a file-by-file guide in `pascal/README.md`.
   - `pascal/v2/` — v2.1 source tree. Its initialized DATA segment is
     byte-identical; module code is byte-identical modulo link/data addresses
-    for `URIVER`, `UMGMT`, `ULEARN`, `USAVE`, `USETUP` and `UOPTIONS`, while
-    the remaining modules still differ. See `pascal/v2/README.md` and
+    for `URIVER`, `UARRIVAL`, `UMGMT`, `ULEARN`, `USAVE`, `USETUP` and
+    `UOPTIONS`, while the remaining modules still differ. See `pascal/v2/README.md` and
     `re/v21_data_layout_status.md`.
 - `src/` — C++/SDL reconstruction, organised one C++ module per Pascal unit:
   - `ugdata.{h,cpp}` — reconstructed `UGDATA.PAS`: shared tables, Real48

@@ -151,9 +151,9 @@ const
   BaseWord0: Integer = $0046;
   BaseWord2: Integer = $00D4;
   BaseWord4: Integer = $001F;
-  FillPatternData: array[0..5] of Byte = ($AA,$AA,$AA,$AA,$AA,$AA);
-  SceneTable: array[0..17] of TSceneEntry = (
-    (A:$AA;B:$AA),(A:$0A;B:$00),(A:$0A;B:$00),(A:$08;B:$06),
+  FillPatternData: FillPatternType = ($AA,$AA,$AA,$AA,$AA,$AA,$AA,$AA);
+  SceneTable: array[0..16] of TSceneEntry = (
+    (A:$0A;B:$00),(A:$0A;B:$00),(A:$08;B:$06),
     (A:$09;B:$09),(A:$06;B:$07),(A:$0C;B:$12),(A:$0D;B:$13),
     (A:$03;B:$0A),(A:$0A;B:$00),(A:$0E;B:$10),(A:$07;B:$08),
     (A:$0A;B:$00),(A:$05;B:$08),(A:$0F;B:$12),(A:$04;B:$08),
@@ -221,7 +221,8 @@ var
   SongKey: Char absolute UGlobals.G_19FD;
   KeyChar: Char absolute UGlobals.G_19FE;
   KeyScan: Char absolute UGlobals.G_19FF;
-  GraphicsColourFlag: Byte absolute UGlobals.G_1A0E;
+  GraphicsColourFlag: Byte absolute UGlobals.G_1A10;
+  DiskRetry: Integer absolute UGlobals.G_1A0E;
   LocationPrompt: string absolute UGlobals.G_0684;
   PressSpacePrompt: string absolute UGlobals.G_0664;
   CurrentArchiveName: string absolute UGlobals.G_1A10;
@@ -285,7 +286,7 @@ var
     UUI.SetTextAttr(3, 0);
     GotoXY(1, 1);
     Assign(SongFile, 'songs.txt');
-    Status := 0;
+    DiskRetry := 0;
     repeat
       {$I-} Reset(SongFile); {$I+}
       Status := UUI.HandleDiskError;
@@ -448,7 +449,7 @@ var
         begin
           SetFillStyle(1, Color1);
           if GraphicsColourFlag = 0 then
-            SetFillPattern(FillPatternType(Pointer(@FillPatternData)^), Color1);
+            SetFillPattern(FillPatternData, Color1);
           Bar(0, BaseWord0 + 1, $13F, $72);
         end;
         StatusColor := 2;

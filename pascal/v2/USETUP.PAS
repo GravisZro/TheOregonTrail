@@ -170,7 +170,7 @@ var
   Byte1610: Byte absolute UGlobals.G_1885;
   Real1611: Real absolute UGlobals.G_1886;
   InputChar: Byte absolute UGlobals.G_1A0A;
-  GraphicsColourFlag: Byte absolute UGlobals.G_1A0E;
+  GraphicsColourFlag: Byte absolute UGlobals.G_1A10;
   SaveName: string absolute UGlobals.G_158C;
   SaveState: TSaveState absolute UGlobals.G_17FD;
   Thresholds: array[0..14] of Real absolute UGlobals.G_188E;

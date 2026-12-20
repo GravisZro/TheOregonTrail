@@ -738,8 +738,8 @@ var
   Special: Boolean;
 begin
   EscCount := 0;
-  S := '';
   repeat
+    S := '';
     ReadInput(a, b, Choices, S);
     Special := (SoundKey = 19) and (InputResult = 4);
     if Special then
@@ -794,7 +794,7 @@ var
 begin
   FontHandle := UFont.LoadFont(1, FileName);
   if FontHandle < 1 then
-    Halt($CB);
+    Halt(2);
   R := UFont.SelectFont(FontHandle);
   R := UFont.SetFontRenderMode(0);
 end;
