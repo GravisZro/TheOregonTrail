@@ -82,7 +82,7 @@ def main():
         current[name] = off - base
 
     at = {v: k for k, v in current.items()}
-    swaps, skips = [], []
+    swaps, rest = [], []
     for name, tgt in target.items():
         if current.get(name) == tgt:
             continue
@@ -90,21 +90,30 @@ def main():
         if other is not None and other != name:
             swaps.append((name, tgt, other))
         else:
-            skips.append((name, current.get(name), tgt))
+            # delta = target - current; most negative (currently too late)
+            # sorts first, i.e. move the most-too-late declaration earliest.
+            rest.append((tgt - current.get(name, 0), name, tgt,
+                         current.get(name, -1)))
 
-    print(f"{'name':28s} {'current':>7s} {'target':>7s}")
+    print(f"{'name':28s} {'current':>7s} {'target':>7s} {'delta':>8s}")
     for name in target:
-        mark = "OK" if current.get(name) == target[name] else "  "
-        print(f"{name:28s} {current.get(name, -1):#7x} {target[name]:#7x} {mark}")
+        cur = current.get(name, -1)
+        d = cur - target[name] if cur >= 0 else None
+        mark = "OK" if cur == target[name] else "  "
+        print(f"{name:28s} {cur:#7x} {target[name]:#7x} "
+              f"{d if d is None else f'{d:+#x}':>8s} {mark}")
     print()
     if swaps:
-        print("SWAP:")
+        print("SWAP (a declaration currently occupies the target):")
         for a, tgt, b in swaps:
             print(f"  {a} (target {tgt:#x}) <-> {b} (currently at {tgt:#x})")
-    if skips:
-        print("SKIP (no declaration currently at target; retry next round):")
-        for name, cur, tgt in skips:
-            print(f"  {name} current {cur:#x} target {tgt:#x}")
+    if rest:
+        rest.sort(key=lambda x: x[0])
+        print("PLACEMENT ORDER (delta = target - current, most negative first):")
+        print("  place these declarations in this order (most too-late first);")
+        print("  declarations already OK stay put and anchor the sequence")
+        for d, name, tgt, cur in rest:
+            print(f"  {name:24s} cur {cur:#7x} target {tgt:#7x} delta {d:+#x}")
     return 0
 
 
