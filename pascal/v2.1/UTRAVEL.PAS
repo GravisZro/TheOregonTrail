@@ -225,7 +225,7 @@ var
   DiskRetry: Integer absolute UGlobals.G_1A0E;
   LocationPrompt: string absolute UGlobals.G_0684;
   PressSpacePrompt: string absolute UGlobals.G_0664;
-  CurrentArchiveName: string absolute UGlobals.G_1A10;
+  CurrentArchiveName: string absolute UGlobals.G_1A12;
 
 procedure TravelTheTrail;
 var

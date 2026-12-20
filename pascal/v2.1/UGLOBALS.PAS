@@ -120,7 +120,8 @@ var
   G_1A0A: array[0..0] of Byte;
   G_1A0C: array[0..1] of Byte;
   G_1A0E: array[0..0] of Byte;
-  G_1A10: array[0..255] of Byte;
+  G_1A10: array[0..1] of Byte;
+  G_1A12: array[0..253] of Byte;
   G_1B10: array[0..1] of Byte;
 
   StateBuffer: array[0..142] of Byte;

@@ -190,6 +190,25 @@ what remains before a byte-identical executable build.
 
 ## Discoveries (DATA tables, 2026-12-19)
 
+### `0x1A0E..0x1A12` is an overlay block
+
+The BSS area around `0x1A10` is reused by several units. Expected offsets from
+the v2.1 code:
+
+| offset | variable | evidence |
+|---|---|---|
+| `0x1A0E` | `DiskRetry: Integer` | word load/store, `cmp [0x1a0e],6; jl` |
+| `0x1A10` | `GraphicsColourFlag: Byte` | `cmp byte [0x1a10],0` in UIMAGE/UTRAVEL |
+| `0x1A11` | pad / unused | string must start on the following byte |
+| `0x1A12` | `CurrentArchiveName` / `ArchiveFileName` string | `mov di,0x1a12` before `LoadMapScreen`/`GetImageInfo` |
+| `0x1A10` | `UUI.LicenseArea` record | overlays the block during the licence screen |
+
+Current v2.1 aliases are wrong for the string: both `UTRAVEL.CurrentArchiveName`
+and `UIMAGE.ArchiveFileName` point at `G_1A10` (`0x1A10`) instead of
+`0x1A12`, so they overlap `GraphicsColourFlag`. This does not show in the
+byte verifier because absolute addresses are masked, but it is a real
+variable-aliasing error.
+
 ### `0x0896` is `TLandmark`, not a string array
 `UTRAVEL.Landmarks` and `UUI.LocationNames` are the **same storage** (`DS:0x0896`,
 map symbol `235D:0896 LOCATIONNAMES`). It is an array of `TLandmark` (stride
