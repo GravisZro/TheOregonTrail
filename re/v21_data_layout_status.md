@@ -162,3 +162,10 @@ at their real offsets.
 (`0684_prompt_region`). It is the six-entry layout/coordinate table of that
 record, so it is not a separate unidentified block. The redundant
 `06A2_menu_table.bin` dump was removed.
+
+### 0xBC0 table: IDENTIFIED (not a question)
+Read by `UUI 0x10420:03DC  mov ax, word ptr [di + 0xbc0]`
+(`di = ss:[parent-0x20E] << 1`). It is a live 12-word table; source form:
+`const T: array[0..11] of Word = ($082D,$08AA,$092D,$09B9,$0A4D,$0AEA,
+$0B90,$0C40,$0CFA,$0DC0,$0E91,$0F6F);` (v2.0 has zeros here, so it is new
+in v2.1). The semantic target of the values is not needed for reconstruction.
