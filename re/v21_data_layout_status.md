@@ -80,7 +80,7 @@ never masked.
 | module | compiled | span | verdict | first real difference (image vs rebuilt) |
 |---|---:|---:|---|---|
 | `OREGONTRAIL` | `0x32D` | `0x330` | DIFF | `+0x128`: image `55 89 e5 …` (function prologue) vs build `9a …` (far call) |
-| `UTRAVEL` | `0x3F95` | `0x3FA0` | DIFF | `+0x263B`: one `jne` target byte `75 07` vs `75 24` (jump threading only) |
+| `UTRAVEL` | `0x3F95` | `0x3FA0` | **OK** | none |
 | `URIVER` | `0x1BF4` | `0x1C00` | **OK** | none |
 | `UHUNT` | `0x1CA8` | `0x1C90` | DIFF | `+0x405`: `mov ax,0x63` vs `0x59`; module is `+0x18` too large |
 | `UARRIVAL` | `0x433F` | `0x4340` | **OK** | none |
@@ -92,10 +92,10 @@ never masked.
 | `UUI` | `0x48D2` | `0x48E0` | DIFF | `+0x1F5B`: forward `jmp`/`jne` target differs; module `-0x6` |
 | `UIMAGE` | `0x4BC` | `0x4C0` | DIFF | `+0x4B5`: image padding zeros vs rebuilt 7-byte prologue/epilogue |
 
-So `URIVER`, `UARRIVAL`, `UMGMT`, `ULEARN`, `USAVE`, `USETUP` and `UOPTIONS`
-are byte-identical modulo link/data addresses. `UTRAVEL` is down to a single
-jump-threading byte at `+0x263B`; `UHUNT` is the only module that overflows its
-target span (`+0x18`), shifting every later module by `+0x20`.
+So `URIVER`, `UTRAVEL`, `UARRIVAL`, `UMGMT`, `ULEARN`, `USAVE`, `USETUP` and
+`UOPTIONS` are byte-identical modulo link/data addresses. `UHUNT` is the only
+module that overflows its target span (`+0x18`), shifting every later module by
+`+0x20`.
 
 ### Fixed 2026-12-20: three source-level deltas
 
@@ -143,8 +143,15 @@ target span (`+0x18`), shifting every later module by `+0x20`.
    displacement: `SceneTable[NextLandmark]` becomes
    `0x0E + (NextLandmark-1)*2 = 0x0C + NextLandmark*2`, exactly the original
    `[di+0x0C]`, with no `dec ax` and no extra instructions. This fixed all
-   five `SceneTable` offset bytes; only the `+0x263B` jump-threading byte
-   remains.
+   five `SceneTable` offset bytes.
+
+6. **UTRAVEL `UUI.ClearRegion` block.** The last byte at `+0x263B` was not in
+   `FireInWagonEvent`; it was the `ClearRegion` block near source line 1069.
+   That block had been written as a nested positive `if QuitRequested = 0`
+   test, which TP threads directly to the epilogue. Rewriting it as
+   `if (QuitRequested <> 0) or (DialogStopped <> 0) then Exit;` followed by
+   `UUI.ClearRegion(...)` reproduces the original `jne -> shared jmp` layout
+   and makes `UTRAVEL` fully byte-identical.
 
 6. **`UUI.ReadChoice` / font failure.** `S := ''` belongs inside the `repeat`
    (the original jumps back to it each iteration), and a failed font load
@@ -179,7 +186,7 @@ The complete rebuilt flat image is **not** byte-identical yet:
 | | rebuilt | original |
 |---|---:|---:|
 | flat size | `0x26370` | `0x24A00` |
-| sha256 | `85f85b97…f7f896a` | `8801bb4b…bdbb89e` |
+| sha256 | `286c97db…b3e4` | `8801bb4b…bdbb89e` |
 | first raw diff | `0x10D` (relocated far-call segment `0x31c4` vs `0x31af`) | — |
 
 Reasons, in order:

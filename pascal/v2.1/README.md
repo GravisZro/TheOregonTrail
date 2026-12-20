@@ -35,15 +35,15 @@ python3 tools/verify_module_bytes.py /tmp/tp-build/OREGON.EXE /tmp/tp-build/OREG
 
 As of 2026-12-20:
 
-- **OK:** `URIVER`, `UARRIVAL`, `UMGMT`, `ULEARN`, `USAVE`, `USETUP`,
-  `UOPTIONS` — entire module code matches modulo link/data addresses.
+- **OK:** `URIVER`, `UTRAVEL`, `UARRIVAL`, `UMGMT`, `ULEARN`, `USAVE`,
+  `USETUP`, `UOPTIONS` — entire module code matches modulo link/data
+  addresses.
 - **Linked units:** `UFONT`, `UPCX`, `UMEM`, `GRAPH`, `CRT` are OK;
   `ULICENSE` differs (7-byte init stub at offset 0, original at `0x9E5`);
   `SYSTEM` differs only in a DS-address data table; `UGLOBALS` is an extra
   reconstruction-only unit.
-- **DIFF:** all other units. `UTRAVEL` has one jump-threading byte at
-  `+0x263B`; `UHUNT +0x405` (plus `+0x18` size overflow), `UUI +0x1F5B`,
-  `OREGONTRAIL +0x128`, `UIMAGE +0x4B5`. See
+- **DIFF:** all other units. `UHUNT +0x405` (plus `+0x18` size overflow),
+  `UUI +0x1F5B`, `OREGONTRAIL +0x128`, `UIMAGE +0x4B5`. See
   `re/v21_data_layout_status.md` for the full table.
 - **Fixed 2026-12-20:** `UMEM.FindFirst` now takes `Attr: Word` (the ASM reads
   a word; `TSearchRec.Attr` stays `Byte`); `USETUP` nests the `QuitRequested`
@@ -53,8 +53,11 @@ As of 2026-12-20:
   local or `GraphicsColourFlag`; `SceneTable` is declared `array[1..17]` at
   `0x0E`, so the 1-based lower bound folds the `-1` into the displacement and
   reproduces the original `[di+0x0C]` access without extra code. This removed
-  the five `SceneTable` offset bytes. `UUI.ReadChoice` resets `S` inside the
-  loop and font failure calls `Halt(2)`. These make `USAVE`, `USETUP`,
+  the five `SceneTable` offset bytes. The remaining `UTRAVEL` byte was in the
+  `UUI.ClearRegion` block (not `FireInWagonEvent`); rewriting that block as
+  `if (QuitRequested <> 0) or (DialogStopped <> 0) then Exit;` makes
+  `UTRAVEL` fully byte-identical. `UUI.ReadChoice` resets `S` inside the loop
+  and font failure calls `Halt(2)`. These make `UTRAVEL`, `USAVE`, `USETUP`,
   `UOPTIONS` and `UARRIVAL` byte-identical.
 
 All units compile with the v2.1-wide `{$S-}` directive (v2.1 contains no
@@ -119,7 +122,7 @@ instructions only, so this is a detail view rather than a module verdict):
 | Module | instructions | byte-identical | share |
 |---|---:|---:|---:|
 | `OREGONTRAIL` | 186 | 12 | 6.5% |
-| `UTRAVEL` | 5280 | 5279 | 99.98% |
+| `UTRAVEL` | 5280 | 5280 | **100%** |
 | `URIVER` | 1934 | 1934 | **100%** |
 | `UHUNT` | 2412 | 327 | 13.6% |
 | `UARRIVAL` | 5304 | 5304 | **100%** |
@@ -130,7 +133,7 @@ instructions only, so this is a detail view rather than a module verdict):
 | `UOPTIONS` | 1088 | 1088 | **100%** |
 | `UUI` | 6693 | 3066 | 45.8% |
 | `UIMAGE` | 419 | 419 | **100%*** |
-| **TOTAL** | **26148** | **20261** | **77.49%** |
+| **TOTAL** | **26148** | **20262** | **77.49%** |
 
 \* `UIMAGE` matches at every annotated instruction, but the rebuilt module adds
 a 7-byte function after the original code ends, so the authoritative
@@ -155,8 +158,8 @@ TPC OREGON.PAS /GP
 
 Current state (2026-12-20): the initialized DATA segment (`0x0000..0x157F`) is
 byte-identical; module code is byte-identical modulo link/data addresses for
-`URIVER`, `UARRIVAL`, `UMGMT`, `ULEARN`, `USAVE`, `USETUP` and `UOPTIONS`. The
-full decompressed executable is still not byte-identical.
+`URIVER`, `UTRAVEL`, `UARRIVAL`, `UMGMT`, `ULEARN`, `USAVE`, `USETUP` and
+`UOPTIONS`. The full decompressed executable is still not byte-identical.
 
 Priority order:
 
@@ -166,8 +169,7 @@ Priority order:
    `mov ax,0x63` vs `mov ax,0x59`. Fixing this restores the intended module
    bases.
 2. **Remaining code deltas**, in module order: `OREGONTRAIL +0x128`,
-   `UTRAVEL +0x263B` (single jump-threading byte), `UUI +0x1F5B`,
-   `UIMAGE +0x4B5`.
+   `UUI +0x1F5B`, `UIMAGE +0x4B5`.
 3. **Remove the `UGLOBALS` init segment and fix `ULICENSE`.** `UGLOBALS` is a
    reconstruction-only unit adding `0x135` bytes with no original counterpart;
    `ULICENSE` emits its 7-byte init stub at offset 0 instead of the original
