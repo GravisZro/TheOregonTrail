@@ -1,0 +1,8 @@
+# name	target(hex)	size(decimal)
+PressSpace	0x664	28
+LocGlobals	0x680	76
+MonthNames	0x6cc	132
+DefaultHighScoresInit	0x750	180
+ResourceNames	0x804	133
+Gap889	0x889	13
+LocationNames	0x896	666
