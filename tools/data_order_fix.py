@@ -90,9 +90,9 @@ def main():
         if other is not None and other != name:
             swaps.append((name, tgt, other))
         else:
-            # delta = target - current; most negative (currently too late)
-            # sorts first, i.e. move the most-too-late declaration earliest.
-            rest.append((tgt - current.get(name, 0), name, tgt,
+            # delta = current - target (as specified).  Sorted ascending:
+            # most negative (currently earliest relative to target) first.
+            rest.append((current.get(name, 0) - tgt, name, tgt,
                          current.get(name, -1)))
 
     print(f"{'name':28s} {'current':>7s} {'target':>7s} {'delta':>8s}")
@@ -109,8 +109,8 @@ def main():
             print(f"  {a} (target {tgt:#x}) <-> {b} (currently at {tgt:#x})")
     if rest:
         rest.sort(key=lambda x: x[0])
-        print("PLACEMENT ORDER (delta = target - current, most negative first):")
-        print("  place these declarations in this order (most too-late first);")
+        print("PLACEMENT ORDER (delta = current - target, most negative first):")
+        print("  place these declarations in this order (most negative first);")
         print("  declarations already OK stay put and anchor the sequence")
         for d, name, tgt, cur in rest:
             print(f"  {name:24s} cur {cur:#7x} target {tgt:#7x} delta {d:+#x}")
