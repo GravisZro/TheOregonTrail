@@ -72,20 +72,20 @@ MapX/MapY` = 9 bytes). `LocationNames[Index]` is `Landmarks[Index].Name`, the
 first field of the struct — not a parallel `string[36]` array. Next landmark
 name begins at `0x08BB` (`0x896 + 0x25`).
 
-### `0x0B30..0x0BF7`
-- `0x0B30..0x0BBF` (`0x90` bytes): still unidentified.
-- `0x0BC0..0x0BE3` (`0x24` bytes): 12-word table of **UTRAVEL code-segment
-  offsets**:
-  `0x082D, 0x08AA, 0x092D, 0x09B9, 0x0A4D, 0x0AEA, 0x0B90, 0x0C40,
-   0x0CFA, 0x0DC0, 0x0E91, 0x0F6F`.
-  Deltas (entry lengths): `0x7D, 0x83, 0x8C, 0x94, 0x9D, 0xA6, 0xB0, 0xBA,
-  0xC6, 0xD1, 0xDE`. Several spans delimit embedded text, e.g.
-  `0x092D` `"...arty is now . past .. The next landmark..."`,
-  `0x0AEA` `"Press ENTER to size up the situation"`,
-  `0x0E91` `"...ther:.Health:.Food:.Next landmark:.Miles..."`.
-  Looks like a landmark/scene dispatch table.
-- `0x0BE4..0x0BF3`: `TombstonePoly` = `94,98,100,100,100,165,94,157`
-  (already declared in UUI; it belongs here).
+### `0x0B30..0x0BF7` (CORRECTED — 0xBC0 is NoteFreq, not code offsets)
+- `0x0B30..0x0BBF` (`0x90` bytes): still unidentified (printable bytes).
+- `0x0BC0..0x0BD7` (`0x18` bytes): **`NoteFreq[0..11]`**, the 12 chromatic
+  semitone frequencies for C7..B7:
+  `2093, 2218, 2349, 2489, 2637, 2794, 2960, 3136, 3322, 3520, 3729, 3951`.
+  These are *values*, not offsets. Read by `UUI 0x10420:03DC
+  mov ax, word ptr [di + 0xbc0]` (`di = index << 1`); `PlayNote` halves the
+  frequency once per octave step from 7 downto `Octave`.
+  (`src/uui.cpp` `kNoteFreq` is exactly these 12 numbers.)
+- `0x0BD8..0x0BDF`: `DrawRect[0..3]` = `(0, 36, 306, 19)`.
+- `0x0BE0..0x0BEF`: `TombstonePoly[0..7]` =
+  `94, 98, 100, 100, 100, 165, 94, 157` (starts at **0x0BE0**, not 0xBE4;
+  these are 8 words, not bytes).
+- `0x0BF0..0x0BF7`: `BannerRect[0..3]` = `(0, 0, 306, 29)`.
 
 ### Boundaries
 - `WeatherNames` starts at `0x0BF8` (`09 "very cold"`), size `0x6E`.
@@ -110,17 +110,21 @@ Investigation dumps: `/tmp/v21_data_tables/` (README.txt + .bin files).
   (resource/dead data) unless read through a runtime-computed pointer.
 - `DS:0xBC0..0xBF7`: **is referenced**:
   `UUI 0x10420:03DC  mov ax, word ptr [di + 0xbc0]`
-  where `di = ss:[parent-0x20E] << 1` (a landmark/event index). So it is a
-  live 12-entry word table (0x082D..0x0F6F), not raw dead data.
+  where `di = ss:[parent-0x20E] << 1` and the value at `parent-0x20E` is the
+  **`NoteMode` (0..11)**. The 12 words are the note frequencies listed above;
+  `PlayNote` uses them to drive the speaker, dividing by 2 per octave.
+  `DrawRect`, `TombstonePoly`, `BannerRect` follow immediately.
 
 ### v2.0 vs v2.1 for the 0xB30 / 0xBC0 regions
 - `0xB30..0xBBF`: **identical** in both releases (v2.0 file `0x22E40`,
   v2.1 file `0x23FB0`; 0 differing bytes) and **unreferenced in both**
   (no DS memory operand, no pointer; the `mov di,0xBxx` hits are `push cs`
   code strings). Legacy dead/static data from v2.0.
-- `0xBC0..0xBF7`: **v2.0 is all zeros**; the 12-word table (`0x082D..0x0F6F`)
-  exists only in v2.1, and is read by v2.1 `UUI 0x10420:03DC
-  mov ax,[di+0xbc0]`. New in v2.1.
+- `0xBC0..0xBF7`: **v2.0 is all zeros** (these were uninitialized vars in
+  v2.0, so they are absent from the initialized image). In v2.1 the same
+  declaration slots became initialized typed constants (`NoteFreq`,
+  `DrawRect`, `TombstonePoly`, `BannerRect`), so the image is populated
+  here. Same layout, different initialization — not a layout change.
 
 ### `0x889` gap is `DaysInMonth`
 ```
@@ -154,8 +158,9 @@ The six-record table is likely menu-option layout/coordinates (X-like values
 at their real offsets.
 
 ### Investigation dumps
-`/tmp/v21_data_tables/` — regenerated. Identified files removed; remaining
-`QUESTION` files are `06A2_menu_table`, `0B30_unresolved`, `0BC0_offsets`.
+`/tmp/v21_data_tables/` — regenerated. Only `0B30_unresolved.bin` remains as
+a question; the reference image and README (with the full identified tiling)
+are kept.
 
 ### 0x6A2 table is part of the 0x684 region (not separate)
 `0x06A2..0x06C5` lies inside the `0x0684..0x06CB` prompt/layout record
@@ -163,9 +168,27 @@ at their real offsets.
 record, so it is not a separate unidentified block. The redundant
 `06A2_menu_table.bin` dump was removed.
 
-### 0xBC0 table: IDENTIFIED (not a question)
-Read by `UUI 0x10420:03DC  mov ax, word ptr [di + 0xbc0]`
-(`di = ss:[parent-0x20E] << 1`). It is a live 12-word table; source form:
-`const T: array[0..11] of Word = ($082D,$08AA,$092D,$09B9,$0A4D,$0AEA,
-$0B90,$0C40,$0CFA,$0DC0,$0E91,$0F6F);` (v2.0 has zeros here, so it is new
-in v2.1). The semantic target of the values is not needed for reconstruction.
+### 0xBC0 table: IDENTIFIED as `NoteFreq` (music)
+This is **not** a code-offset table. The 12 words are speaker frequencies in
+Hz, C7..B7:
+```
+const NoteFreq: array[0..11] of Word =
+  (2093, 2218, 2349, 2489, 2637, 2794, 2960, 3136, 3322, 3520, 3729, 3951);
+```
+The earlier `0x082D..0x0F6F` reading was the same bytes interpreted as
+little-endian offsets; as decimal frequencies they are the chromatic scale.
+`src/uui.cpp` (`kNoteFreq`) independently has exactly these 12 values, and
+`PlayNote` halves the value per octave step. Read by `UUI 0x10420:03DC
+mov ax,[di+0xbc0]` with `di = NoteMode << 1`.
+
+### 0xB30 remains unreferenced
+- No code in the **whole** v2.1 image contains the immediate/pointer bytes
+  `30 0B` (a `mov/lea/add/push` of `0x0B30` would contain them): **0
+  occurrences**. No `0x0B30` word anywhere in the image, and no far pointer
+  `2348:0B30`. Same for v2.0.
+- Therefore `0xB30..0xBBF` is dead initialized data in both releases and can
+  be emitted as an opaque 144-byte constant. It sits immediately after
+  `Landmarks` (`0x896+18*0x25 = 0xB30`) and immediately before `NoteFreq`.
+  Its bytes are printable ASCII (0x21..0x6E, no spaces), but ROT47,
+  XOR/substitution shifts, ASCII85 and Base91 do not yield text or a known
+  header. It may be a leftover music/asset blob; semantics are not needed.
