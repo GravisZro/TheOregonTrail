@@ -17,5 +17,4 @@ implementation
 function Check(P: Pointer; Flag: Byte): Boolean; external;
 function Done: Boolean; external;
 
-begin
 end.

@@ -12,7 +12,7 @@ Sizes below are the current 2026-12-20 build; they supersede the earlier table.
 
 | Unit | v2.1 image base | Compiled | v2.1 target | Delta |
 |---|---:|---:|---:|---:|
-| `OREGONTRAIL` | `0x00000` | `0x32D` | `0x330` | `-0x3` |
+| `OREGONTRAIL` | `0x00000` | `0x323` | `0x330` | `-0xD` |
 | `UTRAVEL` | `0x00330` | `0x3F95` | `0x3FA0` | `-0xB` |
 | `URIVER` | `0x042D0` | `0x1BF4` | `0x1C00` | `-0xC` |
 | `UHUNT` | `0x05ED0` | `0x1C86` | `0x1C90` | `-0xA` |
@@ -35,15 +35,12 @@ python3 tools/verify_module_bytes.py /tmp/tp-build/OREGON.EXE /tmp/tp-build/OREG
 
 As of 2026-12-20:
 
-- **OK:** `URIVER`, `UTRAVEL`, `UHUNT`, `UARRIVAL`, `UMGMT`, `ULEARN`,
-  `USAVE`, `USETUP`, `UOPTIONS`, `UUI`, `UIMAGE` — entire module code
-  matches modulo link/data addresses.
-- **Linked units:** `UFONT`, `UPCX`, `UMEM`, `GRAPH`, `CRT` are OK;
-  `ULICENSE` differs (7-byte init stub at offset 0, original at `0x9E5`);
-  `SYSTEM` differs only in a DS-address data table; `UGLOBALS` is an extra
-  reconstruction-only unit.
-- **DIFF:** `OREGONTRAIL +0x128` only. See
-  `re/v21_data_layout_status.md` for the full table.
+- **OK:** every game module — `OREGONTRAIL`, `UTRAVEL`, `URIVER`,
+  `UHUNT`, `UARRIVAL`, `UMGMT`, `ULEARN`, `USAVE`, `USETUP`, `UOPTIONS`,
+  `UUI`, `UIMAGE` — matches modulo link/data addresses.
+- **Linked units:** `ULICENSE`, `UFONT`, `UPCX`, `UMEM`, `GRAPH`, `CRT` are
+  OK; `SYSTEM` differs only in a DS-address data table; `UGLOBALS` is an
+  extra reconstruction-only unit.
 - **Fixed 2026-12-20:** `UMEM.FindFirst` now takes `Attr: Word` (the ASM reads
   a word; `TSearchRec.Attr` stays `Byte`); `USETUP` nests the `QuitRequested`
   check inside `if DosError = 0`; `UOPTIONS` passes `PascalText`'s X/Y in the
@@ -68,8 +65,11 @@ As of 2026-12-20:
   `@Header`/`@ImageData` and the 8-byte DX:AX pointer pushes), and
   `WriteLn(#3#7)` became `WriteLn('^C')`. `UIMAGE`'s empty `begin end.`
   initialization block was removed; it had emitted a 7-byte empty far
-  procedure at `+0x4B5`. These make `UTRAVEL`, `UHUNT`, `UUI`, `UIMAGE`,
-  `USAVE`, `USETUP`, `UOPTIONS` and `UARRIVAL` byte-identical.
+  procedure at `+0x4B5`. `ULICENSE`'s `begin end.` was also removed and the
+  7-byte stub appended to `ULICENSE.ASM` at `0x9E5`; rebuilding
+  `ULICENSE.OBJ`/`ULICENSE.TPU` makes it exact and also removes the extra
+  unit-initializer call from `OREGONTRAIL`. Every game module is now
+  byte-identical.
 
 All units compile with the v2.1-wide `{$S-}` directive (v2.1 contains no
 runtime stack checks).  Verified against the v2.1 image:
@@ -77,15 +77,13 @@ runtime stack checks).  Verified against the v2.1 image:
 - **`ULEARN`** — exact (753/753 instructions).
 - **`UMGMT`** — exact (724/724) after adding the v2.1 `UUI.ReadHighScores` call.
 - **`URIVER`** — all 9 functions identical; size exact.
-- **`UTRAVEL`** — 45/46 functions identical, size exact (remaining function is
-  the song-file retry loop, which in v2.1 starts with `Status := 0`).
+- **`UTRAVEL`** — all 46 functions identical; size exact.
 - `UTRAVEL`/`UARRIVAL` now include the v2.1 `Status := 0` /
   `IOResultCode := 0` initialisers before their file-retry loops.
 
 Function-level status is produced by `tools/func_diff.py MODULE` (pairs the two
-annotated disassemblies function by function). `OREGONTRAIL`, `UTRAVEL`
-(one function), `UHUNT`, `UARRIVAL`, `USAVE`, `USETUP`, `UOPTIONS`, `UUI` and
-`UIMAGE` still contain unreconstructed v2.1 changes — the exact functions are
+annotated disassemblies function by function). Every game module is now
+byte-identical; the remaining work is the linked `SYSTEM`/`UGLOBALS` items — the exact functions are
 listed in [`DIFFERENCES.md`](DIFFERENCES.md).
 
 ## v2.1 data segment
@@ -132,7 +130,7 @@ instructions only, so this is a detail view rather than a module verdict):
 
 | Module | instructions | byte-identical | share |
 |---|---:|---:|---:|
-| `OREGONTRAIL` | 183 | 16 | 8.7% |
+| `OREGONTRAIL` | 181 | 181 | **100%** |
 | `UTRAVEL` | 5280 | 5280 | **100%** |
 | `URIVER` | 1934 | 1934 | **100%** |
 | `UHUNT` | 2412 | 2412 | **100%** |
@@ -143,12 +141,8 @@ instructions only, so this is a detail view rather than a module verdict):
 | `USETUP` | 2080 | 2080 | **100%** |
 | `UOPTIONS` | 1088 | 1088 | **100%** |
 | `UUI` | 6697 | 6697 | **100%** |
-| `UIMAGE` | 419 | 419 | **100%*** |
-| **TOTAL** | **26149** | **25982** | **99.36%** |
-
-\* `UIMAGE` matches at every annotated instruction, but the rebuilt module adds
-a 7-byte function after the original code ends, so the authoritative
-`tools/verify_module_bytes.py` verdict is DIFF.
+| `UIMAGE` | 419 | 419 | **100%** |
+| **TOTAL** | **26147** | **26147** | **100%** |
 
 ## What compiles today
 
@@ -168,18 +162,17 @@ TPC OREGON.PAS /GP
 ## Remaining work
 
 Current state (2026-12-20): the initialized DATA segment (`0x0000..0x157F`) is
-byte-identical; module code is byte-identical modulo link/data addresses for
-all game units except `OREGONTRAIL`. The full decompressed executable is still
-not byte-identical.
+byte-identical; every game module is byte-identical modulo link/data
+addresses, and instruction-level parity is 100%. The full decompressed
+executable is still not byte-identical.
 
 Priority order:
 
-1. **Remaining code delta**: `OREGONTRAIL +0x128`.
-2. **Remove the `UGLOBALS` init segment and fix `ULICENSE`.** `UGLOBALS` is a
-   reconstruction-only unit adding `0x135` bytes with no original counterpart;
-   `ULICENSE` emits its 7-byte init stub at offset 0 instead of the original
-   `0x9E5`. Together these are the main reason DATA links at `0x235C0`
-   instead of `0x23480` (`+0x140`).
+1. **Remove the `UGLOBALS` init segment.** `UGLOBALS` is a reconstruction-only
+   unit adding `0x135` bytes with no original counterpart; it is the main
+   reason DATA links at `0x235C0` instead of `0x23480` (`+0x140`).
+2. **`SYSTEM` data table.** The compiler-supplied `SYSTEM` code is exact, but
+   the table at `+0xCD3` contains DS-relative offsets (`0x156C` vs `0x2D80`).
 3. **Full-image verification.** Once modules and bases match, compare the
    rebuilt flat image against `re/oregon_v21_unpacked.bin` (size `0x24A00`,
    sha256 `8801bb4b…bdbb89e`). A byte-identical build must reproduce that size
@@ -215,9 +208,9 @@ the `UFONT` and `UPCX` modules are byte-identical to the image (verified with
 `cmp` on the linked segment).  The prebuilt `lib/*.TPU` / `lib/*.OBJ` files are
 used by the default `BUILD.BAT`; `BUILD.BAT /ASM` rebuilds them from `lib\*.ASM`.
 
-`ULICENSE` is not yet byte-identical: the default prebuilt TPU emits the
-7-byte empty unit-init stub at offset 0, while the original stub sits at
-`0x9E5`. The rest of the unit matches. See
+`ULICENSE` is now byte-identical: its `begin end.` was removed and the
+7-byte init stub was appended to `lib/ULICENSE.ASM` at `0x9E5`, then
+`ULICENSE.OBJ`/`ULICENSE.TPU` were rebuilt. See
 [`re/v21_data_layout_status.md`](../../re/v21_data_layout_status.md).
 
 `lib/UMEM.TPU` was rebuilt after correcting `FindFirst`'s attribute parameter

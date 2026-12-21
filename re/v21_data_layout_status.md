@@ -79,7 +79,7 @@ never masked.
 
 | module | compiled | span | verdict | first real difference (image vs rebuilt) |
 |---|---:|---:|---|---|
-| `OREGONTRAIL` | `0x32D` | `0x330` | DIFF | `+0x128`: image `55 89 e5 …` (function prologue) vs build `9a …` (far call) |
+| `OREGONTRAIL` | `0x323` | `0x330` | **OK** | none |
 | `UTRAVEL` | `0x3F95` | `0x3FA0` | **OK** | none |
 | `URIVER` | `0x1BF4` | `0x1C00` | **OK** | none |
 | `UHUNT` | `0x1C86` | `0x1C90` | **OK** | none |
@@ -92,10 +92,9 @@ never masked.
 | `UUI` | `0x48D8` | `0x48E0` | **OK** | none |
 | `UIMAGE` | `0x4B5` | `0x4C0` | **OK** | none |
 
-So `URIVER`, `UTRAVEL`, `UHUNT`, `UARRIVAL`, `UMGMT`, `ULEARN`, `USAVE`,
-`USETUP`, `UOPTIONS`, `UUI` and `UIMAGE` are byte-identical modulo
-link/data addresses. Only `OREGONTRAIL` remains. All game modules link at
-their target bases.
+Every game module is now byte-identical modulo link/data addresses. All game
+modules link at their target bases. Only the compiler-supplied `SYSTEM` data
+table and the extra `UGLOBALS` unit remain.
 
 ### Fixed 2026-12-20: three source-level deltas
 
@@ -181,6 +180,14 @@ their target bases.
     procedure at `+0x4B5`. The original UIMAGE has no initialization section;
     removing the `begin` makes `UIMAGE` fully byte-identical at `0x4B5`.
 
+11. **`ULICENSE` init stub placement.** The original ULICENSE has the 7-byte
+    empty init stub at `0x9E5` *after* the raw code. Removing the
+    `begin end.` from `ULICENSE.PAS` stops TPC emitting it at offset 0;
+    appending `55 89 E5 89 EC 5D CB` to `ULICENSE.ASM`, rebuilding
+    `ULICENSE.OBJ`/`ULICENSE.TPU`, makes `ULICENSE` fully byte-identical at
+    `0x9EC`. Removing the extra unit initializer also makes `OREGONTRAIL`
+    exact (`0x323`).
+
 No signedness mismatch was found in the remaining branch deltas;
 `DiskRetry` is a signed `Integer`, matching the original `jl` after
 `cmp [0x1a0e],6`.
@@ -189,7 +196,7 @@ No signedness mismatch was found in the remaining branch deltas;
 
 | module | compiled | span | verdict | note |
 |---|---:|---:|---|---|
-| `ULICENSE` | `0x9EC` | `0x9F0` | DIFF | 7-byte empty init stub emitted at offset 0; original stub is at `0x9E5` |
+| `ULICENSE` | `0x9EC` | `0x9F0` | **OK** | rebuilt with trailing init stub at `0x9E5` |
 | `UFONT` | `0x3210` | `0x3210` | **OK** | |
 | `UPCX` | `0x4DC0` | `0x4DC0` | **OK** | |
 | `UMEM` | `0x310` | `0x310` | **OK** | wrapper fixed: `FindFirst` `Attr` is `Word` |
@@ -209,17 +216,16 @@ The complete rebuilt flat image is **not** byte-identical yet:
 | | rebuilt | original |
 |---|---:|---:|
 | flat size | `0x26350` | `0x24A00` |
-| sha256 | `074b8157…7fb6` | `8801bb4b…bdbb89e` |
+| sha256 | `7f5813bd…c153` | `8801bb4b…bdbb89e` |
 | first raw diff | `0x10D` (relocated far-call segment `0x31c4` vs `0x31af`) | — |
 
 Reasons, in order:
 
 1. `UGLOBALS` is a reconstruction-only unit with a `0x135`-byte init segment
-   that has no counterpart in the original; `ULICENSE` also emits its 7-byte
-   init stub at the wrong end. DATA therefore lands at `0x235C0` instead of
-   `0x23480` (`+0x140`).
-2. The remaining `OREGONTRAIL` code difference and the linked-unit issues
-   listed above.
+   that has no counterpart in the original. DATA therefore lands at `0x235C0`
+   instead of `0x23480` (`+0x140`).
+2. The compiler-supplied `SYSTEM` data table contains DS-relative offsets
+   (`0x156C` vs `0x2D80`) at `+0xCD3`.
 
 The DATA content itself is already exact; fixing the module code/size deltas is
 what remains before a byte-identical executable build.

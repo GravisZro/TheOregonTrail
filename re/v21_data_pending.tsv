@@ -1,4 +1,5 @@
 # DATA+0x0000..0x157F is LOCKED and byte-identical in the current v2.1 build.
 # There is no pending DATA block.
 # See re/v21_data_layout_status.md for the module code byte-parity table.
-# Next work: OREGONTRAIL (+0x128). All other game units are byte-identical.
+# All game modules are byte-identical. Next: remove the UGLOBALS init segment
+# and normalize the SYSTEM +0xCD3 data table.

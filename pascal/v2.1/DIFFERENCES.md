@@ -10,7 +10,8 @@ Both are LZEXE v0.91 compressed in the shipped releases
 
 > **Current verification status (2026-12-20).** The v2.1 initialized DATA
 > segment (`0x0000..0x157F`) is byte-identical. Module code is byte-identical
-> modulo link/data addresses for every game unit except `OREGONTRAIL`; see
+> modulo link/data addresses for every game module; only the linked
+> `SYSTEM`/`UGLOBALS` items remain. See
 > [`re/v21_data_layout_status.md`](../../re/v21_data_layout_status.md) for the
 > per-module table and first differences. The full decompressed image is not
 > byte-identical yet. Use `tools/verify_module_bytes.py` to reproduce the
@@ -181,8 +182,8 @@ module growth.
 
 ## Not yet applied
 
-`OREGONTRAIL` still needs the per-function edits above. Every other game unit
-is byte-identical modulo link/data addresses
+Every game module is byte-identical modulo link/data addresses. Only the
+linked `SYSTEM` data table and the extra `UGLOBALS` unit remain.
 in the 2026-12-20 build.
 
 ## `UOPTIONS` main menu detail (v2.1 `0x0F8C`)
