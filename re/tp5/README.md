@@ -66,3 +66,32 @@ DATA/BSS base. Candidate areas are the code that emits `DATA`/`HEAP` map
 lines and the "Data segment too large" check. Ghidra/radare2 can be used on
 `other/compiler/TPC.EXE`; the generated disassembly is reproducible with
 `analyze.py`.
+
+## BSS block identification (v2.1)
+
+Temporary public markers were inserted at the start of each game unit's BSS
+and referenced from `OREGON.PAS`. In the resulting MAP:
+
+```text
+0x1572  MK_UTRAVEL
+0x1574  MK_URIVER
+0x1576  MK_UHUNT
+0x1578  MK_UARRIVAL
+0x157A  MK_UMGMT
+0x157C  MK_ULEARN
+0x157E  MK_USAVE
+0x1680  MK_USETUP      <- 0x100 gap after USAVE
+0x1682  MK_UOPTIONS
+0x1684  MK_UUI
+0x1686  MK_UIMAGE
+0x1688  G_1572
+```
+
+Markers for `UPCX`, `UFONT`, `UMEM` and `ULICENSE` land at `0x1C12+`,
+after `UGLOBALS`.
+
+So the `0x100` block is **not** a game unit and **not** one of the reconstructed
+libraries. It is exactly `0x100` bytes and sits between `USAVE` and `USETUP`;
+this strongly points at the SYSTEM unit's runtime I/O BSS (`Input`/`Output`
+buffers), which Turbo Pascal supplies. The TP5 disassembly work should confirm
+whether the linker can be induced to place it after the game BSS.
