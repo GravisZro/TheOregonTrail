@@ -627,3 +627,16 @@ cannot close it; the global block must be allocated in the program-BSS region
 - TP 5.0 cannot produce the original ULICENSE TPU from source. The language
   identification and the Turbo Pascal reconstruction are in
   `re/tp5/README.md` and `re/tp5/src/`.
+
+## 2026-12-21: remaining byte-identity blocker
+
+The raw image still differs in `1032` bytes. The dominant cause is the missing
+library BSS. Controlled experiments show TP 5.0 allocates a unit's BSS only
+when the data is referenced (dead-data elimination), and lays the blocks out
+contiguously in reverse `uses` order.
+
+The original `ULICENSE`/`UFONT`/`UPCX` BSS is not referenced by the game code,
+but their original `{$L}` objects carried relocations to it, so the linker
+allocated it. Our reconstructed `lib/*.ASM` objects use absolute offsets with
+no relocations and are skipped. Rebuilding those objects with symbolic data
+references is the next step.

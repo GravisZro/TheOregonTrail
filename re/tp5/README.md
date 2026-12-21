@@ -218,3 +218,27 @@ functional reconstruction, not a byte-identical reimplementation of
 The original `ULICENSE` layout therefore points at a patched compiler or a
 TPU post-process. The validated fallback remains the deterministic 12-byte
 `OREGONTRAIL` call/prologue swap.
+
+## BSS allocation rule (2026-12-21)
+
+Controlled TPU experiments show that TP 5.0 (and TP 6.0) allocate a unit's BSS
+only when the data is actually referenced:
+
+- a unit whose procedure is used but whose `var` is never referenced gets no
+  BSS block (`P.PAS` data stays at `0x484`);
+- referencing the variable (directly, or via an `absolute` alias that is then
+  used) allocates the whole block;
+- the blocks are laid out contiguously in **reverse `uses` order**.
+
+Example: units `A`/`B`/`C` with BSS `0x100`/`0x200`/`0x300` and `uses A, B, C`
+place `C` at `0x3C`, `B` at `0x33C`, `A` at `0x53C`.
+
+The original v2.1 library BSS (`UPCX` `0x213D..0x3B52`, `UFONT`
+`0x1D20..0x213C`, `ULICENSE` `0x1B14..0x1D1F`) is not referenced by the game
+code, yet it is present. The original `{$L}` objects carried relocations to
+their data, which marked it used. Our reconstructed `lib/*.ASM` objects use
+raw absolute offsets with no relocations, so the linker skips the BSS.
+
+This is the remaining blocker for byte identity. The next step is to rebuild
+the library ASM objects with symbolic data references (`EXTRN` + relocations)
+so the linker allocates the original BSS blocks at the original offsets.
