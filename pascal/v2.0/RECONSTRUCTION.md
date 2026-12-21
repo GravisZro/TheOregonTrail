@@ -232,3 +232,17 @@ The block still needs to move to DATA+`0x0000`. The remaining duplicate
 initialized data belongs to `UTRAVEL`, `URIVER`, `UHUNT`, `UARRIVAL`,
 `USETUP`, and `UOPTIONS`; absorbing those constant blocks the same way will
 move the global block to the start and make the initialized DATA image match.
+
+### Key data finding: UPCX.CDATA is the original DS image
+
+The exact `0x1400`-byte initialized DS image already exists as
+`pcx_toolkit/UPCX.PAS` `CDATA: array[0..$13FF] of Byte`. In the current build
+it is the block at DATA+`0x0738` whose first `0x1400` bytes match
+`re/oregon_unpacked.bin` perfectly.
+
+`UGLOBALS` currently emits a second copy at DATA+`0x1D82`, and the remaining
+unit constants emit further copies before `CDATA`. The shortest path to an
+exact initialized image is therefore to make `UPCX.CDATA` the first/only
+initialized block and turn both the unit constants and the `UGLOBALS` slices
+into aliases into it, rather than maintaining a separate global constant
+block.
