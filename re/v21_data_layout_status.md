@@ -555,3 +555,30 @@ the `0x1580` DATA prefix and flat size.
 
 All module spans and the initialized DATA image stay exact, and all modules
 except `OREGONTRAIL` remain byte-identical modulo link/data addresses.
+
+### BSS link-order investigation
+
+A minimal program using the full v2.1 unit set places `UGLOBALS` first in
+DATA: `Ofs(G_1693) = 0x15D`, i.e. exactly the unit-relative packed offset.
+So the packed layout is correct; only the unit's link position differs in the
+real `OREGON` build.
+
+Incremental measurements (program constant `Ofs(G_1693)`):
+
+| units linked | `G_1693` |
+|---|---:|
+| `UGlobals` only | `0x25D` |
+| `+ Crt` | `0x271` |
+| `+ Graph` | `0x451` |
+| `+ UMem/UPCX/UFont` | `0x451` |
+
+`GRAPH` alone can contribute `0x1E0` of BSS and `CRT` `0x14` when they are
+linked before `UGLOBALS`. In the real build `UGLOBALS` links after `UIMAGE`,
+leaving `0x100` of other BSS before it.
+
+Reordering `UGlobals` in `OREGON.PAS`'s `uses` clause changed the shift from
+`+0x2FA` (first) to `+0x100` (middle/last). Moving it to the front of
+`UTRAVEL.PAS`'s own `uses` clause did not move it past `UIMAGE` in the MAP.
+
+Next: force `UGLOBALS` ahead of `UIMAGE`/the library BSS in link order, or make
+one of those units depend on `UGLOBALS` so its block is allocated first.
