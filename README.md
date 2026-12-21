@@ -41,9 +41,7 @@ emulator.
     guide in `pascal/v2.0/README.md`.
   - `pascal/v2.1/` — v2.1 source tree. Its initialized DATA segment is
     byte-identical; module code is byte-identical modulo link/data addresses
-    for `URIVER`, `UTRAVEL`, `UHUNT`, `UARRIVAL`, `UMGMT`, `ULEARN`, `USAVE`,
-    `USETUP`, `UOPTIONS` and `UUI`, while `OREGONTRAIL` and `UIMAGE` still
-    differ. See
+    for every game unit except `OREGONTRAIL`. See
     `pascal/v2.1/README.md` and `re/v21_data_layout_status.md`.
 - `src/` — C++/SDL reconstruction, organised one C++ module per Pascal unit:
   - `ugdata.{h,cpp}` — reconstructed `UGDATA.PAS`: shared tables, Real48

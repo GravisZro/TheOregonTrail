@@ -22,7 +22,7 @@ Sizes below are the current 2026-12-20 build; they supersede the earlier table.
 | `USAVE` | `0x0CC40` | `0x358` | `0x360` | `-0x8` |
 | `USETUP` | `0x0CFA0` | `0x2359` | `0x2360` | `-0x7` |
 | `UOPTIONS` | `0x0F300` | `0x1112` | `0x1120` | `-0xE` |
-| `UIMAGE` | `0x14D00` | `0x4BC` | `0x4C0` | `-0x4` |
+| `UIMAGE` | `0x14D00` | `0x4B5` | `0x4C0` | `-0xB` |
 | `UUI` | `0x10420` | `0x48D8` | `0x48E0` | `-0x8` |
 
 Module code byte parity (modulo far-call targets and DS-relative addresses) is
@@ -36,13 +36,13 @@ python3 tools/verify_module_bytes.py /tmp/tp-build/OREGON.EXE /tmp/tp-build/OREG
 As of 2026-12-20:
 
 - **OK:** `URIVER`, `UTRAVEL`, `UHUNT`, `UARRIVAL`, `UMGMT`, `ULEARN`,
-  `USAVE`, `USETUP`, `UOPTIONS`, `UUI` — entire module code matches modulo
-  link/data addresses.
+  `USAVE`, `USETUP`, `UOPTIONS`, `UUI`, `UIMAGE` — entire module code
+  matches modulo link/data addresses.
 - **Linked units:** `UFONT`, `UPCX`, `UMEM`, `GRAPH`, `CRT` are OK;
   `ULICENSE` differs (7-byte init stub at offset 0, original at `0x9E5`);
   `SYSTEM` differs only in a DS-address data table; `UGLOBALS` is an extra
   reconstruction-only unit.
-- **DIFF:** `OREGONTRAIL +0x128` and `UIMAGE +0x4B5`. See
+- **DIFF:** `OREGONTRAIL +0x128` only. See
   `re/v21_data_layout_status.md` for the full table.
 - **Fixed 2026-12-20:** `UMEM.FindFirst` now takes `Attr: Word` (the ASM reads
   a word; `TSearchRec.Attr` stays `Byte`); `USETUP` nests the `QuitRequested`
@@ -66,8 +66,10 @@ As of 2026-12-20:
   rebuilt so
   `GetImageHeader`/`LoadImage` take value `Pointer` parameters (allowing
   `@Header`/`@ImageData` and the 8-byte DX:AX pointer pushes), and
-  `WriteLn(#3#7)` became `WriteLn('^C')`. These make `UTRAVEL`, `UHUNT`,
-  `UUI`, `USAVE`, `USETUP`, `UOPTIONS` and `UARRIVAL` byte-identical.
+  `WriteLn(#3#7)` became `WriteLn('^C')`. `UIMAGE`'s empty `begin end.`
+  initialization block was removed; it had emitted a 7-byte empty far
+  procedure at `+0x4B5`. These make `UTRAVEL`, `UHUNT`, `UUI`, `UIMAGE`,
+  `USAVE`, `USETUP`, `UOPTIONS` and `UARRIVAL` byte-identical.
 
 All units compile with the v2.1-wide `{$S-}` directive (v2.1 contains no
 runtime stack checks).  Verified against the v2.1 image:
@@ -123,14 +125,14 @@ so the image counts are slightly higher than the annotated counts.
 | `USETUP` | 3573 | 3576 | 3573 | 99.9% |
 | `UOPTIONS` | 1819 | 1826 | 1819 | 99.6% |
 | `UUI` | 7227 | 7232 | 7224 | 99.9% |
-| `UIMAGE` | 483 | 483 | 478 | 99.0% |
+| `UIMAGE` | 478 | 483 | 478 | 99.0% |
 
 Per-instruction byte equality (`tools/true_code_diff.py`; annotated
 instructions only, so this is a detail view rather than a module verdict):
 
 | Module | instructions | byte-identical | share |
 |---|---:|---:|---:|
-| `OREGONTRAIL` | 186 | 12 | 6.5% |
+| `OREGONTRAIL` | 183 | 16 | 8.7% |
 | `UTRAVEL` | 5280 | 5280 | **100%** |
 | `URIVER` | 1934 | 1934 | **100%** |
 | `UHUNT` | 2412 | 2412 | **100%** |
@@ -142,7 +144,7 @@ instructions only, so this is a detail view rather than a module verdict):
 | `UOPTIONS` | 1088 | 1088 | **100%** |
 | `UUI` | 6697 | 6697 | **100%** |
 | `UIMAGE` | 419 | 419 | **100%*** |
-| **TOTAL** | **26152** | **25978** | **99.33%** |
+| **TOTAL** | **26149** | **25982** | **99.36%** |
 
 \* `UIMAGE` matches at every annotated instruction, but the rebuilt module adds
 a 7-byte function after the original code ends, so the authoritative
@@ -167,13 +169,12 @@ TPC OREGON.PAS /GP
 
 Current state (2026-12-20): the initialized DATA segment (`0x0000..0x157F`) is
 byte-identical; module code is byte-identical modulo link/data addresses for
-`URIVER`, `UTRAVEL`, `UHUNT`, `UARRIVAL`, `UMGMT`, `ULEARN`, `USAVE`, `USETUP`,
-`UOPTIONS` and `UUI`. The full decompressed executable is still not
-byte-identical.
+all game units except `OREGONTRAIL`. The full decompressed executable is still
+not byte-identical.
 
 Priority order:
 
-1. **Remaining code deltas**: `OREGONTRAIL +0x128`, `UIMAGE +0x4B5`.
+1. **Remaining code delta**: `OREGONTRAIL +0x128`.
 2. **Remove the `UGLOBALS` init segment and fix `ULICENSE`.** `UGLOBALS` is a
    reconstruction-only unit adding `0x135` bytes with no original counterpart;
    `ULICENSE` emits its 7-byte init stub at offset 0 instead of the original

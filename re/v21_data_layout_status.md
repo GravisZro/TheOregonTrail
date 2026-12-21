@@ -90,12 +90,12 @@ never masked.
 | `USETUP` | `0x2359` | `0x2360` | **OK** | none |
 | `UOPTIONS` | `0x1112` | `0x1120` | **OK** | none |
 | `UUI` | `0x48D8` | `0x48E0` | **OK** | none |
-| `UIMAGE` | `0x4BC` | `0x4C0` | DIFF | `+0x4B5`: image padding zeros vs rebuilt 7-byte prologue/epilogue |
+| `UIMAGE` | `0x4B5` | `0x4C0` | **OK** | none |
 
 So `URIVER`, `UTRAVEL`, `UHUNT`, `UARRIVAL`, `UMGMT`, `ULEARN`, `USAVE`,
-`USETUP`, `UOPTIONS` and `UUI` are byte-identical modulo link/data addresses.
-`OREGONTRAIL` and `UIMAGE` remain. All game modules link at their target
-bases.
+`USETUP`, `UOPTIONS`, `UUI` and `UIMAGE` are byte-identical modulo
+link/data addresses. Only `OREGONTRAIL` remains. All game modules link at
+their target bases.
 
 ### Fixed 2026-12-20: three source-level deltas
 
@@ -176,6 +176,11 @@ bases.
    pushes. Changing `WriteLn(#3#7)` to `WriteLn('^C')` fixes the last string
    bytes. `UUI` is now fully byte-identical at `0x48D8`.
 
+10. **`UIMAGE` empty unit initialization.** `UIMAGE.PAS` ended with an empty
+    `begin end.` initialization block, which emitted a 7-byte empty far
+    procedure at `+0x4B5`. The original UIMAGE has no initialization section;
+    removing the `begin` makes `UIMAGE` fully byte-identical at `0x4B5`.
+
 No signedness mismatch was found in the remaining branch deltas;
 `DiskRetry` is a signed `Integer`, matching the original `jl` after
 `cmp [0x1a0e],6`.
@@ -204,7 +209,7 @@ The complete rebuilt flat image is **not** byte-identical yet:
 | | rebuilt | original |
 |---|---:|---:|
 | flat size | `0x26350` | `0x24A00` |
-| sha256 | `be46c529…ffc0` | `8801bb4b…bdbb89e` |
+| sha256 | `074b8157…7fb6` | `8801bb4b…bdbb89e` |
 | first raw diff | `0x10D` (relocated far-call segment `0x31c4` vs `0x31af`) | — |
 
 Reasons, in order:
@@ -213,8 +218,8 @@ Reasons, in order:
    that has no counterpart in the original; `ULICENSE` also emits its 7-byte
    init stub at the wrong end. DATA therefore lands at `0x235C0` instead of
    `0x23480` (`+0x140`).
-2. The remaining `OREGONTRAIL`/`UIMAGE` code differences and the linked-unit
-   issues listed above.
+2. The remaining `OREGONTRAIL` code difference and the linked-unit issues
+   listed above.
 
 The DATA content itself is already exact; fixing the module code/size deltas is
 what remains before a byte-identical executable build.

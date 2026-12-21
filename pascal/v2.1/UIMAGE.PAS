@@ -372,5 +372,4 @@ begin
   Code := UPCX.FreeImage(ImageData);
 end;
 
-begin
 end.
