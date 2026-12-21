@@ -292,3 +292,26 @@ now alias slices of `UPCX.CDATA`:
 
 Only the UARRIVAL, USETUP, and residual UUI constant blocks remain before
 the canonical image. Absorbing those will place it at DATA+`0x0000`.
+
+## 2026-12-21: UARRIVAL/USETUP/UFONT absorbed; DATA prefix exact
+
+- UARRIVAL's rect/pattern/trade/item/price tables now alias CDATA slices.
+- USETUP's suggested names, store X, image rects, and empty save record alias
+  CDATA slices.
+- UFONT's `VersionChars` aliases the `'1.01'` bytes already present at
+  CDATA+`0x0EBA`; `BUILD.BAT` compiles UPCX before UFONT so the dependency is
+  available.
+
+Result:
+
+- `DATA+0x0000..0x13FF` is now **byte-identical** to
+  `re/oregon_unpacked.bin`.
+- The canonical CDATA image starts at DATA+`0x0000`.
+- All game modules verify byte-identical modulo link/data addresses.
+- Flat image is `0x239A0`; DATA file length is `0x1690`.
+
+The remaining `0x290` file bytes after `DS:0x1400` are duplicate linked
+library data (font/Graph tables) emitted by the prebuilt library units.
+`SYSTEM` still differs at `+0xB79`, where its runtime table points into that
+post-`0x1400` area. Removing the duplicate library data is the remaining
+step for full-file parity; the initialized DS image itself now matches.

@@ -15,6 +15,8 @@ unit UFONT;
 
 interface
 
+uses UPCX;
+
 function Initialize(Mode: Word): Integer;
 function GetCurrentMode: Integer;
 function SetDisplayMode(Mode: Word): Integer;
@@ -40,10 +42,8 @@ function DrawString(var Text: string; XPos, YPos: Word): Integer;
 
 implementation
 
-const
-  VersionChars: array[0..4] of Char = ('1', '.', '0', '1', #0);
-
 var
+  VersionChars: array[0..4] of Char absolute UPCX.G_0EBA;
   U: array[0..$C6D] of Byte;
 
 {$L UFONT.OBJ}

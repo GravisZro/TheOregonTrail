@@ -148,54 +148,21 @@ const
   S_RaftInstr2 = 'After passing the third direction sign, land your raft at the trail to the Willamette Valley.';
   S_FloatPcc = 'float.pcc';
 
-  AnimRects: array[0..13] of TClipRect = (
-    (A: 148; B: 85; C: 20; D: 1),
-    (A: 140; B: 83; C: 32; D: 1),
-    (A: 140; B: 81; C: 36; D: 1),
-    (A: 140; B: 79; C: 40; D: 1),
-    (A: 144; B: 77; C: 40; D: 1),
-    (A: 148; B: 75; C: 36; D: 1),
-    (A: 148; B: 73; C: 36; D: 1),
-    (A: 148; B: 66; C: 32; D: 6),
-    (A: 148; B: 64; C: 32; D: 1),
-    (A: 152; B: 60; C: 24; D: 3),
-    (A: 188; B: 59; C: 20; D: 9),
-    (A: 188; B: 70; C: 20; D: 9),
-    (A: 80; B: 68; C: 24; D: 23),
-    (A: 108; B: 67; C: 28; D: 31)
-  );
-  AnimRectsTail: array[0..4] of TClipRect = (
-    (A: 188; B: 83; C: 12; D: 5),
-    (A: 188; B: 83; C: 16; D: 9),
-    (A: 188; B: 83; C: 20; D: 13),
-    (A: 188; B: 83; C: 20; D: 17),
-    (A: 180; B: 83; C: 28; D: 22)
-  );
-
-  WaveX: array[0..9] of Integer = (8, 0, 0, 0, 4, 8, 8, 8, 8, 12);
-  WaveY: array[0..9] of Integer = (23, 21, 19, 17, 15, 13, 11, 9, 2, 0);
-  PatternA: array[0..5] of Integer = (0, 95, 190, 0, 0, 0);
-  PatternB: array[0..5] of Integer = (98, 200, 319, 89, 319, 200);
-
-  TradeRect1: TClipRect = (A: 0; B: 0; C: 53; D: 32);
-  TradeRect2: TClipRect = (A: 59; B: 0; C: 45; D: 44);
-  TradeRect3: TClipRect = (A: 109; B: 0; C: 71; D: 49);
-  TradeRect4: TClipRect = (A: 67; B: 51; C: 79; D: 41);
-
-  ItemNames: array[0..6] of string[6] = (
-    'ox', 'set', 'box', 'wheel', 'axle', 'tongue', 'pound'
-  );
-  ItemSuffix: array[0..6] of string[2] = (
-    'en', 's', 'es', 's', 's', 's', 's'
-  );
-  BasePrices: array[0..6] of Real = (
-    20.0, 10.0, 2.0, 10.0, 10.0, 10.0, 0.2
-  );
-  EmptyScore: array[0..17] of Byte = (
-    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,$FF,$7F
-  );
-
 var
+  AnimRects: array[0..13] of TClipRect absolute UPCX.G_0522;
+  AnimRectsTail: array[0..4] of TClipRect absolute UPCX.G_0592;
+  WaveX: array[0..9] of Integer absolute UPCX.G_05BA;
+  WaveY: array[0..9] of Integer absolute UPCX.G_05CE;
+  PatternA: array[0..5] of Integer absolute UPCX.G_05EE;
+  PatternB: array[0..5] of Integer absolute UPCX.G_05E2;
+  TradeRect1: TClipRect absolute UPCX.G_0DD0;
+  TradeRect2: TClipRect absolute UPCX.G_0DC8;
+  TradeRect3: TClipRect absolute UPCX.G_0DB0;
+  TradeRect4: TClipRect absolute UPCX.G_0DC0;
+  ItemNames: array[0..6] of string[6] absolute UPCX.G_04DA;
+  ItemSuffix: array[0..6] of string[2] absolute UPCX.G_050B;
+  BasePrices: array[0..6] of Real absolute UPCX.G_06A2;
+  EmptyScore: array[0..17] of Byte absolute UPCX.G_03C6;
   GraphicsColourFlag: Byte absolute UGlobals.G_179A;
   ShowSuppliesFlag: Byte absolute UPCX.G_04D8;
   LocationPrompt: string absolute UPCX.G_0684;

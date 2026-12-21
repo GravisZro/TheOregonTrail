@@ -86,7 +86,7 @@ const
   ChoicePrefix = '1-';
 var
   AnimRects: array[0..3] of TClipRect absolute UPCX.G_005A;
-  RiverInfo: array[0..3] of TRiverInfo absolute UPCX.G_007A;
+  RiverInfo: array[0..3] of TRiverInfo absolute UPCX.G_0032;
   { Shared data-segment variables used by this unit. }
   ScreenMargin: Word absolute UPCX.G_06A0;
   HeaderTop: Word absolute UPCX.G_069E;

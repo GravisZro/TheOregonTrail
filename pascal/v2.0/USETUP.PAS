@@ -111,31 +111,11 @@ const
   YesChoice = 'Y';
   EmptyPrefix = '';
 
-  SuggestedNames: array[0..9] of string[5] = (
-    'Zeke', 'Jed', 'Anna', 'Mary', 'Joey',
-    'Beth', 'John', 'Sara', 'Henry', 'Emily'
-  );
-
-  StoreX: Word = 75;  { DS:0x0636 }
-
-  ImageRects: array[0..5] of TClipRect = (
-    (A: 200; B: 0; C: 48; D: 109),   { DS:0x0da8 }
-    (A: 109; B: 0; C: 71; D: 49),    { DS:0x0db0 }
-    (A: 0; B: 49; C: 60; D: 36),     { DS:0x0db8 }
-    (A: 67; B: 51; C: 79; D: 41),    { DS:0x0dc0 }
-    (A: 59; B: 0; C: 45; D: 44),     { DS:0x0dc8 }
-    (A: 0; B: 0; C: 53; D: 32)       { DS:0x0dd0 }
-  );
-
-  EmptySaveRecord: array[0..142] of Byte = (
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-  );
-
 var
+  SuggestedNames: array[0..9] of string[5] absolute UPCX.G_05FA;
+  StoreX: Word absolute UPCX.G_0636;
+  ImageRects: array[0..5] of TClipRect absolute UPCX.G_0DA8;
+  EmptySaveRecord: array[0..142] of Byte absolute UPCX.G_0439;
   { Shared data-segment state. }
   FamilyNames: array[0..4] of string[10] absolute UGlobals.G_1589;
   LocationPrompt: string absolute UPCX.G_0684;
