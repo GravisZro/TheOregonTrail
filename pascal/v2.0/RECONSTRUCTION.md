@@ -335,3 +335,20 @@ Result:
 The reference `re/oregon_unpacked.bin` is `0x23830` because it also contains
 the `0x120`-byte relocated LZEXE stub after the load image. The reconstructed
 load image itself is complete at `0x23710`.
+
+## 2026-12-21: BSS base fixed by unit link order
+
+Moving `UGlobals` to the **end** of `OREGON.PAS`'s `uses` clause changes the
+unit link order so the `UGLOBALS` BSS block is allocated first:
+
+```text
+G_1400: DS:0x4E66 -> DS:0x1400
+G_1520: DS:0x4F86 -> DS:0x1520
+```
+
+This confirms the link/BSS addresses depend on source unit order, not just
+the declarations. Raw flat-image differences dropped from `4901` to `1473`
+while all modules still verify byte-identical modulo link/data addresses.
+
+The remaining diffs are far-call/function-offset link values that the module
+verifier masks; the modular code and initialized data are exact.
