@@ -168,7 +168,7 @@ var
   InputChar: Byte absolute UGlobals.G_1A0A;
   GraphicsColourFlag: Byte absolute UGlobals.G_1A10;
   SaveName: string absolute UGlobals.G_158C;
-  SaveState: TSaveState absolute UGlobals.G_17FD;
+  SaveState: TSaveState absolute UGlobals.Pad17FD;
   Thresholds: array[0..14] of Real absolute UGlobals.G_188E;
   SavedY: Word absolute UGlobals.G_16C8;
 
@@ -613,8 +613,8 @@ begin
   ClothingCount := 0;
   Ammunition := 0;
   WheelParts := 0;
-  AxleParts := 0;
   TongueParts := 0;
+  AxleParts := 0;
   TotalBill := 0.0;
   OpenStore;
   UImage.FreeImage(SuppliesImage);

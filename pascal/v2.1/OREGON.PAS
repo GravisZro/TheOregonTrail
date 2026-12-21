@@ -4,7 +4,7 @@ program OregonTrail;
 { Keep enough TP heap for image buffers while leaving DOS-conventional memory
   free for UFONT's file/font allocations (the default 640K heap request makes
   DOS hand the entire arena to the program, so INT 21h/AH=48h fails). }
-{$M 65520,0,163840}
+{$M 40000,0,163840}
 
 { Reconstructed from image module 0x00000 (main menu and top-level loop).
   Original module entry is 0x00000:0x010a. }

@@ -606,16 +606,24 @@ region, i.e. in the runtime/library BSS area. Reordering `uses` therefore
 cannot close it; the global block must be allocated in the program-BSS region
 (or the intervening runtime BSS must move after it).
 
-## 2026-12-21: module parity complete
+## 2026-12-21: module parity modulo addresses; raw image still differs
 
 - `USAVE.GameName` was the `+0x100` BSS gap. It now aliases
   `UGlobals.G_16DA`, so `G_1572 = 0x1572` and `G_1693 = 0x1693`.
 - `OREGONTRAIL`'s ULICENSE init call is moved before the main prologue by
   `tools/fix_v21_init.py`. After the swap, `OREGONTRAIL` verifies `803/803`
   and every original module verifies `OK` in both normal and `--linked` mode.
-- Final clean build: flat `0x24A00`, sha256 `05098767…e254b`, 1035 raw
-  differences (all masked link/data addresses). `UGLOBALS` is the only
-  extra reconstruction-only unit (0 bytes of code).
+- **This is not byte identity.** A raw comparison of the relocated flat image
+  against `re/oregon_v21_unpacked.bin` still differs in `1032` bytes. The
+  verifier masks far-call targets and DS-relative operands.
+- Dominant remaining gap: the original `ULICENSE` owns a data block starting
+  at `DS:0x1D09`; our unit declares none, so the library BSS
+  (`UPCX`/`GRAPH`/`CRT`/`SYSTEM`) is `0x20CC` lower. The original stack is
+  `SS=0x274A`; ours is `0x253E`.
+- Fixed 2026-12-21: `USETUP` initialised `WheelParts`, `TongueParts`,
+  `AxleParts` in that order, and `USETUP.SaveState` aliases `Pad17FD`
+  (`0x17FC`), not `G_17FD`. Stack size corrected to `0x9C40`
+  (`{$M 40000,...}`).
 - TP 5.0 cannot produce the original ULICENSE TPU from source. The language
   identification and the Turbo Pascal reconstruction are in
   `re/tp5/README.md` and `re/tp5/src/`.

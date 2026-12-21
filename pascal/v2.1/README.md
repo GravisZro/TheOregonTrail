@@ -170,23 +170,34 @@ TPC OREGON.PAS /GP
 
 The initialized DATA segment (`0x0000..0x157F`) is byte-identical, DATA links
 at the original `0x23480`, every module span is exact, and every original
-module verifies byte-identical modulo link/data addresses. The flat image is
-exactly `0x24A00`.
+module verifies byte-identical **modulo masked link/data addresses**.
 
-Final clean build:
+That is not the same as a byte-identical executable. A raw comparison of the
+relocated flat image against `re/oregon_v21_unpacked.bin` still differs in
+`1032` bytes (after applying the reference's `0x1010` relocation base). The
+module verifier masks far-call targets and DS-relative operands, so it reports
+`OK` even where the raw bytes differ.
 
-```text
-OREGONTRAIL  803/803  OK   (after tools/fix_v21_init.py)
-ULICENSE     2540/2540 OK
-SYSTEM       6793/6793 OK
-...          all modules OK
-flat         0x24A00  sha256 05098767...e254b  (1035 masked link/data diffs)
-```
+Remaining raw differences:
 
-The only extra unit is `UGLOBALS` (0 bytes of code), which exists only for the
-verifier's bookkeeping.
+1. **ULICENSE data block.** The original `ULICENSE` unit owns a data/BSS block
+   (the licence buffer) starting at `DS:0x1D09`. Our `ULICENSE.PAS` declares
+   no data, so the statically linked library BSS (`UPCX`/`GRAPH`/`CRT`/
+   `SYSTEM`) lands `0x20CC` lower than the original. The original stack is at
+   `SS=0x274A`; ours is at `0x253E`. This is the dominant remaining gap.
+2. **Link-address operands** that follow from (1) and from the different
+   absolute segment bases.
 
-The two remaining work items from 2026-12-20 are done:
+Two real content differences were found and fixed on 2026-12-21:
+
+- `USETUP` initialised `AxleParts`/`TongueParts` in the wrong order. The
+  original order is `WheelParts`, `TongueParts`, `AxleParts`.
+- `USETUP.SaveState` aliased `G_17FD`; the original writes the save record
+  from `DS:0x17FC`, so it now aliases `Pad17FD`.
+
+The stack size is also corrected to the original `0x9C40` (`{$M 40000,...}`).
+
+The 2026-12-20 work items are otherwise done:
 
 1. The `UGLOBALS` BSS block is back at the original offsets after
    `USAVE.GameName` was aliased to `UGlobals.G_16DA`.
@@ -196,6 +207,10 @@ The two remaining work items from 2026-12-20 are done:
 TP 5.0 cannot emit the original ULICENSE TPU from source; see
 `re/tp5/README.md` and `re/tp5/src/` for the language identification and the
 Turbo Pascal reconstruction.
+
+Next step for full byte identity: reconstruct the `ULICENSE` data block and
+get the linker to place it before the library BSS, then re-check the raw
+`cmp`.
 
 `re/oregon_v21_unpacked.bin` and `re/oregon_v21_annotated.asm` provide the
 reference, and `tools/extract_lzexe.py` / `tools/disassemble.py v21` regenerate
