@@ -665,3 +665,24 @@ The only remaining offset error is `BDATA +1`: TP 5.0 word-aligns the UPCX
 data block, while the original starts it at the odd address `0x213D`. That
 +1 propagates to the ~1540 UPCX data operands, so the raw diff is `3300`.
 Fixing the alignment should leave only the game/link-address residue.
+
+## 2026-12-21: 45 raw bytes remain
+
+The library BSS reconstruction (public data blocks, relocatable ASMs, the
+2-byte UIMAGE block and the UMEM pad) plus the source fixes brings the
+relocated raw image to **45 differing bytes**, down from 6531 unrelocated /
+1032 relocated.
+
+All 45 are far-call offsets to the SYSTEM `Move` routine:
+
+```text
+original:  lcall SYSTEM:025D   (simple forward Move)
+rebuilt:   lcall SYSTEM:19B7   (overlap-safe Move)
+```
+
+The source already uses an explicit `Move(...)`; `{$V-}`, `{$R-}`, `{$B-}`
+and `{$I-}` do not change the choice. It is a TPC codegen/revision difference,
+not a source construct.
+
+Remaining options: a compiler revision/patch that selects the simple `Move`,
+or a post-link adjustment of the 45 call offsets.
