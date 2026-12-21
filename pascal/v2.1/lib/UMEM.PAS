@@ -20,7 +20,6 @@ type
 
 var
   DosError: Integer;
-  BssPad: array[0..$89] of Byte;
 
 function DiskFree(Drive: Byte): LongInt;
 procedure GetVerifyFlag(var Flag: Byte);

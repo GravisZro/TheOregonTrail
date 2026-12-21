@@ -88,6 +88,7 @@ type
 
 var
   BDATA: array[0..$1A15] of Byte;
+  BssPad: array[0..$89] of Byte;
 
 implementation
 
