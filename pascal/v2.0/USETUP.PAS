@@ -142,6 +142,7 @@ var
   FrameLeft: Word absolute UGlobals.G_069C;
   HeaderTop: Word absolute UGlobals.G_069E;
   ScreenMargin: Word absolute UGlobals.G_06A0;
+  Thresholds: array[0..14] of Real absolute UGlobals.G_161A;
   KeyState: Word absolute UGlobals.G_1416;
   Answer: string absolute UGlobals.G_141A;
   QuitRequested: Byte absolute UGlobals.G_1520;
@@ -678,8 +679,7 @@ begin
       else
         Slot := 0;
       if QuitRequested <> 0 then Exit;
-      Move(SavedGames[Slot], UGlobals.StateBuffer, $8F);
-      UGlobals.UnpackState;
+      Move(SavedGames[Slot], UGlobals.G_1588, $8F);
       UUI.ReadGameRecords(SavedGames);
       if Slot < 39 then
       begin
@@ -704,12 +704,12 @@ begin
   SetupStarted := 1;
   LoadOrCreateGame;
   if QuitRequested <> 0 then Exit;
-  UGlobals.SetThreshold(1, 0.007);
-  UGlobals.SetThreshold(2, 0.0);
-  UGlobals.SetThreshold(7, 0.06);
-  UGlobals.SetThreshold(9, 0.02);
-  UGlobals.SetThreshold(12, 0.01);
-  UGlobals.SetThreshold(13, 0.02);
+  Thresholds[1] := 0.007;
+  Thresholds[2] := 0.0;
+  Thresholds[7] := 0.06;
+  Thresholds[9] := 0.02;
+  Thresholds[12] := 0.01;
+  Thresholds[13] := 0.02;
 end;
 
 end.

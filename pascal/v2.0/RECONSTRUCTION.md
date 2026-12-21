@@ -140,3 +140,35 @@ interrupt installation through `UMem.SetInterruptVector` (previously routed to
 the no-op `USound.SoundCommand` stub).
 Exact compiler flags, directives, hashes and build commands are recorded in
 `pascal/v2.0/COMPILER_SETTINGS.md`.
+
+## 2026-12-21 verification status
+
+`tools/verify_module_bytes.py --v20` compares the rebuilt v2.0 executable
+against `re/oregon_unpacked.bin` with the v2.0 module bases and masks only
+link/data addresses.
+
+The 2026-12-21 rebuild (BUILD.BAT /ASM) has:
+
+- `USAVE` back to the original `0x2c5` bytes: the save record is copied
+  directly from `DS:0x1588`, matching the original `Move` at `0x0cdb0:0x266`.
+- `USETUP` back to the original `0x22bb` bytes: the load path copies directly
+  to `DS:0x1588`, and the six event thresholds are direct
+  `Thresholds[...] := ...` stores instead of `SetThreshold` calls.
+- `OREGON.PAS` now uses `UUI` before `UIMAGE`, restoring the original module
+  order (`UUI` at `0x10490`, `UIMAGE` at `0x14c60`, `UFONT` at `0x150c0`).
+
+Remaining v2.0 differences:
+
+| item | status |
+|---|---|
+| `OREGONTRAIL` | `0x31e` vs original `0x319` (+5): extra `UGlobals` unit-init call |
+| `UTRAVEL` | one jump-threading target at `0x272d` (`jne` directly to the epilogue instead of via the intermediate jump) |
+| `UGLOBALS` | reconstruction-only `0x196`-byte code; `InitData`/`InitGlobals` still present |
+| `SYSTEM` | one DS-offset data table difference at `+0xb79` |
+| DATA | built base `0x224b0` vs original `0x22310`; initialized bytes still differ |
+
+Because `UGLOBALS` still carries the `0x1400`-byte `InitData` copy and the
+`InitGlobals` runtime `Move`s, the initialized DS image is duplicated rather
+than emitted as unit typed constants. Removing that copy requires the same
+per-offset data migration already completed for v2.1; the v2.1 ledger in
+`re/v21_data_layout_status.md` is the reference for that work.

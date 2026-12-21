@@ -61,6 +61,30 @@ LINKED = {
 EXTRA_UNITS = {
     "UGLOBALS": "reconstruction-only unit; its init segment is extra",
 }
+
+# v2.0 module bases.
+TARGET_V20 = {
+    "OREGONTRAIL": 0x00000, "UTRAVEL": 0x00320, "URIVER": 0x04420,
+    "UHUNT": 0x06060, "UARRIVAL": 0x07CE0, "UMGMT": 0x0C000,
+    "ULEARN": 0x0C6B0, "USAVE": 0x0CDB0, "USETUP": 0x0D080,
+    "UOPTIONS": 0x0F340, "UUI": 0x10490, "UIMAGE": 0x14C60,
+}
+NEXT_V20 = {
+    "OREGONTRAIL": 0x00320, "UTRAVEL": 0x04420, "URIVER": 0x06060,
+    "UHUNT": 0x07CE0, "UARRIVAL": 0x0C000, "UMGMT": 0x0C6B0,
+    "ULEARN": 0x0CDB0, "USAVE": 0x0D080, "USETUP": 0x0F340,
+    "UOPTIONS": 0x10490, "UUI": 0x14C60, "UIMAGE": 0x150C0,
+}
+LINKED_V20 = {
+    "UFONT": (0x150C0, 0x182E0),
+    "UPCX": (0x182E0, 0x1CE10),
+    "UMEM": (0x1CE10, 0x1CEB0),
+    "GRAPH": (0x1CEB0, 0x20420),
+    "CRT": (0x20420, 0x20A40),
+    "SYSTEM": (0x20A40, 0x22310),
+}
+DEFAULT_IMAGE_V20 = ROOT / "re" / "oregon_unpacked.bin"
+DEFAULT_ANN_V20 = ROOT / "re" / "oregon_annotated.asm"
 LINE = re.compile(r"^\s*([0-9A-F]+)H\s+[0-9A-F]+H\s+([0-9A-F]+)H\s+(\S+)\s+CODE")
 ANN = re.compile(r"^0x([0-9a-f]+):([0-9a-f]+) ([0-9a-f]+)\s+(\S+)")
 
@@ -149,16 +173,31 @@ def main():
                     help="annotated disassembly (default: re/oregon_v21_annotated.asm)")
     ap.add_argument("--linked", action="store_true",
                     help="also check ULICENSE/UFONT/UPCX/UMEM/GRAPH/CRT/SYSTEM")
+    ap.add_argument("--v20", action="store_true",
+                    help="use the v2.0 image/module bases and annotations")
     args = ap.parse_args()
 
-    image = Path(args.image).read_bytes()
+    image_path = args.image
+    ann_path = args.annotated
+    target_tab = TARGET
+    next_tab = NEXT
+    linked_tab = LINKED
+    if args.v20:
+        if args.image == str(DEFAULT_IMAGE):
+            image_path = str(DEFAULT_IMAGE_V20)
+        if args.annotated == str(DEFAULT_ANN):
+            ann_path = str(DEFAULT_ANN_V20)
+        target_tab = TARGET_V20
+        next_tab = NEXT_V20
+        linked_tab = LINKED_V20
+    image = Path(image_path).read_bytes()
     new = load_exe(args.exe)
     sizes = map_offsets(args.map)
-    anns = annotations(args.annotated)
-    targets = dict(TARGET)
-    spans = {name: NEXT[name] - base for name, base in TARGET.items()}
+    anns = annotations(ann_path)
+    targets = dict(target_tab)
+    spans = {name: next_tab[name] - base for name, base in target_tab.items()}
     if args.linked:
-        for name, (base, end) in LINKED.items():
+        for name, (base, end) in linked_tab.items():
             targets[name] = base
             spans[name] = end - base
 

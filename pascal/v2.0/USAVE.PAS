@@ -79,8 +79,7 @@ begin
     Slot := 39;
   end;
 
-  UGlobals.PackState;
-  Move(UGlobals.StateBuffer, Records[Slot], $8F);
+  Move(UGlobals.G_1588, Records[Slot], $8F);
   UUI.WriteGameRecords(Records);
   if QuitRequested <> 0 then
     Exit;
