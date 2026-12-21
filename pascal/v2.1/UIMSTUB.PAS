@@ -1,5 +1,6 @@
 unit UIMAGE;
 interface
+
 procedure InitialiseGraphics;
 procedure LoadAndShowImage(FileName: string; X, Y: Integer);
 procedure LoadImage(FileName: string; var ImageData: Pointer);

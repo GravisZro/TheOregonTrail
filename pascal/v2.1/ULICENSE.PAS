@@ -7,6 +7,9 @@ unit ULicense;
 
 interface
 
+var
+  LicenseData: array[0..$20B] of Byte;
+
 function Check(P: Pointer; Flag: Byte): Boolean;
 function Done: Boolean;
 procedure Init;

@@ -38,13 +38,14 @@ procedure InstallDrivers;
 function SetFontScale(HorizontalScale, VerticalScale: Word): Integer;
 function DrawString(var Text: string; XPos, YPos: Word): Integer;
 
+var
+  U: array[0..$41C] of Byte;
+
 implementation
 
 const
   VersionChars: array[0..4] of Char = ('1', '.', '0', '0', #0);
 
-var
-  U: array[0..$C6D] of Byte;
 
 {$L UFONT.OBJ}
 {$L UFONTASM.OBJ}

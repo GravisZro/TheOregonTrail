@@ -7,6 +7,7 @@ unit UPCX;
 
 {$S-}
 {$F+}
+{$A-}
 
 interface
 
@@ -84,6 +85,9 @@ type
   function DecodeImage(ArchiveName, ImageName: string; ImageData: Pointer): Integer;
   function DecodeImageEx(FileName: string; ImageData: Pointer): Integer;
   function PutImage(ImageData: Pointer; A1, A2, A3, A4, A5, A6, A7: Integer): Integer;
+
+var
+  BDATA: array[0..$1A15] of Byte;
 
 implementation
 
@@ -412,8 +416,6 @@ const
     $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,
     $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$02,$00
   );
-var
-  BDATA: array[0..$2BFF] of Byte;
 
 {$L UPCXASM.OBJ}
 

@@ -8,6 +8,7 @@ unit UMEM;
 
 interface
 
+
 type
   TSearchRec = record
     Fill: array[1..21] of Byte;
@@ -19,6 +20,7 @@ type
 
 var
   DosError: Integer;
+  BssPad: array[0..$89] of Byte;
 
 function DiskFree(Drive: Byte): LongInt;
 procedure GetVerifyFlag(var Flag: Byte);

@@ -139,6 +139,7 @@ var
   G_1A10: array[0..1] of Byte;
   G_1A12: array[0..253] of Byte;
   G_1B10: array[0..1] of Byte;
+  G_1B12: array[0..1] of Byte;
 
 implementation
 
