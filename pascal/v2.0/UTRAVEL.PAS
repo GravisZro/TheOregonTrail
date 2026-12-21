@@ -1097,12 +1097,9 @@ var
         UUI.PascalText(CursorX - 4, CursorY, Msg2);
         UUI.WaitEnter;
         UUI.RestorePalette;
-        if QuitRequested = 0 then
-        begin
-          if DialogStopped <> 0 then
-            Exit;
-          UUI.ClearRegion(BaseWord2 + $51, BaseWord0 - $17, $13F, BaseWord0);
-        end;
+        if (QuitRequested <> 0) or (DialogStopped <> 0) then
+          Exit;
+        UUI.ClearRegion(BaseWord2 + $51, BaseWord0 - $17, $13F, BaseWord0);
       end;
     end;
 

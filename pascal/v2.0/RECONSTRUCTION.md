@@ -101,7 +101,7 @@ segment addresses and external far-call link targets were allowed to differ.
 | Module | Original base | Code bytes orig/compiled | Function offsets | Result |
 |---|---:|---:|---:|---|
 | OREGON | `0x00000` | `0x319 / 0x319` | entry `0x10a` matches | **Match** modulo DS addresses after removing the UGLOBALS init call |
-| UTRAVEL | `0x00320` | `0x40f7 / 0x40f7` | `46/46` functions | Match modulo DS addresses except one semantically equivalent jump-threading target at `0x272d` (`jne 0x2736` vs direct `jne 0x2753`) |
+| UTRAVEL | `0x00320` | `0x40f7 / 0x40f7` | `46/46` functions | **Match** modulo DS addresses; the `0x272d` jump-threading target is fixed by using the `(QuitRequested <> 0) or (DialogStopped <> 0)` form |
 | URIVER | `0x04420` | `0x1c3b / 0x1c3b` | `9/9` | Match modulo DS table/string addresses |
 | UHUNT | `0x06060` | `0x1c7e / 0x1c7e` | `22/22` | Match modulo DS table/string addresses |
 | UARRIVAL | `0x07ce0` | `0x431a / 0x431a` | `25/25` | **Match** modulo allowed DS/link addresses; 5272/5272 instructions, 0 disallowed differences |
@@ -162,16 +162,15 @@ Remaining v2.0 differences:
 | item | status |
 |---|---|
 | `OREGONTRAIL` | exact `0x319` |
-| `UTRAVEL` | one jump-threading target at `0x272d` (`jne` directly to the epilogue instead of via the intermediate jump) |
 | `UGLOBALS` | **0 bytes of code**; `InitData`/`InitGlobals` removed, values emitted as static constants |
 | `SYSTEM` | one DS-offset data table difference at `+0xb79` |
 | DATA | base is now the original `0x22310`; initialized bytes are duplicated after the unit constants |
 
-Because `UGLOBALS` still carries the `0x1400`-byte `InitData` copy and the
-`InitGlobals` runtime `Move`s, the initialized DS image is duplicated rather
-than emitted as unit typed constants. Removing that copy requires the same
-per-offset data migration already completed for v2.1; the v2.1 ledger in
-`re/v21_data_layout_status.md` is the reference for that work.
+The initialized DS image is currently emitted twice: once by the unit-local
+typed constants and once by the packed `UGLOBALS` constant block. See the
+global-block-first plan below; the v2.1 ledger in
+`re/v21_data_layout_status.md` remains the reference for the per-offset
+mapping.
 
 ## 2026-12-21: UGLOBALS static-initialization migration
 
@@ -189,16 +188,13 @@ Result with `BUILD.BAT /ASM` and `--v20`:
 
 - `OREGONTRAIL` is back to the original `0x319` bytes and verifies **793/793**.
 - DATA now links at the original `0x22310`.
-- Every game module except `UTRAVEL` is byte-identical modulo link/data
-  addresses (`UTRAVEL` still has the one jump-threading difference at
-  `0x272D`).
+- Every game module is byte-identical modulo link/data addresses.
 - `SYSTEM` still has its `+0xB79` DS data-table difference.
 
 The initialized bytes are now duplicated: the `UGLOBALS` const block lands
 after the units' own typed constants, so the flat image is `0x25AA0` instead
-of `0x23830` and DATA `0..0x1400` still differs. The next step is the v2.1-style
-distribution: move each initialized range into its owning unit so the unit
-constants occupy the original offsets and the `UGLOBALS` copy can be deleted.
+of `0x23830` and DATA `0..0x1400` still differs. The next step is the
+global-block-first absorption described below.
 
 ### Next data step: absorb unit constants into the global block
 
