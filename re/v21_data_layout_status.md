@@ -510,3 +510,28 @@ Result:
 
 The remaining `4381` differing bytes are mostly DS-relative operands from the
 not-yet-packed `UGLOBALS` BSS globals.
+
+## BSS packing experiment (2026-12-20)
+
+Target: pack the mutable `UGLOBALS` globals at `DS:0x1582..0x1B11` instead
+of declaring them sequentially from `0x1580`.
+
+A test program using `Ofs()` showed the intended relative offsets are close
+once each declaration is preceded by a `PadXXXX` array sized to its target
+offset. Most `G_XXXX` deltas already match the target (for example
+`G_1582 -> G_1588 -> G_168C -> G_1693 -> G_16AA -> G_16CC`). `G_17DA` came
+out `+2` and `G_18E8` a further `+4`; those padding arrays can be shortened
+by the measured amounts in a second pass.
+
+Blocker: exposing the four image pointers at `DS:0x1572..0x1581`. A
+`TLibTail = packed record ... end` variable declared `absolute LibraryTail`
+does compile and gives the right field offsets, but it changes the unit data
+layout: `LibraryTail` starts one byte earlier (`0x1536`), the flat image grows
+by `0x40`, and the DATA prefix stops matching at `0x156F`. A minimal unit
+with a `var` absolute over a `const` also reports one extra data byte, so the
+overlay itself (not the record fields) is the likely trigger.
+
+Next attempt should keep the pointer block as real variables or split the
+`0x1572..0x1581` range differently, then apply the measured padding
+corrections. Do not commit an overlay over `LibraryTail` without rechecking
+the `0x1580` DATA prefix and flat size.
