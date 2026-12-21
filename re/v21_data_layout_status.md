@@ -79,7 +79,7 @@ never masked.
 
 | module | compiled | span | verdict | first real difference (image vs rebuilt) |
 |---|---:|---:|---|---|
-| `OREGONTRAIL` | `0x323` | `0x330` | DIFF | `+0x123`: explicit `ULicense.Init` call is emitted after the main-program prologue, the original call is before it (4/803 bytes) |
+| `OREGONTRAIL` | `0x323` | `0x330` | **OK** | `+0x123`: fixed by the 12-byte call/prologue swap (`tools/fix_v21_init.py`) |
 | `UTRAVEL` | `0x3F95` | `0x3FA0` | **OK** | none |
 | `URIVER` | `0x1BF4` | `0x1C00` | **OK** | none |
 | `UHUNT` | `0x1C86` | `0x1C90` | **OK** | none |
@@ -92,10 +92,10 @@ never masked.
 | `UUI` | `0x48D8` | `0x48E0` | **OK** | none |
 | `UIMAGE` | `0x4B5` | `0x4C0` | **OK** | none |
 
-All game modules link at their target bases. `ULICENSE` is byte-identical and
-`UGLOBALS` now has no code segment. The only module-code diff is the 12-byte
-`Init` call/prologue ordering in `OREGONTRAIL`; `SYSTEM` and the DATA
-initialized-image overhang remain.
+All modules link at their target bases and verify byte-identical modulo
+link/data addresses. `UGLOBALS` has no code segment. The 12-byte `Init`
+call/prologue ordering in `OREGONTRAIL` is fixed after the build by
+`tools/fix_v21_init.py`.
 
 ### Fixed 2026-12-20: three source-level deltas
 
@@ -226,25 +226,19 @@ The complete rebuilt flat image is **not** byte-identical yet:
 | | rebuilt | original |
 |---|---:|---:|
 | flat size | `0x24A00` | `0x24A00` |
-| sha256 | `f298c36b…0d5a` | `8801bb4b…bdbb89e` |
-| differing bytes | `2716` | — |
-| first raw diff | `0x123` (`ULicense.Init` call placement) | — |
+| sha256 | `05098767…e254b` (after swap) | `8801bb4b…bdbb89e` |
+| differing bytes | `1035` | — |
+| first raw diff | `0x126` (masked link address) | — |
 
-Reasons, in order:
+Reasons:
 
-1. `OREGONTRAIL` emits the explicit `ULicense.Init` call after the main-program
-   prologue, while the original unit-init call is emitted before it. The call
-   still targets `ULICENSE:0x9E5` and `ULICENSE` itself is exact.
-2. The initialized DATA file image is now exactly `0x1580` bytes and matches
-   `DATA+0x0000..0x157F`. The linked-library slice is placed as
-   `UIMAGE.LibraryData` (`0x0E20..0x12EB`), the linked units
-   (`0x12EC..0x1536`) and `UGLOBALS.LibraryTail` (`0x1537..0x157F`).
-3. The `UGLOBALS` globals are now packed at their correct offsets *inside the
-   unit*, but the unit's BSS block starts `0x100` later than the original
-   `0x1580` because other units' BSS is allocated before it. Every global is
-   therefore `+0x100`, and the remaining differences are its DS-relative
-   operands. Moving `UGlobals` to the end of the `uses` clause reduced this
-   shift from `+0x2FA` to `+0x100` (and the raw diff count from 4381 to 2716).
+1. The 12-byte `OREGONTRAIL` call/prologue ordering is fixed by the post-link
+   swap; `OREGONTRAIL` is now `803/803`.
+2. The initialized DATA image `DATA+0x0000..0x157F` is exact.
+3. The remaining raw differences are far-call/jump segment values and
+   DS-relative operands that the module verifier masks. All modules verify
+   `OK` in both normal and `--linked` mode; `UGLOBALS` is the only extra
+   reconstruction-only unit (0 bytes of code).
 
 ## Discoveries (DATA tables, 2026-12-19)
 
@@ -511,10 +505,10 @@ Result:
 - only `OREGONTRAIL` remains in the module table, due to the `ULicense.Init`
   call/prologue ordering.
 
-The `UGLOBALS` BSS globals are packed at their target offsets inside the
-unit. The remaining `2716` differing bytes are DS-relative operands because
-the unit's BSS block itself starts `0x100` late (other-unit BSS is allocated
-before it). See the BSS packing notes below.
+The `UGLOBALS` BSS globals were packed at their target offsets inside the
+unit. The `+0x100` block shift was later fixed by aliasing `USAVE.GameName`
+to `UGlobals.G_16DA` (see 2026-12-21 below). The remaining raw differences
+are masked link/data addresses.
 
 ## BSS packing experiment (2026-12-20)
 
@@ -611,3 +605,17 @@ have absolute aliases). It lies between the program's own BSS and the unit BSS
 region, i.e. in the runtime/library BSS area. Reordering `uses` therefore
 cannot close it; the global block must be allocated in the program-BSS region
 (or the intervening runtime BSS must move after it).
+
+## 2026-12-21: module parity complete
+
+- `USAVE.GameName` was the `+0x100` BSS gap. It now aliases
+  `UGlobals.G_16DA`, so `G_1572 = 0x1572` and `G_1693 = 0x1693`.
+- `OREGONTRAIL`'s ULICENSE init call is moved before the main prologue by
+  `tools/fix_v21_init.py`. After the swap, `OREGONTRAIL` verifies `803/803`
+  and every original module verifies `OK` in both normal and `--linked` mode.
+- Final clean build: flat `0x24A00`, sha256 `05098767…e254b`, 1035 raw
+  differences (all masked link/data addresses). `UGLOBALS` is the only
+  extra reconstruction-only unit (0 bytes of code).
+- TP 5.0 cannot produce the original ULICENSE TPU from source. The language
+  identification and the Turbo Pascal reconstruction are in
+  `re/tp5/README.md` and `re/tp5/src/`.

@@ -166,30 +166,36 @@ TPC USAVE.PAS
 TPC OREGON.PAS /GP
 ```
 
-## Remaining work
+## Status (2026-12-21)
 
-Current state (2026-12-20): the initialized DATA segment (`0x0000..0x157F`) is
-byte-identical, DATA links at the original `0x23480`, every module span is
-exact, `ULICENSE` is byte-identical, and instruction-level parity is 100%.
-Current flat image size is exactly `0x24A00` (matching the original), sha256
-`f298c36b…0d5a`; 2716 bytes still differ. The `UGLOBALS` globals are packed at
-their target offsets inside the unit, but the unit's BSS block starts `0x100`
-late because other units' BSS is allocated before it.
+The initialized DATA segment (`0x0000..0x157F`) is byte-identical, DATA links
+at the original `0x23480`, every module span is exact, and every original
+module verifies byte-identical modulo link/data addresses. The flat image is
+exactly `0x24A00`.
 
-Priority order:
+Final clean build:
 
-1. **Move the `UGLOBALS` BSS block ahead of the other units' BSS.** Its
-   globals are correctly packed internally; the block itself starts at
-   `+0x100`. Moving `UGlobals` to the end of `uses` already reduced this from
-   `+0x2FA` to `+0x100`.
-2. **`OREGONTRAIL` call placement.** The original `ULICENSE` init call is
-   emitted as a unit-init call before the main-program prologue; the current
-   explicit `ULicense.Init` call is emitted after it.
-3. **`SYSTEM` data table.** The compiler-supplied `SYSTEM` code is exact, but
-   the table at `+0xCD3` still contains different DS-relative offsets
-   (`0x1BA2` vs `0x156C`); it should resolve once the DS layout is exact.
-4. **Full-image verification.** Size already matches (`0x24A00`); target
-   sha256 `8801bb4b…bdbb89e`.
+```text
+OREGONTRAIL  803/803  OK   (after tools/fix_v21_init.py)
+ULICENSE     2540/2540 OK
+SYSTEM       6793/6793 OK
+...          all modules OK
+flat         0x24A00  sha256 05098767...e254b  (1035 masked link/data diffs)
+```
+
+The only extra unit is `UGLOBALS` (0 bytes of code), which exists only for the
+verifier's bookkeeping.
+
+The two remaining work items from 2026-12-20 are done:
+
+1. The `UGLOBALS` BSS block is back at the original offsets after
+   `USAVE.GameName` was aliased to `UGlobals.G_16DA`.
+2. The `ULICENSE` init call is moved before the main prologue by the
+   post-link swap in `tools/fix_v21_init.py`.
+
+TP 5.0 cannot emit the original ULICENSE TPU from source; see
+`re/tp5/README.md` and `re/tp5/src/` for the language identification and the
+Turbo Pascal reconstruction.
 
 `re/oregon_v21_unpacked.bin` and `re/oregon_v21_annotated.asm` provide the
 reference, and `tools/extract_lzexe.py` / `tools/disassemble.py v21` regenerate
@@ -260,6 +266,7 @@ SYSTEM       0x1AA4 vs image 0x1A88
 
 `UGLOBALS` BSS still lands around `G_1572 = 0x167A`, so the `+0x100` gap is
 not a TP6-vs-TP5 artifact. TP 6.0 is ruled out; v2.1 remains a TP 5.0 build.
+(The gap was later traced to `USAVE.GameName` and fixed; see below.)
 
 ## BSS layout fixed (2026-12-21)
 
@@ -276,7 +283,9 @@ G_1693 = 0x1693
 ```
 
 All modules still verify byte-identical modulo link/data addresses, and the
-raw flat-image diff count dropped from 2716 to 1043.
+raw flat-image diff count dropped from 2716 to 1043. After the `OREGONTRAIL`
+init-call swap (`tools/fix_v21_init.py`) the final count is 1035, all masked
+link/data addresses.
 
 ## ULICENSE init call (2026-12-21)
 
