@@ -107,8 +107,8 @@ segment addresses and external far-call link targets were allowed to differ.
 | UARRIVAL | `0x07ce0` | `0x431a / 0x431a` | `25/25` | **Match** modulo allowed DS/link addresses; 5272/5272 instructions, 0 disallowed differences |
 | UMGMT | `0x0c000` | `0x6a6 / 0x6a6` | `2/2` | Match modulo DS addresses |
 | ULEARN | `0x0c6b0` | `0x6fe / 0x6fe` | `1/1` | Exact instruction match (0 differences) |
-| USAVE | `0x0cdb0` | `0x2c5 / 0x2ca` | `1/1` | Match modulo DS addresses after correcting local declaration order/reserved frame slot; +5 bytes for `PackState`/state-buffer save call |
-| USETUP | `0x0d080` | `0x22bb / 0x22cf` | `17/17` | Match modulo DS addresses after moving `OrnamentFrame` before the loop and `SpaceFlag := False` inside the loop; +0x14 bytes for `UnpackState`/`SetThreshold` shared-overlay calls |
+| USAVE | `0x0cdb0` | `0x2c5 / 0x2c5` | `1/1` | **Match** modulo DS addresses; direct `Move` from `DS:0x1588` |
+| USETUP | `0x0d080` | `0x22bb / 0x22bb` | `17/17` | **Match** modulo DS addresses; direct load to `DS:0x1588` and direct threshold stores |
 | UOPTIONS | `0x0f340` | `0x114d / 0x114d` | `7/7` | Match modulo DS addresses |
 | UUI | `0x10490` | `0x47c5 / 0x47c5` | `82/82` starts + interrupt wrapper | **Match** modulo allowed DS/link addresses; 83/83 functions, 6575/6575 instructions, zero data/string-gap differences; PlayNote uses the original Real48 division target (`Round(Freq / 2.0)` at `0x10490:0445`) |
 | UIMAGE | `0x14c60` | `0x45e / 0x45e` | `6/6` | Match modulo DS/code-segment addresses after fixing `TPCXHeader` to 128 bytes, parameter order and reserved local frame layout |
