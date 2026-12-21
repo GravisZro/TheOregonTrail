@@ -107,7 +107,6 @@ var
   JoyUp: Word absolute UGlobals.G_16BA;
   JoyDown: Word absolute UGlobals.G_16BC;
   CurrentHighScores: TScoreTable absolute UGlobals.G_18E8;
-  EmptyGameRecord: TSaveRecord absolute UGlobals.G_0BC0;
   GraphicsColourFlag: Byte absolute UGlobals.G_1A10;
   DiskRetry: Integer absolute UGlobals.G_1A0E;
   ChoicePrompt: string absolute UGlobals.G_0684;

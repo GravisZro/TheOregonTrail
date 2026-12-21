@@ -224,7 +224,6 @@ var
   GraphicsColourFlag: Byte absolute UGlobals.G_1A10;
   DiskRetry: Integer absolute UGlobals.G_1A0E;
   LocationPrompt: string absolute UGlobals.G_0684;
-  PressSpacePrompt: string absolute UGlobals.G_0664;
   CurrentArchiveName: string absolute UGlobals.G_1A12;
 
 procedure TravelTheTrail;
@@ -299,7 +298,7 @@ var
     end;
     UUI.ClearRegion(0, $BE, $13F, $C7);
     GotoXY(1, $19);
-    UUI.PascalTextXY($37, $C0, PressSpacePrompt);
+    UUI.PascalTextXY($37, $C0, UUI.PressSpace);
     if Status <> 3 then
     begin
       repeat

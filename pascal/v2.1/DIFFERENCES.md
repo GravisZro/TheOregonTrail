@@ -182,9 +182,12 @@ module growth.
 
 ## Not yet applied
 
-Every game module is byte-identical modulo link/data addresses. Only the
-linked `SYSTEM` data table and the extra `UGLOBALS` unit remain.
-in the 2026-12-20 build.
+All module spans are exact and `ULICENSE` is byte-identical. `OREGONTRAIL`
+still differs in the placement of the explicit `ULicense.Init` call (after the
+main-program prologue instead of before it). `UGLOBALS` is now data-only (no
+code segment), so DATA links at `0x23480`; its remaining initialized constants,
+the duplicate linked-library data and the BSS packing are the open DATA work.
+The linked `SYSTEM` data table also still differs.
 
 ## `UOPTIONS` main menu detail (v2.1 `0x0F8C`)
 
@@ -317,9 +320,11 @@ Order of work now:
 
 ### Progress on the data segment
 
-`tools/generate_v21_globals.py` can regenerate `UGLOBALS.PAS` from
-`re/v21_global_map.tsv` and the v2.1 image, but it currently refuses to run
-because the derived map only covers the **unit-variable area (`>= 0x1400`)**.
+`tools/generate_v21_globals.py` is now legacy: it still emits the old
+`InitData`/`InitGlobals` form and must not be run against the migrated unit.
+The current `UGLOBALS.PAS` is hand-migrated (typed constants + BSS, no code).
+The tool originally derived the unit from `re/v21_global_map.tsv`, but the map
+only covered the **unit-variable area (`>= 0x1400`)**.
 The block below `0x1400` is the initialised typed-constant area (the landmark
 table, month/weather names, scene rectangles, …); v2.1 also changed its layout,
 so those offsets must be derived before the unit can be regenerated.

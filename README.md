@@ -39,11 +39,13 @@ emulator.
 - `pascal/` — reconstructed Turbo Pascal 5.0 sources:
   - `pascal/v2.0/` — v2.0 source units and main program, with a file-by-file
     guide in `pascal/v2.0/README.md`.
-  - `pascal/v2.1/` — v2.1 source tree. Its initialized DATA segment is
-    byte-identical; module code is byte-identical modulo link/data addresses
-    for every game module; only the linked `SYSTEM` data table and the extra
-    `UGLOBALS` unit remain. See
-    `pascal/v2.1/README.md` and `re/v21_data_layout_status.md`.
+  - `pascal/v2.1/` — v2.1 source tree. Its initialized DATA prefix
+    (`0x0000..0x157F`) is byte-identical and every module span is exact.
+    `UGLOBALS` is now data-only, so DATA links at the original `0x23480`.
+    Remaining diffs are the `OREGONTRAIL` init-call placement, the DATA overhang
+    (duplicate library data / unpacked globals) and the linked `SYSTEM` data
+    table. See `pascal/v2.1/README.md` and
+    `re/v21_data_layout_status.md`.
 - `src/` — C++/SDL reconstruction, organised one C++ module per Pascal unit:
   - `ugdata.{h,cpp}` — reconstructed `UGDATA.PAS`: shared tables, Real48
     constants, calendar/climate data and pure helpers.

@@ -9,6 +9,7 @@ interface
 
 function Check(P: Pointer; Flag: Byte): Boolean;
 function Done: Boolean;
+procedure Init;
 
 implementation
 
@@ -16,5 +17,6 @@ implementation
 
 function Check(P: Pointer; Flag: Byte): Boolean; external;
 function Done: Boolean; external;
+procedure Init; external;
 
 end.

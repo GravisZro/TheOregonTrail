@@ -6,6 +6,7 @@ CODE    segment byte public
 
         public  CHECK
         public  DONE
+        public  INIT
 
 CHECK:
         db 055h,089h,0E5h,083h,0ECh,002h,0C6h,046h,0FFh,000h,00Eh,0E8h
@@ -222,7 +223,7 @@ DONE:
         db 046h,0FFh,0BFh,016h,01Bh,01Eh,057h,09Ah,0C3h,017h,0AFh,031h
         db 08Ah,046h,0FFh,089h,0ECh,05Dh,0C3h
 
-; empty unit-init stub, original offset 0x9E5
+INIT:
         db 055h,089h,0E5h,089h,0ECh,05Dh,0CBh
 
 CODE    ends

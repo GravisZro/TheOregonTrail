@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""Rebuild `pascal/v2.1/UGLOBALS.PAS` for the v2.1 data-segment layout.
+"""LEGACY: rebuild the old `InitData`/`InitGlobals` form of UGLOBALS.PAS.
+
+Do not run this against the migrated unit: `pascal/v2.1/UGLOBALS.PAS` is now
+data-only (typed constants + BSS, no InitData and no code segment).
+
+Original description follows.
+
+Rebuild `pascal/v2.1/UGLOBALS.PAS` for the v2.1 data-segment layout.
 
 The v2.1 shared data segment lives at image offset 0x23480 and its variable
 layout differs from v2.0 in blocks (see re/v21_global_map.tsv).  This tool:

@@ -79,7 +79,7 @@ never masked.
 
 | module | compiled | span | verdict | first real difference (image vs rebuilt) |
 |---|---:|---:|---|---|
-| `OREGONTRAIL` | `0x323` | `0x330` | **OK** | none |
+| `OREGONTRAIL` | `0x323` | `0x330` | DIFF | `+0x123`: explicit `ULicense.Init` call is emitted after the main-program prologue, the original call is before it (4/803 bytes) |
 | `UTRAVEL` | `0x3F95` | `0x3FA0` | **OK** | none |
 | `URIVER` | `0x1BF4` | `0x1C00` | **OK** | none |
 | `UHUNT` | `0x1C86` | `0x1C90` | **OK** | none |
@@ -92,9 +92,10 @@ never masked.
 | `UUI` | `0x48D8` | `0x48E0` | **OK** | none |
 | `UIMAGE` | `0x4B5` | `0x4C0` | **OK** | none |
 
-Every game module is now byte-identical modulo link/data addresses. All game
-modules link at their target bases. Only the compiler-supplied `SYSTEM` data
-table and the extra `UGLOBALS` unit remain.
+All game modules link at their target bases. `ULICENSE` is byte-identical and
+`UGLOBALS` now has no code segment. The only module-code diff is the 12-byte
+`Init` call/prologue ordering in `OREGONTRAIL`; `SYSTEM` and the DATA
+initialized-image overhang remain.
 
 ### Fixed 2026-12-20: three source-level deltas
 
@@ -203,11 +204,12 @@ No signedness mismatch was found in the remaining branch deltas;
 | `GRAPH` | `0x353B` | `0x3540` | **OK** | |
 | `CRT` | `0x613` | `0x620` | **OK** | |
 | `SYSTEM` | `0x1A89` | `0x1A90` | DIFF | `+0xCD3` is a runtime data table containing DS offsets (`0x156C` vs `0x2D80`); needs data-table normalization |
-| `UGLOBALS` | `0x122` | — | **extra** | reconstruction-only unit; migration started (`G_0750`/`DefaultHighScores` moved into UUI) |
+| `UGLOBALS` | `0x0` | — | **extra** | data-only now: `InitData`, `InitGlobals`, `PackState`, `UnpackState` and `SetThreshold` are gone; initialized globals are typed constants |
 
-`UGLOBALS` is still the main reason the compiled DATA base is high. The
-migration has started: `G_0750`/`DefaultHighScores` now lives in UUI's
-initialized storage, removing its BSS copy and one `InitGlobals` move.
+`UGLOBALS` no longer contributes a code segment, so DATA links at the original
+`0x23480`. The unit still holds reconstruction-only storage: initialized
+globals are typed constants and the remaining mutable globals are BSS. The
+`DefaultHighScores`/`G_0750` storage already moved into UUI.
 
 ## Full decompressed-executable status
 
@@ -215,20 +217,22 @@ The complete rebuilt flat image is **not** byte-identical yet:
 
 | | rebuilt | original |
 |---|---:|---:|
-| flat size | `0x26340` | `0x24A00` |
-| sha256 | `e829df0e…91b3` | `8801bb4b…bdbb89e` |
-| first raw diff | `0x10D` (relocated far-call segment `0x31c4` vs `0x31af`) | — |
+| flat size | `0x25030` | `0x24A00` |
+| sha256 | `fd75cf64…a21d` | `8801bb4b…bdbb89e` |
+| first raw diff | `0x123` (`ULicense.Init` call placement) | — |
 
 Reasons, in order:
 
-1. `UGLOBALS` is a reconstruction-only unit with a `0x135`-byte init segment
-   that has no counterpart in the original. DATA therefore lands at `0x235B0`
-   instead of `0x23480` (`+0x130`).
-2. The compiler-supplied `SYSTEM` data table contains DS-relative offsets
-   (`0x156C` vs `0x2D80`) at `+0xCD3`.
-
-The DATA content itself is already exact; fixing the module code/size deltas is
-what remains before a byte-identical executable build.
+1. `OREGONTRAIL` emits the explicit `ULicense.Init` call after the main-program
+   prologue, while the original unit-init call is emitted before it. The call
+   still targets `ULICENSE:0x9E5` and `ULICENSE` itself is exact.
+2. The rebuilt initialized DATA is `0x1BB0` bytes long versus the original
+   `0x1580`. `DATA+0x0000..0x157F` is byte-identical; the file overhang is the
+   duplicate linked-library data at `0x1580` plus the initialized `UGLOBALS`
+   typed constants (and the mutable globals are not yet packed at `0x1580`).
+   Consequently DS-relative operands still differ across the game code.
+3. The compiler-supplied `SYSTEM` data table at `+0xCD3` contains DS-relative
+   offsets (`0x1BA2` vs `0x156C`).
 
 ## Discoveries (DATA tables, 2026-12-19)
 
@@ -440,3 +444,26 @@ Boundaries around the range:
 0xB30..0xBBF  TempTable[0..5,1..24] (climate temperatures)
 0xBC0..0xBD7  NoteFreq[0..11]
 ```
+
+## 2026-12-20: `UGLOBALS` initialization removed
+
+`UGLOBALS` used to carry `InitData` (a full `0x1580`-byte copy of the original
+initialized DS image), `InitGlobals` (runtime `Move`s into BSS), and three
+unused helpers (`PackState`, `UnpackState`, `SetThreshold`). The initialized
+globals that still required values are now single typed constants in
+`UGLOBALS.PAS`; the unit has **0 bytes of code** and data-only storage.
+
+Consequences:
+
+- `UGLOBALS` no longer links a code segment; DATA now starts at the original
+  `0x23480`, and every module span matches its original target span.
+- `ULICENSE` keeps its real `Init` entry: the raw stub at `0x9E5` is exported as
+  `INIT`, and `OREGON.PAS` calls `ULicense.Init` before `InitializeProgram`.
+  `ULICENSE` is byte-identical again (`2540/2540`).
+- The explicit call is emitted after the main-program prologue, not before it.
+  That is the only remaining `OREGONTRAIL` diff (`+0x123`, 4/803 bytes).
+- The initialized DATA file image is still `0x1BB0` bytes: `0x1580` exact
+  original bytes plus duplicate linked-library data and the initialized
+  `UGLOBALS` constants. Those must move to the owning units / be eliminated,
+  and the mutable globals must be packed at `0x1580`, before DS-relative
+  operands (and `SYSTEM+0xCD3`) can match.

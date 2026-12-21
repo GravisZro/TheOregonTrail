@@ -210,8 +210,8 @@ var
   VerifyFlag: Byte absolute UGlobals.G_1692;
   OldTimerVector: Pointer absolute UGlobals.G_16AA;
   TimerVector: Pointer absolute UGlobals.G_16AE;
-  DrawRect: array[0..3] of Integer absolute UGlobals.G_0BD8;
-  BannerRect: array[0..3] of Integer absolute UGlobals.G_0BF0;
+  DrawRect: array[0..3] of Integer absolute DrawRectInit;
+  BannerRect: array[0..3] of Integer absolute BannerRectInit;
   PanelDefaultOn: Byte absolute UGlobals.G_0662;
   PanelDefaultOff: Byte absolute UGlobals.G_0663;
   TimerCounter: Pointer absolute UGlobals.G_16B2;

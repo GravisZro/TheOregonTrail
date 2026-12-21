@@ -46,6 +46,7 @@ var
   Flag1587: Byte absolute UGlobals.G_17FB;
 
 begin
+  ULicense.Init;
   UUI.InitializeProgram;
   UUI.ShowLogo;
   repeat

@@ -35,12 +35,16 @@ python3 tools/verify_module_bytes.py /tmp/tp-build/OREGON.EXE /tmp/tp-build/OREG
 
 As of 2026-12-20:
 
-- **OK:** every game module — `OREGONTRAIL`, `UTRAVEL`, `URIVER`,
-  `UHUNT`, `UARRIVAL`, `UMGMT`, `ULEARN`, `USAVE`, `USETUP`, `UOPTIONS`,
-  `UUI`, `UIMAGE` — matches modulo link/data addresses.
+- **OK:** every game module except `OREGONTRAIL` matches modulo link/data
+  addresses: `UTRAVEL`, `URIVER`, `UHUNT`, `UARRIVAL`, `UMGMT`, `ULEARN`,
+  `USAVE`, `USETUP`, `UOPTIONS`, `UUI`, `UIMAGE`.
+- **`OREGONTRAIL`:** all module spans are exact, but the explicit
+  `ULicense.Init` call lands after the main-program prologue instead of before
+  it (`+0x123`, 4/803 bytes).
 - **Linked units:** `ULICENSE`, `UFONT`, `UPCX`, `UMEM`, `GRAPH`, `CRT` are
-  OK; `SYSTEM` differs only in a DS-address data table; `UGLOBALS` is an
-  extra reconstruction-only unit.
+  OK; `SYSTEM` differs only in a DS-address data table. `UGLOBALS` now emits
+  **0 bytes of code** (data-only; `InitData`/`InitGlobals`/`PackState` are
+  gone).
 - **Fixed 2026-12-20:** `UMEM.FindFirst` now takes `Attr: Word` (the ASM reads
   a word; `TSearchRec.Attr` stays `Byte`); `USETUP` nests the `QuitRequested`
   check inside `if DosError = 0`; `UOPTIONS` passes `PascalText`'s X/Y in the
@@ -162,22 +166,27 @@ TPC OREGON.PAS /GP
 ## Remaining work
 
 Current state (2026-12-20): the initialized DATA segment (`0x0000..0x157F`) is
-byte-identical; every game module is byte-identical modulo link/data
-addresses, and instruction-level parity is 100%. The full decompressed
+byte-identical, DATA links at the original `0x23480`, every module span is
+exact, `ULICENSE` is byte-identical, and instruction-level parity is 100%.
+Current flat image: `0x25030`, sha256 `fd75cf64…a21d`; the full decompressed
 executable is still not byte-identical.
 
 Priority order:
 
-1. **Continue the `UGLOBALS` storage migration.** Its init segment is now
-   `0x122` bytes; `G_0750`/`DefaultHighScores` has moved into UUI. DATA links
-   at `0x235B0` instead of `0x23480` (`+0x130`). Move the remaining shared
-   variables into their owning units.
-2. **`SYSTEM` data table.** The compiler-supplied `SYSTEM` code is exact, but
-   the table at `+0xCD3` contains DS-relative offsets (`0x156C` vs `0x2D80`).
-3. **Full-image verification.** Once modules and bases match, compare the
-   rebuilt flat image against `re/oregon_v21_unpacked.bin` (size `0x24A00`,
-   sha256 `8801bb4b…bdbb89e`). A byte-identical build must reproduce that size
-   and hash.
+1. **Finish the `UGLOBALS` storage migration.** The unit is data-only now, but
+   its initialized values are typed constants there and its mutable globals
+   are not packed at `0x1580`. Move the initialized values into the owning
+   units (or alias the typed constants already present), remove the duplicate
+   linked-library data at `0x1580`, and pack the BSS globals at their original
+   offsets.
+2. **`OREGONTRAIL` call placement.** The original `ULICENSE` init call is
+   emitted as a unit-init call before the main-program prologue; the current
+   explicit `ULicense.Init` call is emitted after it.
+3. **`SYSTEM` data table.** The compiler-supplied `SYSTEM` code is exact, but
+   the table at `+0xCD3` still contains different DS-relative offsets
+   (`0x1BA2` vs `0x156C`); it should resolve once the DS layout is exact.
+4. **Full-image verification.** Target size `0x24A00`, sha256
+   `8801bb4b…bdbb89e`.
 
 `re/oregon_v21_unpacked.bin` and `re/oregon_v21_annotated.asm` provide the
 reference, and `tools/extract_lzexe.py` / `tools/disassemble.py v21` regenerate
