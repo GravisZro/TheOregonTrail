@@ -352,3 +352,27 @@ while all modules still verify byte-identical modulo link/data addresses.
 
 The remaining diffs are far-call/function-offset link values that the module
 verifier masks; the modular code and initialized data are exact.
+
+## 2026-12-21: unmasked BSS analysis
+
+The unmasked flat-image difference is **1473 bytes**, concentrated in
+`GRAPH` (788), `UPCX` (412), `CRT` (146) and `SYSTEM` (12).
+
+The original v2.0 uses a **shared BSS buffer**: the UPCX `BDATA` sits at
+`DS:0x1400` with size ~`0x235C`; the game `G_` variables (`0x1400..0x189D`)
+and the UFONT `U` array (`0x189E..0x250C`) alias into its first `0x110C`
+bytes, and the UPCX variables occupy `0x250C..0x3733`
+(`BDATA+0x110C..0x2333`). The Graph then starts at `0x375C`, Crt at `0x3940`
+and System at `0x3954`; the BSS ends at `0x3BA0` (original stack `SS=0x25EB`).
+
+The rebuild instead allocates separate blocks: game `0x1400..0x189D`, UFONT
+`0x189E..0x250C`, UPCX `BDATA` `0x250C..0x510C` (`0x2C00`), Graph `0x510C`.
+The BSS is `0x414C` (stack `0x27860`), `0x19B0` too large.
+
+To reproduce, the UPCX `BDATA` must share the `0x1400` base with the game
+BSS (a single `0x235C` buffer with aliases), not be a separate `0x2C00`
+block. The obstacle is TP 5.0's `absolute` support: array-element and
+record-field aliases are rejected (`Error 85`), and aliasing
+`UGlobals.G_1400` from UPCX changes the unit initialization order and moves
+the game BSS. The next step is a BSS layout that keeps `UGLOBALS` first in
+the link order while exposing the `0x1400` base to the UPCX unit.
