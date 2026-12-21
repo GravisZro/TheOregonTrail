@@ -41,12 +41,13 @@ As of 2026-12-20:
 - **`OREGONTRAIL`:** all module spans are exact, but the explicit
   `ULicense.Init` call lands after the main-program prologue instead of before
   it (`+0x123`, 4/803 bytes).
-- **Linked units:** `ULICENSE`, `UFONT`, `UPCX`, `UMEM`, `GRAPH`, `CRT` are
-  OK; `SYSTEM` differs only in a DS-address data table. `UGLOBALS` emits
-  **0 bytes of code** and only mutable BSS data (`0x482` bytes); `InitData`,
-  the init helpers and every typed constant are gone. `LocationPrompt`,
-  `ScreenMargin`, `HeaderTop`, `SecondMargin`, `Landmarks` and the panel
-  defaults now use UUI's storage at their original DS offsets.
+- **Linked units:** every linked unit is now OK: `ULICENSE`, `UFONT`, `UPCX`,
+  `UMEM`, `GRAPH`, `CRT` **and `SYSTEM`** match byte-for-byte. `UGLOBALS`
+  emits **0 bytes of code** and `0x4CC` bytes of data (`LibraryTail` plus
+  mutable BSS). `InitData`, the init helpers and every typed constant are
+  gone. `LocationPrompt`, `ScreenMargin`, `HeaderTop`, `SecondMargin`,
+  `Landmarks` and the panel defaults use UUI's storage at their original DS
+  offsets.
 - **Fixed 2026-12-20:** `UMEM.FindFirst` now takes `Attr: Word` (the ASM reads
   a word; `TSearchRec.Attr` stays `Byte`); `USETUP` nests the `QuitRequested`
   check inside `if DosError = 0`; `UOPTIONS` passes `PascalText`'s X/Y in the
@@ -170,23 +171,23 @@ TPC OREGON.PAS /GP
 Current state (2026-12-20): the initialized DATA segment (`0x0000..0x157F`) is
 byte-identical, DATA links at the original `0x23480`, every module span is
 exact, `ULICENSE` is byte-identical, and instruction-level parity is 100%.
-Current flat image: `0x24C90`, sha256 `c8ce2ff7…04d3`; the full decompressed
-executable is still not byte-identical.
+Current flat image size is exactly `0x24A00` (matching the original), sha256
+`d5865eb4…60d8`; 4381 bytes still differ, almost all DS-relative operands from
+the not-yet-packed BSS globals.
 
 Priority order:
 
-1. **Finish the `UGLOBALS` storage migration.** The unit now holds only
-   mutable BSS globals. Pack those globals at their original `0x1580..`
-   offsets and remove the duplicate linked-library data at `0x1580`
-   (`0x24B` file bytes).
+1. **Pack the `UGLOBALS` BSS globals.** They are declared sequentially from
+   `0x1580`; move each to its original `0x1582..0x1B11` offset so the
+   DS-relative operands match.
 2. **`OREGONTRAIL` call placement.** The original `ULICENSE` init call is
    emitted as a unit-init call before the main-program prologue; the current
    explicit `ULicense.Init` call is emitted after it.
 3. **`SYSTEM` data table.** The compiler-supplied `SYSTEM` code is exact, but
    the table at `+0xCD3` still contains different DS-relative offsets
    (`0x1BA2` vs `0x156C`); it should resolve once the DS layout is exact.
-4. **Full-image verification.** Target size `0x24A00`, sha256
-   `8801bb4b…bdbb89e`.
+4. **Full-image verification.** Size already matches (`0x24A00`); target
+   sha256 `8801bb4b…bdbb89e`.
 
 `re/oregon_v21_unpacked.bin` and `re/oregon_v21_annotated.asm` provide the
 reference, and `tools/extract_lzexe.py` / `tools/disassemble.py v21` regenerate

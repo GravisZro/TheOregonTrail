@@ -1,7 +1,7 @@
-# DATA+0x0000..0x157F is LOCKED and byte-identical in the current v2.1 build.
-# There is no pending DATA block.
-# See re/v21_data_layout_status.md for the module code byte-parity table.
-# UGLOBALS is data-only now (0 bytes of code, 0x482 bytes of mutable BSS).
-# Initialized storage aliases UUI at the original DS offsets.
-# Remaining: remove the duplicate linked-library data at 0x1580 (0x24B),
-# pack the BSS globals at 0x1580.., then normalize SYSTEM+0xCD3.
+# DATA+0x0000..0x157F is LOCKED and byte-identical; the DATA file image is
+# exactly 0x1580 bytes and the flat image is exactly 0x24A00.
+# See re/v21_data_layout_status.md for module byte parity.
+# All linked units, including SYSTEM, are byte-identical.
+# Remaining: pack the UGLOBALS BSS globals at 0x1582..0x1B11 (currently
+# sequential from 0x1580), and fix the OREGONTRAIL ULicense.Init call/prologue
+# ordering.

@@ -203,8 +203,8 @@ No signedness mismatch was found in the remaining branch deltas;
 | `UMEM` | `0x310` | `0x310` | **OK** | wrapper fixed: `FindFirst` `Attr` is `Word` |
 | `GRAPH` | `0x353B` | `0x3540` | **OK** | |
 | `CRT` | `0x613` | `0x620` | **OK** | |
-| `SYSTEM` | `0x1A89` | `0x1A90` | DIFF | `+0xCD3` is a runtime data table containing DS offsets (`0x156C` vs `0x2D80`); needs data-table normalization |
-| `UGLOBALS` | `0x0` | — | **extra** | data-only: `InitData`, the init helpers and all typed constants are gone; only mutable BSS globals remain (`0x482` bytes of data) |
+| `SYSTEM` | `0x1A89` | `0x1A90` | **OK** | `+0xCD3` data table resolves once the library/DATA split is exact |
+| `UGLOBALS` | `0x0` | — | **extra** | data-only: `LibraryTail` plus mutable BSS globals (`0x4CC` bytes of data) |
 
 `UGLOBALS` no longer contributes a code segment, so DATA links at the original
 `0x23480`. Shared initialized storage now lives where the original DS layout
@@ -225,8 +225,9 @@ The complete rebuilt flat image is **not** byte-identical yet:
 
 | | rebuilt | original |
 |---|---:|---:|
-| flat size | `0x24C90` | `0x24A00` |
-| sha256 | `c8ce2ff7…04d3` | `8801bb4b…bdbb89e` |
+| flat size | `0x24A00` | `0x24A00` |
+| sha256 | `d5865eb4…60d8` | `8801bb4b…bdbb89e` |
+| differing bytes | `4381` | — |
 | first raw diff | `0x123` (`ULicense.Init` call placement) | — |
 
 Reasons, in order:
@@ -234,14 +235,13 @@ Reasons, in order:
 1. `OREGONTRAIL` emits the explicit `ULicense.Init` call after the main-program
    prologue, while the original unit-init call is emitted before it. The call
    still targets `ULICENSE:0x9E5` and `ULICENSE` itself is exact.
-2. The rebuilt initialized DATA is `0x1810` bytes long versus the original
-   `0x1580` (overhang `0x290`). `DATA+0x0000..0x157F` is byte-identical; the
-   overhang is the duplicate linked-library data at `0x1580` (`0x24B`). The
-   mutable `UGLOBALS` globals are still not packed at their original
-   `0x1580..` offsets, so DS-relative operands still differ across the game
-   code.
-3. The compiler-supplied `SYSTEM` data table at `+0xCD3` contains DS-relative
-   offsets (`0x1800` vs `0x156C`).
+2. The initialized DATA file image is now exactly `0x1580` bytes and matches
+   `DATA+0x0000..0x157F`. The linked-library slice is placed as
+   `UIMAGE.LibraryData` (`0x0E20..0x12EB`), the linked units
+   (`0x12EC..0x1536`) and `UGLOBALS.LibraryTail` (`0x1537..0x157F`).
+3. The remaining byte differences are almost all DS-relative operands: the
+   mutable `UGLOBALS` globals are declared sequentially from `0x1580` instead
+   of being packed at their original offsets (`0x1582..0x1B11`).
 
 ## Discoveries (DATA tables, 2026-12-19)
 
@@ -492,3 +492,21 @@ now alias storage that already exists at the correct DS offsets:
 `UGLOBALS.PAS` is now `0x0` bytes of code and `0x482` bytes of data, all
 mutable BSS. Remaining image overhang is `0x290`: the duplicate linked-library
 data at `0x1580` (`0x24B`) plus tail bytes from `SYSTEM`/other unit data.
+
+### 2026-12-20: DATA file image reaches its exact size
+
+`UIMAGE.LibraryData` was cropped from `0x760` to `0x4CC` bytes
+(`DS:0x0E20..0x12EB`). The linked library units now supply
+`DS:0x12EC..0x1536` themselves, and the trailing `0x49` bytes
+(`DS:0x1537..0x157F`) moved to `UGLOBALS.LibraryTail`.
+
+Result:
+
+- the initialized DATA file image is exactly `0x1580` bytes and byte-identical;
+- the flat image is exactly `0x24A00` bytes;
+- `SYSTEM` is now `6793/6793` byte-identical (its `+0xCD3` data table resolves);
+- only `OREGONTRAIL` remains in the module table, due to the `ULicense.Init`
+  call/prologue ordering.
+
+The remaining `4381` differing bytes are mostly DS-relative operands from the
+not-yet-packed `UGLOBALS` BSS globals.
