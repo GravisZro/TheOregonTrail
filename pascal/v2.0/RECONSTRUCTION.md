@@ -100,7 +100,7 @@ segment addresses and external far-call link targets were allowed to differ.
 
 | Module | Original base | Code bytes orig/compiled | Function offsets | Result |
 |---|---:|---:|---:|---|
-| OREGON | `0x00000` | `0x319 / 0x31e` | entry `0x10a` matches | Match modulo DS addresses plus new `UGlobals` use/init hook (+5 bytes) |
+| OREGON | `0x00000` | `0x319 / 0x319` | entry `0x10a` matches | **Match** modulo DS addresses after removing the UGLOBALS init call |
 | UTRAVEL | `0x00320` | `0x40f7 / 0x40f7` | `46/46` functions | Match modulo DS addresses except one semantically equivalent jump-threading target at `0x272d` (`jne 0x2736` vs direct `jne 0x2753`) |
 | URIVER | `0x04420` | `0x1c3b / 0x1c3b` | `9/9` | Match modulo DS table/string addresses |
 | UHUNT | `0x06060` | `0x1c7e / 0x1c7e` | `22/22` | Match modulo DS table/string addresses |
@@ -161,11 +161,11 @@ Remaining v2.0 differences:
 
 | item | status |
 |---|---|
-| `OREGONTRAIL` | `0x31e` vs original `0x319` (+5): extra `UGlobals` unit-init call |
+| `OREGONTRAIL` | exact `0x319` |
 | `UTRAVEL` | one jump-threading target at `0x272d` (`jne` directly to the epilogue instead of via the intermediate jump) |
-| `UGLOBALS` | reconstruction-only `0x196`-byte code; `InitData`/`InitGlobals` still present |
+| `UGLOBALS` | **0 bytes of code**; `InitData`/`InitGlobals` removed, values emitted as static constants |
 | `SYSTEM` | one DS-offset data table difference at `+0xb79` |
-| DATA | built base `0x224b0` vs original `0x22310`; initialized bytes still differ |
+| DATA | base is now the original `0x22310`; initialized bytes are duplicated after the unit constants |
 
 Because `UGLOBALS` still carries the `0x1400`-byte `InitData` copy and the
 `InitGlobals` runtime `Move`s, the initialized DS image is duplicated rather
