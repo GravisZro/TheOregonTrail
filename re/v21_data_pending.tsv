@@ -1,5 +1,4 @@
 # DATA+0x0000..0x157F is LOCKED and byte-identical in the current v2.1 build.
 # There is no pending DATA block.
 # See re/v21_data_layout_status.md for the module code byte-parity table.
-# Next work: UHUNT (+0x18 size overflow), OREGONTRAIL, UUI (+0x1F5B) and
-# UIMAGE (+0x4B5).
+# Next work: OREGONTRAIL, UUI (+0x1F5B) and UIMAGE (+0x4B5).

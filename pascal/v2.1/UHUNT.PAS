@@ -188,8 +188,6 @@ const
   );
 
 
-  PressSpaceText = 'Press SPACE BAR to continue';
-
 var
   { Shared data-segment variables used by this unit. }
   ScreenMargin: Word absolute UGlobals.G_06A0;
@@ -329,10 +327,10 @@ var
     UUI.PascalText($78, $21,
       'To start or stop walking\\To fire the rifle\\To point the rifle\(nov' +
       'ice hunters)\\\\To point the rifle\(expert hunters)\\\\To stop hunting');
-    UImage.DrawImage(TerrainImage, AnimalInitial[15], $1C, $59);
-    UImage.DrawImage(TerrainImage, AnimalInitial[16], $27, $3B);
+    UImage.DrawImage(TerrainImage, AnimalInitial[15], $1C, $63);
+    UImage.DrawImage(TerrainImage, AnimalInitial[16], $27, $45);
     UUI.WaitSpace;
-    if DebugFlag2 <> 0 then
+    if QuitRequested <> 0 then
       Exit;
     ClearDevice;
   end;
@@ -623,12 +621,9 @@ var
     Key: Char;
   begin
     UUI.GetKey(Key);
-    if Key = #27 then
-    begin
-      DebugFlag2 := 1;
-      Exit;
-    end;
     case Key of
+      #27:
+        DebugFlag2 := 1;
       #13:
         Walking := Ord(Walking = 0);
       '<', ',':
@@ -845,18 +840,18 @@ begin
   if Ammo = 0 then
   begin
     UUI.DrawResultPanel($20, $50, $11A, $76);
-    UUI.PascalText($5A, $2A, NoBulletsText);
+    UUI.PascalText($2A, $5A, NoBulletsText);
     UUI.ClearRegion(1, $BE, $13E, $C7);
     UUI.WaitSpace;
     UUI.RestorePalette;
     Exit;
   end;
-  if DebugFlag2 <> 0 then
+  if QuitRequested <> 0 then
     Exit;
   ClearDevice;
   UImage.LoadImage('terrain.pcc', TerrainImage);
   ShowHuntingInstructions;
-  if DebugFlag2 <> 0 then
+  if QuitRequested <> 0 then
   begin
     UImage.FreeImage(TerrainImage);
     Exit;
@@ -869,7 +864,7 @@ begin
   UMem.SetInterruptVector($1C, SoundPtrB);
   UImage.FreeImage(AnimalsImage);
   UImage.FreeImage(HunterImage);
-  if DebugFlag2 <> 0 then
+  if QuitRequested <> 0 then
     Exit;
   if Meat >= 3 then
     Meat := Trunc(Meat / 2.0);
@@ -919,7 +914,7 @@ begin
   UUI.PascalText(ScreenMargin, $32, MessageText);
   FoodTotal := FoodTotal + Meat;
   GotoXY(1, $19);
-  UUI.PascalTextXY($37, $C0, PressSpaceText);
+  UUI.PascalTextXY($37, $C0, UUI.PressSpace);
   Delay(500);
   UUI.ReadChoice(0, 0, ' ' + #13, Answer);
 end;

@@ -82,7 +82,7 @@ never masked.
 | `OREGONTRAIL` | `0x32D` | `0x330` | DIFF | `+0x128`: image `55 89 e5 …` (function prologue) vs build `9a …` (far call) |
 | `UTRAVEL` | `0x3F95` | `0x3FA0` | **OK** | none |
 | `URIVER` | `0x1BF4` | `0x1C00` | **OK** | none |
-| `UHUNT` | `0x1CA8` | `0x1C90` | DIFF | `+0x405`: `mov ax,0x63` vs `0x59`; module is `+0x18` too large |
+| `UHUNT` | `0x1C86` | `0x1C90` | **OK** | none |
 | `UARRIVAL` | `0x433F` | `0x4340` | **OK** | none |
 | `UMGMT` | `0x69B` | `0x6A0` | **OK** | none |
 | `ULEARN` | `0x6F6` | `0x700` | **OK** | none |
@@ -92,10 +92,10 @@ never masked.
 | `UUI` | `0x48D2` | `0x48E0` | DIFF | `+0x1F5B`: forward `jmp`/`jne` target differs; module `-0x6` |
 | `UIMAGE` | `0x4BC` | `0x4C0` | DIFF | `+0x4B5`: image padding zeros vs rebuilt 7-byte prologue/epilogue |
 
-So `URIVER`, `UTRAVEL`, `UARRIVAL`, `UMGMT`, `ULEARN`, `USAVE`, `USETUP` and
-`UOPTIONS` are byte-identical modulo link/data addresses. `UHUNT` is the only
-module that overflows its target span (`+0x18`), shifting every later module by
-`+0x20`.
+So `URIVER`, `UTRAVEL`, `UHUNT`, `UARRIVAL`, `UMGMT`, `ULEARN`, `USAVE`,
+`USETUP` and `UOPTIONS` are byte-identical modulo link/data addresses.
+`OREGONTRAIL`, `UUI` and `UIMAGE` remain. Fixing `UHUNT` also removed the
+`+0x20` base drift: all game modules now link at their target bases.
 
 ### Fixed 2026-12-20: three source-level deltas
 
@@ -153,6 +153,14 @@ module that overflows its target span (`+0x18`), shifting every later module by
    `UUI.ClearRegion(...)` reproduces the original `jne -> shared jmp` layout
    and makes `UTRAVEL` fully byte-identical.
 
+7. **`UHUNT` source fixes.** v2.1 moved the animal images to `Y=$63/$45`;
+   `ShowHuntingInstructions` checks global `QuitRequested`, not the static-link
+   `DebugFlag2`; `#27` is a `case` branch without `Exit`; the local
+   `PressSpaceText` duplicate was removed in favor of `UUI.PressSpace` at
+   `DS:0x0664`; `NoBulletsText` uses `PascalText($2A,$5A,...)`; and three more
+   result-screen checks use `QuitRequested`. These make `UHUNT` fully
+   byte-identical at `0x1C86`.
+
 6. **`UUI.ReadChoice` / font failure.** `S := ''` belongs inside the `repeat`
    (the original jumps back to it each iteration), and a failed font load
    calls `Halt(2)`, not `Halt($CB)`. These move the `UUI` first difference to
@@ -177,7 +185,7 @@ No signedness mismatch was found in the remaining branch deltas;
 
 `UGLOBALS` is the main reason the compiled DATA base is high: the other
 runtime units fit (or nearly fit) their original spans, but the extra
-`0x135`-byte unit pushes everything after it toward `0x235E0`.
+`0x135`-byte unit pushes everything after it toward `0x235C0`.
 
 ## Full decompressed-executable status
 
@@ -185,19 +193,17 @@ The complete rebuilt flat image is **not** byte-identical yet:
 
 | | rebuilt | original |
 |---|---:|---:|
-| flat size | `0x26370` | `0x24A00` |
-| sha256 | `286c97db…b3e4` | `8801bb4b…bdbb89e` |
+| flat size | `0x26350` | `0x24A00` |
+| sha256 | `f87e9b75…c36d` | `8801bb4b…bdbb89e` |
 | first raw diff | `0x10D` (relocated far-call segment `0x31c4` vs `0x31af`) | — |
 
 Reasons, in order:
 
-1. `UHUNT` is `+0x18` too large, moving `UARRIVAL` and all later modules by
-   `+0x20`.
-2. `UGLOBALS` is a reconstruction-only unit with a `0x135`-byte init segment
+1. `UGLOBALS` is a reconstruction-only unit with a `0x135`-byte init segment
    that has no counterpart in the original; `ULICENSE` also emits its 7-byte
-   init stub at the wrong end. DATA therefore lands at `0x235E0` instead of
-   `0x23480` (`+0x160`).
-3. The remaining code differences listed above.
+   init stub at the wrong end. DATA therefore lands at `0x235C0` instead of
+   `0x23480` (`+0x140`).
+2. The remaining code differences listed above.
 
 The DATA content itself is already exact; fixing the module code/size deltas is
 what remains before a byte-identical executable build.
