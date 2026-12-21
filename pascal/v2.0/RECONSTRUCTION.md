@@ -199,3 +199,16 @@ after the units' own typed constants, so the flat image is `0x25AA0` instead
 of `0x23830` and DATA `0..0x1400` still differs. The next step is the v2.1-style
 distribution: move each initialized range into its owning unit so the unit
 constants occupy the original offsets and the `UGLOBALS` copy can be deleted.
+
+### Next data step: absorb unit constants into the global block
+
+Unlike v2.1, the v2.0 image's DS offset `0x0000` already contains the shared
+global block (`G_0000`..: `46 00 d4 00 1f 00 aa ...`). The v2.0 unit typed
+constants therefore belong *after* that block, not before it.
+
+The current build emits the unit constants first, so the global block starts
+at DATA+`0x0CF6`. The correct v2.0 direction is therefore the reverse of the
+v2.1 migration: keep the single global constant block, expose named slices at
+the unit constants' target offsets, and replace the unit-local typed
+constants with absolute aliases into those slices. That removes the duplicate
+initialized data and should move the global block to DATA+`0x0000`.
