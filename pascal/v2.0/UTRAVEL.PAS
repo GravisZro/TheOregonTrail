@@ -932,18 +932,18 @@ var
         begin
           UImage.DrawImage(EventImage, SmallRects[9], $94, 0);
           if SoundFlag <> 0 then
-            Delay(UUI.RandomInt($8C) + 100);
+            Sound(UUI.RandomInt($8C) + 100);
           UUI.ClearRegion($94, 0, $BE, $10);
           Delay(20);
           UImage.DrawImage(EventImage, SmallRects[9], $94, 0);
           if SoundFlag <> 0 then
-            Delay(UUI.RandomInt($8C) + 100);
+            Sound(UUI.RandomInt($8C) + 100);
           Delay(20);
         end;
         for I := 1 to $50 do
         begin
           if SoundFlag <> 0 then
-            Delay(UUI.RandomInt($82));
+            Sound(UUI.RandomInt($82));
           Delay(5);
         end;
         NoSound;

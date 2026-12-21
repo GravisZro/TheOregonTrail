@@ -552,7 +552,7 @@ implementation
 { Complete raw assembly reconstruction of module 0x182E0. }
 
 var
-  BDATA: array[0..$2BFF] of Byte;
+  BDATA: array[0..$124F] of Byte;
 
 {$L UPCXASM.OBJ}
 

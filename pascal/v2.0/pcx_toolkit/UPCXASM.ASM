@@ -80,7 +80,7 @@ OPENARCHIVE:
         db 0C7h,046h,0FEh,0FAh,0FFh
         db 0EBh,008h
         db 0A3h
-        dw offset BDATA + 110Ch
+        dw offset BDATA + 0000h
         db 0C7h,046h,0FEh,000h,000h
         db 08Bh,046h,0FEh
         db 05Fh
@@ -103,7 +103,7 @@ SETDISPLAYPAGE:
         db 08Eh,0D8h
         db 0C7h,046h,0FEh,000h,000h
         db 0A1h
-        dw offset BDATA + 110Ch
+        dw offset BDATA + 0000h
         db 050h
         db 09Ah,0ACh,001h
         dw seg CODE
@@ -118,9 +118,9 @@ SETDISPLAYPAGE:
         db 083h,0FBh,001h
         db 075h,034h
         db 089h,01Eh
-        dw offset BDATA + 110Eh
+        dw offset BDATA + 0002h
         db 0C7h,006h
-        dw offset BDATA + 1110h
+        dw offset BDATA + 0004h
         db 000h,000h
         db 026h,080h,03Dh,009h
         db 074h,01Ah
@@ -145,9 +145,9 @@ SETDISPLAYPAGE:
         db 083h,0FBh,000h
         db 075h,024h
         db 089h,01Eh
-        dw offset BDATA + 110Eh
+        dw offset BDATA + 0002h
         db 0C7h,006h
-        dw offset BDATA + 1110h
+        dw offset BDATA + 0004h
         db 000h,000h
         db 026h,080h,03Dh,009h
         db 074h,00Ah
@@ -182,7 +182,7 @@ GETCURRENTMODERAW:
         dw seg BDATA
         db 08Eh,0D8h
         db 0A1h
-        dw offset BDATA + 110Ch
+        dw offset BDATA + 0000h
         db 089h,046h,0FEh
         db 03Dh,000h,000h
         db 07Ch,005h
@@ -247,7 +247,7 @@ SETBUFFER:
         db 03Dh,000h,000h
         db 075h,00Dh
         db 0C7h,006h
-        dw offset BDATA + 19B8h
+        dw offset BDATA + 08ACh
         db 0FFh,0FFh
         db 0C7h,046h,0FEh,000h,000h
         db 0EBh,021h
@@ -255,14 +255,14 @@ SETBUFFER:
         db 0EBh,01Ah
         db 08Bh,046h,00Ah
         db 0A3h
-        dw offset BDATA + 19B8h
+        dw offset BDATA + 08ACh
         db 08Bh,046h,008h
         db 0A3h
-        dw offset BDATA + 19BAh
+        dw offset BDATA + 08AEh
         db 08Bh,046h,006h
         db 02Dh,00Ah,000h
         db 0A3h
-        dw offset BDATA + 19B6h
+        dw offset BDATA + 08AAh
         db 0C7h,046h,0FEh,000h,000h
         db 08Bh,046h,0FEh
         db 05Fh
@@ -291,7 +291,7 @@ GETMODEINFO:
         db 0C7h,046h,0FEh,0FAh,0FFh
         db 0EBh,028h
         db 0BFh
-        dw offset BDATA + 1DCEh
+        dw offset BDATA + 0CC2h
         db 0B8h,038h,000h
         db 08Bh,04Eh,006h
         db 0F7h,0E1h
@@ -378,34 +378,34 @@ INTERNALINIT:
         db 08Eh,0D8h
         db 0C7h,046h,0FEh,000h,000h
         db 0C7h,006h
-        dw offset BDATA + 110Ch
+        dw offset BDATA + 0000h
         db 0FFh,0FFh
         db 0C7h,006h
-        dw offset BDATA + 110Eh
+        dw offset BDATA + 0002h
         db 0FFh,0FFh
         db 0C7h,006h
-        dw offset BDATA + 1110h
+        dw offset BDATA + 0004h
         db 0FFh,0FFh
         db 0C7h,006h
-        dw offset BDATA + 1112h
+        dw offset BDATA + 0006h
         db 001h,000h
         db 0C6h,006h
-        dw offset BDATA + 19C2h
+        dw offset BDATA + 08B6h
         db 000h
         db 0C6h,006h
-        dw offset BDATA + 19C3h
+        dw offset BDATA + 08B7h
         db 000h
         db 0C6h,006h
-        dw offset BDATA + 19C4h
+        dw offset BDATA + 08B8h
         db 000h
         db 0C6h,006h
-        dw offset BDATA + 19C5h
+        dw offset BDATA + 08B9h
         db 000h
         db 0C6h,006h
-        dw offset BDATA + 19C6h
+        dw offset BDATA + 08BAh
         db 000h
         db 0BBh
-        dw offset BDATA + 1DCEh
+        dw offset BDATA + 0CC2h
         db 0B8h,038h,000h
         db 0B9h,000h,000h
         db 0F7h,0E1h
@@ -431,7 +431,7 @@ INTERNALINIT:
         db 0C7h,047h,034h,000h,000h
         db 0C7h,047h,036h,000h,000h
         db 0BBh
-        dw offset BDATA + 1DCEh
+        dw offset BDATA + 0CC2h
         db 0B8h,038h,000h
         db 0B9h,001h,000h
         db 0F7h,0E1h
@@ -457,7 +457,7 @@ INTERNALINIT:
         db 0C7h,047h,034h,000h,000h
         db 0C7h,047h,036h,000h,000h
         db 0BBh
-        dw offset BDATA + 1DCEh
+        dw offset BDATA + 0CC2h
         db 0B8h,038h,000h
         db 0B9h,002h,000h
         db 0F7h,0E1h
@@ -483,7 +483,7 @@ INTERNALINIT:
         db 0C7h,047h,034h,000h,000h
         db 0C7h,047h,036h,000h,000h
         db 0BBh
-        dw offset BDATA + 1DCEh
+        dw offset BDATA + 0CC2h
         db 0B8h,038h,000h
         db 0B9h,003h,000h
         db 0F7h,0E1h
@@ -509,7 +509,7 @@ INTERNALINIT:
         db 0C7h,047h,034h,000h,000h
         db 0C7h,047h,036h,000h,000h
         db 0BBh
-        dw offset BDATA + 1DCEh
+        dw offset BDATA + 0CC2h
         db 0B8h,038h,000h
         db 0B9h,004h,000h
         db 0F7h,0E1h
@@ -535,7 +535,7 @@ INTERNALINIT:
         db 0C7h,047h,034h,000h,000h
         db 0C7h,047h,036h,000h,000h
         db 0BBh
-        dw offset BDATA + 1DCEh
+        dw offset BDATA + 0CC2h
         db 0B8h,038h,000h
         db 0B9h,005h,000h
         db 0F7h,0E1h
@@ -561,7 +561,7 @@ INTERNALINIT:
         db 0C7h,047h,034h,000h,000h
         db 0C7h,047h,036h,000h,000h
         db 0BBh
-        dw offset BDATA + 1DCEh
+        dw offset BDATA + 0CC2h
         db 0B8h,038h,000h
         db 0B9h,006h,000h
         db 0F7h,0E1h
@@ -587,7 +587,7 @@ INTERNALINIT:
         db 0C7h,047h,034h,000h,000h
         db 0C7h,047h,036h,000h,000h
         db 0BBh
-        dw offset BDATA + 1DCEh
+        dw offset BDATA + 0CC2h
         db 0B8h,038h,000h
         db 0B9h,007h,000h
         db 0F7h,0E1h
@@ -613,7 +613,7 @@ INTERNALINIT:
         db 0C7h,047h,034h,000h,000h
         db 0C7h,047h,036h,000h,000h
         db 0BBh
-        dw offset BDATA + 1DCEh
+        dw offset BDATA + 0CC2h
         db 0B8h,038h,000h
         db 0B9h,008h,000h
         db 0F7h,0E1h
@@ -639,7 +639,7 @@ INTERNALINIT:
         db 0C7h,047h,034h,000h,000h
         db 0C7h,047h,036h,000h,000h
         db 0BBh
-        dw offset BDATA + 1DCEh
+        dw offset BDATA + 0CC2h
         db 0B8h,038h,000h
         db 0B9h,009h,000h
         db 0F7h,0E1h
@@ -665,7 +665,7 @@ INTERNALINIT:
         db 0C7h,047h,034h,000h,000h
         db 0C7h,047h,036h,000h,000h
         db 0BBh
-        dw offset BDATA + 1DCEh
+        dw offset BDATA + 0CC2h
         db 0B8h,038h,000h
         db 0B9h,00Ah,000h
         db 0F7h,0E1h
@@ -691,7 +691,7 @@ INTERNALINIT:
         db 0C7h,047h,034h,000h,000h
         db 0C7h,047h,036h,000h,000h
         db 0BBh
-        dw offset BDATA + 1DCEh
+        dw offset BDATA + 0CC2h
         db 0B8h,038h,000h
         db 0B9h,00Bh,000h
         db 0F7h,0E1h
@@ -717,7 +717,7 @@ INTERNALINIT:
         db 0C7h,047h,034h,000h,000h
         db 0C7h,047h,036h,000h,000h
         db 0BBh
-        dw offset BDATA + 1DCEh
+        dw offset BDATA + 0CC2h
         db 0B8h,038h,000h
         db 0B9h,00Ch,000h
         db 0F7h,0E1h
@@ -743,7 +743,7 @@ INTERNALINIT:
         db 0C7h,047h,034h,000h,000h
         db 0C7h,047h,036h,000h,000h
         db 0BBh
-        dw offset BDATA + 1DCEh
+        dw offset BDATA + 0CC2h
         db 0B8h,038h,000h
         db 0B9h,00Dh,000h
         db 0F7h,0E1h
@@ -769,7 +769,7 @@ INTERNALINIT:
         db 0C7h,047h,034h,000h,000h
         db 0C7h,047h,036h,000h,000h
         db 0BBh
-        dw offset BDATA + 1DCEh
+        dw offset BDATA + 0CC2h
         db 0B8h,038h,000h
         db 0B9h,00Eh,000h
         db 0F7h,0E1h
@@ -795,7 +795,7 @@ INTERNALINIT:
         db 0C7h,047h,034h,000h,000h
         db 0C7h,047h,036h,000h,000h
         db 0BBh
-        dw offset BDATA + 1DCEh
+        dw offset BDATA + 0CC2h
         db 0B8h,038h,000h
         db 0B9h,00Fh,000h
         db 0F7h,0E1h
@@ -821,7 +821,7 @@ INTERNALINIT:
         db 0C7h,047h,034h,000h,000h
         db 0C7h,047h,036h,000h,000h
         db 0BBh
-        dw offset BDATA + 1DCEh
+        dw offset BDATA + 0CC2h
         db 0B8h,038h,000h
         db 0B9h,010h,000h
         db 0F7h,0E1h
@@ -847,7 +847,7 @@ INTERNALINIT:
         db 0C7h,047h,034h,000h,000h
         db 0C7h,047h,036h,000h,000h
         db 0BBh
-        dw offset BDATA + 1DCEh
+        dw offset BDATA + 0CC2h
         db 0B8h,038h,000h
         db 0B9h,011h,000h
         db 0F7h,0E1h
@@ -873,7 +873,7 @@ INTERNALINIT:
         db 0C7h,047h,034h,000h,000h
         db 0C7h,047h,036h,000h,000h
         db 0BBh
-        dw offset BDATA + 1DCEh
+        dw offset BDATA + 0CC2h
         db 0B8h,038h,000h
         db 0B9h,012h,000h
         db 0F7h,0E1h
@@ -899,7 +899,7 @@ INTERNALINIT:
         db 0C7h,047h,034h,000h,000h
         db 0C7h,047h,036h,000h,000h
         db 0BBh
-        dw offset BDATA + 1DCEh
+        dw offset BDATA + 0CC2h
         db 0B8h,038h,000h
         db 0B9h,013h,000h
         db 0F7h,0E1h
@@ -925,7 +925,7 @@ INTERNALINIT:
         db 0C7h,047h,034h,000h,000h
         db 0C7h,047h,036h,000h,000h
         db 0BBh
-        dw offset BDATA + 1DCEh
+        dw offset BDATA + 0CC2h
         db 0B8h,038h,000h
         db 0B9h,014h,000h
         db 0F7h,0E1h
@@ -951,7 +951,7 @@ INTERNALINIT:
         db 0C7h,047h,034h,000h,000h
         db 0C7h,047h,036h,000h,000h
         db 0BBh
-        dw offset BDATA + 1DCEh
+        dw offset BDATA + 0CC2h
         db 0B8h,038h,000h
         db 0B9h,015h,000h
         db 0F7h,0E1h
@@ -977,7 +977,7 @@ INTERNALINIT:
         db 0C7h,047h,034h,000h,000h
         db 0C7h,047h,036h,000h,000h
         db 0BEh
-        dw offset BDATA + 229Eh
+        dw offset BDATA + 1192h
         db 0C6h,004h,035h
         db 046h
         db 0C6h,004h,02Dh
@@ -1003,7 +1003,7 @@ INTERNALINIT:
         db 0C6h,004h,000h
         db 046h
         db 0BEh
-        dw offset BDATA + 22AAh
+        dw offset BDATA + 119Eh
         db 0C6h,004h,061h
         db 046h
         db 0C6h,004h,050h
@@ -1029,16 +1029,16 @@ INTERNALINIT:
         db 0C6h,004h,00Ch
         db 046h
         db 0C7h,006h
-        dw offset BDATA + 19B8h
+        dw offset BDATA + 08ACh
         db 0FFh,0FFh
         db 0C7h,006h
-        dw offset BDATA + 19BAh
+        dw offset BDATA + 08AEh
         db 0FFh,0FFh
         db 0C7h,006h
-        dw offset BDATA + 19B6h
+        dw offset BDATA + 08AAh
         db 000h,008h
         db 0C7h,006h
-        dw offset BDATA + 19BCh
+        dw offset BDATA + 08B0h
         db 0FFh,0FFh
         db 08Bh,046h,0FEh
         db 05Fh
@@ -1052,14 +1052,14 @@ INTERNALINIT:
         db 03Ch,002h
         db 074h,00Dh
         db 0BEh
-        dw offset BDATA + 22AAh
+        dw offset BDATA + 119Eh
         db 0BBh,020h,007h
         db 053h
         db 0BBh,0D0h,007h
         db 053h
         db 0EBh,00Bh
         db 0BEh
-        dw offset BDATA + 229Eh
+        dw offset BDATA + 1192h
         db 0BBh,000h,000h
         db 053h
         db 0BBh,000h,040h
@@ -1139,7 +1139,7 @@ INITIALIZE:
         db 074h,003h
         db 0B8h,001h,000h
         db 0A3h
-        dw offset BDATA + 1112h
+        dw offset BDATA + 0006h
         db 0C7h,046h,0FEh,000h,000h
         db 08Bh,046h,0FEh
         db 05Fh
@@ -1161,13 +1161,13 @@ DISPLAYBUFFERRAW:
         dw seg BDATA
         db 08Eh,0D8h
         db 080h,03Eh
-        dw offset BDATA + 19C2h
+        dw offset BDATA + 08B6h
         db 001h
         db 074h,005h
         db 09Ah,0C2h,00Dh
         dw seg CODE
         db 0A1h
-        dw offset BDATA + 1112h
+        dw offset BDATA + 0006h
         db 089h,046h,0FCh
         db 08Bh,046h,010h
         db 08Eh,0D8h
@@ -1396,7 +1396,7 @@ DISPLAYBUFFERRAW:
         db 0C7h,047h,026h
         dw seg CODE
         db 0C6h,006h
-        dw offset BDATA + 19C2h
+        dw offset BDATA + 08B6h
         db 001h
         db 0CBh
         db 08Bh,044h,008h
@@ -2747,7 +2747,7 @@ WRITEPACKHEADERRAW:
         dw seg BDATA
         db 08Eh,0C0h
         db 0BFh
-        dw offset BDATA + 22BAh
+        dw offset BDATA + 11AEh
         db 08Ch,0D0h
         db 08Eh,0D8h
         db 08Bh,0F5h
@@ -2808,7 +2808,7 @@ WRITEPACKHEADERRAW:
         dw seg BDATA
         db 08Eh,0C0h
         db 0BFh
-        dw offset BDATA + 1114h
+        dw offset BDATA + 0008h
         db 01Eh
         db 08Bh,05Eh,0FCh
         db 0B9h,07Ah,000h
@@ -2830,9 +2830,9 @@ WRITEPACKHEADERRAW:
         db 075h,011h
         db 08Bh,05Eh,0FCh
         db 08Bh,00Eh
-        dw offset BDATA + 22B6h
+        dw offset BDATA + 11AAh
         db 08Bh,016h
-        dw offset BDATA + 22B8h
+        dw offset BDATA + 11ACh
         db 0B0h,000h
         db 0B4h,042h
         db 0CDh,021h
@@ -2883,9 +2883,9 @@ WRITEPACKHEADERRAW:
         db 0E3h,002h
         db 0EBh,093h
         db 089h,016h
-        dw offset BDATA + 22B6h
+        dw offset BDATA + 11AAh
         db 0A3h
-        dw offset BDATA + 22B8h
+        dw offset BDATA + 11ACh
         db 0C7h,046h,0FEh,000h,000h
         db 08Bh,05Eh,0FCh
         db 0B4h,03Eh
@@ -2935,7 +2935,7 @@ DISPLAYIMAGE:
         db 0CDh,021h
         db 01Fh
         db 0A3h
-        dw offset BDATA + 19BCh
+        dw offset BDATA + 08B0h
         db 073h,007h
         db 0C7h,046h,0FEh,0FFh,0FFh
         db 0EBh,068h
@@ -2943,27 +2943,27 @@ DISPLAYIMAGE:
         dw seg BDATA
         db 08Eh,0C0h
         db 0BFh
-        dw offset BDATA + 11ACh
+        dw offset BDATA + 00A0h
         db 083h,03Eh
-        dw offset BDATA + 19B8h
+        dw offset BDATA + 08ACh
         db 0FFh
         db 074h,009h
         db 0A1h
-        dw offset BDATA + 19B8h
+        dw offset BDATA + 08ACh
         db 08Eh,0C0h
         db 08Bh,03Eh
-        dw offset BDATA + 19BAh
+        dw offset BDATA + 08AEh
         db 0C7h,006h
-        dw offset BDATA + 19BEh
+        dw offset BDATA + 08B2h
         db 000h,000h
         db 0C7h,006h
-        dw offset BDATA + 19C0h
+        dw offset BDATA + 08B4h
         db 000h,000h
         db 01Eh
         db 08Bh,01Eh
-        dw offset BDATA + 19BCh
+        dw offset BDATA + 08B0h
         db 08Bh,00Eh
-        dw offset BDATA + 19B6h
+        dw offset BDATA + 08AAh
         db 08Bh,0D7h
         db 08Ch,0C0h
         db 08Eh,0D8h
@@ -2977,7 +2977,7 @@ DISPLAYIMAGE:
         db 050h
         db 057h
         db 0A1h
-        dw offset BDATA + 19B6h
+        dw offset BDATA + 08AAh
         db 02Dh,00Ah,000h
         db 050h
         db 08Bh,046h,00Ah
@@ -2990,11 +2990,11 @@ DISPLAYIMAGE:
         dw seg CODE
         db 089h,046h,0FEh
         db 08Bh,01Eh
-        dw offset BDATA + 19BCh
+        dw offset BDATA + 08B0h
         db 0B4h,03Eh
         db 0CDh,021h
         db 0C7h,006h
-        dw offset BDATA + 19BCh
+        dw offset BDATA + 08B0h
         db 0FFh,0FFh
         db 08Bh,046h,0FEh
         db 05Fh
@@ -3019,7 +3019,7 @@ REFILLBUFFERRAW:
         db 051h
         db 052h
         db 083h,03Eh
-        dw offset BDATA + 19BCh
+        dw offset BDATA + 08B0h
         db 0FFh
         db 075h,003h
         db 0F9h
@@ -3027,38 +3027,38 @@ REFILLBUFFERRAW:
         db 08Ch,0D8h
         db 08Eh,0C0h
         db 0BFh
-        dw offset BDATA + 11ACh
+        dw offset BDATA + 00A0h
         db 083h,03Eh
-        dw offset BDATA + 19B8h
+        dw offset BDATA + 08ACh
         db 0FFh
         db 074h,009h
         db 0A1h
-        dw offset BDATA + 19B8h
+        dw offset BDATA + 08ACh
         db 08Eh,0C0h
         db 08Bh,03Eh
-        dw offset BDATA + 19BAh
+        dw offset BDATA + 08AEh
         db 08Bh,046h,006h
         db 02Bh,0C7h
         db 001h,006h
-        dw offset BDATA + 19C0h
+        dw offset BDATA + 08B4h
         db 073h,005h
         db 083h,006h
-        dw offset BDATA + 19BEh
+        dw offset BDATA + 08B2h
         db 001h
         db 08Bh,01Eh
-        dw offset BDATA + 19BCh
+        dw offset BDATA + 08B0h
         db 08Bh,00Eh
-        dw offset BDATA + 19BEh
+        dw offset BDATA + 08B2h
         db 08Bh,016h
-        dw offset BDATA + 19C0h
+        dw offset BDATA + 08B4h
         db 0B0h,000h
         db 0B4h,042h
         db 0CDh,021h
         db 01Eh
         db 08Bh,01Eh
-        dw offset BDATA + 19BCh
+        dw offset BDATA + 08B0h
         db 08Bh,00Eh
-        dw offset BDATA + 19B6h
+        dw offset BDATA + 08AAh
         db 08Bh,0D7h
         db 08Ch,0C0h
         db 08Eh,0D8h
@@ -3114,7 +3114,7 @@ LOADMAPSCREEN:
         db 0CDh,021h
         db 01Fh
         db 0A3h
-        dw offset BDATA + 19BCh
+        dw offset BDATA + 08B0h
         db 073h,008h
         db 0C7h,046h,0FEh,0FFh,0FFh
         db 0E9h,0C0h,000h
@@ -3136,7 +3136,7 @@ LOADMAPSCREEN:
         db 026h,0C6h,005h,000h
         db 01Fh
         db 0A1h
-        dw offset BDATA + 19BCh
+        dw offset BDATA + 08B0h
         db 050h
         db 08Bh,046h,00Eh
         db 050h
@@ -3145,7 +3145,7 @@ LOADMAPSCREEN:
         db 08Ch,0D8h
         db 050h
         db 0B8h
-        dw offset BDATA + 1114h
+        dw offset BDATA + 0008h
         db 050h
         db 09Ah,020h,01Ah
         dw seg CODE
@@ -3160,32 +3160,32 @@ LOADMAPSCREEN:
         dw seg BDATA
         db 08Eh,0C0h
         db 0BFh
-        dw offset BDATA + 11ACh
+        dw offset BDATA + 00A0h
         db 083h,03Eh
-        dw offset BDATA + 19B8h
+        dw offset BDATA + 08ACh
         db 0FFh
         db 074h,009h
         db 0A1h
-        dw offset BDATA + 19B8h
+        dw offset BDATA + 08ACh
         db 08Eh,0C0h
         db 08Bh,03Eh
-        dw offset BDATA + 19BAh
+        dw offset BDATA + 08AEh
         db 08Bh,01Eh
-        dw offset BDATA + 19BCh
+        dw offset BDATA + 08B0h
         db 0B9h,000h,000h
         db 0BAh,000h,000h
         db 0B0h,001h
         db 0B4h,042h
         db 0CDh,021h
         db 089h,016h
-        dw offset BDATA + 19BEh
+        dw offset BDATA + 08B2h
         db 0A3h
-        dw offset BDATA + 19C0h
+        dw offset BDATA + 08B4h
         db 01Eh
         db 08Bh,01Eh
-        dw offset BDATA + 19BCh
+        dw offset BDATA + 08B0h
         db 08Bh,00Eh
-        dw offset BDATA + 19B6h
+        dw offset BDATA + 08AAh
         db 08Bh,0D7h
         db 08Ch,0C0h
         db 08Eh,0D8h
@@ -3199,7 +3199,7 @@ LOADMAPSCREEN:
         db 050h
         db 057h
         db 0A1h
-        dw offset BDATA + 19B6h
+        dw offset BDATA + 08AAh
         db 02Dh,00Ah,000h
         db 050h
         db 08Bh,046h,00Ah
@@ -3212,11 +3212,11 @@ LOADMAPSCREEN:
         dw seg CODE
         db 089h,046h,0FEh
         db 08Bh,01Eh
-        dw offset BDATA + 19BCh
+        dw offset BDATA + 08B0h
         db 0B4h,03Eh
         db 0CDh,021h
         db 0C7h,006h
-        dw offset BDATA + 19BCh
+        dw offset BDATA + 08B0h
         db 0FFh,0FFh
         db 08Bh,046h,0FEh
         db 05Fh
@@ -3600,7 +3600,7 @@ GETIMAGEINFO:
         db 08Ch,0D8h
         db 050h
         db 0B8h
-        dw offset BDATA + 1114h
+        dw offset BDATA + 0008h
         db 050h
         db 09Ah,020h,01Ah
         dw seg CODE
@@ -3668,7 +3668,7 @@ LOADARCHIVEIMAGE2RAW:
         db 08Ch,0D8h
         db 01Eh
         db 0B8h
-        dw offset BDATA + 1114h
+        dw offset BDATA + 0008h
         db 050h
         db 09Ah,0A0h,022h
         dw seg CODE
@@ -3682,7 +3682,7 @@ LOADARCHIVEIMAGE2RAW:
         db 08Ch,0D8h
         db 050h
         db 0B8h
-        dw offset BDATA + 1114h
+        dw offset BDATA + 0008h
         db 050h
         db 09Ah,027h,020h
         dw seg CODE
@@ -4378,7 +4378,7 @@ LOADPALETTE:
         dw seg BDATA
         db 08Eh,0D8h
         db 0BEh
-        dw offset BDATA + 11ACh
+        dw offset BDATA + 00A0h
         db 08Bh,046h,008h
         db 08Eh,0C0h
         db 08Bh,07Eh,006h
@@ -4462,7 +4462,7 @@ LOADPALETTE:
         dw seg BDATA
         db 08Eh,0D8h
         db 0BEh
-        dw offset BDATA + 11ACh
+        dw offset BDATA + 00A0h
         db 08Bh,046h,008h
         db 08Eh,0C0h
         db 08Bh,07Eh,006h
@@ -4572,7 +4572,7 @@ LOADRAWIMAGEFILERAW:
         dw seg BDATA
         db 08Eh,0C0h
         db 0BFh
-        dw offset BDATA + 11ACh
+        dw offset BDATA + 00A0h
         db 08Bh,046h,008h
         db 08Eh,0D8h
         db 08Bh,076h,006h
@@ -4697,7 +4697,7 @@ LOADRAWIMAGEFILERAW:
         db 08Eh,0C0h
         db 006h
         db 0BFh
-        dw offset BDATA + 11ACh
+        dw offset BDATA + 00A0h
         db 057h
         db 08Bh,046h,008h
         db 050h
@@ -4792,7 +4792,7 @@ LOADIMAGEFILE2RAW:
         db 08Ch,0D8h
         db 050h
         db 0B8h
-        dw offset BDATA + 1114h
+        dw offset BDATA + 0008h
         db 050h
         db 09Ah,020h,01Ah
         dw seg CODE
@@ -4804,7 +4804,7 @@ LOADIMAGEFILE2RAW:
         dw seg BDATA
         db 08Eh,0D8h
         db 0BEh
-        dw offset BDATA + 1114h
+        dw offset BDATA + 0008h
         db 08Bh,044h,010h
         db 089h,046h,0F8h
         db 08Bh,044h,00Eh
@@ -4898,7 +4898,7 @@ LOADIMAGEFILE2RAW:
         dw seg BDATA
         db 08Eh,0D8h
         db 0BEh
-        dw offset BDATA + 11ACh
+        dw offset BDATA + 00A0h
         db 08Bh,046h,008h
         db 08Eh,0C0h
         db 08Bh,07Eh,006h
@@ -5276,7 +5276,7 @@ CONFIGUREDISPLAY:
         db 0C7h,046h,0FEh,0F0h,0FFh
         db 0EBh,037h
         db 0A3h
-        dw offset BDATA + 1DCAh
+        dw offset BDATA + 0CBEh
         db 08Bh,046h,010h
         db 03Dh,000h,000h
         db 072h,005h
@@ -5285,19 +5285,19 @@ CONFIGUREDISPLAY:
         db 0C7h,046h,0FEh,0EFh,0FFh
         db 0EBh,020h
         db 0A3h
-        dw offset BDATA + 22CAh
+        dw offset BDATA + 11BEh
         db 08Bh,046h,00Ch
         db 0A3h
-        dw offset BDATA + 1DCCh
+        dw offset BDATA + 0CC0h
         db 08Bh,046h,00Ah
         db 0A3h
-        dw offset BDATA + 22CCh
+        dw offset BDATA + 11C0h
         db 08Bh,046h,006h
         db 0A3h
-        dw offset BDATA + 22CEh
+        dw offset BDATA + 11C2h
         db 08Bh,046h,008h
         db 0A3h
-        dw offset BDATA + 22D0h
+        dw offset BDATA + 11C4h
         db 0C7h,046h,0FEh,000h,000h
         db 08Bh,046h,0FEh
         db 05Fh
@@ -5322,11 +5322,11 @@ INITPRINTERSEQUENCESRAW:
         dw seg BDATA
         db 08Eh,0C0h
         db 0C6h,006h
-        dw offset BDATA + 22D4h
+        dw offset BDATA + 11C8h
         db 001h
         db 08Bh,046h,00Ah
         db 08Bh,00Eh
-        dw offset BDATA + 22CCh
+        dw offset BDATA + 11C0h
         db 083h,0F9h,000h
         db 074h,02Ch
         db 083h,0F9h,001h
@@ -5350,13 +5350,13 @@ INITPRINTERSEQUENCESRAW:
         db 075h,002h
         db 0D1h,0E0h
         db 0A3h
-        dw offset BDATA + 22D2h
+        dw offset BDATA + 11C6h
         db 083h,03Eh
-        dw offset BDATA + 1DCCh
+        dw offset BDATA + 0CC0h
         db 001h
         db 074h,009h
         db 083h,03Eh
-        dw offset BDATA + 1DCCh
+        dw offset BDATA + 0CC0h
         db 002h
         db 074h,002h
         db 0D1h,0E8h
@@ -5365,12 +5365,12 @@ INITPRINTERSEQUENCESRAW:
         db 050h
         db 006h
         db 0BFh
-        dw offset BDATA + 2327h
+        dw offset BDATA + 121Bh
         db 057h
         db 09Ah,0BAh,037h
         dw seg CODE
         db 0BFh
-        dw offset BDATA + 2323h
+        dw offset BDATA + 1217h
         db 004h,003h
         db 026h,088h,005h
         db 0B8h,000h,000h
@@ -5379,7 +5379,7 @@ INITPRINTERSEQUENCESRAW:
         db 050h
         db 006h
         db 0BFh
-        dw offset BDATA + 22F6h
+        dw offset BDATA + 11EAh
         db 057h
         db 09Ah,0BAh,037h
         dw seg CODE
@@ -5402,11 +5402,11 @@ INITPRINTERSEQUENCESRAW:
         db 040h
         db 003h,0C3h
         db 0BFh
-        dw offset BDATA + 22F2h
+        dw offset BDATA + 11E6h
         db 004h,003h
         db 026h,088h,005h
         db 08Bh,016h
-        dw offset BDATA + 22CAh
+        dw offset BDATA + 11BEh
         db 0B4h,002h
         db 0CDh,017h
         db 0F6h,0C4h,029h
@@ -5414,49 +5414,49 @@ INITPRINTERSEQUENCESRAW:
         db 0C7h,046h,0FEh,0EEh,0FFh
         db 0EBh,059h
         db 083h,03Eh
-        dw offset BDATA + 22D0h
+        dw offset BDATA + 11C4h
         db 001h
         db 075h,010h
         db 0BEh
-        dw offset BDATA + 22D5h
+        dw offset BDATA + 11C9h
         db 09Ah,0FAh,034h
         dw seg CODE
         db 0BEh
-        dw offset BDATA + 22D8h
+        dw offset BDATA + 11CCh
         db 09Ah,0FAh,034h
         dw seg CODE
         db 0BEh
-        dw offset BDATA + 22DEh
+        dw offset BDATA + 11D2h
         db 09Ah,0FAh,034h
         dw seg CODE
         db 0BEh
-        dw offset BDATA + 22F2h
+        dw offset BDATA + 11E6h
         db 09Ah,0FAh,034h
         dw seg CODE
         db 083h,03Eh
-        dw offset BDATA + 1DCCh
+        dw offset BDATA + 0CC0h
         db 001h
         db 074h,01Bh
         db 083h,03Eh
-        dw offset BDATA + 1DCCh
+        dw offset BDATA + 0CC0h
         db 002h
         db 074h,00Ah
         db 0BEh
-        dw offset BDATA + 2308h
+        dw offset BDATA + 11FCh
         db 09Ah,0FAh,034h
         dw seg CODE
         db 0EBh,012h
         db 0BEh
-        dw offset BDATA + 2300h
+        dw offset BDATA + 11F4h
         db 09Ah,0FAh,034h
         dw seg CODE
         db 0EBh,008h
         db 0BEh
-        dw offset BDATA + 2310h
+        dw offset BDATA + 1204h
         db 09Ah,0FAh,034h
         dw seg CODE
         db 0BEh
-        dw offset BDATA + 2318h
+        dw offset BDATA + 120Ch
         db 09Ah,0FAh,034h
         dw seg CODE
         db 08Bh,046h,0FEh
@@ -5479,15 +5479,15 @@ SENDPRINTERINITRAW:
         dw seg BDATA
         db 08Eh,0D8h
         db 0BEh
-        dw offset BDATA + 231Eh
+        dw offset BDATA + 1212h
         db 09Ah,0FAh,034h
         dw seg CODE
         db 083h,03Eh
-        dw offset BDATA + 22CEh
+        dw offset BDATA + 11C2h
         db 001h
         db 075h,008h
         db 0BEh
-        dw offset BDATA + 22ECh
+        dw offset BDATA + 11E0h
         db 09Ah,0FAh,034h
         dw seg CODE
         db 08Bh,046h,0FEh
@@ -5567,7 +5567,7 @@ PRINTBITMAPRAW:
         dw seg BDATA
         db 08Eh,0C0h
         db 0BFh
-        dw offset BDATA + 19C8h
+        dw offset BDATA + 08BCh
         db 08Bh,046h,00Eh
         db 08Eh,0D8h
         db 08Bh,076h,00Ch
@@ -5636,7 +5636,7 @@ PRINTBITMAPRAW:
         db 08Ah,0C8h
         db 032h,0EDh
         db 08Bh,016h
-        dw offset BDATA + 22CAh
+        dw offset BDATA + 11BEh
         db 0ACh
         db 0B4h,000h
         db 0CDh,017h
@@ -5658,26 +5658,26 @@ CAPTURESCREENRAW:
         dw seg BDATA
         db 08Eh,0C0h
         db 0BEh
-        dw offset BDATA + 19C8h
+        dw offset BDATA + 08BCh
         db 08Bh,0FEh
         db 083h,03Eh
-        dw offset BDATA + 22CCh
+        dw offset BDATA + 11C0h
         db 000h
         db 075h,003h
         db 0E9h,0C3h,001h
         db 083h,03Eh
-        dw offset BDATA + 22CCh
+        dw offset BDATA + 11C0h
         db 001h
         db 074h,003h
         db 0E9h,091h,000h
         db 0A1h
-        dw offset BDATA + 1DC8h
+        dw offset BDATA + 0CBCh
         db 025h,003h,000h
         db 03Dh,000h,000h
         db 075h,003h
         db 0E9h,062h,002h
         db 08Bh,00Eh
-        dw offset BDATA + 22D2h
+        dw offset BDATA + 11C6h
         db 08Ah,024h
         db 080h,0E4h,0E0h
         db 08Ah,004h
@@ -5734,17 +5734,17 @@ CAPTURESCREENRAW:
         db 07Fh,084h
         db 0E9h,028h,001h
         db 083h,03Eh
-        dw offset BDATA + 22CCh
+        dw offset BDATA + 11C0h
         db 002h
         db 075h,046h
         db 0A1h
-        dw offset BDATA + 1DC8h
+        dw offset BDATA + 0CBCh
         db 025h,001h,000h
         db 03Dh,000h,000h
         db 074h,003h
         db 0E9h,0CAh,001h
         db 08Bh,00Eh
-        dw offset BDATA + 22D2h
+        dw offset BDATA + 11C6h
         db 08Ah,024h
         db 080h,0E4h,0C0h
         db 08Ah,004h
@@ -5770,17 +5770,17 @@ CAPTURESCREENRAW:
         db 0E2h,0CFh
         db 0E9h,0DBh,000h
         db 083h,03Eh
-        dw offset BDATA + 22CCh
+        dw offset BDATA + 11C0h
         db 003h
         db 075h,071h
         db 0A1h
-        dw offset BDATA + 1DC8h
+        dw offset BDATA + 0CBCh
         db 025h,003h,000h
         db 03Dh,000h,000h
         db 074h,003h
         db 0E9h,07Dh,001h
         db 08Bh,00Eh
-        dw offset BDATA + 22D2h
+        dw offset BDATA + 11C6h
         db 08Ah,024h
         db 080h,0E4h,080h
         db 08Ah,004h
@@ -5826,12 +5826,12 @@ CAPTURESCREENRAW:
         db 0E2h,0A3h
         db 0EBh,063h
         db 083h,03Eh
-        dw offset BDATA + 22CCh
+        dw offset BDATA + 11C0h
         db 004h
         db 074h,002h
         db 0EBh,05Ah
         db 08Bh,00Eh
-        dw offset BDATA + 22D2h
+        dw offset BDATA + 11C6h
         db 08Bh,0D9h
         db 04Bh
         db 08Ah,030h
@@ -5876,26 +5876,26 @@ CAPTURESCREENRAW:
         db 059h
         db 0E2h,0AAh
         db 083h,03Eh
-        dw offset BDATA + 1DCCh
+        dw offset BDATA + 0CC0h
         db 001h
         db 074h,052h
         db 083h,03Eh
-        dw offset BDATA + 1DCCh
+        dw offset BDATA + 0CC0h
         db 002h
         db 074h,04Bh
         db 080h,036h
-        dw offset BDATA + 22D4h
+        dw offset BDATA + 11C8h
         db 001h
         db 080h,03Eh
-        dw offset BDATA + 22D4h
+        dw offset BDATA + 11C8h
         db 001h
         db 075h,003h
         db 0E9h,09Ah,000h
         db 0BEh
-        dw offset BDATA + 19C8h
+        dw offset BDATA + 08BCh
         db 08Bh,0FEh
         db 08Bh,00Eh
-        dw offset BDATA + 22D2h
+        dw offset BDATA + 11C6h
         db 0D1h,0E9h
         db 08Ah,024h
         db 080h,0E4h,0C0h
@@ -5921,26 +5921,26 @@ CAPTURESCREENRAW:
         db 047h
         db 0E2h,0CFh
         db 0BEh
-        dw offset BDATA + 2323h
+        dw offset BDATA + 1217h
         db 09Ah,0FAh,034h
         dw seg CODE
         db 0B0h,057h
         db 08Bh,016h
-        dw offset BDATA + 22CAh
+        dw offset BDATA + 11BEh
         db 0B4h,000h
         db 0CDh,017h
         db 0BEh
-        dw offset BDATA + 19C8h
+        dw offset BDATA + 08BCh
         db 08Bh,016h
-        dw offset BDATA + 22CAh
+        dw offset BDATA + 11BEh
         db 08Bh,00Eh
-        dw offset BDATA + 22D2h
+        dw offset BDATA + 11C6h
         db 083h,03Eh
-        dw offset BDATA + 1DCCh
+        dw offset BDATA + 0CC0h
         db 001h
         db 074h,009h
         db 083h,03Eh
-        dw offset BDATA + 1DCCh
+        dw offset BDATA + 0CC0h
         db 002h
         db 074h,002h
         db 0D1h,0E9h
@@ -5950,7 +5950,7 @@ CAPTURESCREENRAW:
         db 0CDh,017h
         db 0E2h,0F7h
         db 083h,03Eh
-        dw offset BDATA + 22CCh
+        dw offset BDATA + 11C0h
         db 004h
         db 075h,00Ch
         db 0FFh,046h,0FCh
@@ -6050,25 +6050,25 @@ INITPRINTERDEFAULTS:
         db 08Eh,0D8h
         db 0C7h,046h,0FEh,000h,000h
         db 0C7h,006h
-        dw offset BDATA + 1DCAh
+        dw offset BDATA + 0CBEh
         db 000h,000h
         db 0C7h,006h
-        dw offset BDATA + 1DCCh
+        dw offset BDATA + 0CC0h
         db 001h,000h
         db 0C7h,006h
-        dw offset BDATA + 22CAh
+        dw offset BDATA + 11BEh
         db 000h,000h
         db 0C7h,006h
-        dw offset BDATA + 22CCh
+        dw offset BDATA + 11C0h
         db 000h,000h
         db 0C7h,006h
-        dw offset BDATA + 22CEh
+        dw offset BDATA + 11C2h
         db 001h,000h
         db 0C7h,006h
-        dw offset BDATA + 22D0h
+        dw offset BDATA + 11C4h
         db 001h,000h
         db 0BEh
-        dw offset BDATA + 22D5h
+        dw offset BDATA + 11C9h
         db 0C6h,004h,002h
         db 046h
         db 0C6h,004h,01Bh
@@ -6076,7 +6076,7 @@ INITPRINTERDEFAULTS:
         db 0C6h,004h,045h
         db 046h
         db 0BEh
-        dw offset BDATA + 22D8h
+        dw offset BDATA + 11CCh
         db 0C6h,004h,005h
         db 046h
         db 0C6h,004h,01Bh
@@ -6090,7 +6090,7 @@ INITPRINTERDEFAULTS:
         db 0C6h,004h,058h
         db 046h
         db 0BEh
-        dw offset BDATA + 22DEh
+        dw offset BDATA + 11D2h
         db 0C6h,004h,005h
         db 046h
         db 0C6h,004h,01Bh
@@ -6104,7 +6104,7 @@ INITPRINTERDEFAULTS:
         db 0C6h,004h,04Fh
         db 046h
         db 0BEh
-        dw offset BDATA + 22E4h
+        dw offset BDATA + 11D8h
         db 0C6h,004h,007h
         db 046h
         db 0C6h,004h,01Bh
@@ -6122,7 +6122,7 @@ INITPRINTERDEFAULTS:
         db 0C6h,004h,039h
         db 046h
         db 0BEh
-        dw offset BDATA + 22ECh
+        dw offset BDATA + 11E0h
         db 0C6h,004h,005h
         db 046h
         db 0C6h,004h,01Bh
@@ -6136,7 +6136,7 @@ INITPRINTERDEFAULTS:
         db 0C6h,004h,048h
         db 046h
         db 0BEh
-        dw offset BDATA + 22F2h
+        dw offset BDATA + 11E6h
         db 0C6h,004h,003h
         db 046h
         db 0C6h,004h,01Bh
@@ -6146,7 +6146,7 @@ INITPRINTERDEFAULTS:
         db 0C6h,004h,070h
         db 046h
         db 0BEh
-        dw offset BDATA + 2300h
+        dw offset BDATA + 11F4h
         db 0C6h,004h,007h
         db 046h
         db 0C6h,004h,01Bh
@@ -6164,7 +6164,7 @@ INITPRINTERDEFAULTS:
         db 0C6h,004h,052h
         db 046h
         db 0BEh
-        dw offset BDATA + 2308h
+        dw offset BDATA + 11FCh
         db 0C6h,004h,007h
         db 046h
         db 0C6h,004h,01Bh
@@ -6182,7 +6182,7 @@ INITPRINTERDEFAULTS:
         db 0C6h,004h,052h
         db 046h
         db 0BEh
-        dw offset BDATA + 2310h
+        dw offset BDATA + 1204h
         db 0C6h,004h,007h
         db 046h
         db 0C6h,004h,01Bh
@@ -6200,7 +6200,7 @@ INITPRINTERDEFAULTS:
         db 0C6h,004h,052h
         db 046h
         db 0BEh
-        dw offset BDATA + 2318h
+        dw offset BDATA + 120Ch
         db 0C6h,004h,005h
         db 046h
         db 0C6h,004h,01Bh
@@ -6214,7 +6214,7 @@ INITPRINTERDEFAULTS:
         db 0C6h,004h,041h
         db 046h
         db 0BEh
-        dw offset BDATA + 231Eh
+        dw offset BDATA + 1212h
         db 0C6h,004h,004h
         db 046h
         db 0C6h,004h,01Bh
@@ -6226,7 +6226,7 @@ INITPRINTERDEFAULTS:
         db 0C6h,004h,042h
         db 046h
         db 0BEh
-        dw offset BDATA + 2323h
+        dw offset BDATA + 1217h
         db 0C6h,004h,003h
         db 046h
         db 0C6h,004h,01Bh
@@ -6236,7 +6236,7 @@ INITPRINTERDEFAULTS:
         db 0C6h,004h,062h
         db 046h
         db 0BEh
-        dw offset BDATA + 2333h
+        dw offset BDATA + 1227h
         db 0C7h,004h,000h,0CAh
         db 083h,0C6h,002h
         db 0C7h,004h,09Ah,03Bh
@@ -6780,7 +6780,7 @@ DECODEIMAGE:
         db 0CDh,021h
         db 01Fh
         db 0A3h
-        dw offset BDATA + 19BCh
+        dw offset BDATA + 08B0h
         db 073h,008h
         db 0C7h,046h,0FEh,0FFh,0FFh
         db 0E9h,0B9h,000h
@@ -6802,7 +6802,7 @@ DECODEIMAGE:
         db 026h,0C6h,005h,000h
         db 01Fh
         db 0A1h
-        dw offset BDATA + 19BCh
+        dw offset BDATA + 08B0h
         db 050h
         db 08Bh,046h,00Ch
         db 050h
@@ -6811,7 +6811,7 @@ DECODEIMAGE:
         db 08Ch,0D8h
         db 050h
         db 0B8h
-        dw offset BDATA + 1114h
+        dw offset BDATA + 0008h
         db 050h
         db 09Ah,020h,01Ah
         dw seg CODE
@@ -6826,32 +6826,32 @@ DECODEIMAGE:
         dw seg BDATA
         db 08Eh,0C0h
         db 0BFh
-        dw offset BDATA + 11ACh
+        dw offset BDATA + 00A0h
         db 083h,03Eh
-        dw offset BDATA + 19B8h
+        dw offset BDATA + 08ACh
         db 0FFh
         db 074h,009h
         db 0A1h
-        dw offset BDATA + 19B8h
+        dw offset BDATA + 08ACh
         db 08Eh,0C0h
         db 08Bh,03Eh
-        dw offset BDATA + 19BAh
+        dw offset BDATA + 08AEh
         db 08Bh,01Eh
-        dw offset BDATA + 19BCh
+        dw offset BDATA + 08B0h
         db 0B9h,000h,000h
         db 0BAh,000h,000h
         db 0B0h,001h
         db 0B4h,042h
         db 0CDh,021h
         db 089h,016h
-        dw offset BDATA + 19BEh
+        dw offset BDATA + 08B2h
         db 0A3h
-        dw offset BDATA + 19C0h
+        dw offset BDATA + 08B4h
         db 01Eh
         db 08Bh,01Eh
-        dw offset BDATA + 19BCh
+        dw offset BDATA + 08B0h
         db 08Bh,00Eh
-        dw offset BDATA + 19B6h
+        dw offset BDATA + 08AAh
         db 08Bh,0D7h
         db 08Ch,0C0h
         db 08Eh,0D8h
@@ -6865,7 +6865,7 @@ DECODEIMAGE:
         db 050h
         db 057h
         db 0A1h
-        dw offset BDATA + 19B6h
+        dw offset BDATA + 08AAh
         db 050h
         db 08Bh,046h,008h
         db 050h
@@ -6875,11 +6875,11 @@ DECODEIMAGE:
         dw seg CODE
         db 089h,046h,0FEh
         db 08Bh,01Eh
-        dw offset BDATA + 19BCh
+        dw offset BDATA + 08B0h
         db 0B4h,03Eh
         db 0CDh,021h
         db 0C7h,006h
-        dw offset BDATA + 19BCh
+        dw offset BDATA + 08B0h
         db 0FFh,0FFh
         db 08Bh,046h,0FEh
         db 05Fh
@@ -6901,13 +6901,13 @@ PUTIMAGE:
         dw seg BDATA
         db 08Eh,0D8h
         db 080h,03Eh
-        dw offset BDATA + 19C4h
+        dw offset BDATA + 08B8h
         db 001h
         db 074h,005h
         db 09Ah,069h,040h
         dw seg CODE
         db 0A1h
-        dw offset BDATA + 1112h
+        dw offset BDATA + 0006h
         db 089h,046h,0FCh
         db 08Bh,046h,016h
         db 03Dh,000h,000h
@@ -7178,7 +7178,7 @@ PUTIMAGE:
         db 0C7h,047h,02Eh
         dw seg CODE
         db 0C6h,006h
-        dw offset BDATA + 19C4h
+        dw offset BDATA + 08B8h
         db 001h
         db 0CBh
         db 083h,07Eh,016h,000h
