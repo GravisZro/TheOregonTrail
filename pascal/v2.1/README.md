@@ -168,9 +168,10 @@ executable is still not byte-identical.
 
 Priority order:
 
-1. **Remove the `UGLOBALS` init segment.** `UGLOBALS` is a reconstruction-only
-   unit adding `0x135` bytes with no original counterpart; it is the main
-   reason DATA links at `0x235C0` instead of `0x23480` (`+0x140`).
+1. **Continue the `UGLOBALS` storage migration.** Its init segment is now
+   `0x122` bytes; `G_0750`/`DefaultHighScores` has moved into UUI. DATA links
+   at `0x235B0` instead of `0x23480` (`+0x130`). Move the remaining shared
+   variables into their owning units.
 2. **`SYSTEM` data table.** The compiler-supplied `SYSTEM` code is exact, but
    the table at `+0xCD3` contains DS-relative offsets (`0x156C` vs `0x2D80`).
 3. **Full-image verification.** Once modules and bases match, compare the

@@ -17,7 +17,6 @@ var
   G_069C: array[0..1] of Byte;
   G_069E: array[0..1] of Byte;
   G_06A0: array[0..1] of Byte;
-  G_0750: array[0..179] of Byte;
   G_0896: array[0..665] of Byte;
   G_0BC0: array[0..142] of Byte;
   G_0BD8: array[0..7] of Byte;
@@ -493,7 +492,6 @@ begin
   Move(InitData[$069C], G_069C, 2);
   Move(InitData[$069E], G_069E, 2);
   Move(InitData[$06A0], G_06A0, 2);
-  Move(InitData[$0750], G_0750, 180);
   Move(InitData[$0896], G_0896, 666);
   Move(InitData[$0BC0], G_0BC0, 143);
   Move(InitData[$0BD8], G_0BD8, 8);

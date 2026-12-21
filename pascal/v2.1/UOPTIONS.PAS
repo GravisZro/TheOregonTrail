@@ -106,7 +106,6 @@ var
   JoyRight: Word absolute UGlobals.G_16B8;
   JoyUp: Word absolute UGlobals.G_16BA;
   JoyDown: Word absolute UGlobals.G_16BC;
-  DefaultHighScores: TScoreTable absolute UGlobals.G_0750;
   CurrentHighScores: TScoreTable absolute UGlobals.G_18E8;
   EmptyGameRecord: TSaveRecord absolute UGlobals.G_0BC0;
   GraphicsColourFlag: Byte absolute UGlobals.G_1A10;
@@ -135,7 +134,7 @@ var
     if QuitRequested <> 0 then Exit;
     if Answer = NoAnswer then Exit;
     if QuitRequested <> 0 then Exit;
-    Move(DefaultHighScores, CurrentHighScores, $B4);
+    Move(UUI.DefaultHighScores, CurrentHighScores, $B4);
     UUI.WriteHighScores;
   end;
 

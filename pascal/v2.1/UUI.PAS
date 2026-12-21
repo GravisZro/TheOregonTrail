@@ -261,7 +261,7 @@ var
   HealthTrend: Real absolute UGlobals.G_1886;
   EnterFlag: Byte absolute UGlobals.G_188D;
   HighScores: TScoreTable absolute UGlobals.G_18E8;
-  DefaultHighScores: TScoreTable absolute UGlobals.G_0750;
+  DefaultHighScores: TScoreTable absolute DefaultHighScoresInit;
   Tombstones: array[0..1] of TTombstone;
   DrownedCount: Integer absolute UGlobals.G_19EE;
   KeyOne: Char absolute UGlobals.G_19FE;

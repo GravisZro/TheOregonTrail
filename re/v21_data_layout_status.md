@@ -203,11 +203,11 @@ No signedness mismatch was found in the remaining branch deltas;
 | `GRAPH` | `0x353B` | `0x3540` | **OK** | |
 | `CRT` | `0x613` | `0x620` | **OK** | |
 | `SYSTEM` | `0x1A89` | `0x1A90` | DIFF | `+0xCD3` is a runtime data table containing DS offsets (`0x156C` vs `0x2D80`); needs data-table normalization |
-| `UGLOBALS` | `0x135` | — | **extra** | reconstruction-only unit; the original image has no counterpart, so its init segment must disappear before the flat image can match |
+| `UGLOBALS` | `0x122` | — | **extra** | reconstruction-only unit; migration started (`G_0750`/`DefaultHighScores` moved into UUI) |
 
-`UGLOBALS` is the main reason the compiled DATA base is high: the other
-runtime units fit (or nearly fit) their original spans, but the extra
-`0x135`-byte unit pushes everything after it toward `0x235C0`.
+`UGLOBALS` is still the main reason the compiled DATA base is high. The
+migration has started: `G_0750`/`DefaultHighScores` now lives in UUI's
+initialized storage, removing its BSS copy and one `InitGlobals` move.
 
 ## Full decompressed-executable status
 
@@ -215,15 +215,15 @@ The complete rebuilt flat image is **not** byte-identical yet:
 
 | | rebuilt | original |
 |---|---:|---:|
-| flat size | `0x26350` | `0x24A00` |
-| sha256 | `7f5813bd…c153` | `8801bb4b…bdbb89e` |
+| flat size | `0x26340` | `0x24A00` |
+| sha256 | `e829df0e…91b3` | `8801bb4b…bdbb89e` |
 | first raw diff | `0x10D` (relocated far-call segment `0x31c4` vs `0x31af`) | — |
 
 Reasons, in order:
 
 1. `UGLOBALS` is a reconstruction-only unit with a `0x135`-byte init segment
-   that has no counterpart in the original. DATA therefore lands at `0x235C0`
-   instead of `0x23480` (`+0x140`).
+   that has no counterpart in the original. DATA therefore lands at `0x235B0`
+   instead of `0x23480` (`+0x130`).
 2. The compiler-supplied `SYSTEM` data table contains DS-relative offsets
    (`0x156C` vs `0x2D80`) at `+0xCD3`.
 

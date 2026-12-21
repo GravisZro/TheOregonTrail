@@ -1,5 +1,6 @@
 # DATA+0x0000..0x157F is LOCKED and byte-identical in the current v2.1 build.
 # There is no pending DATA block.
 # See re/v21_data_layout_status.md for the module code byte-parity table.
-# All game modules are byte-identical. Next: remove the UGLOBALS init segment
-# and normalize the SYSTEM +0xCD3 data table.
+# All game modules are byte-identical. Continue moving UGLOBALS storage into
+# the owning units; first move (G_0750/DefaultHighScores -> UUI) is done.
+# Then normalize the SYSTEM +0xCD3 data table.
