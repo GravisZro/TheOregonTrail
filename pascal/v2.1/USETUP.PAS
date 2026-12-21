@@ -167,7 +167,7 @@ var
   Real1611: Real absolute UGlobals.G_1886;
   InputChar: Byte absolute UGlobals.G_1A0A;
   GraphicsColourFlag: Byte absolute UGlobals.G_1A10;
-  SaveName: string absolute UGlobals.G_158C;
+  SaveName: string absolute UGlobals.G_16DA;
   SaveState: TSaveState absolute UGlobals.Pad17FD;
   Thresholds: array[0..14] of Real absolute UGlobals.G_188E;
   SavedY: Word absolute UGlobals.G_16C8;
@@ -282,7 +282,7 @@ begin
     for J := NameIndex to 4 do
     begin
       repeat
-        R := Random(10);
+        R := UUI.RandomInt(10);
       until Used[R] = 0;
       Used[R] := 1;
       Move(SuggestedNames[R], FamilyNames[J], 10);
