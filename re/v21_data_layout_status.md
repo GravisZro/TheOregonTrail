@@ -640,3 +640,28 @@ but their original `{$L}` objects carried relocations to it, so the linker
 allocated it. Our reconstructed `lib/*.ASM` objects use absolute offsets with
 no relocations and are skipped. Rebuilding those objects with symbolic data
 references is the next step.
+
+## 2026-12-21: BSS reconstruction reaches the original size
+
+`tools/reloc_lib_asm.py` rewrites the raw library ASMs so their data operands
+are relocatable (`extrn <sym>:BYTE` + `dw <sym>+offset`). Combined with:
+
+- public `LicenseData` (`0x20C`), `U` (`0x41D`), `BDATA` (`0x1A16`) blocks,
+- a 2-byte `UIMAGE.ImageHandle` block,
+- a `0x8A` pad in `UMEM` after the referenced `DosError`,
+
+the linker now allocates the original library BSS. Current offsets:
+
+```text
+LICENSEDATA     0x1B14   (target 0x1B14)
+U               0x1D20   (target 0x1D20)
+BDATA           0x213E   (target 0x213D)
+GRAPHGETMEMPTR  0x3BE0   (target 0x3BE0)
+DATA            0x4020   (target 0x4020)
+STACK           0x274A   (target 0x274A)
+```
+
+The only remaining offset error is `BDATA +1`: TP 5.0 word-aligns the UPCX
+data block, while the original starts it at the odd address `0x213D`. That
++1 propagates to the ~1540 UPCX data operands, so the raw diff is `3300`.
+Fixing the alignment should leave only the game/link-address residue.
