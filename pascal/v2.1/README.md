@@ -260,3 +260,20 @@ SYSTEM       0x1AA4 vs image 0x1A88
 
 `UGLOBALS` BSS still lands around `G_1572 = 0x167A`, so the `+0x100` gap is
 not a TP6-vs-TP5 artifact. TP 6.0 is ruled out; v2.1 remains a TP 5.0 build.
+
+## BSS layout fixed (2026-12-21)
+
+The remaining `+0x100` BSS gap was caused by `USAVE.GameName: string`, a
+256-byte global declared in USAVE. The original code references it at
+`DS:0x16DA`, inside the shared global block.
+
+`GameName` now aliases `UGlobals.G_16DA` (with the UGLOBALS pad split at
+`0x16D9/0x16DA`). The BSS layout now matches the original:
+
+```text
+G_1572 = 0x1572
+G_1693 = 0x1693
+```
+
+All modules still verify byte-identical modulo link/data addresses, and the
+raw flat-image diff count dropped from 2716 to 1043.

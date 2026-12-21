@@ -91,7 +91,13 @@ Markers for `UPCX`, `UFONT`, `UMEM` and `ULICENSE` land at `0x1C12+`,
 after `UGLOBALS`.
 
 So the `0x100` block is **not** a game unit and **not** one of the reconstructed
-libraries. It is exactly `0x100` bytes and sits between `USAVE` and `USETUP`;
-this strongly points at the SYSTEM unit's runtime I/O BSS (`Input`/`Output`
-buffers), which Turbo Pascal supplies. The TP5 disassembly work should confirm
-whether the linker can be induced to place it after the game BSS.
+libraries. It is exactly `0x100` bytes and sits between `USAVE` and `USETUP`.
+
+It turned out to be `USAVE.GameName: string` — a 256-byte global declared in
+USAVE. The original code references it at `DS:0x16DA`, inside the shared
+global block. Declaring it in USAVE made it a separate 0x100-byte BSS block
+before `UGLOBALS`.
+
+Fix: alias `USAVE.GameName` to `UGlobals.G_16DA` and split the UGLOBALS pad
+accordingly. This moves the entire BSS layout back to the original offsets:
+`G_1572 = 0x1572`, `G_1693 = 0x1693`.

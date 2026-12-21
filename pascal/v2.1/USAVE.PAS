@@ -37,7 +37,7 @@ type
 var
   QuitRequested: Byte absolute UGlobals.G_1693;
   Answer: string absolute UGlobals.G_158C;
-  GameName: string;
+  GameName: string absolute UGlobals.G_16DA;
   { The image writes the save record from DS:0x17FC (one byte before the
     G_17FD state block).  G_17FB is the closest symbol UGLOBALS exposes, so
     the record is overlaid with a one-byte lead-in to reach 0x17FC. }

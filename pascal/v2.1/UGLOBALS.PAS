@@ -45,7 +45,8 @@ var
   G_16C8: array[0..1] of Byte;
   Pad16CC: array[0..1] of Byte;
   G_16CC: array[0..12] of Byte;
-  Pad17DA: array[0..254] of Byte;
+  Pad16D9: array[0..0] of Byte;
+  G_16DA: array[0..255] of Byte;
   G_17DA: array[0..3] of Byte;
   G_17DE: array[0..1] of Byte;
   G_17E0: array[0..3] of Byte;
