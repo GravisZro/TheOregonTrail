@@ -315,3 +315,23 @@ library data (font/Graph tables) emitted by the prebuilt library units.
 `SYSTEM` still differs at `+0xB79`, where its runtime table points into that
 post-`0x1400` area. Removing the duplicate library data is the remaining
 step for full-file parity; the initialized DS image itself now matches.
+
+## 2026-12-21: exact TPC load-image size and full DATA match
+
+Trimmed the `UPCX` constant tiling at `DS:0x117A`; the remaining
+`0x117A..0x13FF` range is supplied by the linked `GRAPH`/`CRT`/`SYSTEM`
+units, whose data now lands exactly where the original image has it.
+
+Result:
+
+- flat image size is exactly `0x23710`, the original TPC load image
+  (`0x22310` code + `0x1400` initialized data);
+- `DATA+0x0000..0x13FF` is byte-identical;
+- `SYSTEM` now verifies `6345/6345` — its `+0xB79` table resolved;
+- every game and linked module verifies byte-identical modulo link/data
+  addresses;
+- only `UGLOBALS` remains as a zero-code reconstruction-only unit.
+
+The reference `re/oregon_unpacked.bin` is `0x23830` because it also contains
+the `0x120`-byte relocated LZEXE stub after the load image. The reconstructed
+load image itself is complete at `0x23710`.
