@@ -106,57 +106,18 @@ procedure ShowLogo;
 procedure ShutdownProgram;
 procedure InitializeProgram;
 
-const
-  ResourceNames: array[0..6] of string[18] = (
-    'oxen', 'sets of clothing', 'bullets', 'wagon wheels',
-    'wagon axles', 'wagon tongues', 'pounds of food');
-  RationNames: array[0..2] of string[10] = (
-    'filling', 'meager', 'bare bones');
-  IllnessNames: array[3..8] of string[10] = (
-    'exhaustion', 'typhoid', 'cholera', 'measles', 'dysentery', 'a fever');
-  HealthNames: array[0..3] of string[10] = (
-    'good', 'fair', 'poor', 'very poor');
-  PaceNames: array[0..2] of string[10] = (
-    'steady', 'strenuous', 'grueling');
-  WeatherNames: array[0..9] of string[10] = (
-    'very cold', 'cold', 'cool', 'warm', 'hot', 'very hot',
-    'rainy', 'snowy', 'very rainy', 'very snowy');
-  MonthNames: array[1..12] of string[10] = (
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December');
-  DaysInMonth: array[1..12] of Byte = (
-    31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31);
-  TempTable: array[0..6, 0..23] of Byte = (
-    (0, 59, 43, 63, 44, 73, 56, 86, 63, 95, 78, 105, 78, 110, 69, 108, 70, 100, 72, 89, 60, 75, 49, 64),
-    (45, 53, 35, 58, 35, 66, 40, 79, 51, 89, 60, 99, 63, 105, 57, 103, 52, 93, 46, 81, 40, 67, 35, 57),
-    (35, 53, 35, 57, 35, 62, 39, 72, 46, 82, 51, 92, 43, 101, 40, 99, 36, 88, 39, 77, 39, 63, 37, 56),
-    (35, 49, 35, 54, 37, 62, 42, 73, 53, 82, 55, 91, 43, 99, 38, 97, 35, 87, 41, 76, 44, 61, 38, 51),
-    (36, 60, 45, 66, 43, 72, 43, 80, 42, 88, 42, 95, 39, 104, 33, 102, 33, 93, 36, 82, 40, 70, 43, 62),
-    (44, 68, 87, 73, 71, 76, 66, 81, 53, 87, 51, 91, 46, 96, 35, 96, 40, 93, 47, 84, 63, 76, 84, 71),
-    (94, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
-  NoteFreq: array[0..11] of Word = (
-    2093, 2218, 2349, 2489, 2637, 2794, 2960, 3136, 3322, 3520, 3729, 3951);
-  LocationNames: array[0..17] of string[36] = (
-    'Independence',
-    'the Kansas River crossing',
-    'the Big Blue River crossing',
-    'Fort Kearney',
-    'Chimney Rock',
-    'Fort Laramie',
-    'Independence Rock',
-    'South Pass',
-    'Fort Bridger',
-    'Green River crossing',
-    'Soda Springs',
-    'Fort Hall',
-    'the Snake River crossing',
-    'Fort Boise',
-    'the Blue Mountains',
-    'Fort Walla Walla',
-    'The Dalles',
-    'the Willamette Valley');
-
 var
+  ResourceNames: array[0..6] of string[18] absolute UGlobals.Pad_0804;
+  RationNames: array[0..2] of string[10] absolute UGlobals.U_0D44;
+  IllnessNames: array[3..8] of string[10] absolute UGlobals.U_0D66;
+  HealthNames: array[0..3] of string[10] absolute UGlobals.U_0CF6;
+  PaceNames: array[0..2] of string[10] absolute UGlobals.U_0D22;
+  WeatherNames: array[0..9] of string[10] absolute UGlobals.Pad_0C88;
+  MonthNames: array[1..12] of string[10] absolute UGlobals.U_06CC;
+  DaysInMonth: array[1..12] of Byte absolute UGlobals.U_088A;
+  TempTable: array[0..6, 0..23] of Byte absolute UGlobals.Pad_0B30;
+  NoteFreq: array[0..11] of Word absolute UGlobals.U_0C50;
+  LocationNames: array[0..17] of string[36] absolute UGlobals.G_0896;
   SoundFlag: Byte absolute UGlobals.G_1410;
   JoystickSaved: Byte absolute UGlobals.G_1411;
   EscCount: Word absolute UGlobals.G_1412;
@@ -238,11 +199,11 @@ implementation
 
 uses Crt, Graph, UFont, UImage, UMem, UPCX;
 
-const
-  TombstonePoly: array[0..7] of Integer = (94, 98, 100, 100, 100, 165, 94, 157);
-  PanelDefaultOn: Byte = 1;
-  PanelDefaultOff: Byte = 0;
-  PressSpace: string[27] = 'Press SPACE BAR to continue';
+var
+  TombstonePoly: array[0..7] of Integer absolute UGlobals.Pad_0C70;
+  PanelDefaultOn: Byte absolute UGlobals.G_0662;
+  PanelDefaultOff: Byte absolute UGlobals.G_0663;
+  PressSpace: string[27] absolute UGlobals.G_0664;
 
 procedure QuitProgram;
 begin

@@ -208,3 +208,27 @@ v2.1 migration: keep the single global constant block, expose named slices at
 the unit constants' target offsets, and replace the unit-local typed
 constants with absolute aliases into those slices. That removes the duplicate
 initialized data and should move the global block to DATA+`0x0000`.
+
+## 2026-12-21: UUI constant absorption pilot
+
+The UUI public/private typed constants are now absolute aliases into the
+global constant block instead of separate initialized data:
+
+- `PressSpace`, `PanelDefaultOn/Off`, `MonthNames`, `DefaultHighScores`,
+  `ResourceNames`, `DaysInMonth`, `LocationNames`, `TempTable`, `NoteFreq`,
+  `TombstonePoly`, and the weather/health/pace/ration/illness name tables.
+- `UGLOBALS` was split at the corresponding target offsets
+  (`0x66C`, `0x750`, `0x804`, `0x88A`, `0x896`, `0xB30`, `0xC50`, `0xC70`,
+  `0xC88`, `0xCF6`, `0xD22`, `0xD44`, `0xD66`) so the aliases have symbols at
+  the exact original DS addresses.
+
+Result:
+
+- every module still verifies byte-identical modulo link/data addresses;
+- the flat image shrank from `0x25AA0` to `0x254E0`;
+- the initialized global block moved from DATA+`0x0CF6` to DATA+`0x0738`.
+
+The block still needs to move to DATA+`0x0000`. The remaining duplicate
+initialized data belongs to `UTRAVEL`, `URIVER`, `UHUNT`, `UARRIVAL`,
+`USETUP`, and `UOPTIONS`; absorbing those constant blocks the same way will
+move the global block to the start and make the initialized DATA image match.
