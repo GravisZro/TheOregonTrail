@@ -1,0 +1,27 @@
+UNITGI
+/B	Build all units		/$A-	No word alignment
+/GS	Map file with segments	/$F+	Force FAR calls
+/GP	Map file with publics	/$I-	No I/O checking
+/GD	Detailed map file	/$L-	No local debug symbols
+/Ixxx	Include directories	/$Mxxx	Memory allocation parameters
+/L	Link buffer on disk	/$N+	8087 code generation
+/M	Make modified units	/$O+	Overlays allowed
+/Uxxx	Unit directories
+ bytes data.
+Out of memory
+Code segment too large
+Data segment too large
+Invalid PUBLIC definition
+Circular unit reference
+Unit name mismatch
+Unit version mismatch
+Duplicate unit name
+Unit file format error
+UNIT expected
+Cannot evaluate without System unit
+Cannot compile overlays to memory
+Cannot overlay this unit
+DATA
+HEAP
+H "  Address         Publics by Value
+) segment 

@@ -1,0 +1,68 @@
+# TP 5.0 compiler/linker reverse-engineering
+
+Goal: explain the v2.1 linker/BSS layout, specifically why the `UGLOBALS`
+BSS block lands at `DS:0x1672` instead of `DS:0x1572` (`+0x100`).
+
+Source binary:
+
+```text
+other/compiler/TPC.EXE
+sha256 095e26ddb83386eb8d90509faf1e9a3d63a2f81fffb43fb2ff7968b228936c34
+```
+
+`TPC.EXE` is the integrated Turbo Pascal 5.0 compiler/linker. There is no
+separate linker executable and no verbose link switch; `/L` only moves the
+link buffer to disk.
+
+## MZ header
+
+```text
+load image: 0xDC5D bytes after the 0x200-byte header
+e_cs = 0x0000
+e_ip = 0x0000
+e_ss = 0x1127
+e_sp = 0x2000
+e_minalloc = 0x0562 paragraphs
+```
+
+## Initial segment map (radare2)
+
+```text
+seg_000  0x0000..0xB7EF   main code
+seg_001  0xB7F0..0xBE6F
+seg_002  0xBE70..0xBEDF
+seg_003  0xBEE0..0xC0BF
+seg_004  0xC0C0..0xC1EF
+seg_005  0xC1F0..0xC3AF
+seg_006  0xC3B0..0xC44F
+seg_007  0xC450..0xC4CF
+seg_008  0xC4D0..0xC5EF
+seg_009  0xC5F0..0xC7CF
+seg_010  0xC7D0..0xDC5C  messages/map tables
+```
+
+Relevant strings in `seg_010`:
+
+```text
+0x08FA  "Data segment too large"
+0x10BB  "DATA"
+0x10C6  "HEAP"
+0x10E8  "Publics by Value"
+```
+
+## Experiments already done
+
+- Empty units, with or without an empty initialization block, do not change
+  BSS offsets.
+- Unit data blocks are word-aligned (one pad byte after an odd-sized block),
+  not 256-byte aligned.
+- Moving `UGlobals` in `uses` does not move the v2.1 `+0x100` gap.
+- TP 6.0 produces different module code and is ruled out.
+
+## Next
+
+Locate the linker code that reads a unit's data-size fields and assigns the
+DATA/BSS base. Candidate areas are the code that emits `DATA`/`HEAP` map
+lines and the "Data segment too large" check. Ghidra/radare2 can be used on
+`other/compiler/TPC.EXE`; the generated disassembly is reproducible with
+`analyze.py`.
