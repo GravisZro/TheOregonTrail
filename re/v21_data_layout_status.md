@@ -582,3 +582,13 @@ Reordering `UGlobals` in `OREGON.PAS`'s `uses` clause changed the shift from
 
 Next: force `UGLOBALS` ahead of `UIMAGE`/the library BSS in link order, or make
 one of those units depend on `UGLOBALS` so its block is allocated first.
+
+Ordering is **not alphabetical**. A controlled TP5 program with units
+`Z`, `A`, `M` (each exporting a 16-byte variable) and `uses Z, A, M` placed
+their BSS at `M=0x3C`, `A=0x4C`, `Z=0x5C` — the reverse of the `uses` order,
+not alphabetical (`A`, `M`, `Z`). Adding a dependency (`M uses Z`) did not
+change it.
+
+So the `OREGON` residual is not an alphabetical sort; it is the actual unit
+link order produced by dependencies/initialization, which currently puts
+`UGLOBALS` after `UIMAGE`.
