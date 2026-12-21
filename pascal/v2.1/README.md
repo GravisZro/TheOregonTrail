@@ -172,14 +172,16 @@ Current state (2026-12-20): the initialized DATA segment (`0x0000..0x157F`) is
 byte-identical, DATA links at the original `0x23480`, every module span is
 exact, `ULICENSE` is byte-identical, and instruction-level parity is 100%.
 Current flat image size is exactly `0x24A00` (matching the original), sha256
-`d5865eb4…60d8`; 4381 bytes still differ, almost all DS-relative operands from
-the not-yet-packed BSS globals.
+`f298c36b…0d5a`; 2716 bytes still differ. The `UGLOBALS` globals are packed at
+their target offsets inside the unit, but the unit's BSS block starts `0x100`
+late because other units' BSS is allocated before it.
 
 Priority order:
 
-1. **Pack the `UGLOBALS` BSS globals.** They are declared sequentially from
-   `0x1580`; move each to its original `0x1582..0x1B11` offset so the
-   DS-relative operands match.
+1. **Move the `UGLOBALS` BSS block ahead of the other units' BSS.** Its
+   globals are correctly packed internally; the block itself starts at
+   `+0x100`. Moving `UGlobals` to the end of `uses` already reduced this from
+   `+0x2FA` to `+0x100`.
 2. **`OREGONTRAIL` call placement.** The original `ULICENSE` init call is
    emitted as a unit-init call before the main-program prologue; the current
    explicit `ULicense.Init` call is emitted after it.

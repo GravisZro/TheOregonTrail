@@ -10,8 +10,8 @@ program OregonTrail;
   Original module entry is 0x00000:0x010a. }
 
 uses
-  UGlobals,   Crt, Graph, UMem, UPCX, UFont, ULicense, UUI, UImage, UOptions, USetup,
-  USave, ULearn, UMgmt, UArrival, UHunt, URiver, UTravel;
+  Crt, Graph, UMem, UPCX, UFont, ULicense, UUI, UImage, UOptions, USetup,
+  USave, ULearn, UMgmt, UArrival, UHunt, URiver, UTravel, UGlobals;
 
 const
   MainMenuText =

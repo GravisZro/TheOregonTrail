@@ -226,8 +226,8 @@ The complete rebuilt flat image is **not** byte-identical yet:
 | | rebuilt | original |
 |---|---:|---:|
 | flat size | `0x24A00` | `0x24A00` |
-| sha256 | `d5865eb4…60d8` | `8801bb4b…bdbb89e` |
-| differing bytes | `4381` | — |
+| sha256 | `f298c36b…0d5a` | `8801bb4b…bdbb89e` |
+| differing bytes | `2716` | — |
 | first raw diff | `0x123` (`ULicense.Init` call placement) | — |
 
 Reasons, in order:
@@ -239,9 +239,12 @@ Reasons, in order:
    `DATA+0x0000..0x157F`. The linked-library slice is placed as
    `UIMAGE.LibraryData` (`0x0E20..0x12EB`), the linked units
    (`0x12EC..0x1536`) and `UGLOBALS.LibraryTail` (`0x1537..0x157F`).
-3. The remaining byte differences are almost all DS-relative operands: the
-   mutable `UGLOBALS` globals are declared sequentially from `0x1580` instead
-   of being packed at their original offsets (`0x1582..0x1B11`).
+3. The `UGLOBALS` globals are now packed at their correct offsets *inside the
+   unit*, but the unit's BSS block starts `0x100` later than the original
+   `0x1580` because other units' BSS is allocated before it. Every global is
+   therefore `+0x100`, and the remaining differences are its DS-relative
+   operands. Moving `UGlobals` to the end of the `uses` clause reduced this
+   shift from `+0x2FA` to `+0x100` (and the raw diff count from 4381 to 2716).
 
 ## Discoveries (DATA tables, 2026-12-19)
 
@@ -508,8 +511,10 @@ Result:
 - only `OREGONTRAIL` remains in the module table, due to the `ULicense.Init`
   call/prologue ordering.
 
-The remaining `4381` differing bytes are mostly DS-relative operands from the
-not-yet-packed `UGLOBALS` BSS globals.
+The `UGLOBALS` BSS globals are packed at their target offsets inside the
+unit. The remaining `2716` differing bytes are DS-relative operands because
+the unit's BSS block itself starts `0x100` late (other-unit BSS is allocated
+before it). See the BSS packing notes below.
 
 ## BSS packing experiment (2026-12-20)
 
@@ -535,3 +540,18 @@ Next attempt should keep the pointer block as real variables or split the
 `0x1572..0x1581` range differently, then apply the measured padding
 corrections. Do not commit an overlay over `LibraryTail` without rechecking
 the `0x1580` DATA prefix and flat size.
+
+### 2026-12-20: BSS packing applied
+
+- `UGLOBALS` now declares every mutable global at its target offset inside the
+  unit, using explicit `PadXXXX` arrays.
+- Variables whose target offset is odd and whose size is > 1 are declared as a
+  one-byte array plus a `_hi` pad. This avoids Turbo Pascal's even-address
+  alignment, which otherwise inserted `+1` repeatedly.
+- `Pad17DA` was shortened by two bytes after measuring the actual `Ofs()`
+  values.
+- `UGlobals` moved to the end of `OREGON.PAS`'s `uses` clause. Its BSS block
+  shifted from `+0x2FA` to `+0x100` relative to the target.
+
+All module spans and the initialized DATA image stay exact, and all modules
+except `OREGONTRAIL` remain byte-identical modulo link/data addresses.

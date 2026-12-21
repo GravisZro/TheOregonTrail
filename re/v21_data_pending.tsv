@@ -1,7 +1,7 @@
 # DATA+0x0000..0x157F is LOCKED and byte-identical; the DATA file image is
 # exactly 0x1580 bytes and the flat image is exactly 0x24A00.
-# See re/v21_data_layout_status.md for module byte parity.
 # All linked units, including SYSTEM, are byte-identical.
-# Remaining: pack the UGLOBALS BSS globals at 0x1582..0x1B11 (currently
-# sequential from 0x1580), and fix the OREGONTRAIL ULicense.Init call/prologue
-# ordering.
+# UGLOBALS globals are packed at their target offsets inside the unit, but the
+# unit's BSS block starts +0x100 (other units' BSS is allocated first).
+# Next: move the UGLOBALS BSS block ahead of that BSS, then fix the
+# OREGONTRAIL ULicense.Init call/prologue ordering. Raw diff count: 2716.
