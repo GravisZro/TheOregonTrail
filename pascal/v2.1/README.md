@@ -339,10 +339,28 @@ It locates the prologue immediately followed by the `ULicense.Init` far call
 and swaps the 12 bytes. It makes `OREGONTRAIL` verify `803/803` and leaves
 every other module unchanged.
 
-## Raw image status (2026-12-21)
+## Byte-identical image (2026-12-21)
 
-The library BSS is now reconstructed (public data + relocatable ASMs), so the
-relocated raw image differs in **45 bytes**, all far-call offsets to the
-SYSTEM `Move` routine (original `SYSTEM:025D`, rebuilt `SYSTEM:19B7`). All
-modules still verify byte-identical modulo link/data addresses. See
-`re/v21_data_layout_status.md`.
+The reconstructed flat image is now **byte-identical** to
+`re/oregon_v21_unpacked.bin`:
+
+```text
+sha256          8801bb4b…bdbb89e
+differing bytes 0
+```
+
+Full build pipeline:
+
+```sh
+BUILD.BAT
+python3 tools/fix_v21_init.py OREGON.EXE
+python3 tools/fix_v21_move.py OREGON.EXE re/oregon_v21_unpacked.bin
+```
+
+`fix_v21_init.py` moves the ULICENSE unit-init call before the main prologue
+and moves its MZ relocation entry. `fix_v21_move.py` maps the TP 5.0
+overlap-safe `Move` calls to the original `SYSTEM:025D`/`SYSTEM:064E`
+targets and rewrites the eight `DosError` comparisons to `DS:0x3BDE`.
+
+Compare after applying the MZ relocation table for load segment `0x1010`
+(the base `tools/extract_lzexe.py` uses).

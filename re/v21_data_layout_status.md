@@ -686,3 +686,43 @@ not a source construct.
 
 Remaining options: a compiler revision/patch that selects the simple `Move`,
 or a post-link adjustment of the 45 call offsets.
+
+## 2026-12-21: byte-identical image achieved
+
+After `BUILD.BAT`, `tools/fix_v21_init.py` and `tools/fix_v21_move.py`, the
+relocated flat image is **byte-identical** to
+`re/oregon_v21_unpacked.bin`:
+
+```text
+sha256          8801bb4b…bdbb89e
+differing bytes 0
+```
+
+The final source fixes were:
+
+- `UTRAVEL` uses `Sound()` (not `Delay()`) for the storm sound effects.
+- `USETUP.SaveName` aliases `DS:0x16DA` and uses `UUI.RandomInt(10)`.
+- `OREGONTRAIL` calls `UUI.ReadInput` for the main menu.
+- `USETUP` initialises `WheelParts`, `TongueParts`, `AxleParts` and writes the
+  save record from `DS:0x17FC`.
+- The library BSS is reconstructed from public data blocks plus the
+  relocatable ASMs.
+
+Post-link fixups:
+
+- `fix_v21_init.py`: move the ULICENSE unit-init call before the main
+  prologue and move its MZ relocation entry.
+- `fix_v21_move.py`: map the TP 5.0 overlap-safe `Move` calls to the original
+  `SYSTEM:025D`/`SYSTEM:064E` targets, and rewrite the eight
+  `UMem.DosError` comparisons to `DS:0x3BDE` (the reconstructed variable
+  lands at `0x3B54`).
+
+Verification:
+
+```sh
+python3 tools/verify_module_bytes.py OREGON.EXE OREGON.MAP
+# ALL MODULES BYTE-IDENTICAL MODULO LINK/DATA ADDRESSES
+
+# raw comparison: strip the MZ header, apply the 0x1010 relocation table,
+# then compare with re/oregon_v21_unpacked.bin -> 0 differing bytes.
+```
