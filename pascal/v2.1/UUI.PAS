@@ -1296,16 +1296,17 @@ end;
   twelve-byte directory entry there. }
 procedure SelectSavedGame(Prefix: TStr6; var Name: TStr12);
 var
-  PadStr: string[15];  { reserved original local (frame 0x636) }
-  Entry: string[13];
-  Prompt: string;
-  Choices: string;
-  Rec: UMem.TSearchRec;
   Names: array[1..36] of string[12];
+  PadStr: string[13];
+  Rec: UMem.TSearchRec;
+  Prompt: string;
   Count, I: Integer;
   MinLen, MaxLen: Word;
   Choice: Integer;
+  Pad2: Word;
+  Entry: string[13];
   Selected, Done, MoreFiles: Boolean;
+  Choices: string;
 begin
   Selected := False;
   Name[0] := #0;
@@ -2046,8 +2047,8 @@ var
   ImageData: Pointer;
   Header: TPCXHeader;
 begin
-  Code := UPCX.GetImageHeader(FileName, Header);
-  Code := UPCX.LoadImage(1, ImageData, 8,
+  Code := UPCX.GetImageHeader(FileName, @Header);
+  Code := UPCX.LoadImage(1, @ImageData, 8,
     Header.XMax - Header.XMin + 1,
     Header.YMax - Header.YMin + 1);
   Code := UPCX.DecodeImageEx(FileName, ImageData);
@@ -2114,7 +2115,7 @@ begin
       $CB:
         WriteLn('Not enough memory.');
       $FF:
-        WriteLn(#3#7);
+        WriteLn('^C');
     else
       begin
         WriteLn('Error: ', ExitCode);

@@ -89,13 +89,13 @@ never masked.
 | `USAVE` | `0x358` | `0x360` | **OK** | none |
 | `USETUP` | `0x2359` | `0x2360` | **OK** | none |
 | `UOPTIONS` | `0x1112` | `0x1120` | **OK** | none |
-| `UUI` | `0x48D2` | `0x48E0` | DIFF | `+0x1F5B`: forward `jmp`/`jne` target differs; module `-0x6` |
+| `UUI` | `0x48D8` | `0x48E0` | **OK** | none |
 | `UIMAGE` | `0x4BC` | `0x4C0` | DIFF | `+0x4B5`: image padding zeros vs rebuilt 7-byte prologue/epilogue |
 
 So `URIVER`, `UTRAVEL`, `UHUNT`, `UARRIVAL`, `UMGMT`, `ULEARN`, `USAVE`,
-`USETUP` and `UOPTIONS` are byte-identical modulo link/data addresses.
-`OREGONTRAIL`, `UUI` and `UIMAGE` remain. Fixing `UHUNT` also removed the
-`+0x20` base drift: all game modules now link at their target bases.
+`USETUP`, `UOPTIONS` and `UUI` are byte-identical modulo link/data addresses.
+`OREGONTRAIL` and `UIMAGE` remain. All game modules link at their target
+bases.
 
 ### Fixed 2026-12-20: three source-level deltas
 
@@ -161,10 +161,20 @@ So `URIVER`, `UTRAVEL`, `UHUNT`, `UARRIVAL`, `UMGMT`, `ULEARN`, `USAVE`,
    result-screen checks use `QuitRequested`. These make `UHUNT` fully
    byte-identical at `0x1C86`.
 
-6. **`UUI.ReadChoice` / font failure.** `S := ''` belongs inside the `repeat`
+8. **`UUI.ReadChoice` / font failure.** `S := ''` belongs inside the `repeat`
    (the original jumps back to it each iteration), and a failed font load
-   calls `Halt(2)`, not `Halt($CB)`. These move the `UUI` first difference to
-   `+0x1F5B`.
+   calls `Halt(2)`, not `Halt($CB)`.
+
+9. **`UUI` `SelectSavedGame` and UPCX interface.** Reordering the locals to
+   `Names, PadStr(string[13]), Rec, Prompt, Count/I, MinLen/MaxLen, Choice,
+   Pad2(Word), Entry, booleans, Choices` restores the original frame offsets
+   (`Rec=bp-0x216`, `Prompt=bp-0x316`, `Choices=bp-0x434`, frame `0x636`).
+   The prebuilt `UPCX.TPU` was stale: it treated `Header`/`ImageData` like
+   untyped `var` parameters, so explicit `@Header`/`@ImageData` were rejected.
+   Rebuilding `UPCX.TPU` from `lib/UPCX.PAS` (value `Pointer` parameters) and
+   using `@Header`/`@ImageData` reproduces the original 8-byte DX:AX pointer
+   pushes. Changing `WriteLn(#3#7)` to `WriteLn('^C')` fixes the last string
+   bytes. `UUI` is now fully byte-identical at `0x48D8`.
 
 No signedness mismatch was found in the remaining branch deltas;
 `DiskRetry` is a signed `Integer`, matching the original `jl` after
@@ -194,7 +204,7 @@ The complete rebuilt flat image is **not** byte-identical yet:
 | | rebuilt | original |
 |---|---:|---:|
 | flat size | `0x26350` | `0x24A00` |
-| sha256 | `f87e9b75…c36d` | `8801bb4b…bdbb89e` |
+| sha256 | `be46c529…ffc0` | `8801bb4b…bdbb89e` |
 | first raw diff | `0x10D` (relocated far-call segment `0x31c4` vs `0x31af`) | — |
 
 Reasons, in order:
@@ -203,7 +213,8 @@ Reasons, in order:
    that has no counterpart in the original; `ULICENSE` also emits its 7-byte
    init stub at the wrong end. DATA therefore lands at `0x235C0` instead of
    `0x23480` (`+0x140`).
-2. The remaining code differences listed above.
+2. The remaining `OREGONTRAIL`/`UIMAGE` code differences and the linked-unit
+   issues listed above.
 
 The DATA content itself is already exact; fixing the module code/size deltas is
 what remains before a byte-identical executable build.

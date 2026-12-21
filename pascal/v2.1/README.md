@@ -23,7 +23,7 @@ Sizes below are the current 2026-12-20 build; they supersede the earlier table.
 | `USETUP` | `0x0CFA0` | `0x2359` | `0x2360` | `-0x7` |
 | `UOPTIONS` | `0x0F300` | `0x1112` | `0x1120` | `-0xE` |
 | `UIMAGE` | `0x14D00` | `0x4BC` | `0x4C0` | `-0x4` |
-| `UUI` | `0x10420` | `0x48D2` | `0x48E0` | `-0xE` |
+| `UUI` | `0x10420` | `0x48D8` | `0x48E0` | `-0x8` |
 
 Module code byte parity (modulo far-call targets and DS-relative addresses) is
 reproduced with:
@@ -36,14 +36,14 @@ python3 tools/verify_module_bytes.py /tmp/tp-build/OREGON.EXE /tmp/tp-build/OREG
 As of 2026-12-20:
 
 - **OK:** `URIVER`, `UTRAVEL`, `UHUNT`, `UARRIVAL`, `UMGMT`, `ULEARN`,
-  `USAVE`, `USETUP`, `UOPTIONS` — entire module code matches modulo link/data
-  addresses.
+  `USAVE`, `USETUP`, `UOPTIONS`, `UUI` — entire module code matches modulo
+  link/data addresses.
 - **Linked units:** `UFONT`, `UPCX`, `UMEM`, `GRAPH`, `CRT` are OK;
   `ULICENSE` differs (7-byte init stub at offset 0, original at `0x9E5`);
   `SYSTEM` differs only in a DS-address data table; `UGLOBALS` is an extra
   reconstruction-only unit.
-- **DIFF:** all other units. `UUI +0x1F5B`, `OREGONTRAIL +0x128`,
-  `UIMAGE +0x4B5`. See `re/v21_data_layout_status.md` for the full table.
+- **DIFF:** `OREGONTRAIL +0x128` and `UIMAGE +0x4B5`. See
+  `re/v21_data_layout_status.md` for the full table.
 - **Fixed 2026-12-20:** `UMEM.FindFirst` now takes `Attr: Word` (the ASM reads
   a word; `TSearchRec.Attr` stays `Byte`); `USETUP` nests the `QuitRequested`
   check inside `if DosError = 0`; `UOPTIONS` passes `PascalText`'s X/Y in the
@@ -60,8 +60,14 @@ As of 2026-12-20:
   `ShowHuntingInstructions` and the result screen, has `#27` as a `case`
   branch without `Exit`, uses `UUI.PressSpace` instead of a local duplicate,
   and calls `PascalText($2A,$5A,NoBulletsText)`. `UUI.ReadChoice` resets `S`
-  inside the loop and font failure calls `Halt(2)`. These make `UTRAVEL`,
-  `UHUNT`, `USAVE`, `USETUP`, `UOPTIONS` and `UARRIVAL` byte-identical.
+  inside the loop and a failed font load calls `Halt(2)`. `UUI`'s
+  `SelectSavedGame` locals were reordered to reproduce the original frame
+  (`Rec=bp-0x216`, `Prompt=bp-0x316`, `Choices=bp-0x434`), `UPCX.TPU` was
+  rebuilt so
+  `GetImageHeader`/`LoadImage` take value `Pointer` parameters (allowing
+  `@Header`/`@ImageData` and the 8-byte DX:AX pointer pushes), and
+  `WriteLn(#3#7)` became `WriteLn('^C')`. These make `UTRAVEL`, `UHUNT`,
+  `UUI`, `USAVE`, `USETUP`, `UOPTIONS` and `UARRIVAL` byte-identical.
 
 All units compile with the v2.1-wide `{$S-}` directive (v2.1 contains no
 runtime stack checks).  Verified against the v2.1 image:
@@ -116,7 +122,7 @@ so the image counts are slightly higher than the annotated counts.
 | `USAVE` | 340 | 344 | 340 | 98.8% |
 | `USETUP` | 3573 | 3576 | 3573 | 99.9% |
 | `UOPTIONS` | 1819 | 1826 | 1819 | 99.6% |
-| `UUI` | 7225 | 7232 | 7219 | 99.8% |
+| `UUI` | 7227 | 7232 | 7224 | 99.9% |
 | `UIMAGE` | 483 | 483 | 478 | 99.0% |
 
 Per-instruction byte equality (`tools/true_code_diff.py`; annotated
@@ -134,9 +140,9 @@ instructions only, so this is a detail view rather than a module verdict):
 | `USAVE` | 231 | 231 | **100%** |
 | `USETUP` | 2080 | 2080 | **100%** |
 | `UOPTIONS` | 1088 | 1088 | **100%** |
-| `UUI` | 6693 | 3066 | 45.8% |
+| `UUI` | 6697 | 6697 | **100%** |
 | `UIMAGE` | 419 | 419 | **100%*** |
-| **TOTAL** | **26148** | **22347** | **85.46%** |
+| **TOTAL** | **26152** | **25978** | **99.33%** |
 
 \* `UIMAGE` matches at every annotated instruction, but the rebuilt module adds
 a 7-byte function after the original code ends, so the authoritative
@@ -161,13 +167,13 @@ TPC OREGON.PAS /GP
 
 Current state (2026-12-20): the initialized DATA segment (`0x0000..0x157F`) is
 byte-identical; module code is byte-identical modulo link/data addresses for
-`URIVER`, `UTRAVEL`, `UHUNT`, `UARRIVAL`, `UMGMT`, `ULEARN`, `USAVE`, `USETUP`
-and `UOPTIONS`. The full decompressed executable is still not byte-identical.
+`URIVER`, `UTRAVEL`, `UHUNT`, `UARRIVAL`, `UMGMT`, `ULEARN`, `USAVE`, `USETUP`,
+`UOPTIONS` and `UUI`. The full decompressed executable is still not
+byte-identical.
 
 Priority order:
 
-1. **Remaining code deltas**, in module order: `OREGONTRAIL +0x128`,
-   `UUI +0x1F5B`, `UIMAGE +0x4B5`.
+1. **Remaining code deltas**: `OREGONTRAIL +0x128`, `UIMAGE +0x4B5`.
 2. **Remove the `UGLOBALS` init segment and fix `ULICENSE`.** `UGLOBALS` is a
    reconstruction-only unit adding `0x135` bytes with no original counterpart;
    `ULICENSE` emits its 7-byte init stub at offset 0 instead of the original

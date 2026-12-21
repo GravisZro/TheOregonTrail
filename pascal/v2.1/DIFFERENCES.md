@@ -11,7 +11,7 @@ Both are LZEXE v0.91 compressed in the shipped releases
 > **Current verification status (2026-12-20).** The v2.1 initialized DATA
 > segment (`0x0000..0x157F`) is byte-identical. Module code is byte-identical
 > modulo link/data addresses for `URIVER`, `UTRAVEL`, `UHUNT`, `UARRIVAL`,
-> `UMGMT`, `ULEARN`, `USAVE`, `USETUP` and `UOPTIONS` only; see
+> `UMGMT`, `ULEARN`, `USAVE`, `USETUP`, `UOPTIONS` and `UUI` only; see
 > [`re/v21_data_layout_status.md`](../../re/v21_data_layout_status.md) for the
 > per-module table and first differences. The full decompressed image is not
 > byte-identical yet. Use `tools/verify_module_bytes.py` to reproduce the
@@ -182,9 +182,9 @@ module growth.
 
 ## Not yet applied
 
-`OREGONTRAIL`, `UUI` and `UIMAGE` still need the per-function edits above.
-`URIVER`, `UTRAVEL`, `UHUNT`, `UARRIVAL`, `UMGMT`, `ULEARN`, `USAVE`, `USETUP`
-and `UOPTIONS` are byte-identical modulo link/data addresses
+`OREGONTRAIL` and `UIMAGE` still need the per-function edits above.
+`URIVER`, `UTRAVEL`, `UHUNT`, `UARRIVAL`, `UMGMT`, `ULEARN`, `USAVE`, `USETUP`,
+`UOPTIONS` and `UUI` are byte-identical modulo link/data addresses
 in the 2026-12-20 build.
 
 ## `UOPTIONS` main menu detail (v2.1 `0x0F8C`)
