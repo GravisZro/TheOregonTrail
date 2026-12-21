@@ -302,5 +302,15 @@ target:  0x123  ULICENSE call (5) + prologue (7)
 TP 5.0 cannot produce the target layout from source. The TPU experiments and
 the Turbo Pascal source reconstruction in `re/tp5/src/` show that adding a
 `begin end.` inserts a 7-byte compiler entry before the `{$L}` object, while
-omitting it drops the init record and the call. The validated fix is the
-deterministic 12-byte post-link swap; it makes `OREGONTRAIL` verify `803/803`.
+omitting it drops the init record and the call.
+
+The validated fix is the deterministic 12-byte post-link swap, implemented in
+`tools/fix_v21_init.py`:
+
+```sh
+python3 tools/fix_v21_init.py OREGON.EXE
+```
+
+It locates the prologue immediately followed by the `ULicense.Init` far call
+and swaps the 12 bytes. It makes `OREGONTRAIL` verify `803/803` and leaves
+every other module unchanged.
