@@ -172,3 +172,30 @@ Because `UGLOBALS` still carries the `0x1400`-byte `InitData` copy and the
 than emitted as unit typed constants. Removing that copy requires the same
 per-offset data migration already completed for v2.1; the v2.1 ledger in
 `re/v21_data_layout_status.md` is the reference for that work.
+
+## 2026-12-21: UGLOBALS static-initialization migration
+
+`UGLOBALS.PAS` no longer has `InitData`, `InitGlobals`, `StateBuffer`,
+`PackState`, `UnpackState`, or `SetThreshold`.
+
+- All `G_XXXX` globals below `DS:0x1400` are now typed constants emitted
+  directly from the original initialized DS image, tiled at their target
+  offsets.
+- Globals at/above `DS:0x1400` are packed BSS declarations, with the same
+  odd-offset `_hi` padding trick used for v2.1.
+- `UGLOBALS` now emits **0 bytes of code**.
+
+Result with `BUILD.BAT /ASM` and `--v20`:
+
+- `OREGONTRAIL` is back to the original `0x319` bytes and verifies **793/793**.
+- DATA now links at the original `0x22310`.
+- Every game module except `UTRAVEL` is byte-identical modulo link/data
+  addresses (`UTRAVEL` still has the one jump-threading difference at
+  `0x272D`).
+- `SYSTEM` still has its `+0xB79` DS data-table difference.
+
+The initialized bytes are now duplicated: the `UGLOBALS` const block lands
+after the units' own typed constants, so the flat image is `0x25AA0` instead
+of `0x23830` and DATA `0..0x1400` still differs. The next step is the v2.1-style
+distribution: move each initialized range into its owning unit so the unit
+constants occupy the original offsets and the `UGLOBALS` copy can be deleted.
