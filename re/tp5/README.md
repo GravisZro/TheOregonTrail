@@ -101,3 +101,40 @@ before `UGLOBALS`.
 Fix: alias `USAVE.GameName` to `UGlobals.G_16DA` and split the UGLOBALS pad
 accordingly. This moves the entire BSS layout back to the original offsets:
 `G_1572 = 0x1572`, `G_1693 = 0x1693`.
+
+## Unit-init entry behavior (TP 5.0)
+
+Controlled TPU experiments:
+
+- `E0`: empty unit init.
+- `E1`: one Pascal procedure + init.
+- `E2`: two Pascal procedures + init.
+- `T3`: external `{$L}` object + init.
+
+In every linked program the linker emitted the unit-init call as:
+
+```text
+lcall UNIT_SEGMENT:0000
+```
+
+TPC always places the unit entry/trampoline at offset 0. External `{$L}`
+object code is appended after the compiler-generated entry/stub, not before
+it. `{$L}` placed before `unit` also does not change that order.
+
+So TP 5.0 has no source-level way to produce a unit init entry at `0x9E5`.
+The original `ULICENSE` entry at `0x9E5` is therefore a special build
+artifact, not normal TPC unit emission.
+
+A post-link fix was validated: swap the 12 bytes in `OREGONTRAIL` from
+
+```text
+0x123: prologue (7) + ULICENSE call (5)
+```
+
+to
+
+```text
+0x123: ULICENSE call (5) + prologue (7)
+```
+
+This makes `OREGONTRAIL` verify `803/803` while leaving `ULICENSE` exact.
