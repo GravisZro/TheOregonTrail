@@ -8,7 +8,7 @@ procedure ShowTopTenScreen;
 
 implementation
 
-uses Crt, Graph, UUI, UGlobals;
+uses UPCX, Crt, Graph, UUI, UGlobals;
 
 const
   TopTenTitle = 'The Oregon Top Ten';
@@ -41,8 +41,8 @@ var
   Answer: string absolute UGlobals.G_141A;
   CursorX: Word absolute UGlobals.G_157A;
   CursorY: Word absolute UGlobals.G_157C;
-  ScreenMargin: Word absolute UGlobals.G_06A0;
-  HeaderTop: Word absolute UGlobals.G_069E;
+  ScreenMargin: Word absolute UPCX.G_06A0;
+  HeaderTop: Word absolute UPCX.G_069E;
 
 
 { 0x0C000:0x0433 -- display Top Ten and points explanation screens. }

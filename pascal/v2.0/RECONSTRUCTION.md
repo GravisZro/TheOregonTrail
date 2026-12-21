@@ -246,3 +246,29 @@ exact initialized image is therefore to make `UPCX.CDATA` the first/only
 initialized block and turn both the unit constants and the `UGLOBALS` slices
 into aliases into it, rather than maintaining a separate global constant
 block.
+
+## 2026-12-21: UPCX.CDATA becomes the canonical initialized block
+
+The global constant tiling moved out of `UGLOBALS` and into
+`pcx_toolkit/UPCX.PAS`:
+
+- `{$A-}` keeps the split constant declarations at exact offsets.
+- The split slices are exported as `G_XXXX` constants in the UPCX interface.
+- `CDATA: array[0..$13FF] of Byte absolute G_0000` preserves the library's
+  original `CDATA` view over the whole block.
+- `UGLOBALS` no longer emits initialized data; it only declares the mutable
+  BSS globals at `DS:0x1400+`.
+- Game units alias initialized globals directly to `UPCX.G_XXXX`.
+
+Result:
+
+- all modules still verify byte-identical modulo link/data addresses;
+- `UPCX` itself remains OK;
+- flat image shrank from `0x254E0` to `0x240D0`;
+- DATA shrank to `0x5F0A` with a single copy of the `0x1400` DS image.
+
+The canonical `0x1400` block now sits at DATA+`0x0738`. The only remaining
+initialized data before it is the private constant block of UTRAVEL, URIVER,
+UHUNT, UARRIVAL, USETUP, and the residual UUI data. Absorbing those blocks
+will move the canonical image to DATA+`0x0000` and finish the initialized
+DATA match.

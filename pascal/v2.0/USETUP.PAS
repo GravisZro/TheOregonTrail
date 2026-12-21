@@ -9,7 +9,7 @@ procedure StartNewTravel;
 
 implementation
 
-uses Graph, UUI, UImage, UGlobals;
+uses UPCX, Graph, UUI, UImage, UGlobals;
 
 type
   TClipRect = record
@@ -138,10 +138,10 @@ const
 var
   { Shared data-segment state. }
   FamilyNames: array[0..4] of string[10] absolute UGlobals.G_1589;
-  LocationPrompt: string absolute UGlobals.G_0684;
-  FrameLeft: Word absolute UGlobals.G_069C;
-  HeaderTop: Word absolute UGlobals.G_069E;
-  ScreenMargin: Word absolute UGlobals.G_06A0;
+  LocationPrompt: string absolute UPCX.G_0684;
+  FrameLeft: Word absolute UPCX.G_069C;
+  HeaderTop: Word absolute UPCX.G_069E;
+  ScreenMargin: Word absolute UPCX.G_06A0;
   Thresholds: array[0..14] of Real absolute UGlobals.G_161A;
   KeyState: Word absolute UGlobals.G_1416;
   Answer: string absolute UGlobals.G_141A;

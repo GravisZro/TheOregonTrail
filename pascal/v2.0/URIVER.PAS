@@ -10,7 +10,7 @@ procedure RiverCrossing;
 
 implementation
 
-uses Crt, Graph, UUI, UImage, UGlobals;
+uses UPCX, Crt, Graph, UUI, UImage, UGlobals;
 
 type
   TClipRect = record
@@ -104,8 +104,8 @@ const
 
 var
   { Shared data-segment variables used by this unit. }
-  ScreenMargin: Word absolute UGlobals.G_06A0;
-  HeaderTop: Word absolute UGlobals.G_069E;
+  ScreenMargin: Word absolute UPCX.G_06A0;
+  HeaderTop: Word absolute UPCX.G_069E;
   QuitRequested: Byte absolute UGlobals.G_1520;
   Answer: string absolute UGlobals.G_141A;
   MenuChoice: Word absolute UGlobals.G_1570;
@@ -120,7 +120,7 @@ var
   GraphicsColourFlag: Byte absolute UGlobals.G_179A;
   TravelProgressFlag: Word absolute UGlobals.G_160D;
   TravelEventFlag: Byte absolute UGlobals.G_1729;
-  LocationPrompt: string absolute UGlobals.G_0684;
+  LocationPrompt: string absolute UPCX.G_0684;
 
 procedure RiverCrossing;
 var

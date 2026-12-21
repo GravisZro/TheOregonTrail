@@ -9,7 +9,7 @@ procedure HuntForFood;
 
 implementation
 
-uses Crt, Graph, UUI, UImage, UMem, UGlobals;
+uses UPCX, Crt, Graph, UUI, UImage, UMem, UGlobals;
 
 type
   TPosition = record
@@ -191,7 +191,7 @@ const
 
 var
   { Shared data-segment variables used by this unit. }
-  ScreenMargin: Word absolute UGlobals.G_06A0;
+  ScreenMargin: Word absolute UPCX.G_06A0;
   Answer: string absolute UGlobals.G_141A;
   SoundFlag: Byte absolute UGlobals.G_1410;
   QuitRequested: Byte absolute UGlobals.G_1520;

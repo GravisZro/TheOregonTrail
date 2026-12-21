@@ -5,7 +5,7 @@ unit UUI;
 interface
 
 
-uses UGlobals;
+uses UPCX, UGlobals;
 type
   TSaveRecord = record
     Valid: Byte;
@@ -107,17 +107,17 @@ procedure ShutdownProgram;
 procedure InitializeProgram;
 
 var
-  ResourceNames: array[0..6] of string[18] absolute UGlobals.Pad_0804;
-  RationNames: array[0..2] of string[10] absolute UGlobals.U_0D44;
-  IllnessNames: array[3..8] of string[10] absolute UGlobals.U_0D66;
-  HealthNames: array[0..3] of string[10] absolute UGlobals.U_0CF6;
-  PaceNames: array[0..2] of string[10] absolute UGlobals.U_0D22;
-  WeatherNames: array[0..9] of string[10] absolute UGlobals.Pad_0C88;
-  MonthNames: array[1..12] of string[10] absolute UGlobals.U_06CC;
-  DaysInMonth: array[1..12] of Byte absolute UGlobals.U_088A;
-  TempTable: array[0..6, 0..23] of Byte absolute UGlobals.Pad_0B30;
-  NoteFreq: array[0..11] of Word absolute UGlobals.U_0C50;
-  LocationNames: array[0..17] of string[36] absolute UGlobals.G_0896;
+  ResourceNames: array[0..6] of string[18] absolute UPCX.G_0804;
+  RationNames: array[0..2] of string[10] absolute UPCX.G_0D44;
+  IllnessNames: array[3..8] of string[10] absolute UPCX.G_0D66;
+  HealthNames: array[0..3] of string[10] absolute UPCX.G_0CF6;
+  PaceNames: array[0..2] of string[10] absolute UPCX.G_0D22;
+  WeatherNames: array[0..9] of string[10] absolute UPCX.G_0C88;
+  MonthNames: array[1..12] of string[10] absolute UPCX.G_06CC;
+  DaysInMonth: array[1..12] of Byte absolute UPCX.G_088A;
+  TempTable: array[0..6, 0..23] of Byte absolute UPCX.G_0B30;
+  NoteFreq: array[0..11] of Word absolute UPCX.G_0C50;
+  LocationNames: array[0..17] of string[36] absolute UPCX.G_0896;
   SoundFlag: Byte absolute UGlobals.G_1410;
   JoystickSaved: Byte absolute UGlobals.G_1411;
   EscCount: Word absolute UGlobals.G_1412;
@@ -127,8 +127,8 @@ var
   GameQuitFlag: Boolean absolute UGlobals.G_1520;
   OldTimerVector: Pointer absolute UGlobals.G_1536;
   TimerVector: Pointer absolute UGlobals.G_153A;
-  DrawRect: array[0..3] of Integer absolute UGlobals.G_0C68;
-  BannerRect: array[0..3] of Integer absolute UGlobals.G_0C80;
+  DrawRect: array[0..3] of Integer absolute UPCX.G_0C68;
+  BannerRect: array[0..3] of Integer absolute UPCX.G_0C80;
   TimerCounter: Pointer absolute UGlobals.G_153E;
   JoyXMin: Integer absolute UGlobals.G_1542;
   JoyXMax: Integer absolute UGlobals.G_1544;
@@ -176,7 +176,7 @@ var
   HealthTrend: Real absolute UGlobals.G_1611;
   EnterFlag: Byte absolute UGlobals.G_1618;
   HighScores: TScoreTable absolute UGlobals.G_1674;
-  DefaultHighScores: TScoreTable absolute UGlobals.G_0750;
+  DefaultHighScores: TScoreTable absolute UPCX.G_0750;
   Tombstones: array[0..1] of TTombstone;
   DrownedCount: Integer absolute UGlobals.G_177A;
   KeyOne: Char absolute UGlobals.G_178A;
@@ -197,13 +197,13 @@ var
 
 implementation
 
-uses Crt, Graph, UFont, UImage, UMem, UPCX;
+uses Crt, Graph, UFont, UImage, UMem;
 
 var
-  TombstonePoly: array[0..7] of Integer absolute UGlobals.Pad_0C70;
-  PanelDefaultOn: Byte absolute UGlobals.G_0662;
-  PanelDefaultOff: Byte absolute UGlobals.G_0663;
-  PressSpace: string[27] absolute UGlobals.G_0664;
+  TombstonePoly: array[0..7] of Integer absolute UPCX.G_0C70;
+  PanelDefaultOn: Byte absolute UPCX.G_0662;
+  PanelDefaultOff: Byte absolute UPCX.G_0663;
+  PressSpace: string[27] absolute UPCX.G_0664;
 
 procedure QuitProgram;
 begin

@@ -15,7 +15,7 @@ procedure HandleDalles;
 
 implementation
 
-uses Crt, Graph, UMem, UUI, UImage, UGlobals;
+uses UPCX, Crt, Graph, UMem, UUI, UImage, UGlobals;
 
 type
   TClipRect = record
@@ -197,11 +197,11 @@ const
 
 var
   GraphicsColourFlag: Byte absolute UGlobals.G_179A;
-  ShowSuppliesFlag: Byte absolute UGlobals.G_04D8;
-  LocationPrompt: string absolute UGlobals.G_0684;
-  ScreenZero: Word absolute UGlobals.G_069C;
-  HeaderTop: Word absolute UGlobals.G_069E;
-  ScreenMargin: Word absolute UGlobals.G_06A0;
+  ShowSuppliesFlag: Byte absolute UPCX.G_04D8;
+  LocationPrompt: string absolute UPCX.G_0684;
+  ScreenZero: Word absolute UPCX.G_069C;
+  HeaderTop: Word absolute UPCX.G_069E;
+  ScreenMargin: Word absolute UPCX.G_06A0;
   Answer: string absolute UGlobals.G_141A;
   FortFlag: Word absolute UGlobals.G_151A;
   QuitRequested: Byte absolute UGlobals.G_1520;
@@ -233,7 +233,7 @@ var
   EventFlag: Byte absolute UGlobals.G_177C;
   EventItem: string[10] absolute UGlobals.G_177E;
   HighScores: TScoreTable absolute UGlobals.G_1674;
-  KeyWaitText: string absolute UGlobals.G_03D8;
+  KeyWaitText: string absolute UPCX.G_03D8;
   KeyResult: Char absolute UGlobals.G_1789;
   TalkCounter: Integer absolute UGlobals.G_1740;
 

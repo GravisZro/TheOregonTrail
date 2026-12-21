@@ -8,7 +8,7 @@ procedure LearnAboutTrail;
 
 implementation
 
-uses UUI, UGlobals;
+uses UPCX, UUI, UGlobals;
 
 const
   IntroText = 'Try taking a journey by\covered wagon across 2000\miles of plains, rivers, and\mounta' +
@@ -39,7 +39,7 @@ const
 
 var
   QuitRequested: Byte absolute UGlobals.G_1520;
-  ScreenMargin: Word absolute UGlobals.G_06A0;
+  ScreenMargin: Word absolute UPCX.G_06A0;
   BaseY: Word absolute UGlobals.G_1582;
 
 { 0x0C6B0:0x051B }

@@ -9,7 +9,7 @@ procedure ManagementOptions;
 
 implementation
 
-uses Crt, Graph, UUI, UGlobals;
+uses UPCX, Crt, Graph, UUI, UGlobals;
 
 type
   TTombRecord = array[0..$36] of Byte;
@@ -86,7 +86,7 @@ var
   QuitRequested: Byte absolute UGlobals.G_1520;
   Answer: string absolute UGlobals.G_141A;
   JoystickEnabled: Boolean absolute UGlobals.G_1411;
-  ScreenMargin: Word absolute UGlobals.G_06A0;
+  ScreenMargin: Word absolute UPCX.G_06A0;
   CursorX: Word absolute UGlobals.G_157A;
   CursorY: Word absolute UGlobals.G_157C;
   TextX: Word absolute UGlobals.G_157E;
@@ -95,11 +95,11 @@ var
   JoyRight: Word absolute UGlobals.G_1544;
   JoyUp: Word absolute UGlobals.G_1546;
   JoyDown: Word absolute UGlobals.G_1548;
-  DefaultHighScores: TScoreTable absolute UGlobals.G_0750;
+  DefaultHighScores: TScoreTable absolute UPCX.G_0750;
   CurrentHighScores: TScoreTable absolute UGlobals.G_1674;
-  EmptyGameRecord: TSaveRecord absolute UGlobals.G_0BC0;
-  ChoicePrompt: string absolute UGlobals.G_0684;
-  PositionPrompt: string absolute UGlobals.G_0638;
+  EmptyGameRecord: TSaveRecord absolute UPCX.G_0BC0;
+  ChoicePrompt: string absolute UPCX.G_0684;
+  PositionPrompt: string absolute UPCX.G_0638;
 
 procedure ManagementOptions;
 var

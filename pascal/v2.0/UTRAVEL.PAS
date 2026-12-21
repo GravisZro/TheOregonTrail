@@ -189,18 +189,18 @@ const
   );
 
 var
-  BaseWord0: Integer absolute UGlobals.G_0000;
-  BaseWord2: Integer absolute UGlobals.G_0002;
-  BaseWord4: Integer absolute UGlobals.G_0004;
-  FillPatternData: FillPatternType absolute UGlobals.G_0006;
-  SceneTable: array[0..17] of TSceneEntry absolute UGlobals.G_000C;
-  ShowSuppliesFlag: Byte absolute UGlobals.G_0030;
-  GameTick662: Byte absolute UGlobals.G_0662;
-  GameTick663: Byte absolute UGlobals.G_0663;
-  SecondMargin: Word absolute UGlobals.G_069C;
-  HeaderTop: Word absolute UGlobals.G_069E;
-  ScreenMargin: Word absolute UGlobals.G_06A0;
-  Landmarks: array[0..17] of TLandmark absolute UGlobals.G_0896;
+  BaseWord0: Integer absolute UPCX.G_0000;
+  BaseWord2: Integer absolute UPCX.G_0002;
+  BaseWord4: Integer absolute UPCX.G_0004;
+  FillPatternData: FillPatternType absolute UPCX.G_0006;
+  SceneTable: array[0..17] of TSceneEntry absolute UPCX.G_000C;
+  ShowSuppliesFlag: Byte absolute UPCX.G_0030;
+  GameTick662: Byte absolute UPCX.G_0662;
+  GameTick663: Byte absolute UPCX.G_0663;
+  SecondMargin: Word absolute UPCX.G_069C;
+  HeaderTop: Word absolute UPCX.G_069E;
+  ScreenMargin: Word absolute UPCX.G_06A0;
+  Landmarks: array[0..17] of TLandmark absolute UPCX.G_0896;
   SoundFlag: Byte absolute UGlobals.G_1410;
   Answer: string absolute UGlobals.G_141A;
   QuitRequested: Byte absolute UGlobals.G_1520;
@@ -257,8 +257,8 @@ var
   KeyChar: Char absolute UGlobals.G_178A;
   KeyScan: Char absolute UGlobals.G_178B;
   GraphicsColourFlag: Byte absolute UGlobals.G_179A;
-  LocationPrompt: string absolute UGlobals.G_0684;
-  PressSpacePrompt: string absolute UGlobals.G_0664;
+  LocationPrompt: string absolute UPCX.G_0684;
+  PressSpacePrompt: string absolute UPCX.G_0664;
   CurrentArchiveName: string absolute UGlobals.G_179C;
 
 procedure TravelTheTrail;

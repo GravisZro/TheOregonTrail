@@ -29,8 +29,8 @@ const
 
 var
   { Shared data-segment state used by this module. }
-  LocationPrompt: string absolute UGlobals.G_0684;
-  ScreenMargin: Word absolute UGlobals.G_06A0;
+  LocationPrompt: string absolute UPCX.G_0684;
+  ScreenMargin: Word absolute UPCX.G_06A0;
   SoundEnabled: Boolean absolute UGlobals.G_1410;
   EscapeCount: Word absolute UGlobals.G_1412;
   Answer: string absolute UGlobals.G_141A;
