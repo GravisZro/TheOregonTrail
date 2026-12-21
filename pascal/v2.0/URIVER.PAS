@@ -84,25 +84,9 @@ const
   WaitOption = '. wait to see if conditions improve';
   InfoOption = '. get more information';
   ChoicePrefix = '1-';
-  AnimRects: array[0..3] of TClipRect = (
-    (A: 92; B: 4; C: 76; D: 42),
-    (A: 168; B: 4; C: 56; D: 38),
-    (A: 4; B: 5; C: 80; D: 51),
-    (A: 8; B: 71; C: 64; D: 30)
-  );
-
-  RiverInfo: array[0..3] of TRiverInfo = (
-    (DepthBase: 1; WidthBase: 600; RiskBase: 3;
-     ForDHazard: 0; ExtraValue: 3),
-    (DepthBase: 1; WidthBase: 220; RiskBase: 2;
-     ForDHazard: 1; ExtraValue: 2),
-    (DepthBase: 20; WidthBase: 400; RiskBase: 5;
-     ForDHazard: 2; ExtraValue: 12),
-    (DepthBase: 6; WidthBase: 1000; RiskBase: 7;
-     ForDHazard: 2; ExtraValue: 9)
-  );
-
 var
+  AnimRects: array[0..3] of TClipRect absolute UPCX.G_005A;
+  RiverInfo: array[0..3] of TRiverInfo absolute UPCX.G_007A;
   { Shared data-segment variables used by this unit. }
   ScreenMargin: Word absolute UPCX.G_06A0;
   HeaderTop: Word absolute UPCX.G_069E;

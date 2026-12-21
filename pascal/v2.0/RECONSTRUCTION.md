@@ -272,3 +272,23 @@ initialized data before it is the private constant block of UTRAVEL, URIVER,
 UHUNT, UARRIVAL, USETUP, and the residual UUI data. Absorbing those blocks
 will move the canonical image to DATA+`0x0000` and finish the initialized
 DATA match.
+
+## 2026-12-21: UTRAVEL/URIVER/UHUNT constants absorbed
+
+The UTRAVEL rect tables, URIVER river tables, and all UHUNT constant tables
+now alias slices of `UPCX.CDATA`:
+
+- UTRAVEL: `SceneRects` (`0x0DD0`), `AllRects` (`0x0DB0`), `SmallRects`
+  (`0x0E58`)
+- URIVER: `AnimRects` (`0x005A`), `RiverInfo` (`0x007A`)
+- UHUNT: the facing/velocity/frame/animal/bullet/spawn/region tables
+  (`0x0342..0x0680`)
+
+`UPCX` was split at all those target offsets. Result:
+
+- all module code remains byte-identical modulo link/data addresses;
+- flat image shrank from `0x240D0` to `0x23C20`;
+- the canonical DS image moved to DATA+`0x0280`.
+
+Only the UARRIVAL, USETUP, and residual UUI constant blocks remain before
+the canonical image. Absorbing those will place it at DATA+`0x0000`.
