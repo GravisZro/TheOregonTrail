@@ -353,26 +353,78 @@ while all modules still verify byte-identical modulo link/data addresses.
 The remaining diffs are far-call/function-offset link values that the module
 verifier masks; the modular code and initialized data are exact.
 
-## 2026-12-21: unmasked BSS analysis
+## 2026-12-21: BSS layout and the UPCX BDATA base
 
-The unmasked flat-image difference is **1473 bytes**, concentrated in
+The unmasked flat-image difference started at **1473 bytes**, concentrated in
 `GRAPH` (788), `UPCX` (412), `CRT` (146) and `SYSTEM` (12).
 
-The original v2.0 uses a **shared BSS buffer**: the UPCX `BDATA` sits at
-`DS:0x1400` with size ~`0x235C`; the game `G_` variables (`0x1400..0x189D`)
-and the UFONT `U` array (`0x189E..0x250C`) alias into its first `0x110C`
-bytes, and the UPCX variables occupy `0x250C..0x3733`
-(`BDATA+0x110C..0x2333`). The Graph then starts at `0x375C`, Crt at `0x3940`
-and System at `0x3954`; the BSS ends at `0x3BA0` (original stack `SS=0x25EB`).
+The v2.0 BSS blocks are sequential, not a single shared buffer:
 
-The rebuild instead allocates separate blocks: game `0x1400..0x189D`, UFONT
-`0x189E..0x250C`, UPCX `BDATA` `0x250C..0x510C` (`0x2C00`), Graph `0x510C`.
-The BSS is `0x414C` (stack `0x27860`), `0x19B0` too large.
+```text
+0x1400  game globals (UGLOBALS)
+...     UFONT private U array
+0x250C  UPCX BDATA
+0x375C  Graph
+0x3940  Crt
+0x3954  System
+0x3BA0  end of BSS (original stack SS=0x25EB)
+```
 
-To reproduce, the UPCX `BDATA` must share the `0x1400` base with the game
-BSS (a single `0x235C` buffer with aliases), not be a separate `0x2C00`
-block. The obstacle is TP 5.0's `absolute` support: array-element and
-record-field aliases are rejected (`Error 85`), and aliasing
-`UGlobals.G_1400` from UPCX changes the unit initialization order and moves
-the game BSS. The next step is a BSS layout that keeps `UGLOBALS` first in
-the link order while exposing the `0x1400` base to the UPCX unit.
+The `UPCXASM.ASM` reconstruction had copied the toolkit's original
+`BDATA + 110Ch` / `+ 19B8h`-style references, but those were relative to a
+`BDATA` base of `DS:0x1400` in the toolkit's own data layout.  In the game
+`BDATA` is at `DS:0x250C`, so the references were `0x110C` too high.
+Rebasing every `BDATA + n` reference by `-0x110C` and shrinking `BDATA` from
+`0x2C00` to `0x1250` made the whole BSS layout match (`DATA 0x3B9C`,
+`STACK 0x25EB`, `FONTHANDLE 0x1798`, `GRAPHGETMEMPTR 0x375C`).  The unmasked
+difference dropped from 1473 to 92 bytes.
+
+## 2026-12-21: v2.0 byte-identical (0 unmasked bytes)
+
+The remaining 92 bytes were three source-level classes:
+
+1. **Misplaced `UPCX` constant aliases.**  The `G_XXXX` names had been
+   assigned from the v2.1 data map, not the v2.0 map.  The v2.0 constants
+   are at `0x007A` (`HunterFrames`), `0x013A` (`AnimalInitial`),
+   `0x01C2` (`AnimalFrames`), `0x0364` (`RegionChoices`), `0x0382`
+   (`BulletOffsets`), `0x03A2` (`SpawnTable`), `0x050C` (`ItemSuffix`) and
+   `0x0664` (`PressSpaceText`).  Splitting the `UPCX` byte blobs at those
+   boundaries and repointing the aliases fixed the DS-relative operands.
+
+2. **`Move` vs assignment.**  The original source used record and string
+   assignments, not `Move`.  TP 5.0 compiles a record assignment to the
+   simple forward copy (`SYSTEM:0x025D`) and a string assignment to the
+   length-clamped copy (`SYSTEM:0x064E`); an explicit `Move` always uses the
+   overlap-safe variant (`SYSTEM:0x17F7`).  Replacing the reconstructed
+   `Move` calls with typed assignments (`Records[I] := Records[I+1]`,
+   `FamilyNames[J] := Answer`, etc.) fixed all 36 `Move` bytes.  This also
+   works for `UHUNT`'s six-byte region choice via a small record type, and
+   for `UARRIVAL`'s empty score record.
+
+3. **`DrawImage` rectangle type.**  `UIMAGE.DrawImage` must take a typed
+   `var ClipRect: TClipRect` and do `Rect := ClipRect`; the untyped
+   parameter plus `Move(ClipRect, Rect, 8)` produced the overlap-safe call.
+   A variant record keeps the `A/B/C/D` and `X/Y/W/H` field spellings used by
+   the different units on one 8-byte layout.  `UUI` keeps its interface
+   `DrawRect`/`BannerRect` arrays and uses typed absolute aliases for the
+   three `DrawImage` calls.
+
+Two more small source fixes completed the image: `OREGON.PAS` calls
+`UUI.ReadInput` (not `ReadChoice`), and `USETUP` uses `UUI.RandomInt(10)`
+and the original `TongueParts`/`AxleParts` initialization order.
+
+Result with both `BUILD.BAT` (prebuilt TPU/OBJ) and `BUILD.BAT /ASM`:
+
+```text
+flat image size 0x23710
+unmasked differing bytes: 0
+load-image sha256 fa5b0814ac7a593d08b04bece1e19b69aea6188642770ee436d88d509d474cde
+```
+
+The reference `re/oregon_unpacked.bin` is `0x23830`; its first `0x23710`
+bytes are exactly the rebuilt load image, and the trailing `0x120` bytes are
+the relocated LZEXE stub.  No masking or post-link transform is used.
+
+`UIMSTUB.PAS` now lives in this directory (it was previously only staged
+externally).  Its interface must mirror `UIMAGE.PAS` exactly; the two-pass
+`UUI`/`UIMAGE` bootstrap fails with a unit-version mismatch otherwise.

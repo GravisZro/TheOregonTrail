@@ -37,8 +37,11 @@ emulator.
   (`re/GRAPHICS_AUDIT.md`, `re/RENDER_ORDER_AUDIT.md`) and reverse-engineering
   notes (`re/NOTES.md`).
 - `pascal/` — reconstructed Turbo Pascal 5.0 sources:
-  - `pascal/v2.0/` — v2.0 source units and main program, with a file-by-file
-    guide in `pascal/v2.0/README.md`.
+  - `pascal/v2.0/` — v2.0 source units and main program.  The reconstructed
+    sources build a byte-identical `0x23710` load image (0 unmasked differing
+    bytes, sha256 `fa5b0814ac7a593d08b04bece1e19b69aea6188642770ee436d88d509d474cde`)
+    with no masking or post-link transform.  See `pascal/v2.0/README.md` and
+    `pascal/v2.0/RECONSTRUCTION.md`.
   - `pascal/v2.1/` — v2.1 source tree. Its initialized DATA prefix
     (`0x0000..0x157F`) is byte-identical and every module span is exact.
     `UGLOBALS` is now data-only, so DATA links at the original `0x23480`.

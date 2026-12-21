@@ -115,7 +115,7 @@ var
   WeatherNames: array[0..9] of string[10] absolute UPCX.G_0C88;
   MonthNames: array[1..12] of string[10] absolute UPCX.G_06CC;
   DaysInMonth: array[1..12] of Byte absolute UPCX.G_088A;
-  TempTable: array[0..6, 0..23] of Byte absolute UPCX.G_0B30;
+  TempTable: array[0..5, 1..24] of Byte absolute UPCX.G_0B30;
   NoteFreq: array[0..11] of Word absolute UPCX.G_0C50;
   LocationNames: array[0..17] of string[36] absolute UPCX.G_0896;
   SoundFlag: Byte absolute UGlobals.G_1410;
@@ -200,6 +200,8 @@ implementation
 uses Crt, Graph, UFont, UImage, UMem;
 
 var
+  DrawRectRec: UImage.TClipRect absolute UPCX.G_0C68;
+  BannerRectRec: UImage.TClipRect absolute UPCX.G_0C80;
   TombstonePoly: array[0..7] of Integer absolute UPCX.G_0C70;
   PanelDefaultOn: Byte absolute UPCX.G_0662;
   PanelDefaultOff: Byte absolute UPCX.G_0663;
@@ -1081,8 +1083,8 @@ procedure InitScreen(A, B: Word);
 begin
   TextTop := A + $13;
   TextBottom := B;
-  UImage.DrawImage(BannerImage, DrawRect, 8, A);
-  UImage.DrawImage(BannerImage, DrawRect, 8, B);
+  UImage.DrawImage(BannerImage, DrawRectRec, 8, A);
+  UImage.DrawImage(BannerImage, DrawRectRec, 8, B);
 end;
 
 procedure HideCursor;
@@ -1247,7 +1249,7 @@ begin
     Close(F);
   end
   else
-    Move(DefaultHighScores, HighScores, $B4);
+    HighScores := DefaultHighScores;
 end;
 
 procedure WriteHighScores;
@@ -1311,10 +1313,10 @@ begin
       end;
   end;
   if not WriteFlag then
-    Move(Data[Idx], Rec, $37)
+    Rec := Data[Idx]
   else
   begin
-    Move(Rec, Data[Idx], $37);
+    Data[Idx] := Rec;
     repeat
       {$I-}
       Rewrite(F);
@@ -1425,7 +1427,7 @@ end;
 procedure DrawMainMenu;
 begin
   ClearDevice;
-  UImage.DrawImage(BannerImage, BannerRect, 8, 0);
+  UImage.DrawImage(BannerImage, BannerRectRec, 8, 0);
   InitScreen($1E, $A5);
 end;
 

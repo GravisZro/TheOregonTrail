@@ -18,9 +18,7 @@ implementation
 uses UPCX, Crt, Graph, UMem, UUI, UImage, UGlobals;
 
 type
-  TClipRect = record
-    A, B, C, D: Integer;
-  end;
+  TClipRect = UImage.TClipRect;
 
   TObstacle = record
     A, B, C, D: Integer;
@@ -160,9 +158,9 @@ var
   TradeRect3: TClipRect absolute UPCX.G_0DB0;
   TradeRect4: TClipRect absolute UPCX.G_0DC0;
   ItemNames: array[0..6] of string[6] absolute UPCX.G_04DA;
-  ItemSuffix: array[0..6] of string[2] absolute UPCX.G_050B;
+  ItemSuffix: array[0..6] of string[2] absolute UPCX.G_050C;
   BasePrices: array[0..6] of Real absolute UPCX.G_06A2;
-  EmptyScore: array[0..17] of Byte absolute UPCX.G_03C6;
+  EmptyScore: TScoreRecord absolute UPCX.G_03C6;
   GraphicsColourFlag: Byte absolute UGlobals.G_179A;
   ShowSuppliesFlag: Byte absolute UPCX.G_04D8;
   LocationPrompt: string absolute UPCX.G_0684;
@@ -341,7 +339,7 @@ begin
       begin
         for J := 10 downto I + 1 do
           HighScores[J] := HighScores[J - 1];
-        Move(EmptyScore, HighScores[I], SizeOf(TScoreRecord));
+        HighScores[I] := EmptyScore;
         Rank := I;
       end;
 

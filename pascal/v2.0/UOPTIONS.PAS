@@ -120,7 +120,7 @@ var
     if QuitRequested <> 0 then Exit;
     if Answer = NoAnswer then Exit;
     if QuitRequested <> 0 then Exit;
-    Move(DefaultHighScores, CurrentHighScores, $B4);
+    CurrentHighScores := DefaultHighScores;
     UUI.WriteHighScores;
   end;
 
@@ -196,8 +196,8 @@ var
           UUI.ReadGameRecords(GameRecords);
           if Slot < 39 then
             for Index := Slot to 38 do
-              Move(GameRecords[Index + 1], GameRecords[Index], $8F);
-          Move(EmptyGameRecord, GameRecords[39], $8F);
+              GameRecords[Index] := GameRecords[Index + 1];
+          GameRecords[39] := EmptyGameRecord;
           ClearDevice;
           UUI.PascalText(ScreenMargin, $5A, OneMomentText);
           UUI.WriteGameRecords(GameRecords);
@@ -212,7 +212,7 @@ var
           if Answer = SavedNoAnswer then Exit;
           UUI.PascalText(ScreenMargin, $5A, RemovingSavedGames);
           for Index := 0 to 39 do
-            Move(EmptyGameRecord, GameRecords[Index], $8F);
+            GameRecords[Index] := EmptyGameRecord;
           UUI.WriteGameRecords(GameRecords);
         end;
     end;

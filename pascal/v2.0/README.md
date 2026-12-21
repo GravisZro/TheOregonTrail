@@ -79,6 +79,7 @@ The game logic is in the `.PAS` files:
 | `UUI.PAS` | `0x10490` | Shared UI, text/input, PRNG, daily update, resource loss, save, high-score, and tombstone helpers. |
 | `UIMAGE.PAS` | `0x14c60` | Graphics bootstrap and image loading/display wrappers. Shares `UUI.GraphicsColourFlag` so CGA fallback uses `LOGO.004`/`OTCGA.PCL` consistently. |
 | `BUILD.BAT` | build script | Builds `OREGON.EXE`; default uses prebuilt library `.TPU`/`.OBJ` artifacts, `/C` rebuilds with C libraries, `/ASM` rebuilds with byte-exact assembly libraries. |
+| `UIMSTUB.PAS` | build helper | Interface-only `UIMAGE` stub used for the two-pass `UUI`/`UIMAGE` bootstrap; must mirror `UIMAGE.PAS` exactly. |
 | `UFONT.TPU`, `UPCX.TPU`, `UMEM.TPU` | compiled library units | Prebuilt Turbo Pascal unit artifacts in the `pascal/v2.0/` root generated from the byte-exact assembly objects; used by the default build. |
 | `UFONT.OBJ`, `UFONTASM.OBJ`, `UPCXASM.OBJ`, `UMEM.OBJ` | compiled library objects | Root link objects referenced by the prebuilt `.TPU` files; `UFONT.OBJ` is the empty `UFONTNIL.ASM` placeholder for the byte-exact UFONT slot. |
 | `pcx_text/UFONT.C` | `0x150c0` | Plain high-level C implementation of the Genus PCX Text 1.01 / UFONT module, including core font/rasterizer logic and the INT wrapper. |
@@ -164,8 +165,8 @@ Create a clean build directory and copy into it:
      prebuilt `.TPU`/`.OBJ` files are placed in the build-directory root with
      the game `.PAS` files; this keeps `TPC` unit lookup by unit name with no
      path directive
-3. A temporary `UIMSTUB.PAS` containing the interface-only stub below
-   (or create it during the bootstrap step manually)
+3. `UIMSTUB.PAS` from this directory (the interface-only stub below).  It is
+   part of the source tree; its interface must match `UIMAGE.PAS` exactly.
 
 Turbo C 2.01 requires CRLF line endings in the C source. When staging from a
 Unix checkout, convert the text sources before launching DOSBox:
@@ -182,10 +183,17 @@ unit UIMAGE;
 
 interface
 
+type
+  TClipRect = record
+    case Integer of
+      0: (A, B, C, D: Integer);
+      1: (X, Y, W, H: Integer);
+  end;
+
 procedure InitialiseGraphics;
 procedure LoadAndShowImage(FileName: string; X, Y: Integer);
 procedure LoadImage(FileName: string; var ImageData: Pointer);
-procedure DrawImage(ImageData: Pointer; var ClipRect; X, Y: Integer);
+procedure DrawImage(ImageData: Pointer; var ClipRect: TClipRect; X, Y: Integer);
 procedure FreeImage(ImageData: Pointer);
 
 implementation
@@ -193,7 +201,7 @@ implementation
 procedure InitialiseGraphics; begin end;
 procedure LoadAndShowImage(FileName: string; X, Y: Integer); begin end;
 procedure LoadImage(FileName: string; var ImageData: Pointer); begin end;
-procedure DrawImage(ImageData: Pointer; var ClipRect; X, Y: Integer); begin end;
+procedure DrawImage(ImageData: Pointer; var ClipRect: TClipRect; X, Y: Integer); begin end;
 procedure FreeImage(ImageData: Pointer); begin end;
 
 end.
@@ -404,25 +412,30 @@ Units not listed have no required compiler directives.  In particular:
 
 ## Byte-identical status
 
-The reconstructed source is built with the matching Turbo Pascal 5.0 toolchain.
-Code sizes and instructions match the original binary for most units modulo
-allowed DS/link-address operands:
+The reconstructed source builds with the matching Turbo Pascal 5.0 toolchain
+to a **byte-identical load image**:
 
-- **Exact original code spans and instruction layout modulo relocated
-  operands:** `URIVER` (`0x1C3B`), `UHUNT` (`0x1C7E`), `UARRIVAL` (`0x431A`),
-  `UMGMT` (`0x06A6`), `ULEARN` (`0x06FE`), `UOPTIONS` (`0x114D`), `UIMAGE`
-  (`0x045E`), `UUI` (`0x47C5`), and the byte-exact library objects used by the
-  default prebuilt TPUs and built by `/ASM`: `UFONT.ASM` (`0x321E` including
-  the TP5 stub) and `UPCXASM.ASM` (`0x4B2A`).
-- **Semantically equivalent local difference:** `UTRAVEL` (`0x40F7`,
-  46/46 functions) matches modulo DS addresses except one jump-threading
-  target at `0x272D` (`jne 0x2736` vs direct `jne 0x2753`).
-- **Intentional shared-state integration deltas:** `OREGON` (`0x319` original
-  vs `0x31E` compiled, `+5` bytes for `UGlobals` initialization), `USAVE`
-  (`0x2C5` vs `0x2CA`, `+5` bytes for the state-buffer save helper), and
-  `USETUP` (`0x22BB` vs `0x22CF`, `+0x14` bytes for `UnpackState` and
-  `SetThreshold` calls).  Their instructions otherwise match the original
-  modulo relocated DS operands.
+```text
+flat image size 0x23710
+unmasked differing bytes: 0
+load-image sha256 fa5b0814ac7a593d08b04bece1e19b69aea6188642770ee436d88d509d474cde
+```
+
+The reference `re/oregon_unpacked.bin` is `0x23830`; its first `0x23710`
+bytes are exactly the rebuilt load image, and the trailing `0x120` bytes are
+the relocated LZEXE stub.  Both the default prebuilt-TPU build and
+`BUILD.BAT /ASM` reach 0 bytes.  No masking and no post-link transform is
+used.
+
+All game and library modules match their original code spans and instruction
+layout, including `OREGON` (`0x319`), `USAVE` (`0x2C5`), `USETUP` (`0x22BB`),
+`UTRAVEL` (`0x40F7`), `URIVER` (`0x1C3B`), `UHUNT` (`0x1C7E`), `UARRIVAL`
+(`0x431A`), `UMGMT` (`0x06A6`), `ULEARN` (`0x06FE`), `UOPTIONS` (`0x114D`),
+`UIMAGE` (`0x045E`), `UUI` (`0x47C5`), `UFONT.ASM` (`0x321E` including the
+TP5 stub), and `UPCXASM.ASM` (`0x4B2A`).  The `UGLOBALS` unit is a
+reconstruction-only storage declaration with no code; it aliases the original
+shared data-segment addresses.
+
 - **UMEM helper object:** the default prebuilt TPU and `/ASM` rebuilt TPU
   use the byte-exact `umem/UMEM.ASM` object matching the original `0x94` bytes;
   `/C` builds and links `umem/UMEM.C` instead.

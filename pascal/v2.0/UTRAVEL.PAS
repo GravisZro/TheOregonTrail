@@ -11,9 +11,7 @@ implementation
 uses Crt, Graph, UUI, UImage, UMem, URiver, UHunt, UArrival, UFont, UPCX, UGlobals;
 
 type
-  TClipRect = record
-    A, B, C, D: Integer;
-  end;
+  TClipRect = UImage.TClipRect;
 
   TLandmark = record
     Name: string[27];

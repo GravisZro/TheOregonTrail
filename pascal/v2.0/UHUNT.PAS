@@ -30,9 +30,7 @@ type
     DX, DY: Integer;
   end;
 
-  TFrameRect = record
-    X, Y, W, H: Integer;
-  end;
+  TFrameRect = UImage.TClipRect;
 
   TPoint = record
     X, Y: Integer;
@@ -45,18 +43,22 @@ type
     D: Integer;
   end;
 
+  TRegionChoice = record
+    Bytes: array[0..5] of Byte;
+  end;
+
 var
   FacingLeft: Byte absolute UPCX.G_0342;
   FacingRight: Byte absolute UPCX.G_0343;
   DirectionVelocity: array[-4..3] of TVelocity absolute UPCX.G_0344;
-  HunterFrames: array[-12..11] of TFrameRect absolute UPCX.G_0364;
-  AnimalInitial: array[0..16] of TFrameRect absolute UPCX.G_0424;
-  AnimalFrames: array[0..47] of TFrameRect absolute UPCX.G_04AC;
-  BulletOffsets: array[-4..3] of TPoint absolute UPCX.G_062C;
-  SpawnTable: array[0..5] of TSpawnRec absolute UPCX.G_0644;
-  RegionChoices: array[0..4] of array[0..5] of Byte absolute UPCX.G_065E;
-  SuppliesRect: TFrameRect absolute UPCX.G_0678;
-  PressSpaceText: string[27] absolute UPCX.G_0680;
+  HunterFrames: array[-12..11] of TFrameRect absolute UPCX.G_007A;
+  AnimalInitial: array[0..16] of TFrameRect absolute UPCX.G_013A;
+  AnimalFrames: array[0..47] of TFrameRect absolute UPCX.G_01C2;
+  BulletOffsets: array[-4..3] of TPoint absolute UPCX.G_0382;
+  SpawnTable: array[0..5] of TSpawnRec absolute UPCX.G_03A2;
+  RegionChoices: array[0..4] of TRegionChoice absolute UPCX.G_0364;
+  SuppliesRect: TFrameRect absolute UPCX.G_0DC0;
+  PressSpaceText: string[27] absolute UPCX.G_0664;
   { Shared data-segment variables used by this unit. }
   ScreenMargin: Word absolute UPCX.G_06A0;
   Answer: string absolute UGlobals.G_141A;
@@ -207,7 +209,7 @@ var
   var
     Pad1: Integer;
     NumAnimals: Byte;                    { bp-03 }
-    Choices: array[0..5] of Byte;        { bp-0A }
+    Choices: TRegionChoice;              { bp-0A }
     Pad2, Pad3: Integer;
     AnimalType: Integer;                 { bp-10 }
     I: Integer;                          { bp-12 }
@@ -248,7 +250,7 @@ var
     NumAnimals := UUI.RandomInt(4) + 5;
     for I := 0 to 16 do
       Positions[I].Kind := 0;
-    Move(RegionChoices[Region], Choices, 6);
+    Choices := RegionChoices[Region];
     CanHunt0 := (CurrentLandmark > 3) and (CurrentLandmark < 13);
     CanHunt1 := CurrentLandmark > 6;
     CanHunt2 := CurrentLandmark < 7;
@@ -256,7 +258,7 @@ var
       Facing[I] := FacingRight;
     for I := 1 to NumAnimals do
     begin
-      AnimalType := Choices[UUI.RandomInt(6)];
+      AnimalType := Choices.Bytes[UUI.RandomInt(6)];
       Positions[I + 2].Kind := 2;
       PlaceEntity(I + 2, AnimalType);
     end;

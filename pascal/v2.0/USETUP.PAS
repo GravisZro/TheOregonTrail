@@ -12,9 +12,7 @@ implementation
 uses UPCX, Graph, UUI, UImage, UGlobals;
 
 type
-  TClipRect = record
-    A, B, C, D: Integer;
-  end;
+  TClipRect = UImage.TClipRect;
   TName18 = string[18];
 
 const
@@ -115,7 +113,8 @@ var
   SuggestedNames: array[0..9] of string[5] absolute UPCX.G_05FA;
   StoreX: Word absolute UPCX.G_0636;
   ImageRects: array[0..5] of TClipRect absolute UPCX.G_0DA8;
-  EmptySaveRecord: array[0..142] of Byte absolute UPCX.G_0439;
+  EmptySaveRecord: TSaveRecord absolute UPCX.G_0BC0;
+  CurrentSaveRecord: TSaveRecord absolute UGlobals.G_1588;
   { Shared data-segment state. }
   FamilyNames: array[0..4] of string[10] absolute UGlobals.G_1589;
   LocationPrompt: string absolute UPCX.G_0684;
@@ -238,7 +237,7 @@ var
     if ValidName <> 0 then
       Answer[0] := #0;
     if Length(Answer) > 0 then
-      Move(Answer, FamilyNames[NameIndex], 10);
+      FamilyNames[NameIndex] := Answer;
   end;
 
 begin
@@ -255,7 +254,7 @@ begin
         ValidName := 0;
   until ValidName = 0;
   if QuitRequested <> 0 then Exit;
-  Move(Answer, FamilyNames[0], 10);
+  FamilyNames[0] := Answer;
   UUI.ClearRegion(0, $77, $13F, $C7);
   UUI.PascalText(0, $77, PartyPrompt);
   UUI.PascalText(1, $90, NumberedLines);
@@ -274,10 +273,10 @@ begin
     for J := NameIndex to 4 do
     begin
       repeat
-        R := Random(10);
+        R := UUI.RandomInt(10);
       until Used[R] = 0;
       Used[R] := 1;
-      Move(SuggestedNames[R], FamilyNames[J], 10);
+      FamilyNames[J] := SuggestedNames[R];
       UUI.PascalText(EndCursorX, EndCursorY, FamilyNames[J] + BackslashOnly);
     end;
   end;
@@ -595,8 +594,8 @@ begin
   ClothingCount := 0;
   Ammunition := 0;
   WheelParts := 0;
-  AxleParts := 0;
   TongueParts := 0;
+  AxleParts := 0;
   TotalBill := 0.0;
   OpenStore;
   UImage.FreeImage(SuppliesImage);
@@ -659,14 +658,14 @@ begin
       else
         Slot := 0;
       if QuitRequested <> 0 then Exit;
-      Move(SavedGames[Slot], UGlobals.G_1588, $8F);
+      CurrentSaveRecord := SavedGames[Slot];
       UUI.ReadGameRecords(SavedGames);
       if Slot < 39 then
       begin
         for I := Slot to 38 do
-          Move(SavedGames[I + 1], SavedGames[I], $8F);
+          SavedGames[I] := SavedGames[I + 1];
       end;
-      Move(EmptySaveRecord, SavedGames[39], $8F);
+      SavedGames[39] := EmptySaveRecord;
       UUI.WriteGameRecords(SavedGames);
     end
     else

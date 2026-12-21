@@ -26,6 +26,7 @@ var
   Answer: string absolute UGlobals.G_141A;
   ScreenMargin: Word absolute UPCX.G_06A0;
   HeaderTop: Word absolute UPCX.G_069E;
+  CurrentSaveRecord: TSaveRecord absolute UGlobals.G_1588;
 
 { 0x0CDB0:0x00DF }
 procedure SaveGame;
@@ -75,11 +76,11 @@ begin
     UUI.ReadGameRecords(Records);
     if Slot < 39 then
       for Index := Slot to 38 do
-        Move(Records[Index + 1], Records[Index], $8F);
+        Records[Index] := Records[Index + 1];
     Slot := 39;
   end;
 
-  Move(UGlobals.G_1588, Records[Slot], $8F);
+  Records[Slot] := CurrentSaveRecord;
   UUI.WriteGameRecords(Records);
   if QuitRequested <> 0 then
     Exit;
