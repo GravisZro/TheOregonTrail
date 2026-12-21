@@ -592,3 +592,22 @@ change it.
 So the `OREGON` residual is not an alphabetical sort; it is the actual unit
 link order produced by dependencies/initialization, which currently puts
 `UGLOBALS` after `UIMAGE`.
+
+### Program-BSS marker experiment
+
+Adding a one-byte program global to `OREGON.PAS`:
+
+```pascal
+var Marker: Byte;
+...
+Marker := 5;
+```
+
+placed `Marker` at `DS:0x1572` — the first BSS address. The same build placed
+`G_1693` at `0x1795`, so `UGLOBALS`'s block is still about `0xC6` higher.
+
+That means the gap is not another game unit's variables (the game units only
+have absolute aliases). It lies between the program's own BSS and the unit BSS
+region, i.e. in the runtime/library BSS area. Reordering `uses` therefore
+cannot close it; the global block must be allocated in the program-BSS region
+(or the intervening runtime BSS must move after it).
