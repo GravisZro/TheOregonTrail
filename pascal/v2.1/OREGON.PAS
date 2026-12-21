@@ -62,7 +62,7 @@ begin
 
     GotoXY($1A, $13);
     Answer := '';
-    UUI.ReadChoice(1, 1, ChoiceChars, Answer);
+    UUI.ReadInput(1, 1, ChoiceChars, Answer);
     if Length(Answer) > 0 then
       Choice := UUI.ParseChoice(Answer)
     else

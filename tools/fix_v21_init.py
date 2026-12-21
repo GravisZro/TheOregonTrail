@@ -62,12 +62,27 @@ def patch(path: Path) -> None:
     load[pos : pos + 5] = call
     load[pos + 5 : pos + 12] = prologue
     data[header:] = load
+
+    # The far call's segment word moved from pos+10 to pos+3.  Move the MZ
+    # relocation entry with it, otherwise the segment is never relocated.
+    reloc_count = struct.unpack_from("<H", data, 6)[0]
+    reloc_table = struct.unpack_from("<H", data, 0x18)[0]
+    moved = False
+    for index in range(reloc_count):
+        entry = reloc_table + 4 * index
+        off, seg = struct.unpack_from("<HH", data, entry)
+        if seg * 16 + off == pos + 10:
+            struct.pack_into("<HH", data, entry, pos + 3, 0)
+            moved = True
+            break
+
     path.write_bytes(data)
 
     target = struct.unpack_from("<HH", call, 1)
     print(
         f"patched {path}: swapped 12 bytes at {pos:#x} "
-        f"(lcall {target[1]:#06x}:{target[0]:#06x})"
+        f"(lcall {target[1]:#06x}:{target[0]:#06x}, "
+        f"reloc {'moved' if moved else 'not found'})"
     )
 
 
