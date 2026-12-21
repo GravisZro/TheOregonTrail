@@ -339,28 +339,32 @@ It locates the prologue immediately followed by the `ULicense.Init` far call
 and swaps the 12 bytes. It makes `OREGONTRAIL` verify `803/803` and leaves
 every other module unchanged.
 
-## Byte-identical image (2026-12-21)
+## Source-only status (2026-12-21)
 
-The reconstructed flat image is now **byte-identical** to
-`re/oregon_v21_unpacked.bin`:
+Without the post-link fixups, the reconstructed flat image differs from
+`re/oregon_v21_unpacked.bin` in **34 bytes**:
 
 ```text
-sha256          8801bb4b…bdbb89e
-differing bytes 0
+OREGONTRAIL  12   ULICENSE init-call ordering
+UUI           8   Move variants
+USETUP        6   Move variants
+UHUNT         2   Move variant
+UARRIVAL      2   Move variant
+UOPTIONS      2   Move variant
+UIMAGE        2   Move variant
 ```
 
-Full build pipeline:
+Both remaining causes are compiler codegen, not source constructs:
 
-```sh
-BUILD.BAT
-python3 tools/fix_v21_init.py OREGON.EXE
-python3 tools/fix_v21_move.py OREGON.EXE re/oregon_v21_unpacked.bin
-```
+1. **ULICENSE init ordering.** TP 5.0 emits the unit-init call after the main
+   prologue; the original has it before. TP 5.0 cannot produce the original
+   TPU from source (see `re/tp5/`).
+2. **Move variants.** TP 5.0 emits the overlap-safe `Move` (`SYSTEM:0x19B7`)
+   for both explicit `Move` and string copies. The original uses the simple
+   `Move` (`SYSTEM:0x025D`) or the length-clamped string copy
+   (`SYSTEM:0x064E`).
 
-`fix_v21_init.py` moves the ULICENSE unit-init call before the main prologue
-and moves its MZ relocation entry. `fix_v21_move.py` maps the TP 5.0
-overlap-safe `Move` calls to the original `SYSTEM:025D`/`SYSTEM:064E`
-targets and rewrites the eight `DosError` comparisons to `DS:0x3BDE`.
-
-Compare after applying the MZ relocation table for load segment `0x1010`
-(the base `tools/extract_lzexe.py` uses).
+`tools/verify_raw.py` performs the unmasked comparison. The post-link tools
+(`fix_v21_init.py`, `fix_v21_move.py`) reach 0 bytes but are stopgaps that
+conflict with the source-reconstruction goal. Removing them requires
+reconstructing/patching the TP 5.0 compiler or its `TURBO.TPL` symbol table.

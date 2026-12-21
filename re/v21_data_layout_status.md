@@ -726,3 +726,19 @@ python3 tools/verify_module_bytes.py OREGON.EXE OREGON.MAP
 # raw comparison: strip the MZ header, apply the 0x1010 relocation table,
 # then compare with re/oregon_v21_unpacked.bin -> 0 differing bytes.
 ```
+
+## 2026-12-21: source-only state
+
+The library BSS, DATA/STACK sizes and all module spans are now source-exact.
+With no post-link fixups, the unmasked flat-image difference is **34 bytes**:
+
+- `OREGONTRAIL` 12: ULICENSE init-call ordering.
+- 22 bytes across 11 `Move` calls: TP 5.0 emits the overlap-safe
+  `SYSTEM:0x19B7`; the original uses `SYSTEM:0x025D` (simple) or
+  `SYSTEM:0x064E` (string copy).
+
+Both are compiler codegen differences. The `DosError` comparisons are now
+source-exact: the `0x8A` pad moved from UMEM to UPCX so `UMem.DosError` lands
+at `DS:0x3BDE`, and the accumulation lines already use `IOResult`.
+
+`tools/verify_raw.py` is the unmasked verifier.
