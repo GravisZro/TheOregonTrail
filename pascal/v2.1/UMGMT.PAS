@@ -42,10 +42,6 @@ var
   Answer: string absolute UGlobals.G_158C;
   CursorX: Word absolute UGlobals.G_17EE;
   CursorY: Word absolute UGlobals.G_17F0;
-  ScreenMargin: Word absolute UGlobals.G_06A0;
-  HeaderTop: Word absolute UGlobals.G_069E;
-
-
 { 0x0C000:0x0433 -- display Top Ten and points explanation screens. }
 procedure ShowTopTenScreen;
 var
@@ -110,8 +106,8 @@ begin
 
   SetColor(0);
   Line(0, 0, $13F, 0);
-  UUI.InitScreen($18, HeaderTop - 6);
-  UUI.PascalText(ScreenMargin, $40, OccupationText);
+  UUI.InitScreen($18, UUI.LocGlobalsVar.HeaderTop - 6);
+  UUI.PascalText(UUI.LocGlobalsVar.ScreenMargin, $40, OccupationText);
   UUI.WaitSpace;
 end;
 

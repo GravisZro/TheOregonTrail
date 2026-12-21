@@ -14,14 +14,7 @@ uses Crt, Graph, UUI, UImage, UMem, URiver, UHunt, UArrival, UFont, UPCX, UGloba
 type
   TClipRect = UImage.TClipRect;
 
-  TLandmark = record
-    Name: string[27];
-    Field0: Byte;
-    NextLandmark: array[1..2] of Byte;
-    Distance: array[1..2] of Byte;
-    MapX: Word;
-    MapY: Word;
-  end;
+  TLandmark = UUI.TLandmarkRec;
 
   TSupplyRecord = TResourceRecord;
 
@@ -160,12 +153,9 @@ const
     (A:$10;B:$0B),(A:$0B;B:$0E));
   ShowSuppliesFlag: Byte = 1;
 var
-  GameTick662: Byte absolute UGlobals.G_0662;
-  GameTick663: Byte absolute UGlobals.G_0663;
-  SecondMargin: Word absolute UGlobals.G_069C;
-  HeaderTop: Word absolute UGlobals.G_069E;
-  ScreenMargin: Word absolute UGlobals.G_06A0;
-  Landmarks: array[0..17] of TLandmark absolute UGlobals.G_0896;
+  GameTick662: Byte absolute UUI.PanelDefaultOn;
+  GameTick663: Byte absolute UUI.PanelDefaultOff;
+  Landmarks: array[0..17] of TLandmark absolute UUI.LocationNames;
   SoundFlag: Byte absolute UGlobals.G_1582;
   Answer: string absolute UGlobals.G_158C;
   QuitRequested: Byte absolute UGlobals.G_1693;
@@ -223,7 +213,6 @@ var
   KeyScan: Char absolute UGlobals.G_19FF;
   GraphicsColourFlag: Byte absolute UGlobals.G_1A10;
   DiskRetry: Integer absolute UGlobals.G_1A0E;
-  LocationPrompt: string absolute UGlobals.G_0684;
   CurrentArchiveName: string absolute UGlobals.G_1A12;
 
 procedure TravelTheTrail;
@@ -379,7 +368,7 @@ var
     NextStr: string[10];
   begin
     ClearDevice;
-    UUI.InitScreen(SecondMargin, HeaderTop);
+    UUI.InitScreen(UUI.LocGlobalsVar.SecondMargin, UUI.LocGlobalsVar.HeaderTop);
     Str(MilesSinceLandmark, DistStr);
     if MilesSinceLandmark = 1 then
       DistStr := JustText
@@ -1232,7 +1221,7 @@ var
           UUI.PascalText(CursorX, CursorY,
             TrailDividesText + Landmarks[Landmarks[CurrentLandmark].NextLandmark[1]].Name +
             HeadForText + Landmarks[Landmarks[CurrentLandmark].NextLandmark[2]].Name +
-            SeeMapText + LocationPrompt);
+            SeeMapText + UUI.LocGlobalsVar.Prompt);
           GotoXY($19, $11);
           UUI.ReadChoice(1, 1, Choices123, Answer);
           UUI.RestorePalette;
@@ -1259,11 +1248,11 @@ var
       Paid: Boolean;
     begin
       ClearDevice;
-      UUI.InitScreen($14, HeaderTop);
+      UUI.InitScreen($14, UUI.LocGlobalsVar.HeaderTop);
       Paid := False;
       repeat
         UUI.HideCursor;
-        UUI.PascalText(ScreenMargin - $0A, $37, DallesText + LocationPrompt);
+        UUI.PascalText(UUI.LocGlobalsVar.ScreenMargin - $0A, $37, DallesText + UUI.LocGlobalsVar.Prompt);
         GotoXY($19, $12);
         UUI.ReadChoice(1, 1, Choices12, Answer);
         if QuitRequested <> 0 then
@@ -1275,7 +1264,7 @@ var
           DallesRoute := 0;
           Toll := Trunc(Oxen + 0.5) * 0.5 + 5.0;
           UUI.HideCursor;
-          UUI.PascalText(ScreenMargin - $0A, $4E,
+          UUI.PascalText(UUI.LocGlobalsVar.ScreenMargin - $0A, $4E,
             BarlowPayPrefix + UUI.FormatMoney(Toll, False) + BarlowPaySuffix);
           GotoXY($0A, $0D);
           UUI.ReadLine(Answer);
@@ -1535,7 +1524,7 @@ var
   procedure MustTradePrompt;
   begin
     UUI.ClearRegion(0, $49, $13F, $C7);
-    UUI.PascalText(ScreenMargin, $69,
+    UUI.PascalText(UUI.LocGlobalsVar.ScreenMargin, $69,
       MustTradePrefix + MissingPart + MustTradeSuffix);
     UUI.WaitSpace;
   end;
@@ -1584,7 +1573,7 @@ var
         end
         else
           UUI.PascalText(CursorX, CursorY, HuntForFoodText);
-        UUI.PascalText(2, $C0, LocationPrompt);
+        UUI.PascalText(2, $C0, UUI.LocGlobalsVar.Prompt);
         GotoXY($16, $19);
         UUI.ReadChoice(1, 1, Allowed, Answer);
         if QuitRequested <> 0 then

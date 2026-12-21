@@ -127,10 +127,6 @@ const
 var
   { Shared data-segment state. }
   FamilyNames: array[0..4] of string[10] absolute UGlobals.G_17FE;
-  LocationPrompt: string absolute UGlobals.G_0684;
-  FrameLeft: Word absolute UGlobals.G_069C;
-  HeaderTop: Word absolute UGlobals.G_069E;
-  ScreenMargin: Word absolute UGlobals.G_06A0;
   KeyState: Word absolute UGlobals.G_1588;
   Answer: string absolute UGlobals.G_158C;
   QuitRequested: Byte absolute UGlobals.G_1693;
@@ -192,11 +188,11 @@ var
   Code: Word;                   { bp-2 }
   Dummy: Word;
 begin
-  UUI.InitScreen(FrameLeft, HeaderTop);
+  UUI.InitScreen(UUI.LocGlobalsVar.SecondMargin, UUI.LocGlobalsVar.HeaderTop);
   repeat
-    UUI.PascalText(ScreenMargin, BaseY + $12, OccupationMenuText);
+    UUI.PascalText(UUI.LocGlobalsVar.ScreenMargin, BaseY + $12, OccupationMenuText);
     UUI.PascalText(EndCursorX, EndCursorY, FindOutDifferencesText);
-    UUI.PascalText(ScreenMargin, CursorY, LocationPrompt);
+    UUI.PascalText(UUI.LocGlobalsVar.ScreenMargin, CursorY, UUI.LocGlobalsVar.Prompt);
     UUI.ReadChoice(1, 1, OccupationsChoices, Answer);
     UUI.HideCursor;
     if QuitRequested <> 0 then Exit;
@@ -213,7 +209,7 @@ begin
     end
     else
     begin
-      UUI.PascalText(ScreenMargin, $22, BankerDescription);
+      UUI.PascalText(UUI.LocGlobalsVar.ScreenMargin, $22, BankerDescription);
       UUI.PascalText(CursorX, CursorY, OccupationPointsText);
       UUI.WaitSpace;
       UUI.HideCursor;
@@ -259,7 +255,7 @@ begin
     Used[I] := 0;
   ValidName := 1;
   repeat
-    UUI.PascalText(ScreenMargin - 2, $77, WagonLeaderPrompt);
+    UUI.PascalText(UUI.LocGlobalsVar.ScreenMargin - 2, $77, WagonLeaderPrompt);
     UUI.ClearRegion(EndCursorX, EndCursorY, EndCursorX + $50, EndCursorY + 8);
     UUI.ReadChoice(1, 10, NameChars, Answer);
     for K := 1 to Length(Answer) do
@@ -324,9 +320,9 @@ end;
 procedure ChooseMonth;
 begin
   repeat
-    UUI.InitScreen(FrameLeft, $B5);
-    UUI.PascalText(ScreenMargin, $22, MonthIntroText);
-    UUI.PascalText(CursorX, CursorY, MonthMenuText + LocationPrompt);
+    UUI.InitScreen(UUI.LocGlobalsVar.SecondMargin, $B5);
+    UUI.PascalText(UUI.LocGlobalsVar.ScreenMargin, $22, MonthIntroText);
+    UUI.PascalText(CursorX, CursorY, MonthMenuText + UUI.LocGlobalsVar.Prompt);
     UUI.ReadChoice(1, 1, MonthChoices, Answer);
     if QuitRequested <> 0 then Exit;
     MenuChoice := UUI.ParseChoice(Answer);
@@ -335,8 +331,8 @@ begin
       StartingMonth := MenuChoice + 2
     else
     begin
-      UUI.InitScreen(FrameLeft, HeaderTop);
-      UUI.PascalText(ScreenMargin, $25, PublicMeetingText);
+      UUI.InitScreen(UUI.LocGlobalsVar.SecondMargin, UUI.LocGlobalsVar.HeaderTop);
+      UUI.PascalText(UUI.LocGlobalsVar.ScreenMargin, $25, PublicMeetingText);
       UUI.PascalText(CursorX, CursorY, MonthAdviceText);
       UUI.WaitSpace;
       if QuitRequested <> 0 then Exit;
@@ -361,7 +357,7 @@ var
   var
     IntroUnused: Word;          { bp-2 }
   begin
-    UUI.InitScreen($14, HeaderTop);
+    UUI.InitScreen($14, UUI.LocGlobalsVar.HeaderTop);
     UUI.PascalText($1E, $52,
       UUI.WrapText($104,
         StoreIntroText + UUI.FormatMoney(Money, False) +
@@ -375,7 +371,7 @@ var
     if QuitRequested <> 0 then Exit;
     ClearDevice;
     UImage.DrawImage(SuppliesImage, UImage.ImageRects[0], 0, $34);
-    UUI.PascalText(ScreenMargin, $14, MattGreetingText);
+    UUI.PascalText(UUI.LocGlobalsVar.ScreenMargin, $14, MattGreetingText);
     UUI.PascalText(StoreX + 8, $50, MattList1Text);
     UUI.WaitSpace;
     if QuitRequested <> 0 then Exit;

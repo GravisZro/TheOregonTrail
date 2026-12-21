@@ -190,7 +190,6 @@ const
 
 var
   { Shared data-segment variables used by this unit. }
-  ScreenMargin: Word absolute UGlobals.G_06A0;
   Answer: string absolute UGlobals.G_158C;
   SoundFlag: Byte absolute UGlobals.G_1582;
   QuitRequested: Byte absolute UGlobals.G_1693;
@@ -911,7 +910,7 @@ begin
   UImage.DrawImage(SuppliesImage, UImage.SuppliesRect, $14, $B4 - UImage.SuppliesRect.H);
   UImage.FreeImage(SuppliesImage);
   MessageText := UUI.WrapText($F0, MessageText);
-  UUI.PascalText(ScreenMargin, $32, MessageText);
+  UUI.PascalText(UUI.LocGlobalsVar.ScreenMargin, $32, MessageText);
   FoodTotal := FoodTotal + Meat;
   GotoXY(1, $19);
   UUI.PascalTextXY($37, $C0, UUI.PressSpace);

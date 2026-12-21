@@ -42,9 +42,11 @@ As of 2026-12-20:
   `ULicense.Init` call lands after the main-program prologue instead of before
   it (`+0x123`, 4/803 bytes).
 - **Linked units:** `ULICENSE`, `UFONT`, `UPCX`, `UMEM`, `GRAPH`, `CRT` are
-  OK; `SYSTEM` differs only in a DS-address data table. `UGLOBALS` now emits
-  **0 bytes of code** (data-only; `InitData`/`InitGlobals`/`PackState` are
-  gone).
+  OK; `SYSTEM` differs only in a DS-address data table. `UGLOBALS` emits
+  **0 bytes of code** and only mutable BSS data (`0x482` bytes); `InitData`,
+  the init helpers and every typed constant are gone. `LocationPrompt`,
+  `ScreenMargin`, `HeaderTop`, `SecondMargin`, `Landmarks` and the panel
+  defaults now use UUI's storage at their original DS offsets.
 - **Fixed 2026-12-20:** `UMEM.FindFirst` now takes `Attr: Word` (the ASM reads
   a word; `TSearchRec.Attr` stays `Byte`); `USETUP` nests the `QuitRequested`
   check inside `if DosError = 0`; `UOPTIONS` passes `PascalText`'s X/Y in the
@@ -168,17 +170,15 @@ TPC OREGON.PAS /GP
 Current state (2026-12-20): the initialized DATA segment (`0x0000..0x157F`) is
 byte-identical, DATA links at the original `0x23480`, every module span is
 exact, `ULICENSE` is byte-identical, and instruction-level parity is 100%.
-Current flat image: `0x25030`, sha256 `fd75cf64…a21d`; the full decompressed
+Current flat image: `0x24C90`, sha256 `c8ce2ff7…04d3`; the full decompressed
 executable is still not byte-identical.
 
 Priority order:
 
-1. **Finish the `UGLOBALS` storage migration.** The unit is data-only now, but
-   its initialized values are typed constants there and its mutable globals
-   are not packed at `0x1580`. Move the initialized values into the owning
-   units (or alias the typed constants already present), remove the duplicate
-   linked-library data at `0x1580`, and pack the BSS globals at their original
-   offsets.
+1. **Finish the `UGLOBALS` storage migration.** The unit now holds only
+   mutable BSS globals. Pack those globals at their original `0x1580..`
+   offsets and remove the duplicate linked-library data at `0x1580`
+   (`0x24B` file bytes).
 2. **`OREGONTRAIL` call placement.** The original `ULICENSE` init call is
    emitted as a unit-init call before the main-program prologue; the current
    explicit `ULicense.Init` call is emitted after it.

@@ -35,6 +35,15 @@ end;
     XMin, XMax, YMin, YMax: Word;
     Flag: Byte;
   end;
+  TLocGlobals = packed record
+    X: Word;
+    Y: Word;
+    Prompt: string[21];
+    Pad: Word;
+    SecondMargin: Word;
+    HeaderTop: Word;
+    ScreenMargin: Word;
+  end;
   TLandmarkRec = packed record
     Name: string[27];
     Field0: Byte;
@@ -116,6 +125,9 @@ procedure InitializeProgram;
 
 const
 
+  PanelDefaultOn: Byte = 1;
+  PanelDefaultOff: Byte = 0;
+
   PressSpace: string[27] = 'Press SPACE BAR to continue';
 
   LocGlobals: array[0..33] of Byte = (
@@ -123,6 +135,11 @@ const
     $72,$20,$63,$68,$6F,$69,$63,$65,$3F,$20,$00,$00,$00,$00,$AA,$00,
     $24,$00
   );
+
+var
+  LocGlobalsVar: TLocGlobals absolute LocGlobals;
+
+const
   BasePrices: array[0..6] of Real = (
     20.0, 10.0, 2.0, 10.0, 10.0, 10.0, 0.2);
 
@@ -212,8 +229,6 @@ var
   TimerVector: Pointer absolute UGlobals.G_16AE;
   DrawRect: array[0..3] of Integer absolute DrawRectInit;
   BannerRect: array[0..3] of Integer absolute BannerRectInit;
-  PanelDefaultOn: Byte absolute UGlobals.G_0662;
-  PanelDefaultOff: Byte absolute UGlobals.G_0663;
   TimerCounter: Pointer absolute UGlobals.G_16B2;
   JoyXMin: Integer absolute UGlobals.G_16B6;
   JoyXMax: Integer absolute UGlobals.G_16B8;

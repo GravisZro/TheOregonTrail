@@ -30,8 +30,6 @@ const
 
 var
   { Shared data-segment state used by this module. }
-  LocationPrompt: string absolute UGlobals.G_0684;
-  ScreenMargin: Word absolute UGlobals.G_06A0;
   SoundEnabled: Boolean absolute UGlobals.G_1582;
   EscapeCount: Word absolute UGlobals.G_1584;
   Answer: string absolute UGlobals.G_158C;
@@ -55,12 +53,12 @@ begin
 
     UUI.DrawMainMenu;
     UUI.SetTextMode(1);
-    UUI.PascalText(ScreenMargin, $3F, MainMenuText);
+    UUI.PascalText(UUI.LocGlobalsVar.ScreenMargin, $3F, MainMenuText);
     if SoundEnabled then
       UUI.PascalTextXY(EndCursorX, EndCursorY, SoundOffText)
     else
       UUI.PascalTextXY(EndCursorX, EndCursorY, SoundOnText);
-    UUI.PascalText(CursorX, CursorY, MenuFooter + LocationPrompt);
+    UUI.PascalText(CursorX, CursorY, MenuFooter + UUI.LocGlobalsVar.Prompt);
 
     GotoXY($1A, $13);
     Answer := '';
@@ -98,7 +96,7 @@ begin
               StatusText := TurnedOnText
             else
               StatusText := TurnedOffText;
-            UUI.PascalText(ScreenMargin, $50, SoundPrefix + StatusText);
+            UUI.PascalText(UUI.LocGlobalsVar.ScreenMargin, $50, SoundPrefix + StatusText);
             UUI.PascalText(CursorX, CursorY + 9, SoundHelp);
             UUI.WaitSpace;
             UUI.HideCursor;

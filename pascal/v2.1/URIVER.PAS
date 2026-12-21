@@ -104,8 +104,6 @@ const
 
 var
   { Shared data-segment variables used by this unit. }
-  ScreenMargin: Word absolute UGlobals.G_06A0;
-  HeaderTop: Word absolute UGlobals.G_069E;
   QuitRequested: Byte absolute UGlobals.G_1693;
   Answer: string absolute UGlobals.G_158C;
   MenuChoice: Word absolute UGlobals.G_17E4;
@@ -120,8 +118,6 @@ var
   GraphicsColourFlag: Byte absolute UGlobals.G_1A10;
   TravelProgressFlag: Word absolute UGlobals.G_1882;
   TravelEventFlag: Byte absolute UGlobals.G_199D;
-  LocationPrompt: string absolute UGlobals.G_0684;
-
 procedure RiverCrossing;
 var
   Weather: Byte;             { bp-1 }
@@ -251,7 +247,7 @@ begin
   if RiverDepth < 2.5 then
   begin
     UUI.HideCursor;
-    UUI.PascalText(ScreenMargin, $50,
+    UUI.PascalText(UUI.LocGlobalsVar.ScreenMargin, $50,
       UUI.WrapText($C8, FerryClosed));
     UUI.WaitSpace;
     Exit;
@@ -262,7 +258,7 @@ begin
   MessageText := UUI.WrapText($EB,
     FerryOffer1 + Answer + FerryDays + FerryWilling);
   UUI.HideCursor;
-  UUI.PascalText(ScreenMargin + 8, $4C, MessageText);
+  UUI.PascalText(UUI.LocGlobalsVar.ScreenMargin + 8, $4C, MessageText);
   GotoXY($0C, $0F);
   UUI.ReadLine(Answer);
   if QuitRequested <> 0 then
@@ -273,7 +269,7 @@ begin
     if Money < 5.0 then
     begin
       UUI.HideCursor;
-      UUI.PascalText(ScreenMargin, $46,
+      UUI.PascalText(UUI.LocGlobalsVar.ScreenMargin, $46,
         UUI.WrapText($DC, FerryNoMoney));
       UUI.WaitSpace;
       Exit;
@@ -329,7 +325,7 @@ begin
   MessageText := UUI.WrapText($EB,
     GuideOffer1 + Answer + GuideSets);
   UUI.HideCursor;
-  UUI.PascalText(ScreenMargin + 4, $4A, MessageText);
+  UUI.PascalText(UUI.LocGlobalsVar.ScreenMargin + 4, $4A, MessageText);
 
   if ClothingCount < NeededClothes then
   begin
@@ -355,7 +351,7 @@ begin
     MessageText := MessageText + FloatWagonText;
 
   UUI.HideCursor;
-  UUI.PascalText(ScreenMargin, $46,
+  UUI.PascalText(UUI.LocGlobalsVar.ScreenMargin, $46,
     UUI.WrapText($EB, MessageText));
   UUI.WaitSpace;
   if QuitRequested <> 0 then
@@ -382,21 +378,21 @@ end;
 procedure ShowRiverInformation;
 begin
   UUI.HideCursor;
-  UUI.PascalText(ScreenMargin, $50,
+  UUI.PascalText(UUI.LocGlobalsVar.ScreenMargin, $50,
     UUI.WrapText($E4, FordInfo));
   UUI.WaitSpace;
   if QuitRequested <> 0 then
     Exit;
 
   UUI.HideCursor;
-  UUI.PascalText(ScreenMargin, $50,
+  UUI.PascalText(UUI.LocGlobalsVar.ScreenMargin, $50,
     UUI.WrapText($E4, CaulkInfo));
   UUI.WaitSpace;
   if QuitRequested <> 0 then
     Exit;
 
   UUI.HideCursor;
-  UUI.PascalText(ScreenMargin, $4B,
+  UUI.PascalText(UUI.LocGlobalsVar.ScreenMargin, $4B,
     UUI.WrapText($E4, FerryInfo));
   UUI.WaitSpace;
 end;
@@ -545,7 +541,7 @@ end;
 
 begin
   ClearDevice;
-  UUI.InitScreen($16, HeaderTop);
+  UUI.InitScreen($16, UUI.LocGlobalsVar.HeaderTop);
   UUI.CenteredText(
     UUI.GetLocationName(Lo(CurrentLandmark)), $A0, 0);
   UUI.CenteredText(UUI.GetDateString, $A0, 9);
@@ -564,7 +560,7 @@ begin
 
   MessageText := MustCross1 + WidthStr + FeetAcross +
     DepthStr + FeetDeep;
-  UUI.PascalText(ScreenMargin, $50,
+  UUI.PascalText(UUI.LocGlobalsVar.ScreenMargin, $50,
     UUI.WrapText($E4, MessageText));
   UUI.WaitSpace;
   if QuitRequested <> 0 then
@@ -595,7 +591,7 @@ begin
     UUI.PascalText(4, CursorY, Chr(ChoiceChar) + WaitOption);
     ChoiceChar := Succ(ChoiceChar);
     UUI.PascalText(4, CursorY, Chr(ChoiceChar) + InfoOption);
-    UUI.PascalText(4, $98, LocationPrompt);
+    UUI.PascalText(4, $98, UUI.LocGlobalsVar.Prompt);
     GotoXY($16, $14);
     UUI.ReadChoice(1, 1,
       ChoicePrefix + Chr(ChoiceChar), Answer);

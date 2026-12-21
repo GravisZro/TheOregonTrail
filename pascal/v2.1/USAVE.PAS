@@ -37,8 +37,6 @@ type
 var
   QuitRequested: Byte absolute UGlobals.G_1693;
   Answer: string absolute UGlobals.G_158C;
-  ScreenMargin: Word absolute UGlobals.G_06A0;
-  HeaderTop: Word absolute UGlobals.G_069E;
   GameName: string;
   { The image writes the save record from DS:0x17FC (one byte before the
     G_17FD state block).  G_17FB is the closest symbol UGLOBALS exposes, so
@@ -59,7 +57,7 @@ begin
   QuitRequested := 0;
   ClearDevice;
   UUI.CenteredText(LeavingTitle, $A0, 0);
-  UUI.InitScreen($14, HeaderTop);
+  UUI.InitScreen($14, UUI.LocGlobalsVar.HeaderTop);
   UUI.PascalText($0E, $5C, SaveQuestion);
   UUI.ReadLine(Answer);
   if QuitRequested <> 0 then
@@ -70,7 +68,7 @@ begin
   if UMem.DiskFree(0) < $400 then
   begin
     UUI.HideCursor;
-    UUI.PascalText(ScreenMargin - 4, $43, NoSpaceWarning);
+    UUI.PascalText(UUI.LocGlobalsVar.ScreenMargin - 4, $43, NoSpaceWarning);
     UUI.WaitSpace;
     Exit;
   end;
