@@ -138,3 +138,83 @@ to
 ```
 
 This makes `OREGONTRAIL` verify `803/803` while leaving `ULICENSE` exact.
+
+## Implementation language (2026-12-21)
+
+`TPC.EXE` 5.0 is written in **Turbo Pascal** and was compiled with **Turbo
+Pascal 3.0**. It is not a TP 4/5 self-hosted build.
+
+Evidence:
+
+| Property | `TPC.EXE` 5.0 | TP 5.0 output | `TURBO.EXE` 5.0 (IDE) |
+|---|---|---|---|
+| procedure prologue | `55 8B EC` (TP3) | `55 89 E5` | `55 89 E5` |
+| runtime startup | monolithic TP3 stub at `CS:0000` | unit-init calls | TP4/5 startup |
+| `55 89 E5` count | 0 | 271 in OREGON.EXE | present |
+
+The same split holds across versions:
+
+| Version | `TPC.EXE` | `TURBO.EXE` |
+|---|---|---|
+| 5.0 | `8B EC`, TP3 stub | `89 E5`, self-hosted |
+| 6.0 | `8B EC`, TP3 stub | `89 E5`, self-hosted |
+| 7.0 | `8B EC`, TP3 stub | `89 E5`, self-hosted |
+
+So the command-line compiler is bootstrapped with the TP3 code generator
+across at least TP 5, 6 and 7, while the IDE is self-hosted. The source
+dialect is TP3-compatible Turbo Pascal: no units, no long strings, no
+`initialization`/`finalization` sections.
+
+The TP 5.0 install set only ships the TP3 *compatibility unit*
+(`TURBO3.ARC` -> `TURBO3.TPU`, `GRAPH3.TPU`, `UPGRADE.EXE`), not the TP3
+compiler itself, so the exact TP3 build used by Borland is not in the tree.
+
+## TPU init record (2026-12-21)
+
+The TPU trailer stores a variant record immediately before the code:
+
+```text
+no init section:  FF FF FF FF                      (no init record)
+init section:     07 00 00 00  0E 00 00 00  <objsize>
+```
+
+`07` is the compiler entry/trampoline size; `0E` is a constant; `<objsize>`
+is the size of the `{$L}` object code when one is present. The linker emits
+a unit-init call only when the init record is present. The call target is the
+object's public `INIT` symbol when the TPU symbol table has one, otherwise
+offset 0 of the unit.
+
+Controlled results:
+
+| Case | Code | Init entry | Call |
+|---|---|---|---|
+| `E0` empty unit + `begin end.` | `0x007` | `0` | yes |
+| `E1` one procedure + `begin end.` | `0x015` | `0` | yes |
+| `E2` two procedures + `begin end.` | `0x023` | `0` | yes |
+| `E4` one procedure + non-empty init | `0x019` | `0` | yes |
+| `glob4` object + `begin end.` | `0x9EC` | `0` | yes |
+| `f1` object with `INIT` + `begin end.` | `0x9F3` | `0x9EC` | yes |
+| `f4` object with `INIT`, no `begin end.` | `0x9EC` | none | no |
+| original ULICENSE | `0x9EC` | `0x9E5` | yes |
+
+TP 5.0 cannot produce the original row from source. Adding `begin end.`
+sets the init record but inserts the 7-byte compiler entry before the object
+code, moving the target to `0x9EC` (case `f1`). Omitting it leaves the object
+code at 0 but clears the init record, so no call is emitted (case `f4`).
+
+A direct TPU patch was tested: replacing the `FF FF FF FF` marker with
+`00 00 00 00` + `E5 09` makes the linker emit the call, but it targets
+`0x00E6` instead of `0x9E5`. The marker is a variant-record tag, not an
+offset, so this is not a valid fix.
+
+## Source reconstruction
+
+`re/tp5/src/` contains a Turbo Pascal reconstruction of the unit-init
+decision (`TP5INIT.PAS`). It models the code layout, the TPU init record and
+the linker call, and its test harness reproduces every case above. It is a
+functional reconstruction, not a byte-identical reimplementation of
+`TPC.EXE`. See `re/tp5/src/README.md`.
+
+The original `ULICENSE` layout therefore points at a patched compiler or a
+TPU post-process. The validated fallback remains the deterministic 12-byte
+`OREGONTRAIL` call/prologue swap.

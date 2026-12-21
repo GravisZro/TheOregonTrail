@@ -277,3 +277,30 @@ G_1693 = 0x1693
 
 All modules still verify byte-identical modulo link/data addresses, and the
 raw flat-image diff count dropped from 2716 to 1043.
+
+## ULICENSE init call (2026-12-21)
+
+The original `OREGONTRAIL` starts with the unit-init calls followed by the
+main prologue:
+
+```text
+0x10A  lcall SYSTEM:0000
+...
+0x11E  lcall UFONT:0000
+0x123  lcall ULICENSE:09E5
+0x128  push bp; mov bp,sp; sub sp,0x100
+```
+
+TP 5.0 emits an explicit `ULicense.Init;` source statement *after* the main
+prologue, so the 12 bytes are swapped:
+
+```text
+rebuilt: 0x123  prologue (7) + ULICENSE call (5)
+target:  0x123  ULICENSE call (5) + prologue (7)
+```
+
+TP 5.0 cannot produce the target layout from source. The TPU experiments and
+the Turbo Pascal source reconstruction in `re/tp5/src/` show that adding a
+`begin end.` inserts a 7-byte compiler entry before the `{$L}` object, while
+omitting it drops the init record and the call. The validated fix is the
+deterministic 12-byte post-link swap; it makes `OREGONTRAIL` verify `803/803`.
