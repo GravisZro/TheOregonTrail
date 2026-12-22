@@ -13,7 +13,7 @@ image (`DS=0x3358`).
 `HighScores`, `SaveName`, and `ImageHandle`.  It preserves the
 `0x1572..0x1B13` layout and emits 0 bytes of code.  A clean build is
 byte-identical to the current baseline built with the repository
-`pascal/v2.1/lib/` artifacts (sha256 `574e9f3d36f80e006a9bbd03744624fd31f9648f9b154950e8418ecfcbb65921`);
+`pascal/v2.1/lib/` artifacts (sha256 `f81116b051cb993e4e44ff834836ae55637acf973fc956ccb5ffef2fbf9f8b0c`);
 the remaining 12-byte `ULICENSE` init-order residual is unchanged.
 
 ## LOCKED (verified byte-identical, `DATA+0x0000..0x157F`)
