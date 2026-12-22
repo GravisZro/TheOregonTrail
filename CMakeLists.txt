@@ -98,7 +98,6 @@ add_library(ot_pascal STATIC
     src/pascal/pascal.h
     src/pascal/ds.h
     src/pascal/ds.cpp
-    src/pascal/uglobals.h
     src/pascal/upcx_globals.h
     src/pascal/bridge.h
     src/pascal/bridge.cpp

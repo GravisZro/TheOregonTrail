@@ -15,6 +15,17 @@
 namespace uriver
 {
 using namespace pascal;
+using uui::RiverVariation;
+using uui::QuitRequested;
+using uui::Money;
+using uui::MenuChoice;
+using uui::GraphicsColourFlag;
+using uui::DrownedCount;
+using uui::CursorY;
+using uui::CursorX;
+using uui::CurrentLandmark;
+using uui::ClothingCount;
+using uui::Answer;
 
 // TClipRect = UImage.TClipRect;
 using TClipRect = uimage::TClipRect;
@@ -35,22 +46,11 @@ inline Word& ScreenMargin = reinterpret_cast<Word&>(upcx::G_06A0[0]);
 inline Word& HeaderTop = reinterpret_cast<Word&>(upcx::G_069E[0]);
 inline string& LocationPrompt = reinterpret_cast<string&>(upcx::G_0684[0]);
 
-// --- Shared UGlobals aliases --------------------------------------------
+// --- Shared game state --------------------------------------------------
 // { Shared data-segment variables used by this unit. }
-inline Byte& QuitRequested = uglobals::G_1520[0];
-inline string& Answer = reinterpret_cast<string&>(uglobals::G_141A[0]);
-inline Word& MenuChoice = reinterpret_cast<Word&>(uglobals::G_1570[0]);
-inline Word& CursorX = reinterpret_cast<Word&>(uglobals::G_157A[0]);
-inline Word& CursorY = reinterpret_cast<Word&>(uglobals::G_157C[0]);
-inline Word& CurrentLandmark = reinterpret_cast<Word&>(uglobals::G_15EA[0]);
-inline Real& RiverVariation = reinterpret_cast<Real&>(uglobals::G_15EC[0]);
-inline Byte& WaitAbortFlag = uglobals::G_1586[0];
-inline Byte& ClothingCount = uglobals::G_15CC[0];
-inline Real& Money = reinterpret_cast<Real&>(uglobals::G_15D2[0]);
-inline Word& DrownedCount = reinterpret_cast<Word&>(uglobals::G_177A[0]);
-inline Byte& GraphicsColourFlag = uglobals::G_179A[0];
-inline Word& TravelProgressFlag = reinterpret_cast<Word&>(uglobals::G_160D[0]);
-inline Byte& TravelEventFlag = uglobals::G_1729[0];
+  inline Byte& WaitAbortFlag = uui::PartyAbort;
+  inline Word& TravelProgressFlag = reinterpret_cast<Word&>(uui::MilesSinceLandmark);
+  inline Byte& TravelEventFlag = uui::AtLandmarkFlag;
 
 void RiverCrossing();
 

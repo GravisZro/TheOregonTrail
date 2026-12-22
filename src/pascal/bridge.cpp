@@ -1,4 +1,5 @@
 #include "bridge.h"
+#include "uui.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -76,7 +77,7 @@ namespace
 SDL_TimerID gTimer = 0;
 Uint32 timerTick(Uint32, void*)
 {
-  ++pascal::ds::ref<pascal::LongInt>(0x153E);
+  ++uui::TimerCounter;
   return 55;
 }
 
@@ -121,7 +122,7 @@ int mapKey(SDL_Keycode k)
 void syncQuit()
 {
   if (render::quit)
-    pascal::uglobals::G_1520[0] = 1;
+    uui::QuitRequested = 1;
 }
 } // namespace
 

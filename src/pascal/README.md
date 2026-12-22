@@ -12,8 +12,7 @@ names.  This is deliberately different from the older behavioural
 |---|---|
 | `pascal.h` | Pascal scalar types (`Byte`, `Word`, `Integer`, `LongInt`, `Real`, ...), `String<N>` short strings, `Length`/`Copy`/`Pos`/`Val`/`Str` helpers |
 | `ds.h`, `ds.cpp` | The shared data segment (`DS:0x0000..0x3B9F`), initialised from the original v2.0 DATA image |
-| `uglobals.h` | Generated `G_XXXX` aliases for the `UGLOBALS.PAS` BSS layout |
-| `upcx_globals.h` | Generated `G_XXXX` aliases for the `UPCX.PAS` initialised data |
+| `upcx_globals.h` | Generated `G_XXXX` aliases for the `UPCX.PAS` initialised constant data |
 | `bridge.h`, `bridge.cpp` | Pascal-named library backends (`graph`, `crt`, `umem`) over the SDL/asset runtime |
 | `uimage.h`, `uimage.cpp` | Translated `UIMAGE` wrapper over the asset/render backend (library substitute) |
 | `lib/` | Self-contained copies of the reused SDL/asset/save/sound/Real48 backend (asset loader, assets data, save formats, renderer, OPL sound, helpers, minimal `Game`/PRNG) |
@@ -63,8 +62,9 @@ names and control flow.
 ## Conventions
 
 - `string[N]` is `pascal::String<N>`; `string` is `pascal::string`.
-- `absolute` aliases use `reinterpret_cast<T&>(uglobals::G_XXXX[0])` or
-  `reinterpret_cast<T&>(upcx::G_XXXX[0])`.
+- Mutable game state is ordinary C++ variables in `namespace uui`; other units
+  bind their Pascal names to those variables with references.  The only
+  remaining DS-backed data is the read-only UPCX constant tables.
 - Nested procedures are lambdas capturing `[&]`; a lambda that assigns to its
   own result uses a local result variable.
 - `with` is expanded to explicit member access.

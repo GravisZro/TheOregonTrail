@@ -5,10 +5,14 @@
 // and the PCX/archive entry points map onto the SDL asset/render backend.
 
 #include "bridge.h"
+#include "uui.h"
 
 namespace uimage
 {
 using namespace pascal;
+using uui::ImageHandle;
+using uui::GraphicsColourFlag;
+using uui::ArchiveFileName;
 
 // The Pascal TClipRect variant record is the shared TFrameRect type.
 using TClipRect = TFrameRect;
@@ -21,11 +25,8 @@ struct TPCXHeader
   Byte Rest[116];
 };
 
-// --- Shared UGlobals aliases --------------------------------------------
+// --- Shared game state --------------------------------------------------
 // GraphicsColourFlag (DS:0x179A) is shared with UUI and declared there.
-inline Byte& GraphicsColourFlag = uglobals::G_179A[0];
-inline Word& ImageHandle = reinterpret_cast<Word&>(uglobals::G_189C[0]);
-inline string& ArchiveFileName = reinterpret_cast<string&>(uglobals::G_179C[0]);
 
 // { 0x14C60:0x007D }
 void InitialiseGraphics();

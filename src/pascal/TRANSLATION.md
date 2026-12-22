@@ -21,16 +21,14 @@ translation.
 - Use `pascal::String<N>` for `string[N]` and `pascal::string` for `string`.
   Indexing is 1-based; `S[0]` is the length byte.  Use `Length`, `Copy`,
   `Pos`, `Val`, `Str`, `Abs`, `Odd`, `Ord`, `Trunc` from `pascal.h`.
-- `absolute` aliases become references into the shared DS block:
-  - `UPCX.G_XXXX` → `upcx::G_XXXX`
-  - `UGlobals.G_XXXX` → `uglobals::G_XXXX`
-  Example:
+- Mutable shared state is ordinary C++ variables in `namespace uui`.  Other
+  units bind their Pascal names to those variables with references, e.g.
   ```cpp
-  inline Byte& SoundFlag = uglobals::G_1410[0];
-  inline Integer& FoodTotal = reinterpret_cast<Integer&>(uglobals::G_15CA[0]);
-  inline string& Answer = reinterpret_cast<string&>(uglobals::G_141A[0]);
+  inline Byte& SoundFlag = uui::SoundFlag;
+  inline Integer& FoodTotal = uui::FoodPounds;
+  inline string& Answer = uui::Answer;
   ```
-  Use the exact offsets from the Pascal `absolute` clauses.
+  The read-only UPCX constant tables still use `upcx::G_XXXX`.
 - Call the bridge namespaces for the library units:
   - `UUI.*` → `uui::*`
   - `UImage.*` → `uimage::*`
@@ -42,7 +40,7 @@ translation.
 - If a bridge function is missing, add a `static` helper in your own `.cpp`
   and implement it with the existing `render::`/`assets`/`sound` API.  Do
   **not** edit `src/pascal/bridge.h`, `bridge.cpp`, `pascal.h`, `ds.h`,
-  `uglobals.h` or `upcx_globals.h`.
+  `upcx_globals.h`.
 - Pascal `Write`/`WriteLn`/`ReadLn` in library code can use `std::printf` /
   `std::getline` only if the unit is not game-facing; otherwise use the UUI
   text functions.

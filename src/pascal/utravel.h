@@ -10,6 +10,34 @@
 namespace utravel
 {
 using namespace pascal;
+using uui::WinFlag;
+using uui::WeatherIndex;
+using uui::VisitedLandmarks;
+using uui::VisitedCount;
+using uui::TotalMiles;
+using uui::Tombstone;
+using uui::SoundFlag;
+using uui::QuitRequested;
+using uui::PartyNames;
+using uui::Pace;
+using uui::OldTimerVector;
+using uui::NextLandmark;
+using uui::Month;
+using uui::Money;
+using uui::MilesSinceLandmark;
+using uui::MenuChoice;
+using uui::MapShownFlag;
+using uui::Health;
+using uui::GraphicsColourFlag;
+using uui::FirstMenuFlag;
+using uui::EventThreshold;
+using uui::DistanceToNext;
+using uui::DialogStopped;
+using uui::CursorY;
+using uui::CursorX;
+using uui::CurrentLandmark;
+using uui::AtLandmarkFlag;
+using uui::Answer;
 
 using TClipRect = TFrameRect;
 
@@ -39,7 +67,7 @@ using FillPatternType = Byte[8];
 
 using TTombstone = uui::TTombstone;
 
-// --- UPCX absolute aliases ----------------------------------------------
+// --- UPCX constant aliases ----------------------------------------------
 inline TClipRect (&SceneRects)[17] = reinterpret_cast<TClipRect(&)[17]>(upcx::G_0DD0[0]);
 inline TClipRect (&AllRects)[4] = reinterpret_cast<TClipRect(&)[4]>(upcx::G_0DB0[0]);
 inline TClipRect (&SmallRects)[11] = reinterpret_cast<TClipRect(&)[11]>(upcx::G_0E58[0]);
@@ -58,64 +86,36 @@ inline TLandmark (&Landmarks)[18] = reinterpret_cast<TLandmark(&)[18]>(upcx::G_0
 inline string& LocationPrompt = reinterpret_cast<string&>(upcx::G_0684[0]);
 inline string& PressSpacePrompt = reinterpret_cast<string&>(upcx::G_0664[0]);
 
-// --- Shared UGlobals aliases --------------------------------------------
-inline Byte& SoundFlag = uglobals::G_1410[0];
-inline string& Answer = reinterpret_cast<string&>(uglobals::G_141A[0]);
-inline Byte& QuitRequested = uglobals::G_1520[0];
-inline Pointer& OldTimerVector = reinterpret_cast<Pointer&>(uglobals::G_1536[0]);
-inline Pointer& NewTimerVector = reinterpret_cast<Pointer&>(uglobals::G_153A[0]);
-inline Pointer& TimerState = reinterpret_cast<Pointer&>(uglobals::G_153E[0]);
-inline Byte& BetweenLandmarks = uglobals::G_1552[0];
-inline Word& MenuChoice = reinterpret_cast<Word&>(uglobals::G_1570[0]);
-inline Byte& DisplayModeFlag = uglobals::G_1578[0];
-inline Word& CursorX = reinterpret_cast<Word&>(uglobals::G_157A[0]);
-inline Word& CursorY = reinterpret_cast<Word&>(uglobals::G_157C[0]);
-inline Integer& EditCursorX = reinterpret_cast<Integer&>(uglobals::G_157E[0]);
+// --- Shared game state --------------------------------------------------
+  inline Pointer& NewTimerVector = uui::TimerVector;
+  inline Pointer& TimerState = reinterpret_cast<Pointer&>(uui::TimerCounter);
+  inline Byte& BetweenLandmarks = uui::SetupStarted;
+  inline Byte& DisplayModeFlag = uui::PanelActive;
+  inline Integer& EditCursorX = reinterpret_cast<Integer&>(uui::SaveX);
 inline Integer EditCursorY;
-inline Byte& AbortFlag = uglobals::G_1586[0];
-inline Byte& WinFlag = uglobals::G_1587[0];
-inline String<10> (&PartyNames)[5] = reinterpret_cast<String<10>(&)[5]>(uglobals::G_1589[0]);
-inline Byte& Month = uglobals::G_15C1[0];
-inline Real& Oxen = reinterpret_cast<Real&>(uglobals::G_15C4[0]);
-inline Integer& Food = reinterpret_cast<Integer&>(uglobals::G_15CA[0]);
+  inline Byte& AbortFlag = uui::PartyAbort;
+  inline Real& Oxen = uui::OxenCount;
+  inline Integer& Food = uui::FoodPounds;
 inline Byte Clothing;
 inline Word Bullets;
-inline Byte& SpareWheels = uglobals::G_15CF[0];
-inline Byte& SpareAxles = uglobals::G_15D0[0];
-inline Byte& SpareTongues = uglobals::G_15D1[0];
-inline Real& Money = reinterpret_cast<Real&>(uglobals::G_15D2[0]);
-inline Real& Health = reinterpret_cast<Real&>(uglobals::G_15D8[0]);
-inline Byte (&PartyIllness)[5] = reinterpret_cast<Byte(&)[5]>(uglobals::G_15DE[0]);
-inline Byte (&PartyIllnessDays)[5] = reinterpret_cast<Byte(&)[5]>(uglobals::G_15E3[0]);
-inline ShortInt& Pace = reinterpret_cast<ShortInt&>(uglobals::G_15E8[0]);
-inline Integer& CurrentLandmark = reinterpret_cast<Integer&>(uglobals::G_15EA[0]);
-inline Real& WeatherFactor = reinterpret_cast<Real&>(uglobals::G_15EC[0]);
-inline Real& ConditionFactor = reinterpret_cast<Real&>(uglobals::G_15F2[0]);
-inline Byte (&VisitedLandmarks)[18] = reinterpret_cast<Byte(&)[18]>(uglobals::G_15F8[0]);
-inline Byte& VisitedCount = uglobals::G_160A[0];
-inline Integer& TotalMiles = reinterpret_cast<Integer&>(uglobals::G_160B[0]);
-inline Integer& MilesSinceLandmark = reinterpret_cast<Integer&>(uglobals::G_160D[0]);
-inline Byte& DistanceToNext = uglobals::G_160F[0];
-inline Byte& NextLandmark = uglobals::G_1610[0];
-inline Byte& FirstMenuFlag = uglobals::G_1617[0];
-inline Byte& DialogStopped = uglobals::G_1618[0];
-inline Real (&EventThreshold)[15] = reinterpret_cast<Real(&)[15]>(uglobals::G_161A[0]);
-inline Byte& MapShownFlag = uglobals::G_1728[0];
-inline Byte& AtLandmarkFlag = uglobals::G_1729[0];
-inline Byte& IllnessCount = uglobals::G_172A[0];
-inline Byte& TrailDelay = uglobals::G_172B[0];
-inline Byte& TerrainZone = uglobals::G_172C[0];
-inline Integer& WeatherIndex = reinterpret_cast<Integer&>(uglobals::G_172E[0]);
-inline Integer& WeatherSeverity = reinterpret_cast<Integer&>(uglobals::G_1730[0]);
-inline Integer& EventRandom = reinterpret_cast<Integer&>(uglobals::G_1740[0]);
-inline TTombstone& Tombstone = reinterpret_cast<TTombstone&>(uglobals::G_1742[0]);
-inline Byte& NoOxenFlag = uglobals::G_177C[0];
-inline String<10>& MissingPart = reinterpret_cast<String<10>&>(uglobals::G_177E[0]);
-inline Char& SongKey = reinterpret_cast<Char&>(uglobals::G_1789[0]);
-inline Char& KeyChar = reinterpret_cast<Char&>(uglobals::G_178A[0]);
-inline Char& KeyScan = reinterpret_cast<Char&>(uglobals::G_178B[0]);
-inline Byte& GraphicsColourFlag = uglobals::G_179A[0];
-inline string& CurrentArchiveName = reinterpret_cast<string&>(uglobals::G_179C[0]);
+  inline Byte& SpareWheels = uui::WagonWheels;
+  inline Byte& SpareAxles = uui::WagonAxles;
+  inline Byte& SpareTongues = uui::WagonTongues;
+  inline Byte (&PartyIllness)[5] = uui::PartyStatus;
+  inline Byte (&PartyIllnessDays)[5] = uui::PartyDays;
+  inline Real& WeatherFactor = uui::RiverVariation;
+  inline Real& ConditionFactor = uui::RiverLevel;
+  inline Byte& IllnessCount = uui::SickCount;
+  inline Byte& TrailDelay = uui::HealthAdj;
+  inline Byte& TerrainZone = uui::ClimateZone;
+  inline Integer& WeatherSeverity = uui::WeatherValue;
+  inline Integer& EventRandom = uui::TalkCounter;
+  inline Byte& NoOxenFlag = uui::EventFlag;
+  inline String<10>& MissingPart = uui::EventItem;
+  inline Char& SongKey = uui::KeyResult;
+  inline Char& KeyChar = uui::KeyOne;
+  inline Char& KeyScan = uui::KeyTwo;
+  inline string& CurrentArchiveName = uui::ArchiveFileName;
 
 // --- Constants ----------------------------------------------------------
 inline const string FortText = "Fort";

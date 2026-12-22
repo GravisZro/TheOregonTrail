@@ -4,10 +4,12 @@
 // "Learn about the trail" text pages shown from the options screen.
 
 #include "bridge.h"
+#include "uui.h"
 
 namespace ulearn
 {
 using namespace pascal;
+using uui::QuitRequested;
 
 const string IntroText =
     "Try taking a journey by\\covered wagon across 2000\\miles of plains, rivers, and\\mountains.  Try!  On "
@@ -40,10 +42,9 @@ const string MarkPaquette = "Mark Paquette";
 const string LarryPhenow = "Larry Phenow";
 const string JulieRedland = "Julie Redland";
 
-// --- Shared UGlobals / UPCX aliases -------------------------------------
-inline Byte& QuitRequested = uglobals::G_1520[0];
+// --- Shared game state / UPCX constants ---------------------------------
 inline Word& ScreenMargin = reinterpret_cast<Word&>(upcx::G_06A0[0]);
-inline Word& BaseY = reinterpret_cast<Word&>(uglobals::G_1582[0]);
+  inline Word& BaseY = uui::TextTop;
 
 // 0x0C6B0:0x051B
 void LearnAboutTrail();

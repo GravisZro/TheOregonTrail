@@ -10,6 +10,9 @@
 namespace usave
 {
 using namespace pascal;
+using uui::QuitRequested;
+using uui::CurrentSaveRecord;
+using uui::Answer;
 
 const string LeavingTitle = "Leaving the Oregon Trail";
 const string SaveQuestion = "Do you want to save your game? ";
@@ -20,12 +23,9 @@ const string NoSpaceWarning =
 const string ErasePrefix = "Erase ";
 const string GameSaved = "Your game has been saved.";
 
-// --- Shared UGlobals / UPCX aliases -------------------------------------
-inline Byte& QuitRequested = uglobals::G_1520[0];
-inline string& Answer = reinterpret_cast<string&>(uglobals::G_141A[0]);
+// --- Shared game state / UPCX constants ---------------------------------
 inline Word& ScreenMargin = reinterpret_cast<Word&>(upcx::G_06A0[0]);
 inline Word& HeaderTop = reinterpret_cast<Word&>(upcx::G_069E[0]);
-inline uui::TSaveRecord& CurrentSaveRecord = reinterpret_cast<uui::TSaveRecord&>(uglobals::G_1588[0]);
 
 // 0x0CDB0:0x00DF
 void SaveGame();

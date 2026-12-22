@@ -6,7 +6,6 @@
 // translated one-for-one from pascal/v2.0/*.PAS and call these directly.
 
 #include "pascal.h"
-#include "uglobals.h"
 #include "upcx_globals.h"
 
 namespace uui

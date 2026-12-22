@@ -10,6 +10,10 @@
 namespace uoptions
 {
 using namespace pascal;
+using uui::QuitRequested;
+using uui::CursorY;
+using uui::CursorX;
+using uui::Answer;
 
 // --- Types --------------------------------------------------------------
 using TTombRecord = Byte[0x37];
@@ -86,21 +90,17 @@ const string ManagementChoices = "1-8";
 const string CurrentTopTenTitle = "Current Top Ten list";
 const string OriginalTopTenTitle = "Original Top Ten list";
 
-// --- Shared UGlobals / UPCX aliases -------------------------------------
-inline Byte& QuitRequested = uglobals::G_1520[0];
-inline string& Answer = reinterpret_cast<string&>(uglobals::G_141A[0]);
-inline Boolean& JoystickEnabled = reinterpret_cast<Boolean&>(uglobals::G_1411[0]);
+// --- Shared game state / UPCX constants ---------------------------------
+  inline Boolean& JoystickEnabled = reinterpret_cast<Boolean&>(uui::JoystickSaved);
 inline Word& ScreenMargin = reinterpret_cast<Word&>(upcx::G_06A0[0]);
-inline Word& CursorX = reinterpret_cast<Word&>(uglobals::G_157A[0]);
-inline Word& CursorY = reinterpret_cast<Word&>(uglobals::G_157C[0]);
-inline Word& TextX = reinterpret_cast<Word&>(uglobals::G_157E[0]);
-inline Word& TextY = reinterpret_cast<Word&>(uglobals::G_1580[0]);
-inline Word& JoyLeft = reinterpret_cast<Word&>(uglobals::G_1542[0]);
-inline Word& JoyRight = reinterpret_cast<Word&>(uglobals::G_1544[0]);
-inline Word& JoyUp = reinterpret_cast<Word&>(uglobals::G_1546[0]);
-inline Word& JoyDown = reinterpret_cast<Word&>(uglobals::G_1548[0]);
+  inline Word& TextX = uui::SaveX;
+  inline Word& TextY = uui::SaveY;
+  inline Word& JoyLeft = reinterpret_cast<Word&>(uui::JoyXMin);
+  inline Word& JoyRight = reinterpret_cast<Word&>(uui::JoyXMax);
+  inline Word& JoyUp = reinterpret_cast<Word&>(uui::JoyYMin);
+  inline Word& JoyDown = reinterpret_cast<Word&>(uui::JoyYMax);
 inline uui::TScoreTable& DefaultHighScores = reinterpret_cast<uui::TScoreTable&>(upcx::G_0750[0]);
-inline uui::TScoreTable& CurrentHighScores = reinterpret_cast<uui::TScoreTable&>(uglobals::G_1674[0]);
+  inline uui::TScoreTable& CurrentHighScores = reinterpret_cast<uui::TScoreTable&>(uui::HighScores);
 inline uui::TSaveRecord& EmptyGameRecord = reinterpret_cast<uui::TSaveRecord&>(upcx::G_0BC0[0]);
 inline string& ChoicePrompt = reinterpret_cast<string&>(upcx::G_0684[0]);
 inline string& PositionPrompt = reinterpret_cast<string&>(upcx::G_0638[0]);

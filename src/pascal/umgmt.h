@@ -4,10 +4,15 @@
 // The Oregon Top Ten display and the "how points are earned" pages.
 
 #include "bridge.h"
+#include "uui.h"
 
 namespace umgmt
 {
 using namespace pascal;
+using uui::QuitRequested;
+using uui::CursorY;
+using uui::CursorX;
+using uui::Answer;
 
 const string TopTenTitle = "The Oregon Top Ten";
 const string EmptyTitle = "";
@@ -37,11 +42,7 @@ const string OccupationText =
     "than\\bankers, you receive double\\points upon arriving in Oregon\\as a carpenter, and triple\\points for "
     "arriving as a farmer.";
 
-// --- Shared UGlobals / UPCX aliases -------------------------------------
-inline Byte& QuitRequested = uglobals::G_1520[0];
-inline string& Answer = reinterpret_cast<string&>(uglobals::G_141A[0]);
-inline Word& CursorX = reinterpret_cast<Word&>(uglobals::G_157A[0]);
-inline Word& CursorY = reinterpret_cast<Word&>(uglobals::G_157C[0]);
+// --- Shared game state / UPCX constants ---------------------------------
 inline Word& ScreenMargin = reinterpret_cast<Word&>(upcx::G_06A0[0]);
 inline Word& HeaderTop = reinterpret_cast<Word&>(upcx::G_069E[0]);
 

@@ -5,11 +5,20 @@
 // and the nested procedures are lambdas capturing the same locals.
 
 #include "bridge.h"
+#include "uui.h"
 #include "uimage.h"
 
 namespace uhunt
 {
 using namespace pascal;
+using uui::TerrainImage;
+using uui::SuppliesImage;
+using uui::SoundFlag;
+using uui::QuitRequested;
+using uui::HunterImage;
+using uui::CurrentLandmark;
+using uui::Answer;
+using uui::AnimalsImage;
 
 struct TPosition
 {
@@ -62,23 +71,15 @@ inline TFrameRect& SuppliesRect = reinterpret_cast<TFrameRect&>(upcx::G_0DC0[0])
 inline String<27>& PressSpaceText = reinterpret_cast<String<27>&>(upcx::G_0664[0]);
 inline Word& ScreenMargin = reinterpret_cast<Word&>(upcx::G_06A0[0]);
 
-// --- Shared UGlobals aliases --------------------------------------------
-inline string& Answer = reinterpret_cast<string&>(uglobals::G_141A[0]);
-inline Byte& SoundFlag = uglobals::G_1410[0];
-inline Byte& QuitRequested = uglobals::G_1520[0];
-inline Integer& CurrentLandmark = reinterpret_cast<Integer&>(uglobals::G_15EA[0]);
-inline Byte& Region = uglobals::G_172C[0];
-inline Integer& FoodTotal = reinterpret_cast<Integer&>(uglobals::G_15CA[0]);
-inline Integer& Ammo = reinterpret_cast<Integer&>(uglobals::G_15CD[0]);
-inline LongInt& TimerTicks = reinterpret_cast<LongInt&>(uglobals::G_153E[0]);
-inline Pointer& SoundPtrA = reinterpret_cast<Pointer&>(uglobals::G_153A[0]);
-inline Pointer& SoundPtrB = reinterpret_cast<Pointer&>(uglobals::G_1536[0]);
-inline Byte& Flag154B = uglobals::G_154B[0];
-inline Byte& Flag154C = uglobals::G_154C[0];
-inline Pointer& HunterImage = reinterpret_cast<Pointer&>(uglobals::G_1400[0]);
-inline Pointer& TerrainImage = reinterpret_cast<Pointer&>(uglobals::G_1404[0]);
-inline Pointer& AnimalsImage = reinterpret_cast<Pointer&>(uglobals::G_1408[0]);
-inline Pointer& SuppliesImage = reinterpret_cast<Pointer&>(uglobals::G_140C[0]);
+// --- Shared game state --------------------------------------------------
+  inline Byte& Region = uui::ClimateZone;
+  inline Integer& FoodTotal = uui::FoodPounds;
+  inline Integer& Ammo = uui::Bullets;
+  inline LongInt& TimerTicks = uui::TimerCounter;
+  inline Pointer& SoundPtrA = uui::TimerVector;
+  inline Pointer& SoundPtrB = uui::OldTimerVector;
+  inline Byte& Flag154B = uui::LastButton1;
+  inline Byte& Flag154C = uui::LastButton2;
 
 void HuntForFood();
 

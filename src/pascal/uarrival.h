@@ -11,6 +11,26 @@
 namespace uarrival
 {
 using namespace pascal;
+using uui::TalkCounter;
+using uui::Rations;
+using uui::QuitRequested;
+using uui::Pace;
+using uui::Money;
+using uui::MenuChoice;
+using uui::KeyResult;
+using uui::HighScores;
+using uui::Health;
+using uui::GraphicsColourFlag;
+using uui::FortFlag;
+using uui::EventItem;
+using uui::EventFlag;
+using uui::DrownedCount;
+using uui::CursorY;
+using uui::CursorX;
+using uui::CurrentLandmark;
+using uui::ClothingCount;
+using uui::Bullets;
+using uui::Answer;
 
 // --- Record / type declarations -----------------------------------------
 // TClipRect is UImage.TClipRect; the shared record is TFrameRect (A/B/C/D).
@@ -171,46 +191,26 @@ inline String<6> (&ItemNames)[7] = reinterpret_cast<String<6>(&)[7]>(upcx::G_04D
 inline String<2> (&ItemSuffix)[7] = reinterpret_cast<String<2>(&)[7]>(upcx::G_050C[0]);
 inline Real (&BasePrices)[7] = reinterpret_cast<Real(&)[7]>(upcx::G_06A2[0]);
 inline TScoreRecord& EmptyScore = reinterpret_cast<TScoreRecord&>(upcx::G_03C6[0]);
-inline Byte& GraphicsColourFlag = uglobals::G_179A[0];
 inline Byte& ShowSuppliesFlag = upcx::G_04D8[0];
 inline string& LocationPrompt = reinterpret_cast<string&>(upcx::G_0684[0]);
 inline Word& ScreenZero = reinterpret_cast<Word&>(upcx::G_069C[0]);
 inline Word& HeaderTop = reinterpret_cast<Word&>(upcx::G_069E[0]);
 inline Word& ScreenMargin = reinterpret_cast<Word&>(upcx::G_06A0[0]);
-inline string& Answer = reinterpret_cast<string&>(uglobals::G_141A[0]);
-inline Word& FortFlag = reinterpret_cast<Word&>(uglobals::G_151A[0]);
-inline Byte& QuitRequested = uglobals::G_1520[0];
-inline LongInt& TickCount = reinterpret_cast<LongInt&>(uglobals::G_153E[0]);
-inline Word& MenuChoice = reinterpret_cast<Word&>(uglobals::G_1570[0]);
-inline Integer& CursorX = reinterpret_cast<Integer&>(uglobals::G_157A[0]);
-inline Integer& CursorY = reinterpret_cast<Integer&>(uglobals::G_157C[0]);
-inline Integer& PrevCursorX = reinterpret_cast<Integer&>(uglobals::G_157E[0]);
-inline Integer& PrevCursorY = reinterpret_cast<Integer&>(uglobals::G_1580[0]);
-inline Byte& AbortFlag = uglobals::G_1586[0];
-inline Byte& Occupation = uglobals::G_1588[0];
-inline String<10>& LeaderName = reinterpret_cast<String<10>&>(uglobals::G_1589[0]);
-inline Real& Oxen = reinterpret_cast<Real&>(uglobals::G_15C4[0]);
-inline Integer& Food = reinterpret_cast<Integer&>(uglobals::G_15CA[0]);
-inline Byte& ClothingCount = uglobals::G_15CC[0];
-inline Integer& Bullets = reinterpret_cast<Integer&>(uglobals::G_15CD[0]);
-inline Byte& SpareWheel = uglobals::G_15CF[0];
-inline Byte& SpareAxle = uglobals::G_15D0[0];
-inline Byte& SpareTongue = uglobals::G_15D1[0];
-inline Real& Money = reinterpret_cast<Real&>(uglobals::G_15D2[0]);
-inline Real& Health = reinterpret_cast<Real&>(uglobals::G_15D8[0]);
-inline Byte& Pace = uglobals::G_15E8[0];
-inline Byte& Rations = uglobals::G_15E9[0];
-inline Integer& CurrentLandmark = reinterpret_cast<Integer&>(uglobals::G_15EA[0]);
-inline Byte& DeathDateByte = uglobals::G_160F[0];
-inline Byte& DeathPlaceByte = uglobals::G_1610[0];
-inline Byte& TravelFlag1 = uglobals::G_1728[0];
-inline Integer& DrownedCount = reinterpret_cast<Integer&>(uglobals::G_177A[0]);
-inline Byte& EventFlag = uglobals::G_177C[0];
-inline String<10>& EventItem = reinterpret_cast<String<10>&>(uglobals::G_177E[0]);
-inline TScoreTable& HighScores = reinterpret_cast<TScoreTable&>(uglobals::G_1674[0]);
+  inline LongInt& TickCount = uui::TimerCounter;
+  inline Integer& PrevCursorX = reinterpret_cast<Integer&>(uui::SaveX);
+  inline Integer& PrevCursorY = reinterpret_cast<Integer&>(uui::SaveY);
+  inline Byte& AbortFlag = uui::PartyAbort;
+  inline Byte& Occupation = reinterpret_cast<Byte&>(uui::CurrentSaveRecord);
+  inline String<10>& LeaderName = uui::PartyNames[0];
+  inline Real& Oxen = uui::OxenCount;
+  inline Integer& Food = uui::FoodPounds;
+  inline Byte& SpareWheel = uui::WagonWheels;
+  inline Byte& SpareAxle = uui::WagonAxles;
+  inline Byte& SpareTongue = uui::WagonTongues;
+  inline Byte& DeathDateByte = uui::DistanceToNext;
+  inline Byte& DeathPlaceByte = uui::NextLandmark;
+  inline Byte& TravelFlag1 = uui::MapShownFlag;
 inline string& KeyWaitText = reinterpret_cast<string&>(upcx::G_03D8[0]);
-inline Char& KeyResult = reinterpret_cast<Char&>(uglobals::G_1789[0]);
-inline Integer& TalkCounter = reinterpret_cast<Integer&>(uglobals::G_1740[0]);
 
 // --- Interface procedures ------------------------------------------------
 void ArrivalInOregon();

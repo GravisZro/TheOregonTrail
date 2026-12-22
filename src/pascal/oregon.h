@@ -11,6 +11,11 @@
 namespace oregon
 {
 using namespace pascal;
+using uui::QuitRequested;
+using uui::CursorY;
+using uui::CursorX;
+using uui::Choice;
+using uui::Answer;
 
 // --- Pascal constants ---------------------------------------------------
 inline const char* MainMenuText =
@@ -30,18 +35,13 @@ inline const char* SoundHelp =
 // --- Shared data-segment state used by this module ----------------------
 inline string& LocationPrompt = reinterpret_cast<string&>(upcx::G_0684[0]);
 inline Word& ScreenMargin = reinterpret_cast<Word&>(upcx::G_06A0[0]);
-inline Boolean& SoundEnabled = reinterpret_cast<Boolean&>(uglobals::G_1410[0]);
-inline Word& EscapeCount = reinterpret_cast<Word&>(uglobals::G_1412[0]);
-inline string& Answer = reinterpret_cast<string&>(uglobals::G_141A[0]);
-inline Byte& QuitRequested = uglobals::G_1520[0];
-inline Word& Choice = reinterpret_cast<Word&>(uglobals::G_1554[0]);
-inline String<12>& StatusText = reinterpret_cast<String<12>&>(uglobals::G_1558[0]);
-inline Word& CursorX = reinterpret_cast<Word&>(uglobals::G_157A[0]);
-inline Word& CursorY = reinterpret_cast<Word&>(uglobals::G_157C[0]);
-inline Word& EndCursorX = reinterpret_cast<Word&>(uglobals::G_157E[0]);
-inline Word& EndCursorY = reinterpret_cast<Word&>(uglobals::G_1580[0]);
-inline Byte& WaitAbortFlag = uglobals::G_1586[0];
-inline Byte& Flag1587 = uglobals::G_1587[0];
+  inline Boolean& SoundEnabled = reinterpret_cast<Boolean&>(uui::SoundFlag);
+  inline Word& EscapeCount = uui::EscCount;
+  inline String<12>& StatusText = uui::SettingsName;
+  inline Word& EndCursorX = uui::SaveX;
+  inline Word& EndCursorY = uui::SaveY;
+  inline Byte& WaitAbortFlag = uui::PartyAbort;
+  inline Byte& Flag1587 = uui::WinFlag;
 
 // { 0x00000:0x010a }
 void main();
