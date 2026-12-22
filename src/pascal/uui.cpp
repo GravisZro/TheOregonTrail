@@ -29,6 +29,7 @@ int gTextForeground = 15;
 int gTextBackground = 0;
 int gPendingKey = 0;
 bool gKeyBuffered = false;
+bool gTextInputActive = false;
 int gExtSecond = 0;
 int gExitCode = 0;
 
@@ -228,6 +229,31 @@ int MapSDLKey(int K)
     return 9;
   switch (K)
   {
+    case SDLK_KP_0:
+      return '0';
+    case SDLK_KP_1:
+      return '1';
+    case SDLK_KP_2:
+      return '2';
+    case SDLK_KP_3:
+      return '3';
+    case SDLK_KP_4:
+      return '4';
+    case SDLK_KP_5:
+      return '5';
+    case SDLK_KP_6:
+      return '6';
+    case SDLK_KP_7:
+      return '7';
+    case SDLK_KP_8:
+      return '8';
+    case SDLK_KP_9:
+      return '9';
+    default:
+      break;
+  }
+  switch (K)
+  {
     case SDLK_UP:
       gExtSecond = 0x48;
       return 0;
@@ -296,6 +322,17 @@ int ReadKeyRaw()
     return K;
   }
   render::present();
+  if (gTextInputActive)
+  {
+    bool GotText = false;
+    std::string Text;
+    int K = render::waitKey(&GotText, &Text);
+    if (render::quit)
+      GameQuitFlag = true;
+    if (GotText && !Text.empty())
+      return static_cast<unsigned char>(Text[0]);
+    return MapSDLKey(K);
+  }
   int K = render::waitKey();
   if (render::quit)
     GameQuitFlag = true;
@@ -614,6 +651,20 @@ void PlayMusicAndWait(const string& Tune, const string& Keys, Char& Ch)
 // ---------------------------------------------------------------------------
 void ReadInput(int a, int b, const string& Choices, string& S)
 {
+  struct TextInputGuard
+  {
+    TextInputGuard()
+    {
+      gTextInputActive = true;
+      SDL_StartTextInput();
+    }
+    ~TextInputGuard()
+    {
+      SDL_StopTextInput();
+      gTextInputActive = false;
+    }
+  } TextInput;
+
   string Valid;
   Byte Key;
   Byte PrevKey;

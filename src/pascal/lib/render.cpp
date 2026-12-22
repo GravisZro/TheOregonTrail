@@ -1088,6 +1088,19 @@ bool init(const Palette* p, const BitmapFont* f)
             *gotText = false;
             return SDLK_ESCAPE;
           }
+          {
+            int Digit = -1;
+            if (k == SDLK_KP_0)
+              Digit = 0;
+            else if (k >= SDLK_KP_1 && k <= SDLK_KP_9)
+              Digit = 1 + static_cast<int>(k - SDLK_KP_1);
+            if (Digit >= 0)
+            {
+              *gotText = true;
+              *textOut = std::string(1, static_cast<char>('0' + Digit));
+              return 0;
+            }
+          }
           // Ignore other keydowns so the matching SDL_TEXTINPUT
           // event is not skipped or dropped.
         }

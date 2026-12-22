@@ -45,6 +45,8 @@ int mapHuntingKey(SDL_Keycode k)
       return 0xd0;
     case SDLK_PAGEDOWN:
       return 0xd1;
+    case SDLK_KP_0:
+      return '0';
     case SDLK_KP_1:
       return '1';
     case SDLK_KP_2:
