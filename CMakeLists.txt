@@ -84,6 +84,15 @@ add_library(ot_app STATIC
     src/uhunt.cpp
     src/sound.h
     src/sound.cpp
+    src/pascal/pascal.h
+    src/pascal/ds.h
+    src/pascal/ds.cpp
+    src/pascal/uglobals.h
+    src/pascal/upcx_globals.h
+    src/pascal/bridge.h
+    src/pascal/bridge.cpp
+    src/pascal/uhunt.h
+    src/pascal/uhunt.cpp
 )
 target_include_directories(ot_app PUBLIC src src/nuked ${SDL2_INCLUDE_DIRS})
 target_compile_definitions(ot_app PRIVATE OT_APP_ONLY)

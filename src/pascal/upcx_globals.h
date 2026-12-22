@@ -1,0 +1,81 @@
+// Generated from UPCX.PAS; do not edit by hand.
+#pragma once
+#include "pascal/ds.h"
+
+namespace pascal { namespace upcx {
+
+inline uint8_t (&G_0000)[2] = ds::ref<uint8_t[2]>(0x0000);
+inline uint8_t (&G_0002)[2] = ds::ref<uint8_t[2]>(0x0002);
+inline uint8_t (&G_0004)[2] = ds::ref<uint8_t[2]>(0x0004);
+inline uint8_t (&G_0006)[6] = ds::ref<uint8_t[6]>(0x0006);
+inline uint8_t (&G_000C)[36] = ds::ref<uint8_t[36]>(0x000c);
+inline uint8_t (&G_0030)[1] = ds::ref<uint8_t[1]>(0x0030);
+inline uint8_t (&G_0031)[1] = ds::ref<uint8_t[1]>(0x0031);
+inline uint8_t (&G_0032)[40] = ds::ref<uint8_t[40]>(0x0032);
+inline uint8_t (&G_005A)[32] = ds::ref<uint8_t[32]>(0x005a);
+inline uint8_t (&G_007A)[192] = ds::ref<uint8_t[192]>(0x007a);
+inline uint8_t (&G_013A)[136] = ds::ref<uint8_t[136]>(0x013a);
+inline uint8_t (&G_01C2)[384] = ds::ref<uint8_t[384]>(0x01c2);
+inline uint8_t (&G_0342)[1] = ds::ref<uint8_t[1]>(0x0342);
+inline uint8_t (&G_0343)[1] = ds::ref<uint8_t[1]>(0x0343);
+inline uint8_t (&G_0344)[32] = ds::ref<uint8_t[32]>(0x0344);
+inline uint8_t (&G_0364)[30] = ds::ref<uint8_t[30]>(0x0364);
+inline uint8_t (&G_0382)[32] = ds::ref<uint8_t[32]>(0x0382);
+inline uint8_t (&G_03A2)[36] = ds::ref<uint8_t[36]>(0x03a2);
+inline uint8_t (&G_03C6)[18] = ds::ref<uint8_t[18]>(0x03c6);
+inline uint8_t (&G_03D8)[76] = ds::ref<uint8_t[76]>(0x03d8);
+inline uint8_t (&G_0424)[21] = ds::ref<uint8_t[21]>(0x0424);
+inline uint8_t (&G_0439)[115] = ds::ref<uint8_t[115]>(0x0439);
+inline uint8_t (&G_04AC)[44] = ds::ref<uint8_t[44]>(0x04ac);
+inline uint8_t (&G_04D8)[1] = ds::ref<uint8_t[1]>(0x04d8);
+inline uint8_t (&G_04D9)[1] = ds::ref<uint8_t[1]>(0x04d9);
+inline uint8_t (&G_04DA)[49] = ds::ref<uint8_t[49]>(0x04da);
+inline uint8_t (&G_050B)[1] = ds::ref<uint8_t[1]>(0x050b);
+inline uint8_t (&G_050C)[22] = ds::ref<uint8_t[22]>(0x050c);
+inline uint8_t (&G_0522)[112] = ds::ref<uint8_t[112]>(0x0522);
+inline uint8_t (&G_0592)[40] = ds::ref<uint8_t[40]>(0x0592);
+inline uint8_t (&G_05BA)[20] = ds::ref<uint8_t[20]>(0x05ba);
+inline uint8_t (&G_05CE)[20] = ds::ref<uint8_t[20]>(0x05ce);
+inline uint8_t (&G_05E2)[12] = ds::ref<uint8_t[12]>(0x05e2);
+inline uint8_t (&G_05EE)[12] = ds::ref<uint8_t[12]>(0x05ee);
+inline uint8_t (&G_05FA)[50] = ds::ref<uint8_t[50]>(0x05fa);
+inline uint8_t (&G_062C)[10] = ds::ref<uint8_t[10]>(0x062c);
+inline uint8_t (&G_0636)[2] = ds::ref<uint8_t[2]>(0x0636);
+inline uint8_t (&G_0638)[12] = ds::ref<uint8_t[12]>(0x0638);
+inline uint8_t (&G_0644)[26] = ds::ref<uint8_t[26]>(0x0644);
+inline uint8_t (&G_065E)[4] = ds::ref<uint8_t[4]>(0x065e);
+inline uint8_t (&G_0662)[1] = ds::ref<uint8_t[1]>(0x0662);
+inline uint8_t (&G_0663)[1] = ds::ref<uint8_t[1]>(0x0663);
+inline uint8_t (&G_0664)[28] = ds::ref<uint8_t[28]>(0x0664);
+inline uint8_t (&G_0680)[4] = ds::ref<uint8_t[4]>(0x0680);
+inline uint8_t (&G_0684)[24] = ds::ref<uint8_t[24]>(0x0684);
+inline uint8_t (&G_069C)[2] = ds::ref<uint8_t[2]>(0x069c);
+inline uint8_t (&G_069E)[2] = ds::ref<uint8_t[2]>(0x069e);
+inline uint8_t (&G_06A0)[2] = ds::ref<uint8_t[2]>(0x06a0);
+inline uint8_t (&G_06A2)[42] = ds::ref<uint8_t[42]>(0x06a2);
+inline uint8_t (&G_06CC)[132] = ds::ref<uint8_t[132]>(0x06cc);
+inline uint8_t (&G_0750)[180] = ds::ref<uint8_t[180]>(0x0750);
+inline uint8_t (&G_0804)[134] = ds::ref<uint8_t[134]>(0x0804);
+inline uint8_t (&G_088A)[12] = ds::ref<uint8_t[12]>(0x088a);
+inline uint8_t (&G_0896)[666] = ds::ref<uint8_t[666]>(0x0896);
+inline uint8_t (&G_0B30)[144] = ds::ref<uint8_t[144]>(0x0b30);
+inline uint8_t (&G_0BC0)[143] = ds::ref<uint8_t[143]>(0x0bc0);
+inline uint8_t (&G_0C4F)[1] = ds::ref<uint8_t[1]>(0x0c4f);
+inline uint8_t (&G_0C50)[24] = ds::ref<uint8_t[24]>(0x0c50);
+inline uint8_t (&G_0C68)[8] = ds::ref<uint8_t[8]>(0x0c68);
+inline uint8_t (&G_0C70)[16] = ds::ref<uint8_t[16]>(0x0c70);
+inline uint8_t (&G_0C80)[8] = ds::ref<uint8_t[8]>(0x0c80);
+inline uint8_t (&G_0C88)[110] = ds::ref<uint8_t[110]>(0x0c88);
+inline uint8_t (&G_0CF6)[44] = ds::ref<uint8_t[44]>(0x0cf6);
+inline uint8_t (&G_0D22)[34] = ds::ref<uint8_t[34]>(0x0d22);
+inline uint8_t (&G_0D44)[34] = ds::ref<uint8_t[34]>(0x0d44);
+inline uint8_t (&G_0D66)[66] = ds::ref<uint8_t[66]>(0x0d66);
+inline uint8_t (&G_0DA8)[8] = ds::ref<uint8_t[8]>(0x0da8);
+inline uint8_t (&G_0DB0)[16] = ds::ref<uint8_t[16]>(0x0db0);
+inline uint8_t (&G_0DC0)[8] = ds::ref<uint8_t[8]>(0x0dc0);
+inline uint8_t (&G_0DC8)[8] = ds::ref<uint8_t[8]>(0x0dc8);
+inline uint8_t (&G_0DD0)[136] = ds::ref<uint8_t[136]>(0x0dd0);
+inline uint8_t (&G_0E58)[98] = ds::ref<uint8_t[98]>(0x0e58);
+inline uint8_t (&G_0EBA)[704] = ds::ref<uint8_t[704]>(0x0eba);
+
+} } // namespace pascal::upcx
