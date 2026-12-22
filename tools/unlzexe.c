@@ -6,6 +6,9 @@
 *   UNcompressed executable one.
 *
 *   usage:  UNLZEXE packedfile[.EXE] [unpackedfile.EXE]
+*
+*   POSIX build:  cc -x c -O2 -o unlzexe tools/UNLZEXE.C
+*   DOS build:    TCC -O UNLZEXE.C
 
 v0.6  David Kirschbaum, Toad Hall, kirsch@usasoc.soc.mil, Jul 91
 	Problem reported by T.Salmi (ts@uwasa.fi) with UNLZEXE when run
@@ -34,34 +37,62 @@ v0.8  Vesselin Bontchev, bontchev@fbihh.informatik.uni-hamburg.de, Aug 92
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+
+/* Build for DOS (Turbo C) or a POSIX host.  The DOS-only parts are the
+   Japanese country-code probe and the DOS path separator handling. */
+#if defined(__TURBOC__) || (defined(__WATCOMC__) && defined(__DOS__)) || \
+    (defined(_MSC_VER) && defined(_DOS))
 #include <dos.h>
 #ifdef __TURBOC__
 #include <dir.h>
-/*
-#define MAXPATH   80
-#define MAXDRIVE  3
-#define MAXDIR	  66
-#define MAXFILE   9
-#define MAXEXT	  5
-#define FILENAME_MAX MAXPATH
-*/
+#endif
+#define UNLZEXE_DOS 1
+#else
+#include <strings.h>
+#define UNLZEXE_DOS 0
+#endif
+
+#if defined(_WIN32) && !defined(__TURBOC__)
+#define stricmp _stricmp
+#elif !UNLZEXE_DOS && !defined(stricmp)
+#define stricmp strcasecmp
+#endif
+
+#ifndef FILENAME_MAX
+#define FILENAME_MAX 260
 #endif
 
 #define FAILURE 1
 #define SUCCESS 0
 
-typedef unsigned int WORD;
+typedef unsigned short WORD;
 typedef unsigned char BYTE;
+
+/* Little-endian word I/O.  ugetw()/uputw() are not available everywhere and
+   their byte order is host-dependent; LZEXE words are always little-endian. */
+static int ugetw(FILE *filep) {
+    int lo, hi;
+    lo = fgetc(filep);
+    if (lo == EOF) return EOF;
+    hi = fgetc(filep);
+    if (hi == EOF) return EOF;
+    return ((hi & 0xff) << 8) | (lo & 0xff);
+}
+
+static int uputw(int value, FILE *filep) {
+    if (fputc(value & 0xff, filep) == EOF) return EOF;
+    return fputc((value >> 8) & 0xff, filep);
+}
 
 int isjapan(void);
 int japan_f;
-#define iskanji(c)	('\x81'<=(c)&&(c)<='\x9f' || '\xe0'<=(c)&&(c)<='\xfc')
+#define iskanji(c)	(('\x81'<=(c)&&(c)<='\x9f') || ('\xe0'<=(c)&&(c)<='\xfc'))
 
-char *tmpfname = "$tmpfil$.exe";
-char *backup_ext = ".olz";
+const char *tmpfname = "$tmpfil$.exe";
+const char *backup_ext = ".olz";
 char ipath[FILENAME_MAX],
      opath[FILENAME_MAX],
-     ofname[13];
+     ofname[FILENAME_MAX];
 
 #ifdef __TURBOC__
 /* I like prototypes */
@@ -69,7 +100,7 @@ int reloc90(FILE *ifile,FILE *ofile,long fpos);
 int reloc91(FILE *ifile,FILE *ofile,long fpos);
 #endif
 
-void main(int argc,char **argv){
+int main(int argc,char **argv){
     int fnamechk(char*,char*,char*,int,char**);
     int fnamechg(char*,char*,char*,int);
     int rdhead(FILE *,int *);
@@ -80,7 +111,7 @@ void main(int argc,char **argv){
     FILE *ifile,*ofile;
     int  ver,rename_sw=0;
 
-	printf("UNLZEXE Ver. "VERSION"\n");             /* v0.6 */
+	printf("UNLZEXE Ver. " VERSION "\n");             /* v0.6 */
 	japan_f=isjapan();
 	if(argc!=3 && argc!=2){
 	printf("usage: UNLZEXE packedfile [unpackedfile]\n");
@@ -129,7 +160,7 @@ void main(int argc,char **argv){
     if(fnamechg(ipath,opath,ofname,rename_sw)!=SUCCESS){
 	exit(EXIT_FAILURE);
     }
-    exit(EXIT_SUCCESS);
+    return(EXIT_SUCCESS);
 }
 
 
@@ -158,7 +189,8 @@ int fnamechk(char *ipath,char *opath, char *ofname,
 	printf("'%s':bad filename.\n",opath);
 	return(FAILURE);
     }
-    strncpy(ofname,opath+idx_name,12);
+    strncpy(ofname,opath+idx_name,FILENAME_MAX - 1);
+    ofname[FILENAME_MAX - 1] = '\0';
     strcpy(opath+idx_name,tmpfname);
     return(SUCCESS);
 }
@@ -200,7 +232,8 @@ int fnamechg(char *ipath,char *opath,char *ofname,int rename_sw) {
     return(SUCCESS);
 }
 
-int isjapan() {
+int isjapan(void) {
+#if UNLZEXE_DOS
     union REGS r;
     struct SREGS rs;
     BYTE buf[34];
@@ -211,6 +244,9 @@ int isjapan() {
 	r.x.ax=0x3800;		/* svc 38H, check for country v0.6 */
     intdosx(&r,&r,&rs);
     return (! strcmp ((char *) (buf + 2), "\\"));       /* v0.8 */
+#else
+    return 0;
+#endif
 }
 
 void parsepath(char *pathname, int *fname, int *ext) {
@@ -219,13 +255,14 @@ void parsepath(char *pathname, int *fname, int *ext) {
     int i;
 
     *fname=0; *ext=0;
-    for(i=0;c=pathname[i];i++) {
+    for(i=0;(c=pathname[i])!=0;i++) {
 		if(japan_f && iskanji(c))
 	    i++;
 	else
 			switch(c) {
 	    case ':' :
-	    case '\\':  *fname=i+1; break;
+	    case '\\':
+	    case '/' :  *fname=i+1; break;
 	    case '.' :  *ext=i; break;
 	    default  :	;
 	    }
@@ -338,8 +375,8 @@ int rdhead(FILE *ifile ,int *ver){
 
 /* make relocation table */
 int mkreltbl(FILE *ifile,FILE *ofile,int ver) {
-    int reloc90();
-    int reloc91();
+    int reloc90(FILE *,FILE *,long);
+    int reloc91(FILE *,FILE *,long);
     long fpos;
     int i;
 
@@ -395,15 +432,15 @@ int reloc90(FILE *ifile,FILE *ofile,long fpos) {
     rel_seg=0;
     do{
 	if(feof(ifile) || ferror(ifile) || ferror(ofile)) return(FAILURE);
-	c=getw(ifile);
+	c=ugetw(ifile);
 	for(;c>0;c--) {
-	    rel_off=getw(ifile);
-	    putw(rel_off,ofile);
-	    putw(rel_seg,ofile);
+	    rel_off=ugetw(ifile);
+	    uputw(rel_off,ofile);
+	    uputw(rel_seg,ofile);
 	    rel_count++;
 	}
 	rel_seg += 0x1000;
-    } while(rel_seg!=(0xf000+0x1000));
+    } while(rel_seg!=(WORD)0);
     ohead[3]=rel_count;
     return(SUCCESS);
 }
@@ -419,7 +456,7 @@ int reloc91(FILE *ifile,FILE *ofile,long fpos) {
     for(;;) {
 	if(feof(ifile) || ferror(ifile) || ferror(ofile)) return(FAILURE);
 	if((span=getc(ifile))==0) {
-	    span=getw(ifile);
+	    span=ugetw(ifile);
 	    if(span==0){
 		rel_seg += 0x0fff;
 		continue;
@@ -430,8 +467,8 @@ int reloc91(FILE *ifile,FILE *ofile,long fpos) {
 	rel_off += span;
 	rel_seg += (rel_off & ~0x0f)>>4;
 	rel_off &= 0x0f;
-	putw(rel_off,ofile);
-	putw(rel_seg,ofile);
+	uputw(rel_off,ofile);
+	uputw(rel_seg,ofile);
 	rel_count++;
     }
     ohead[3]=rel_count;
@@ -469,7 +506,7 @@ int unpack(FILE *ifile,FILE *ofile){
 	if(p-data>0x4000){
 	    fwrite(data,sizeof data[0],0x2000,ofile);
 	    p-=0x2000;
-	    memcpy(data,data+0x2000,p-data);
+	    memmove(data,data+0x2000,p-data);
 	    putchar('.');
 	}
 	if(getbit(&bits)) {
@@ -480,11 +517,11 @@ int unpack(FILE *ifile,FILE *ofile){
 	    len=getbit(&bits)<<1;
 	    len |= getbit(&bits);
 	    len += 2;
-	    span=getc(ifile) | 0xff00;
+	    span=(short)(getc(ifile) | 0xff00);
 	} else {
 	    span=(BYTE)getc(ifile);
 	    len=getc(ifile);
-	    span |= ((len & ~0x07)<<5) | 0xe000;
+	    span=(short)(span | ((len & ~0x07)<<5) | 0xe000);
 	    len = (len & 0x07)+2;
 	    if (len==2) {
 		len=getc(ifile);
@@ -529,7 +566,7 @@ void wrhead(FILE *ofile) {
 void initbits(bitstream *p,FILE *filep){
     p->fp=filep;
     p->count=0x10;
-    p->buf=getw(filep);
+    p->buf=ugetw(filep);
     /* printf("%04x ",p->buf); */
 }
 
@@ -537,7 +574,7 @@ int getbit(bitstream *p) {
     int b;
     b = p->buf & 1;
     if(--p->count == 0){
-	(p->buf)=getw(p->fp);
+	(p->buf)=ugetw(p->fp);
 	/* printf("%04x ",p->buf); */
 	p->count= 0x10;
     }else
@@ -545,4 +582,3 @@ int getbit(bitstream *p) {
 
     return b;
 }
-
