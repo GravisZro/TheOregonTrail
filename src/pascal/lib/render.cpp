@@ -1096,6 +1096,11 @@ bool init(const Palette* p, const BitmapFont* f)
               Digit = 1 + static_cast<int>(k - SDLK_KP_1);
             if (Digit >= 0)
             {
+              // With NumLock on SDL also emits SDL_TEXTINPUT for the same
+              // keypress; let that event deliver the digit instead of
+              // counting the keydown twice.
+              if (e.key.keysym.mod & KMOD_NUM)
+                continue;
               *gotText = true;
               *textOut = std::string(1, static_cast<char>('0' + Digit));
               return 0;
