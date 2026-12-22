@@ -59,7 +59,6 @@ void HuntForFood()
       return !Separated;
     };
 
-    Result = 0;
     for (I = 0; I <= 16; ++I)
     {
       if ((Index != I) && (Positions[I].Kind != 0) && Overlap(I, Index))
@@ -108,7 +107,7 @@ void HuntForFood()
   {
     uui::CenteredText("Hunting Instructions", 0xA0, 9);
     uui::PascalText(0x14, 0x21, "Enter Key\\\\\\\\\\\\\\\\\\\\\\\\\\Space Bar");
-    uui::PascalText(0x78, 0x21, "To start or stop walking\\\\\\\\To point the rifle\\(novice hunters)\\\\\\\\To point the rifle\\(expert hunters)\\\\\\\\To fire the rifle");
+    uui::PascalText(0x78, 0x21, "To start or stop walking\\\\\\To point the rifle\\(novice hunters)\\\\\\\\To point the rifle\\(expert hunters)\\\\\\\\To fire the rifle");
     uimage::DrawImage(TerrainImage, AnimalInitial[15], 0x1C, 0x59);
     uimage::DrawImage(TerrainImage, AnimalInitial[16], 0x27, 0x3B);
     uui::WaitSpace();

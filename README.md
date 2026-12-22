@@ -21,6 +21,10 @@ emulator.
   - `extract_lzexe.py` drives the verified `UNLZEXE.EXE` (DOSBox) and writes
     the flat relocated load image for any LZEXE v0.91 executable
     (`re/oregon_v21_unpacked.bin` for v2.1).
+  - `compare_literals.py` extracts numeric/string literals from a Pascal unit
+    and its C++ translation (or every v2.0 pair with `--pairs`), normalising
+    `$A0`/`0xA0`, `#13`/`'\r'`, and C++ string escapes so mis-copied values
+    show up as differences.
   - `generate_assets.py` converts every resource file in `original/v2.0/` to C arrays
     (`src/assets_data.cpp`).
   - `generate_game_data.py` extracts the original landmark, month and hunting
