@@ -76,14 +76,7 @@ Word SetFontColors(Word A, Word B)
 // uimage namespace, so the few UUI callers go through these local helpers.
 const IndexedImage* ImageFromName(const string& Name)
 {
-  std::string Base = Name.toStd();
-  auto Dot = Base.find_last_of('.');
-  if (Dot != std::string::npos)
-    Base.resize(Dot);
-  for (auto& C : Base)
-    C = static_cast<char>(std::toupper(static_cast<unsigned char>(C)));
-  if (const IndexedImage* Img = assets.image(Base))
-    return Img;
+  // The asset store accepts the original Pascal file name (e.g. "P16.PCC").
   return assets.image(Name.toStd());
 }
 

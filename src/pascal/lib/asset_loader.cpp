@@ -167,6 +167,29 @@ static std::string extractPclName(const uint8_t* p, size_t n)
   return best;
 }
 
+static std::string upperAssetFileName(const std::string& fileName)
+{
+  // Drop any directory and fold to upper case, keeping the extension.
+  std::string name = fileName;
+  auto slash = name.find_last_of("/\\");
+  if (slash != std::string::npos)
+    name.erase(0, slash + 1);
+  for (auto& c : name)
+    c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+  return name;
+}
+
+static std::string normalizeAssetName(const std::string& fileName)
+{
+  // Archive images are stored under their Pascal base name (no directory and
+  // no extension), e.g. "MAP.PCX" and "map.pcx" both become "MAP".
+  std::string name = upperAssetFileName(fileName);
+  auto dot = name.find_last_of('.');
+  if (dot != std::string::npos)
+    name.resize(dot);
+  return name;
+}
+
 AssetStore::AssetStore()
 {
 }
@@ -381,13 +404,15 @@ bool AssetStore::load()
   IndexedImage logo;
   if (decodePcxAt(asset_logo_256, asset_logo_256_size, 0, logo))
   {
-    m_logoPixels = std::move(logo.pixels);
+    m_logoImage = std::move(logo);
+    m_logoPixels = m_logoImage.pixels;
   }
   // Logo PCX (CGA 2bpp fallback used by the original `cga` startup path).
   IndexedImage logo004;
   if (decodePcxAt(asset_logo_004, asset_logo_004_size, 0, logo004))
   {
-    m_logo004Pixels = std::move(logo004.pixels);
+    m_logo004Image = std::move(logo004);
+    m_logo004Pixels = m_logo004Image.pixels;
   }
   // Standard CGA mode-4 palette 0 (black/green/red/brown).
   m_cgaPalette.rgb[0][0] = 0;
@@ -409,16 +434,23 @@ bool AssetStore::load()
   return m_images.count("TRAVELOX") > 0;
 }
 
-const IndexedImage* AssetStore::image(const std::string& name) const
+const IndexedImage* AssetStore::image(const std::string& fileName) const
 {
-  auto it = m_images.find(name);
+  // Standalone startup logos are not archive members, but they keep their
+  // original Pascal file names in the same interface.
+  const std::string full = upperAssetFileName(fileName);
+  if (full == "LOGO.256")
+    return m_logoImage.width ? &m_logoImage : nullptr;
+  if (full == "LOGO.004")
+    return m_logo004Image.width ? &m_logo004Image : nullptr;
+  auto it = m_images.find(normalizeAssetName(fileName));
   if (it == m_images.end() || it->second.empty())
     return nullptr;
   return &it->second[0];
 }
-const std::vector<IndexedImage>& AssetStore::frames(const std::string& name) const
+const std::vector<IndexedImage>& AssetStore::frames(const std::string& fileName) const
 {
   static const std::vector<IndexedImage> empty;
-  auto it = m_images.find(name);
+  auto it = m_images.find(normalizeAssetName(fileName));
   return it == m_images.end() ? empty : it->second;
 }

@@ -92,15 +92,7 @@ bool gKeyBuffered = false;
 
 const IndexedImage* imageFromName(const std::string& name)
 {
-  std::string base = name;
-  auto dot = base.find_last_of('.');
-  if (dot != std::string::npos)
-    base.resize(dot);
-  for (auto& c : base)
-    c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
-  if (const IndexedImage* img = assets.image(base))
-    return img;
-  // A few callers use the archive's full resource name.
+  // The asset store accepts the original Pascal file name (e.g. "MAP.PCX").
   return assets.image(name);
 }
 

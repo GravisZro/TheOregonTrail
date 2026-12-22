@@ -498,7 +498,7 @@ void TalkToPeople()
   if (QuitRequested != 0)
     return;
   // DIALOGS.REC is embedded in the asset store, not read from disk.
-  const auto& Dialogues = assets.dialogues();
+  const auto& Dialogues = assets.dialogues(S_DialogsRec);
   if (Dialogues.empty())
     return;
   Integer DialogIndex = static_cast<Integer>(CurrentLandmark * 3 + TalkCounter);

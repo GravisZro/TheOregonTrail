@@ -21,15 +21,7 @@ namespace
 // Resolve an archive name (e.g. "LOGO.256") to the loaded asset image.
 const IndexedImage* FindImage(const string& FileName)
 {
-  std::string base = FileName.toStd();
-  auto dot = base.find_last_of('.');
-  if (dot != std::string::npos)
-    base.resize(dot);
-  for (auto& c : base)
-    c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
-  if (const IndexedImage* img = assets.image(base))
-    return img;
-  // A few callers use the archive's full resource name.
+  // The asset store accepts the original Pascal file name (e.g. "MAP.PCX").
   return assets.image(FileName.toStd());
 }
 
@@ -241,15 +233,15 @@ void InitialiseGraphics()
 
   if (GraphicsColourFlag != 0)
   {
-    ArchiveFileName = "OTMCGA.PCL";
+    ArchiveFileName = asset_file::Archive;
     ImageHandle = 8;
-    LogoName = "LOGO.256";
+    LogoName = asset_file::Logo;
   }
   else
   {
-    ArchiveFileName = "OTCGA.PCL";
+    ArchiveFileName = asset_file::ArchiveCga;
     ImageHandle = 0;
-    LogoName = "LOGO.004";
+    LogoName = asset_file::LogoCga;
   }
 
   Code = UpcxOpenArchive(ImageHandle);
@@ -257,7 +249,7 @@ void InitialiseGraphics()
 
   if (GraphicsColourFlag != 0)
   {
-    Code = UpcxLoadPalette(ImageHandle, "PAL.256", &PaletteName);
+    Code = UpcxLoadPalette(ImageHandle, asset_file::Palette, &PaletteName);
     Code = UpcxApplyPalette(&PaletteName);
   }
 
@@ -324,14 +316,14 @@ void RevealLogo(const std::vector<uint8_t>& Logo, const Palette* Pal, Integer X,
 void LoadAndShowImage(const string& FileName, Integer X, Integer Y)
 {
   // The startup logo is a standalone resource, not a PCL archive member.
-  if (FileName == "LOGO.256")
+  if (FileName == asset_file::Logo)
   {
-    RevealLogo(assets.logo(), &assets.palette(), X, Y);
+    RevealLogo(assets.logo(asset_file::Logo), &assets.palette(asset_file::Palette), X, Y);
     return;
   }
-  if (FileName == "LOGO.004")
+  if (FileName == asset_file::LogoCga)
   {
-    RevealLogo(assets.logo004(), &assets.cgaPalette(), X, Y);
+    RevealLogo(assets.logo004(asset_file::LogoCga), &assets.cgaPalette(), X, Y);
     return;
   }
 

@@ -174,11 +174,10 @@ static Word OpenArchive(int Mode)
 static Word LoadMapScreen(const string& Archive, const string& FileName, int X, int Y, int Flags)
 {
   (void)Archive;
-  (void)FileName;
   (void)X;
   (void)Y;
   (void)Flags;
-  const IndexedImage* Map = assets.image("MAP");
+  const IndexedImage* Map = assets.image(FileName.toStd());
   if (!Map)
     return 1;
   render::cgaMode = true;
@@ -255,7 +254,7 @@ void TravelTheTrail()
           uui::SetTextAttr(3, 0);
           crt::GotoXY(1, 1);
           // songs.txt is embedded in the asset store, not read from disk.
-          const auto& Songs = assets.songs();
+          const auto& Songs = assets.songs(SongFileName.toStd());
           Status = static_cast<Word>(Songs.empty() ? 3 : 1);
           if (Status != 3)
           {

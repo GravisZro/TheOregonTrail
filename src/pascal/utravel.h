@@ -194,6 +194,7 @@ inline const string BadWaterText = "Bad Water";
 inline const string VeryLittleWaterText = "Very little water";
 inline const string InadequateGrassText = "Inadequate grass";
 inline const string MapFileName = "MAP.PCX";
+inline const string SongFileName = "songs.txt";
 inline const string TrailDividesText = "The trail divides here.  You may:\\\\ 1. head for ";
 inline const string HeadForText = "\\ 2. head for ";
 inline const string SeeMapText = "\\ 3. see the map\\\\";

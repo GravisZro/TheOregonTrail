@@ -62,6 +62,18 @@ game units (`UUI`, `USETUP`, `UTRAVEL`, `URIVER`, `UARRIVAL`, `UHUNT`,
 `UOPTIONS`, `UMGMT`, `ULEARN`, `USAVE`, `OREGON`) mirror the Pascal structure,
 names and control flow.
 
+## Asset interface
+
+`lib/asset_loader.h` mirrors the original Pascal resource names.  Every
+accessor takes the same file name literal the Pascal unit used, e.g.
+`assets.image("MAP.PCX")`, `assets.dialogues("DIALOGS.REC")`,
+`assets.songs("songs.txt")`, `assets.highScores("hiscores.rec")`.  The names
+are collected in `asset_file` (`asset_file::Map`, `asset_file::Dialogs`, ...)
+so call sites read like the original source.  Archive lookups are
+case-insensitive and ignore the extension, so `MAP.PCX`, `map.pcx` and `MAP`
+all resolve to the same embedded image.  The standalone `LOGO.256` and
+`LOGO.004` resources are exposed through the same `image()` call.
+
 ## Conventions
 
 - `string[N]` is `pascal::String<N>`; `string` is `pascal::string`.

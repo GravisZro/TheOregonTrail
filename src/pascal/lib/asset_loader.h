@@ -38,6 +38,26 @@ struct Tombstone
   std::string epitaph;
 };
 
+// Original Pascal asset file names.  These are the literals used by the
+// Turbo Pascal units (UIMAGE, UTRAVEL, UARRIVAL, UUI, UOPTIONS); the asset
+// store is keyed by them so the port reads like the original source.
+namespace asset_file
+{
+inline constexpr const char* Archive = "OTMCGA.PCL";      // UIMAGE.ArchiveFileName (VGA)
+inline constexpr const char* ArchiveCga = "OTCGA.PCL";    // UIMAGE.ArchiveFileName (CGA)
+inline constexpr const char* Font = "BIT8X8.GFT";         // UFont.Initialize
+inline constexpr const char* Palette = "PAL.256";         // UPCX.LoadPalette
+inline constexpr const char* Logo = "LOGO.256";           // UIMAGE.LogoName (VGA)
+inline constexpr const char* LogoCga = "LOGO.004";        // UIMAGE.LogoName (CGA)
+inline constexpr const char* Map = "MAP.PCX";             // UTRAVEL.MapFileName
+inline constexpr const char* Dialogs = "DIALOGS.REC";     // UARRIVAL.S_DialogsRec
+inline constexpr const char* Songs = "songs.txt";         // UTRAVEL.ShowArrivalPicture
+inline constexpr const char* Tomb = "TOMB.REC";           // UOPTIONS.TombFileName
+inline constexpr const char* HighScores = "hiscores.rec"; // UUI
+inline constexpr const char* Games = "games.rec";         // UUI
+inline constexpr const char* JoyCal = "JOYCAL.REC";       // UOPTIONS.JoyCalFileName
+}
+
 struct BitmapFont
 {
   bool valid = false;
@@ -73,34 +93,44 @@ public:
   AssetStore();
   bool load();
 
-  const IndexedImage* image(const std::string& name) const;
-  const std::vector<IndexedImage>& frames(const std::string& name) const;
-  const Palette& palette() const
+  // Every accessor takes the original Pascal file name.  Archive images are
+  // looked up by base name, so "MAP.PCX", "map.pcx" and "MAP" all resolve to
+  // the same embedded resource.
+  const IndexedImage* image(const std::string& fileName) const;
+  const std::vector<IndexedImage>& frames(const std::string& fileName) const;
+  const Palette& palette(const std::string& fileName = asset_file::Palette) const
   {
+    (void)fileName;
     return m_palette;
   }
-  const BitmapFont& font() const
+  const BitmapFont& font(const std::string& fileName = asset_file::Font) const
   {
+    (void)fileName;
     return m_font;
   }
-  const std::vector<HighScore>& defaultHighScores() const
+  const std::vector<HighScore>& highScores(const std::string& fileName = asset_file::HighScores) const
   {
+    (void)fileName;
     return m_defaultHighScores;
   }
-  const std::vector<Dialogue>& dialogues() const
+  const std::vector<Dialogue>& dialogues(const std::string& fileName = asset_file::Dialogs) const
   {
+    (void)fileName;
     return m_dialogues;
   }
-  const std::vector<Tombstone>& tombstones() const
+  const std::vector<Tombstone>& tombstones(const std::string& fileName = asset_file::Tomb) const
   {
+    (void)fileName;
     return m_tombstones;
   }
-  const std::vector<uint8_t>& logo() const
+  const std::vector<uint8_t>& logo(const std::string& fileName = asset_file::Logo) const
   {
+    (void)fileName;
     return m_logoPixels;
   }
-  const std::vector<uint8_t>& logo004() const
+  const std::vector<uint8_t>& logo004(const std::string& fileName = asset_file::LogoCga) const
   {
+    (void)fileName;
     return m_logo004Pixels;
   }
   const Palette& cgaPalette() const
@@ -115,8 +145,9 @@ public:
   {
     return 200;
   }
-  const std::vector<std::string>& songs() const
+  const std::vector<std::string>& songs(const std::string& fileName = asset_file::Songs) const
   {
+    (void)fileName;
     return m_songs;
   }
 
@@ -129,6 +160,8 @@ private:
   std::vector<Tombstone> m_tombstones;
   std::vector<uint8_t> m_logoPixels;
   std::vector<uint8_t> m_logo004Pixels;
+  IndexedImage m_logoImage;
+  IndexedImage m_logo004Image;
   Palette m_cgaPalette;
   std::vector<std::string> m_songs;
   void parsePcl();
