@@ -42,7 +42,8 @@ emulator.
     `instruction_set_diff.py` compares instruction sets.
   - `reconstruct_v20_layout.py` builds the v2.0 shared-data layout table
     (`re/v20_unit_vars.tsv`) from the v2.0 `UGLOBALS` order/sizes, the
-    v2.0 aliases, the v2.1 owner/type table and the v2.0↔v2.1 offset map.
+    v2.0 aliases, the v2.1 owner/type table and the v2.0↔v2.1 offset map;
+    `verify_v20_layout.py` checks the table against a TP5 `OREGON.MAP`.
     See `re/v20_data_layout_status.md`.
   - The SDL renderer loads the decoded original `BIT8X8.GFT` font directly;
     no generated/substitute artwork is used.

@@ -242,3 +242,65 @@ raw absolute offsets with no relocations, so the linker skips the BSS.
 This is the remaining blocker for byte identity. The next step is to rebuild
 the library ASM objects with symbolic data references (`EXTRN` + relocations)
 so the linker allocates the original BSS blocks at the original offsets.
+
+## Cross-unit `absolute` and data-block order (TP 5.0)
+
+Two controlled experiments were run with the bundled TP 5.0 compiler.
+
+### Cross-unit `absolute`
+
+```pascal
+unit A;
+interface
+var X: Byte;
+implementation
+begin X := 0; end;
+end.
+
+unit B;
+interface
+uses A;
+var Y: Byte absolute A.X;
+implementation
+begin Y := 42; end;
+end.
+
+program Main;
+uses A, B;
+begin
+  B.Y := 7;
+  Writeln(A.X);
+end.
+```
+
+`TPC` accepts `Y: Byte absolute A.X`. `B` reports **0 bytes data**, and the
+program prints `7`: `Y` aliases `A.X` and does not allocate a second store.
+This means moving storage to an owning unit and keeping `absolute` aliases in
+the other units is viable.
+
+### Data-block order
+
+Three units `A`, `B`, `C` each declare a 10-byte array.  With
+
+```pascal
+program Main;
+uses A, B, C;
+```
+
+the map places the blocks in reverse uses order:
+
+```text
+CDATA 0x003C
+BDATA 0x0046
+ADATA 0x0050
+```
+
+With `uses C, B, A` the order becomes `ADATA`, `BDATA`, `CDATA`.  The unit data
+blocks are therefore laid out in the reverse of the main program's `uses`
+order (equivalently, in link order).  To reproduce a target DS block order,
+list the units in reverse order in the main program's `uses` clause, or control
+the link order directly.
+
+These results remove the cross-unit `absolute` uncertainty; the remaining
+layout problem is choosing the original unit block order and per-unit
+declaration order.

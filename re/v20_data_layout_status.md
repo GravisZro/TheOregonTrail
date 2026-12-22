@@ -21,10 +21,10 @@ table v2.0-centric while still using the verified v2.1 layout as evidence.
 `re/v20_unit_vars.tsv` has one row per v2.0 store:
 
 ```text
-off     size  owner     name           type      init  source      notes
-0x1400  0x004 UHUNT     HunterImage    Pointer   BSS   v21-offset
-0x1410  0x001 UTRAVEL   SoundFlag      Byte      BSS   v21-offset  aliases: ...
-0x1520  0x001 UTRAVEL   QuitRequested  Byte      BSS   v21-offset  aliases: ...
+store   off     size  owner     name           type      init  source
+G_1400  0x1400  0x004 UHUNT     HunterImage    Pointer   BSS   v20-alias+v21-offset
+G_1410  0x1410  0x001 UUI       SoundFlag      Byte      BSS   v20-alias+v21-offset
+G_1520  0x1520  0x001 OREGON    QuitRequested  Byte      BSS   v20-alias+v21-offset
 ```
 
 Regenerate with:
@@ -32,6 +32,32 @@ Regenerate with:
 ```sh
 python3 tools/reconstruct_v20_layout.py
 ```
+
+## Verification
+
+The table was checked against a real v2.0 build map produced by
+`TPC OREGON.PAS /GP`:
+
+```sh
+python3 tools/verify_v20_layout.py /path/to/OREGON.MAP
+```
+
+Result:
+
+```text
+table: 99 G_ stores
+map:   99 G_ stores at or above 0x1400
+offset mismatches: 0
+missing from map: 0
+extra in map: 0
+range: 0x1400..0x189e
+gaps/overlaps: 0
+PASS
+```
+
+So every `G_XXXX` store is at the expected v2.0 offset and the range is
+contiguous. The remaining uncertainty is owner/type inference, not the
+offset layout.
 
 ## Coverage
 
@@ -51,7 +77,7 @@ All UGLOBALS stores are BSS; the initialized v2.0 DS prefix is
 The only alias-only row is:
 
 ```text
-0x1554  0x002  OREGON  Choice  Word  v20-alias
+G_1554  0x1554  0x002  OREGON  Choice  Word  v20-alias
 ```
 
 v2.1 has no equivalent store, so the v2.0 alias is the best available owner.
@@ -83,19 +109,24 @@ The complete alias list for every store is in the `notes` column of
 
 ## What is still needed
 
-1. **Verify the table against the v2.0 build.** The owner/type rows are
-   inferred for the 20 name-matched stores and the one alias-only store.
-   Rebuild and compare the DS image against `re/oregon_unpacked.bin`.
+1. **Verify owner/type rows against the v2.0 build.** The offsets are
+   verified, but the owner/type rows are inferred for the 20 name-matched
+   stores and the one alias-only store. Rebuild and compare the DS image
+   against `re/oregon_unpacked.bin`.
 2. **Resolve shared ownership.** For each ambiguous store, decide which unit
    owns the storage and which units use a qualified reference or an
    `absolute` alias.
 3. **Reconstruct link/declaration order.** The `G_XXXX` order gives the
-   desired DS order; TP5's link order and per-unit declaration order must be
-   arranged to reproduce it.
-4. **Test cross-unit `absolute`.** Confirm TP5 accepts
-   `Name: Type absolute Unit.Var` and how it affects data allocation.
-5. **Move one unit at a time.** After each move, verify the DS image and the
+   desired DS order. TP5 lays unit data blocks out in the reverse of the main
+   program's `uses` order, so the target block order can be produced by
+   reversing the `uses` list or controlling the link order.
+4. **Move one unit at a time.** After each move, verify the DS image and the
    byte-identical load image before continuing.
+
+TP5 cross-unit `absolute` is confirmed: `Name: Type absolute Unit.Var` is
+accepted, the alias unit allocates 0 bytes of data, and the alias reads/writes
+the owning unit's store. See `re/tp5/README.md` for the controlled
+experiments.
 
 ## Why this is a useful first step
 

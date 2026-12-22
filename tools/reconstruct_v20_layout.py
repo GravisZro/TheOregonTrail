@@ -166,7 +166,7 @@ def main():
         if row["offset"] is None:
             counts["unknown"] += 1
             unresolved.append((name, "no offset"))
-            out_rows.append([name, "?", "?", "?", "?", "BSS", "unknown", "no offset"])
+            out_rows.append([name, name, "?", "?", "?", "?", "BSS", "unknown", "no offset"])
             continue
 
         off = row["offset"]
@@ -177,7 +177,7 @@ def main():
 
         if name.lower().startswith("pad"):
             counts["padding"] += 1
-            out_rows.append([f"{off:#06x}", f"{size:#05x}", "PAD", name,
+            out_rows.append([name, f"{off:#06x}", f"{size:#05x}", "PAD", name,
                              f"Byte[{size}]", "BSS", "padding", ""])
             continue
 
@@ -228,7 +228,7 @@ def main():
         else:
             counts["unknown"] += 1
             unresolved.append((g, "no alias/v2.1 match"))
-            out_rows.append([f"{off:#06x}", f"{size:#05x}", "?", "?", f"Byte[{size}]",
+            out_rows.append([name, f"{off:#06x}", f"{size:#05x}", "?", "?", f"Byte[{size}]",
                              "BSS", "unknown", "no alias/v2.1 match"])
             continue
 
@@ -240,12 +240,12 @@ def main():
                 for a in sorted(alias_list, key=lambda x: (x["unit"], x["name"]))
             ))
 
-        out_rows.append([f"{off:#06x}", f"{size:#05x}", owner, cname, ctype,
+        out_rows.append([name, f"{off:#06x}", f"{size:#05x}", owner, cname, ctype,
                          "BSS", source, "; ".join(notes)])
 
     OUT.write_text(
-        "off\tsize\towner\tname\ttype\tinit\tsource\tnotes\n"
-        + "".join("\t".join(r) + "\n" for r in out_rows),
+        "store\toff\tsize\towner\tname\ttype\tinit\tsource\tnotes\n"
+        + "".join("\t".join(r).rstrip("\t") + "\n" for r in out_rows),
         encoding="utf-8",
     )
 
@@ -258,9 +258,9 @@ def main():
     # The reconstructed rows must cover the UGLOBALS range exactly.
     numeric = []
     for r in out_rows:
-        if not r[0].startswith("0x"):
+        if not r[1].startswith("0x"):
             continue
-        numeric.append((int(r[0], 16), int(r[1], 16), r[3]))
+        numeric.append((int(r[1], 16), int(r[2], 16), r[4]))
     numeric.sort()
     gaps = []
     prev = 0x1400
