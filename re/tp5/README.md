@@ -325,3 +325,32 @@ program's `uses` order controls both code and data order.  A byte-identical
 move needs a way to decouple the two (for example a dedicated data-order
 unit, or a linker-order mechanism) before storage can be moved out of
 `UGLOBALS`.
+
+## Data-layout routine (`TPC.EXE CS:0x772A`)
+
+The linker's data-segment layout routine is at `CS:0x772A`:
+
+- it walks a linked list of unit records starting at `DS:0x18D0`;
+- each record's next pointer is at `+0x4`;
+- the data-entry array is `+0xC..+0xE`, with 8-byte entries;
+- for each entry it stores the running offset at `[entry]` and adds
+  `[entry+2]` (the entry size) to the running offset;
+- after the array it updates the unit's DATA/BSS sizes at `+0x26/+0x28` and
+  follows `[es:0x4]` to the next unit.
+
+The map emitter at `CS:0x998F` then prints:
+
+```text
+DATA  start DS:0x18FA  length DS:0x18BE
+STACK start DS:0x18FC  length DS:0x1922
+```
+
+The linked-list order is built by the unit loader; the writes to `DS:0x18D0`
+around `CS:0x0A66`, `0x0BBB`, `0x0F2B` and `0x1210` determine it.  The A/B/C
+experiments show the resulting data-block order is the reverse of the main
+program's `uses` order.
+
+This identifies the exact place to look for a code/data decoupling: the list
+order is shared by the code and data layout paths, so moving a unit's data
+entries independently of its code entry requires either a separate list entry
+or a post-link layout patch.
