@@ -78,7 +78,7 @@ post-link swap in `OREGONTRAIL` (see `re/tp5/README.md`).
 ## Build
 
 ```bat
-BUILD.BAT
+build.bat
 ```
 
 Put `TPC.EXE` and `TURBO.TPL` in this directory first.  The program prints

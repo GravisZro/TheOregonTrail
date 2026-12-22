@@ -1,8 +1,8 @@
 /*
- * BGI.C -- plain C port of the Turbo Pascal 5.0 Graph (BGI) module.
+ * bgi.c -- plain C port of the Turbo Pascal 5.0 Graph (BGI) module.
  *
  * This is a high-level, readable C implementation of the Borland Graphics
- * Interface code represented by pascal/v2.0/bgi/BGI.ASM (image base 0x1ceb0) and
+ * Interface code represented by pascal/v2.0/bgi/bgi.asm (image base 0x1ceb0) and
  * the interface used by the game.  It is written as C89 for Turbo C 2.01
  * medium model (-mm) and also builds with a normal hosted C compiler.
  *

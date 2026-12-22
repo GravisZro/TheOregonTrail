@@ -7,35 +7,35 @@ if "%1"=="/ASM" goto build_asm
 if "%1"=="/asm" goto build_asm
 
 rem --- Default build: use prebuilt byte-exact v2.1 TPU/OBJ library artifacts ---
-IF EXIST lib\UPCX.TPU COPY lib\*.TPU . > NUL
-IF EXIST lib\UPCXASM.OBJ COPY lib\*.OBJ . > NUL
-IF NOT EXIST UFONT.TPU GOTO fail
-IF NOT EXIST UFONT.OBJ GOTO fail
-IF NOT EXIST UFONTASM.OBJ GOTO fail
-IF NOT EXIST UPCX.TPU GOTO fail
-IF NOT EXIST UPCXASM.OBJ GOTO fail
-IF NOT EXIST UMEM.TPU GOTO fail
-IF NOT EXIST UMEM.OBJ GOTO fail
-IF NOT EXIST ULICENSE.TPU GOTO fail
-IF NOT EXIST ULICENSE.OBJ GOTO fail
+IF EXIST lib\upcx.tpu COPY lib\*.TPU . > NUL
+IF EXIST lib\upcxasm.obj COPY lib\*.OBJ . > NUL
+IF NOT EXIST ufont.tpu GOTO fail
+IF NOT EXIST ufont.obj GOTO fail
+IF NOT EXIST ufontasm.obj GOTO fail
+IF NOT EXIST upcx.tpu GOTO fail
+IF NOT EXIST upcxasm.obj GOTO fail
+IF NOT EXIST umem.tpu GOTO fail
+IF NOT EXIST umem.obj GOTO fail
+IF NOT EXIST ulicense.tpu GOTO fail
+IF NOT EXIST ulicense.obj GOTO fail
 GOTO build_units
 
 :build_c
 rem --- /C build: C reconstructed library implementations -> OBJ/TPU ---
-if exist UFONT.OBJ del UFONT.OBJ
-if exist UFONTASM.OBJ del UFONTASM.OBJ
-if exist UFONT.TPU del UFONT.TPU
-if exist UMEM.OBJ del UMEM.OBJ
-if exist UMEM.TPU del UMEM.TPU
-if exist UPCXASM.OBJ del UPCXASM.OBJ
-if exist UPCX.TPU del UPCX.TPU
-TCC -mm -p -k- -r- -u- -zCCODE -zP -zA -zRCONST -zS -zT -zDDATA -zG -zB -DUFONT_REAL_DOS -c UFONT.C > TCC_UFONT.LOG
+if exist ufont.obj del ufont.obj
+if exist ufontasm.obj del ufontasm.obj
+if exist ufont.tpu del ufont.tpu
+if exist umem.obj del umem.obj
+if exist umem.tpu del umem.tpu
+if exist upcxasm.obj del upcxasm.obj
+if exist upcx.tpu del upcx.tpu
+TCC -mm -p -k- -r- -u- -zCCODE -zP -zA -zRCONST -zS -zT -zDDATA -zG -zB -DUFONT_REAL_DOS -c ufont.c > TCC_UFONT.LOG
 IF ERRORLEVEL 1 GOTO fail
-TASM UFONTNIL.ASM,UFONTASM.OBJ > TASM_NIL.LOG
+TASM ufontnil.asm,ufontasm.obj > TASM_NIL.LOG
 IF ERRORLEVEL 1 GOTO fail
-TCC -mm -p -k- -r- -u- -zCCODE -zP -zA -zRCONST -zS -zT -zDDATA -zG -zB -c UMEM.C > TCC_UMEM.LOG
+TCC -mm -p -k- -r- -u- -zCCODE -zP -zA -zRCONST -zS -zT -zDDATA -zG -zB -c umem.c > TCC_UMEM.LOG
 IF ERRORLEVEL 1 GOTO fail
-TCC -mm -p -k- -r- -u- -zCCODE -zP -zA -zRCONST -zS -zT -zDDATA -zG -zB -c UPCXASM.C > TCC_UPCX.LOG
+TCC -mm -p -k- -r- -u- -zCCODE -zP -zA -zRCONST -zS -zT -zDDATA -zG -zB -c upcxasm.c > TCC_UPCX.LOG
 IF ERRORLEVEL 1 GOTO fail
 TPC umem.pas > UMEM.LOG
 IF ERRORLEVEL 1 GOTO fail
@@ -47,24 +47,24 @@ GOTO build_units
 
 :build_asm
 rem --- /ASM build: rebuild the v2.1 library OBJ/TPU from lib\*.ASM ---
-if exist UFONT.OBJ del UFONT.OBJ
-if exist UFONTASM.OBJ del UFONTASM.OBJ
-if exist UFONT.TPU del UFONT.TPU
-if exist UMEM.OBJ del UMEM.OBJ
-if exist UMEM.TPU del UMEM.TPU
-if exist UPCXASM.OBJ del UPCXASM.OBJ
-if exist UPCX.TPU del UPCX.TPU
-if exist ULICENSE.OBJ del ULICENSE.OBJ
-if exist ULICENSE.TPU del ULICENSE.TPU
-TASM lib\UFONTNIL.ASM,UFONT.OBJ > TASM_NIL.LOG
+if exist ufont.obj del ufont.obj
+if exist ufontasm.obj del ufontasm.obj
+if exist ufont.tpu del ufont.tpu
+if exist umem.obj del umem.obj
+if exist umem.tpu del umem.tpu
+if exist upcxasm.obj del upcxasm.obj
+if exist upcx.tpu del upcx.tpu
+if exist ulicense.obj del ulicense.obj
+if exist ulicense.tpu del ulicense.tpu
+TASM lib\ufontnil.asm,ufont.obj > TASM_NIL.LOG
 IF ERRORLEVEL 1 GOTO fail
-TASM /ml lib\UFONTASM.ASM,UFONTASM.OBJ > TASM_UFONT.LOG
+TASM /ml lib\ufontasm.asm,ufontasm.obj > TASM_UFONT.LOG
 IF ERRORLEVEL 1 GOTO fail
-TASM lib\UMEM.ASM,UMEM.OBJ > UMEM_TASM.LOG
+TASM lib\umem.asm,umem.obj > UMEM_TASM.LOG
 IF ERRORLEVEL 1 GOTO fail
-TASM /ml lib\UPCXASM.ASM,UPCXASM.OBJ > TASM_UPCX.LOG
+TASM /ml lib\upcxasm.asm,upcxasm.obj > TASM_UPCX.LOG
 IF ERRORLEVEL 1 GOTO fail
-TASM lib\ULICENSE.ASM,ULICENSE.OBJ > TASM_ULICENSE.LOG
+TASM lib\ulicense.asm,ulicense.obj > TASM_ULICENSE.LOG
 IF ERRORLEVEL 1 GOTO fail
 copy lib\ufont.pas ufont.pas > NUL
 copy lib\upcx.pas upcx.pas > NUL
@@ -124,7 +124,7 @@ IF ERRORLEVEL 1 GOTO fail
 echo BUILD_OK
 GOTO done
 :usage
-echo Usage: BUILD.BAT (v2.1 tree) [/C] [/ASM] [/?]
+echo Usage: build.bat (v2.1 tree) [/C] [/ASM] [/?]
 echo.
 echo   (no switch)  Build using the prebuilt byte-exact v2.1 library TPU/OBJ files in lib\.
 echo   /C           Legacy v2.0 C-library build (not used by the v2.1 reconstruction).

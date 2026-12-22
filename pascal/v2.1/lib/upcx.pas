@@ -418,7 +418,7 @@ const
     $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$02,$00
   );
 
-{$L UPCXASM.OBJ}
+{$L upcxasm.obj}
 
 function OpenArchive(ImageHandle: Word): Integer; external;
 function SetDisplayPage(Page: Word): Integer; external;

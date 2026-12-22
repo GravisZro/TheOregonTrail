@@ -218,7 +218,7 @@ offset, so this is not a valid fix.
 decision (`tp5init.pas`). It models the code layout, the TPU init record and
 the linker call, and its test harness reproduces every case above. It is a
 functional reconstruction, not a byte-identical reimplementation of
-`TPC.EXE`. See `re/tp5/src/README.md`.
+`TPC.EXE`. See `re/tp5/src/readme.md`.
 
 The original `ULICENSE` layout therefore points at a patched compiler or a
 TPU post-process. The validated fallback remains the deterministic 12-byte
@@ -476,7 +476,7 @@ reports no differences).  The zero-code data unit did not shift the code
 segments, and the data units controlled the data order independently.
 
 This split is now applied in the repository: `pascal/v2.0/uhuntd.pas` is the
-data unit, `pascal/v2.0/uhunt.pas` uses it, and `pascal/v2.0/BUILD.BAT`
+data unit, `pascal/v2.0/uhunt.pas` uses it, and `pascal/v2.0/build.bat`
 compiles `uhuntd.pas` before `uhunt.pas`.  A fresh build of the modified
 sources is byte-identical to the pre-split build.
 

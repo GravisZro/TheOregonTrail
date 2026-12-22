@@ -1,10 +1,10 @@
 unit UFONT;
 
-{ Turbo Pascal 5.0 invocation stub for the UFONT module. BUILD.BAT links
-  the plain C build (UFONT.C -> UFONT.OBJ, with a tiny placeholder
-  UFONTASM.OBJ assembled from UFONTNIL.ASM) by default, or UFONT.ASM ->
-  UFONTASM.OBJ with a tiny placeholder UFONT.OBJ when run as
-  "BUILD.BAT /asm". The F+ directive makes the unit initialization call
+{ Turbo Pascal 5.0 invocation stub for the UFONT module. build.bat links
+  the plain C build (ufont.c -> ufont.obj, with a tiny placeholder
+  ufontasm.obj assembled from ufontnil.asm) by default, or ufont.asm ->
+  ufontasm.obj with a tiny placeholder ufont.obj when run as
+  "build.bat /asm". The F+ directive makes the unit initialization call
   InitLibrary far, producing the original 11-byte unit-init stub:
     push bp; mov bp,sp; push cs; call InitLibrary; mov sp,bp; pop bp; retf
   The large private data block U and the VersionChars string constant are
@@ -46,8 +46,8 @@ var
   VersionChars: array[0..4] of Char absolute UPCX.G_0EBA;
   U: array[0..$C6D] of Byte;
 
-{$L UFONT.OBJ}
-{$L UFONTASM.OBJ}
+{$L ufont.obj}
+{$L ufontasm.obj}
 
 procedure InitLibrary; external;
 function Initialize(Mode: Word): Integer; external;

@@ -16,7 +16,7 @@ procedure Init;
 
 implementation
 
-{$L ULICENSE.OBJ}
+{$L ulicense.obj}
 
 function Check(P: Pointer; Flag: Byte): Boolean; external;
 function Done: Boolean; external;

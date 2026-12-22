@@ -6,9 +6,9 @@ bytes).
 
 Files:
 
-- `UMEM.C` — plain C implementation of `GetInterruptVector`,
+- `umem.c` — plain C implementation of `GetInterruptVector`,
   `SetInterruptVector`, and `ResolveFilePath` used by the default build.
-- `UMEM.ASM` — byte-exact assembly reconstruction selected by
-  `BUILD.BAT /asm`.
+- `umem.asm` — byte-exact assembly reconstruction selected by
+  `build.bat /asm`.
 
-`umem.pas` is the Turbo Pascal interface wrapper in this directory and links `UMEM.OBJ` via `{$L UMEM.OBJ}`.
+`umem.pas` is the Turbo Pascal interface wrapper in this directory and links `umem.obj` via `{$L umem.obj}`.

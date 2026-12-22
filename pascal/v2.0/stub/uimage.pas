@@ -1,6 +1,6 @@
 unit UIMAGE;
 
-{ Bootstrap stub for the UUI/UIMAGE two-pass build.  BUILD.BAT compiles this
+{ Bootstrap stub for the UUI/UIMAGE two-pass build.  build.bat compiles this
   in place of UIMAGE.PAS so UUI can be compiled first, then restores the real
   UIMAGE.PAS.  The interface must stay identical to UIMAGE.PAS. }
 

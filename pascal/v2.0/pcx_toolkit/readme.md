@@ -11,9 +11,9 @@ image/PCX library linked into The Oregon Trail at image base `0x182e0`
 
 Files:
 
-- `UPCXASM.C` — plain C implementation used by the default build.
-- `UPCXASM.ASM` — complete byte-exact raw assembly reconstruction selected by
-  `BUILD.BAT /asm`.
+- `upcxasm.c` — plain C implementation used by the default build.
+- `upcxasm.asm` — complete byte-exact raw assembly reconstruction selected by
+  `build.bat /asm`.
 
 `upcx.pas` is the Turbo Pascal interface wrapper in this directory that supplies `CDATA`/`BDATA`, declares the 49 public functions, links
-`UPCXASM.OBJ` with `{$L UPCXASM.OBJ}`, and initializes the library.
+`upcxasm.obj` with `{$L upcxasm.obj}`, and initializes the library.

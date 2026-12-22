@@ -6,11 +6,11 @@ statically linked into `OREGON2.EXE` at image base `0x1ceb0` (through
 
 Files:
 
-- `BGI.ASM` — annotated disassembly extracted from `re/oregon_annotated.asm`.
-- `BGI.C` — plain C implementation of the Graph/BGI API used by the game for
+- `bgi.asm` — annotated disassembly extracted from `re/oregon_annotated.asm`.
+- `bgi.c` — plain C implementation of the Graph/BGI API used by the game for
   standalone C builds and reference. The DOS executable build still uses the
   matching compiler-supplied Turbo Pascal 5.0 `GRAPH.TPU` unit, whose runtime
-  code is the source of `BGI.ASM`.
+  code is the source of `bgi.asm`.
 
 The BGI device drivers themselves are external runtime files shipped with the
 game:

@@ -11,8 +11,8 @@ library linked into The Oregon Trail at image base `0x150c0` (through
 
 Files:
 
-- `UFONT.ASM` — readable macro-based byte-exact assembly reconstruction
-- `UFONT.C` — plain C implementation
+- `ufont.asm` — readable macro-based byte-exact assembly reconstruction
+- `ufont.c` — plain C implementation
 - `ufont.pas` — Turbo Pascal 5.0 interface wrapper linked by the build
-- `UFONT.NORMALIZE.json` — legacy normalization metadata
-- `video/` — per-video-card C backend files included by `UFONT.C`
+- `ufont.normalize.json` — legacy normalization metadata
+- `video/` — per-video-card C backend files included by `ufont.c`

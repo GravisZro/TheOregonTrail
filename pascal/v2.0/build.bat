@@ -7,31 +7,31 @@ if "%1"=="/ASM" goto build_asm
 if "%1"=="/asm" goto build_asm
 
 rem --- Default build: use prebuilt byte-exact TPU/OBJ library artifacts ---
-IF NOT EXIST UFONT.TPU GOTO fail
-IF NOT EXIST UFONT.OBJ GOTO fail
-IF NOT EXIST UFONTASM.OBJ GOTO fail
-IF NOT EXIST UPCX.TPU GOTO fail
-IF NOT EXIST UPCXASM.OBJ GOTO fail
-IF NOT EXIST UMEM.TPU GOTO fail
-IF NOT EXIST UMEM.OBJ GOTO fail
+IF NOT EXIST ufont.tpu GOTO fail
+IF NOT EXIST ufont.obj GOTO fail
+IF NOT EXIST ufontasm.obj GOTO fail
+IF NOT EXIST upcx.tpu GOTO fail
+IF NOT EXIST upcxasm.obj GOTO fail
+IF NOT EXIST umem.tpu GOTO fail
+IF NOT EXIST umem.obj GOTO fail
 GOTO build_units
 
 :build_c
 rem --- /C build: C reconstructed library implementations -> OBJ/TPU ---
-if exist UFONT.OBJ del UFONT.OBJ
-if exist UFONTASM.OBJ del UFONTASM.OBJ
-if exist UFONT.TPU del UFONT.TPU
-if exist UMEM.OBJ del UMEM.OBJ
-if exist UMEM.TPU del UMEM.TPU
-if exist UPCXASM.OBJ del UPCXASM.OBJ
-if exist UPCX.TPU del UPCX.TPU
-TCC -mm -p -k- -r- -u- -zCCODE -zP -zA -zRCONST -zS -zT -zDDATA -zG -zB -DUFONT_REAL_DOS -c UFONT.C > TCC_UFONT.LOG
+if exist ufont.obj del ufont.obj
+if exist ufontasm.obj del ufontasm.obj
+if exist ufont.tpu del ufont.tpu
+if exist umem.obj del umem.obj
+if exist umem.tpu del umem.tpu
+if exist upcxasm.obj del upcxasm.obj
+if exist upcx.tpu del upcx.tpu
+TCC -mm -p -k- -r- -u- -zCCODE -zP -zA -zRCONST -zS -zT -zDDATA -zG -zB -DUFONT_REAL_DOS -c ufont.c > TCC_UFONT.LOG
 IF ERRORLEVEL 1 GOTO fail
-TASM UFONTNIL.ASM,UFONTASM.OBJ > TASM_NIL.LOG
+TASM ufontnil.asm,ufontasm.obj > TASM_NIL.LOG
 IF ERRORLEVEL 1 GOTO fail
-TCC -mm -p -k- -r- -u- -zCCODE -zP -zA -zRCONST -zS -zT -zDDATA -zG -zB -c UMEM.C > TCC_UMEM.LOG
+TCC -mm -p -k- -r- -u- -zCCODE -zP -zA -zRCONST -zS -zT -zDDATA -zG -zB -c umem.c > TCC_UMEM.LOG
 IF ERRORLEVEL 1 GOTO fail
-TCC -mm -p -k- -r- -u- -zCCODE -zP -zA -zRCONST -zS -zT -zDDATA -zG -zB -c UPCXASM.C > TCC_UPCX.LOG
+TCC -mm -p -k- -r- -u- -zCCODE -zP -zA -zRCONST -zS -zT -zDDATA -zG -zB -c upcxasm.c > TCC_UPCX.LOG
 IF ERRORLEVEL 1 GOTO fail
 TPC umem.pas > UMEM.LOG
 IF ERRORLEVEL 1 GOTO fail
@@ -43,20 +43,20 @@ GOTO build_units
 
 :build_asm
 rem --- /ASM build: byte-exact ASM reconstructions -> OBJ/TPU ---
-if exist UFONT.OBJ del UFONT.OBJ
-if exist UFONTASM.OBJ del UFONTASM.OBJ
-if exist UFONT.TPU del UFONT.TPU
-if exist UMEM.OBJ del UMEM.OBJ
-if exist UMEM.TPU del UMEM.TPU
-if exist UPCXASM.OBJ del UPCXASM.OBJ
-if exist UPCX.TPU del UPCX.TPU
-TASM UFONTNIL.ASM,UFONT.OBJ > TASM_NIL.LOG
+if exist ufont.obj del ufont.obj
+if exist ufontasm.obj del ufontasm.obj
+if exist ufont.tpu del ufont.tpu
+if exist umem.obj del umem.obj
+if exist umem.tpu del umem.tpu
+if exist upcxasm.obj del upcxasm.obj
+if exist upcx.tpu del upcx.tpu
+TASM ufontnil.asm,ufont.obj > TASM_NIL.LOG
 IF ERRORLEVEL 1 GOTO fail
-TASM /ml UFONT.ASM,UFONTASM.OBJ > TASM_UFONT.LOG
+TASM /ml ufont.asm,ufontasm.obj > TASM_UFONT.LOG
 IF ERRORLEVEL 1 GOTO fail
-TASM UMEM.ASM > UMEM_TASM.LOG
+TASM umem.asm > UMEM_TASM.LOG
 IF ERRORLEVEL 1 GOTO fail
-TASM UPCXASM.ASM > TASM_UPCX.LOG
+TASM upcxasm.asm > TASM_UPCX.LOG
 IF ERRORLEVEL 1 GOTO fail
 TPC umem.pas > UMEM.LOG
 IF ERRORLEVEL 1 GOTO fail
@@ -112,7 +112,7 @@ IF ERRORLEVEL 1 GOTO fail
 echo BUILD_OK
 GOTO done
 :usage
-echo Usage: BUILD.BAT [/C] [/ASM] [/?]
+echo Usage: build.bat [/C] [/ASM] [/?]
 echo.
 echo   (no switch)  Build using the prebuilt byte-exact UFONT/UPCX/UMEM TPU and OBJ files.
 echo   /C           Rebuild the library OBJ/TPU files from the C reconstructed libraries.

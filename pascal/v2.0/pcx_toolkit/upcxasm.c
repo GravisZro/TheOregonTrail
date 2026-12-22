@@ -1,6 +1,6 @@
 /*
- * UPCXASM.C -- plain high-level C port of the Genus PCX Programmer's
- * Toolkit interface used by The Oregon Trail (UPCX.PAS / UPCXASM.ASM).
+ * upcxasm.c -- plain high-level C port of the Genus PCX Programmer's
+ * Toolkit interface used by The Oregon Trail (UPCX.PAS / upcxasm.asm).
  *
  * Target: Turbo C 2.01 medium model, Pascal calling convention:
  *   TCC -mm -p -k- -r- -u- -zCCODE -zP -zA -zRCONST -zS -zT -zDDATA -zG -zB
@@ -13,7 +13,7 @@
  * the unused high end of BDATA.
  *
  * The real-mode DOS/BIOS/EMS interrupt wrappers follow the same regs /
- * geninterrupt pattern used by pcx_text/UFONT.C.
+ * geninterrupt pattern used by pcx_text/ufont.c.
  */
 
 #include <dos.h>

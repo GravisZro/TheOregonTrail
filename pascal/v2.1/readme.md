@@ -66,15 +66,15 @@ As of 2026-12-20:
   and calls `PascalText($2A,$5A,NoBulletsText)`. `UUI.ReadChoice` resets `S`
   inside the loop and a failed font load calls `Halt(2)`. `UUI`'s
   `SelectSavedGame` locals were reordered to reproduce the original frame
-  (`Rec=bp-0x216`, `Prompt=bp-0x316`, `Choices=bp-0x434`), `UPCX.TPU` was
+  (`Rec=bp-0x216`, `Prompt=bp-0x316`, `Choices=bp-0x434`), `upcx.tpu` was
   rebuilt so
   `GetImageHeader`/`LoadImage` take value `Pointer` parameters (allowing
   `@Header`/`@ImageData` and the 8-byte DX:AX pointer pushes), and
   `WriteLn(#3#7)` became `WriteLn('^C')`. `UIMAGE`'s empty `begin end.`
   initialization block was removed; it had emitted a 7-byte empty far
   procedure at `+0x4B5`. `ULICENSE`'s `begin end.` was also removed and the
-  7-byte stub appended to `ULICENSE.ASM` at `0x9E5`; rebuilding
-  `ULICENSE.OBJ`/`ULICENSE.TPU` makes it exact and also removes the extra
+  7-byte stub appended to `ulicense.asm` at `0x9E5`; rebuilding
+  `ulicense.obj`/`ulicense.tpu` makes it exact and also removes the extra
   unit-initializer call from `OREGONTRAIL`. Every game module is now
   byte-identical.
 
@@ -90,7 +90,7 @@ runtime stack checks).  Verified against the v2.1 image:
 
 Function-level status is produced by `tools/func_diff.py MODULE` (pairs the two
 annotated disassemblies function by function). Every game module is now
-byte-identical; the remaining linked-unit work is tracked in [`DIFFERENCES.md`](DIFFERENCES.md).
+byte-identical; the remaining linked-unit work is tracked in [`differences.md`](differences.md).
 
 ## v2.1 data segment
 
@@ -219,24 +219,24 @@ unit `ULICENSE`:
 
 | Artifact | v2.1 base | v2.1 size | Notes |
 |---|---:|---:|---|
-| `lib/ufont.pas` / `lib/UFONTASM.ASM` | `0x15BB0` | `0x3210` | PCX Text 1.00; `VersionChars = '1.00'` |
-| `lib/upcx.pas` / `lib/UPCXASM.ASM` | `0x18DC0` | `0x4DC0` | new `GetImageHeader` (0x2339) and `DecodeImageEx` (0x4015) entries |
-| `lib/umem.pas` / `lib/UMEM.ASM` | `0x1DB80` | `0x0310` | classic helpers moved to 0x275/0x28D/0x2A0 |
-| `ulicense.pas` / `lib/ULICENSE.ASM` | `0x151C0` | `0x09F0` | licensing/copy-protection unit |
+| `lib/ufont.pas` / `lib/ufontasm.asm` | `0x15BB0` | `0x3210` | PCX Text 1.00; `VersionChars = '1.00'` |
+| `lib/upcx.pas` / `lib/upcxasm.asm` | `0x18DC0` | `0x4DC0` | new `GetImageHeader` (0x2339) and `DecodeImageEx` (0x4015) entries |
+| `lib/umem.pas` / `lib/umem.asm` | `0x1DB80` | `0x0310` | classic helpers moved to 0x275/0x28D/0x2A0 |
+| `ulicense.pas` / `lib/ulicense.asm` | `0x151C0` | `0x09F0` | licensing/copy-protection unit |
 
 The `.ASM` files are raw, offset-preserving byte objects taken from the
 original v2.1 image (`re/oregon_v21_unpacked.bin`) and exported with the
 reconstructed v2.1 entry-point labels.  Compiled and linked in the v2.1 build,
 the `UFONT` and `UPCX` modules are byte-identical to the image (verified with
 `cmp` on the linked segment).  The prebuilt `lib/*.TPU` / `lib/*.OBJ` files are
-used by the default `BUILD.BAT`; `BUILD.BAT /ASM` rebuilds them from `lib\*.ASM`.
+used by the default `build.bat`; `build.bat /ASM` rebuilds them from `lib\*.ASM`.
 
 `ULICENSE` is now byte-identical: its `begin end.` was removed and the
-7-byte init stub was appended to `lib/ULICENSE.ASM` at `0x9E5`, then
-`ULICENSE.OBJ`/`ULICENSE.TPU` were rebuilt. See
+7-byte init stub was appended to `lib/ulicense.asm` at `0x9E5`, then
+`ulicense.obj`/`ulicense.tpu` were rebuilt. See
 [`re/v21_data_layout_status.md`](../../re/v21_data_layout_status.md).
 
-`lib/UMEM.TPU` was rebuilt after correcting `FindFirst`'s attribute parameter
+`lib/umem.tpu` was rebuilt after correcting `FindFirst`'s attribute parameter
 to `Word` (matching `mov cx,[bp+0x0A]`). `TSearchRec.Attr` remains `Byte`;
 changing that record field shifts `SR.Name` to offset `0x1F` and is wrong.
 
@@ -257,7 +257,7 @@ detection.  `ULICENSE` is linked between `UIMAGE` and `UFONT` and exposes
 ## Compiler check: TP 6.0 ruled out
 
 The v2.1 tree was rebuilt with the Turbo Pascal 6.0 `TPC.EXE`, `TURBO.TPL`
-and `GRAPH.TPU` from `other/TP6.0` using `BUILD.BAT /ASM`. The resulting
+and `GRAPH.TPU` from `other/TP6.0` using `build.bat /ASM`. The resulting
 modules do **not** match the image:
 
 ```text

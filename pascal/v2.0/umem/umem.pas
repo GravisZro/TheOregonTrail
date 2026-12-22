@@ -3,7 +3,7 @@
 unit UMEM;
 
 { Turbo Pascal 5.0 interface wrapper for the low-level UMEM helper object at
-  image base 0x1ce10.  The implementation is assembled from umem/UMEM.ASM. }
+  image base 0x1ce10.  The implementation is assembled from umem/umem.asm. }
 
 interface
 
@@ -13,7 +13,7 @@ function ResolveFilePath(FileName: string; SearchPath: string): string;
 
 implementation
 
-{$L UMEM.OBJ}
+{$L umem.obj}
 
 procedure GetInterruptVector(IntNo: Byte; var Vector: Pointer); external;
 procedure SetInterruptVector(IntNo: Byte; Vector: Pointer); external;

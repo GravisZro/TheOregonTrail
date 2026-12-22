@@ -107,10 +107,10 @@ call/prologue ordering in `OREGONTRAIL` is fixed after the build by
 
 ### Fixed 2026-12-20: three source-level deltas
 
-1. **`UMEM.FindFirst` attribute width.** `UMEM.ASM` reads the attribute as a
+1. **`UMEM.FindFirst` attribute width.** `umem.asm` reads the attribute as a
    **word** (`mov cx,[bp+0x0A]`), but `lib/umem.pas` declared `Attr: Byte`, so
    callers emitted an 8-bit load (`mov al,0x3f`). Changing only the parameter
-   to `Attr: Word` (and rebuilding `UMEM.TPU`) makes `USAVE` byte-identical
+   to `Attr: Word` (and rebuilding `umem.tpu`) makes `USAVE` byte-identical
    and moves the `USETUP`/`UOPTIONS` deltas later. `TSearchRec.Attr` remains
    `Byte`; changing the record field moves `SR.Name` from `+0x1E` to `+0x1F`
    and is wrong.
@@ -177,9 +177,9 @@ call/prologue ordering in `OREGONTRAIL` is fixed after the build by
    `Names, PadStr(string[13]), Rec, Prompt, Count/I, MinLen/MaxLen, Choice,
    Pad2(Word), Entry, booleans, Choices` restores the original frame offsets
    (`Rec=bp-0x216`, `Prompt=bp-0x316`, `Choices=bp-0x434`, frame `0x636`).
-   The prebuilt `UPCX.TPU` was stale: it treated `Header`/`ImageData` like
+   The prebuilt `upcx.tpu` was stale: it treated `Header`/`ImageData` like
    untyped `var` parameters, so explicit `@Header`/`@ImageData` were rejected.
-   Rebuilding `UPCX.TPU` from `lib/upcx.pas` (value `Pointer` parameters) and
+   Rebuilding `upcx.tpu` from `lib/upcx.pas` (value `Pointer` parameters) and
    using `@Header`/`@ImageData` reproduces the original 8-byte DX:AX pointer
    pushes. Changing `WriteLn(#3#7)` to `WriteLn('^C')` fixes the last string
    bytes. `UUI` is now fully byte-identical at `0x48D8`.
@@ -192,8 +192,8 @@ call/prologue ordering in `OREGONTRAIL` is fixed after the build by
 11. **`ULICENSE` init stub placement.** The original ULICENSE has the 7-byte
     empty init stub at `0x9E5` *after* the raw code. Removing the
     `begin end.` from `ulicense.pas` stops TPC emitting it at offset 0;
-    appending `55 89 E5 89 EC 5D CB` to `ULICENSE.ASM`, rebuilding
-    `ULICENSE.OBJ`/`ULICENSE.TPU`, makes `ULICENSE` fully byte-identical at
+    appending `55 89 E5 89 EC 5D CB` to `ulicense.asm`, rebuilding
+    `ulicense.obj`/`ulicense.tpu`, makes `ULICENSE` fully byte-identical at
     `0x9EC`. Removing the extra unit initializer also makes `OREGONTRAIL`
     exact (`0x323`).
 
@@ -697,7 +697,7 @@ or a post-link adjustment of the 45 call offsets.
 
 ## 2026-12-21: byte-identical image achieved
 
-After `BUILD.BAT`, `tools/fix_v21_init.py` and `tools/fix_v21_move.py`, the
+After `build.bat`, `tools/fix_v21_init.py` and `tools/fix_v21_move.py`, the
 relocated flat image is **byte-identical** to
 `re/oregon_v21_unpacked.bin`:
 

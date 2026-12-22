@@ -1,5 +1,5 @@
 /*
- * UMEM.C -- high-level C implementation of original UMEM module.
+ * umem.c -- high-level C implementation of original UMEM module.
  *
  * The original module is the small low-level DOS helper linked into The
  * Oregon Trail at image base 0x1ce10 (0x94 bytes).  It was built with Turbo
@@ -20,7 +20,7 @@
  * Linked build (Turbo Pascal 5.0 + Turbo C 2.01):
  *
  *   TCC -mm -p -k- -r- -u- -zCCODE -zP -zA -zRCONST -zS -zT -zDDATA -zG -zB \
- *       -c UMEM.C
+ *       -c umem.c
  *   TPC UMEM.PAS
  */
 

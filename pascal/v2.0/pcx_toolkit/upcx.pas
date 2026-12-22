@@ -563,7 +563,7 @@ implementation
 var
   BDATA: array[0..$124F] of Byte;
 
-{$L UPCXASM.OBJ}
+{$L upcxasm.obj}
 
 function OpenArchive(ImageHandle: Word): Integer; external;
 function SetDisplayPage(Page: Word): Integer; external;

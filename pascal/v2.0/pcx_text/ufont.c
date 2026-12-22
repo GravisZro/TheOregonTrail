@@ -1,5 +1,5 @@
 /*
- * UFONT.C -- high-level C implementation of original UFONT module.
+ * ufont.c -- high-level C implementation of original UFONT module.
  *
  * The original module is the Genus Microprogramming font (GFT) loader and
  * rasteriser glue used by The Oregon Trail v2.0.  It was compiled with
@@ -65,11 +65,11 @@
  *
  * Linked build (Turbo Pascal 5.0 + TASM 2.01):
  *
- *   TCC ... -c UFONT.C
+ *   TCC ... -c ufont.c
  *   TPC UFONT.PAS
  *
  * This file is the plain C implementation and can be compiled with Turbo C
- * 2.01.  The byte-exact macro-based assembly reconstruction is in UFONT.ASM.
+ * 2.01.  The byte-exact macro-based assembly reconstruction is in ufont.asm.
  */
 
 #include <stddef.h>

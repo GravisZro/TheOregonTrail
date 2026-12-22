@@ -15,7 +15,7 @@ address-coverage audit in `re/AUDIT.md`.
   symbol names.  Library-heavy units (`UFONT`, `UPCX`, `UIMAGE`, `UMEM`) are
   additionally grouped by replacement layer.
 - Pascal itself is the reference here.  Updated Turbo Pascal verification
-  (`pascal/v2.0/RECONSTRUCTION.md`, `pascal/v2.0/COMPILER_SETTINGS.md`) now has
+  (`pascal/v2.0/reconstruction.md`, `pascal/v2.0/compiler_settings.md`) now has
   `UARRIVAL` and `UUI` at exact instruction-level parity modulo allowed
   DS/link operands, `UFONT` as a functionally linkable Turbo C 2.01 object plus
   TP5 invocation stub with documented instruction-level residuals, `UPCX` with
@@ -163,7 +163,7 @@ or hardware/error paths; they are documented rather than claimed exact:
 | `uimage.pas` | `AssetStore::load`, `decodePcxAt`, `render::drawImageRect`/`drawSprite`, `showMeccScreen`, `showTrailStart` | library-replacement; progressive LOGO reveal implemented; VGA `LOGO.256`/`PAL.256` and CGA `LOGO.004` startup paths implemented (`cga`/`CGA`/`-cga`) |
 | `umem.pas` | SDL/asset/save replacements | native replacement; original interrupt/path helpers absent |
 | `usound.pas` | `OplSound` | Pascal is empty stub; independent audio implementation |
-| `UFONT.C` / `ufont.pas` | `BitmapFont::decodeGft`, `render::glyph`/`text`, `cgaText` | partial library-replacement (see above); TP stub invokes reconstructed C object |
+| `ufont.c` / `ufont.pas` | `BitmapFont::decodeGft`, `render::glyph`/`text`, `cgaText` | partial library-replacement (see above); TP stub invokes reconstructed C object |
 | `upcx.pas` | `AssetStore`/`decodePcxAt`/`render` blits | partial library-replacement (see above) |
 | `uriver.pas` | `Game::updateRiverConditions`/`resetRiver` + `handleRiver`, `riverIntro`, `riverMenu`, `showRiverInfo`, `showRiverCrossingAnimation` | active path ported and river matrix/animation tested; pending messages now synchronous; duplicate core methods removed |
 | `uarrival.pas` | `handleVictory`, `handleDeath`, `renderTombstone`, `doTrade`, `talkToPeople`, `openFortStore`, `changePace`, `changeRations`, `restPrompt`, `handleDalles`, `raft::Simulation` | active UI path largely direct; duplicate pure helpers removed; `PressSpaceBar` music remains omitted; nested pops fixed |

@@ -32,7 +32,7 @@ function ResolveFilePath(FileName: string; SearchPath: string): string;
 
 implementation
 
-{$L UMEM.OBJ}
+{$L umem.obj}
 
 function DiskFree(Drive: Byte): LongInt; external;
 procedure GetVerifyFlag(var Flag: Byte); external;
