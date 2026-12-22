@@ -269,6 +269,7 @@ bool KeyPressedRaw()
 {
   if (gKeyBuffered)
     return true;
+  render::present();
   int K = render::pollKeyNonBlocking();
   if (K == 0)
   {
@@ -295,6 +296,7 @@ int ReadKeyRaw()
     gKeyBuffered = false;
     return K;
   }
+  render::present();
   int K = render::waitKey();
   if (render::quit)
     GameQuitFlag = true;
@@ -1651,6 +1653,7 @@ void DrawMainMenu()
   graph::ClearDevice();
   DrawImage(BannerImage, BannerRectRec, 8, 0);
   InitScreen(0x1E, 0xA5);
+  render::present();
 }
 
 // ---------------------------------------------------------------------------
@@ -2149,6 +2152,7 @@ void ShowLogo()
 {
   LongInt EndPtr;
   TimerCounter = 0;
+  render::present();
   umem::SetInterruptVector(0x1C, TimerVector);
   EndPtr = static_cast<LongInt>(TimerCounter + 100);
   do
