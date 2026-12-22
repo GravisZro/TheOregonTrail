@@ -70,7 +70,8 @@ The game logic is in the `.PAS` files:
 | `UTRAVEL.PAS` | `0x00320` | Travel loop, status/menu screens, daily events, landmarks, map, trail branches. |
 | `URIVER.PAS` | `0x04420` | River menu, ford/float/ferry/guide/wait flows and crossing animation. |
 | `UHUNT.PAS` | `0x06060` | Hunting mini-game simulation and result screen. |
-| `UHUNTD.PAS` | — | Data-only companion to `UHUNT`: the four image pointers. Split out so the linker can place the data block at `DS:0x1400` without moving `UHUNT`'s code segment. |
+| `UTYPES.PAS` | — | Shared record types (`TScoreRecord`, `TScoreTable`, `TTombstone`) used by the data units. |
+| `UD00.PAS`..`UD16.PAS` | — | Typed data-only units for the shared data segment. Each covers one pad-delimited block of the original `DS:0x1400..0x189E` layout and carries 0 bytes of code. |
 | `UARRIVAL.PAS` | `0x07ce0` | Arrival/Top Ten, death/tombstone flow, trade, dialogue, fort store, pace/rations/rest, Dalles raft game. |
 | `UMGMT.PAS` | `0x0c000` | Oregon Top Ten display and points explanation pages. |
 | `ULEARN.PAS` | `0x0c6b0` | “Learn about the trail” pages. |
@@ -97,7 +98,7 @@ The game logic is in the `.PAS` files:
 | `umem/UMEM.PAS` | `0x1ce10` | Turbo Pascal interface wrapper linking `UMEM.OBJ`. |
 | `umem/UMEM.C` | `0x1ce10` | Plain C implementation of the low-level DOS interrupt-vector and file/path helpers used by the default build. |
 | `umem/UMEM.ASM` | `0x1ce10` | Byte-exact low-level DOS interrupt-vector and file/path helper assembly object (`0x94` bytes), selected by `BUILD.BAT /ASM` (and used for the prebuilt default TPU). |
-| `UGLOBALS.PAS` | shared `DS` | Canonical storage for all mutable shared globals, initialized from the original initialized DS image; provides save-state pack/unpack and event-threshold helpers. |
+| `UGLOBALS.PAS` | shared `DS` | Empty compatibility unit. The shared data now lives in the typed `UD00..UD16` data units, preserving the original `0x1400..0x189E` layout. |
 
 ### Library C implementations and assembly
 
@@ -134,12 +135,14 @@ UFONT is provided in two forms:
   `GRAPH.TPU` implicitly by unit name, with its runtime disassembled in
   `bgi/BGI.ASM`.
 
-`UGLOBALS.PAS` provides one canonical storage location for mutable data-segment
-variables shared by multiple original modules.  Each unit declares its original
-DS variables as `absolute` aliases to `UGlobals.G_XXXX`; the original initialized
-DS image (`0x0000..0x13FF`) seeds that storage at unit initialization.
-`UGlobals.PackState` / `UnpackState` preserve the original `0x1588` 143-byte
-save-state overlay, and `SetThreshold` preserves the `EventThreshold` overlay.
+The shared data segment is split into typed data-only units `UD00..UD16`,
+each covering one pad-delimited block of the original `0x1400..0x189E`
+range.  The game units alias their variables directly to those data units;
+`UGLOBALS.PAS` is now an empty compatibility unit.  The data units carry
+0 bytes of code, so the main `uses` list can place them after the libraries
+and before the game code units without shifting the code segments.  The
+original `0x1588` save-state overlay and `0x161A` threshold overlay are
+preserved by the data-unit declarations.
 
 ## Building `OREGON.EXE`
 
@@ -269,6 +272,10 @@ After Step 2 has produced the library `.TPU` files, compile the non-library
 base units in this order:
 
 ```bat
+TPC UTYPES.PAS
+TPC UD00.PAS
+...
+TPC UD16.PAS
 TPC UGlobals.PAS
 TPC USOUND.PAS
 ```
@@ -300,7 +307,6 @@ and recompile `UUI.PAS`.
 
 ```bat
 TPC UARRIVAL.PAS
-TPC UHUNTD.PAS
 TPC UHUNT.PAS
 TPC URIVER.PAS
 TPC USETUP.PAS
@@ -316,11 +322,13 @@ TPC OREGON.PAS /GP
 when compiling `OREGON.PAS`.  There are **no TPC command-line switches** for the
 units; only the main program uses `/GP` to emit the map.
 
-`UHUNTD.PAS` is the data-only companion to `UHUNT` (0 code, 16 bytes data).
-It is compiled before `UHUNT.PAS`, and the main `uses` list places it after
-`UGlobals` so the four image pointers land at `DS:0x1400` without shifting the
-code segments.  The resulting executable is byte-identical to the pre-split
-build.
+The shared data segment is split into typed data units `UD00..UD16`
+(0 bytes of code each), with `UTYPES.PAS` supplying the record types.  They
+are compiled before `UGlobals`; `UGlobals` is now an empty compatibility unit.
+The main `uses` list places the data units after the libraries and before the
+game code units, in reverse target order, so their pad-delimited blocks land
+at `DS:0x1400..0x189E` without shifting the code segments.  The resulting
+executable is byte-identical to the pre-split build.
 
 ### Complete `BUILD.BAT`
 
@@ -440,9 +448,9 @@ layout, including `OREGON` (`0x319`), `USAVE` (`0x2C5`), `USETUP` (`0x22BB`),
 `UTRAVEL` (`0x40F7`), `URIVER` (`0x1C3B`), `UHUNT` (`0x1C7E`), `UARRIVAL`
 (`0x431A`), `UMGMT` (`0x06A6`), `ULEARN` (`0x06FE`), `UOPTIONS` (`0x114D`),
 `UIMAGE` (`0x045E`), `UUI` (`0x47C5`), `UFONT.ASM` (`0x321E` including the
-TP5 stub), and `UPCXASM.ASM` (`0x4B2A`).  The `UGLOBALS` unit is a
-reconstruction-only storage declaration with no code; it aliases the original
-shared data-segment addresses.
+TP5 stub), and `UPCXASM.ASM` (`0x4B2A`).  `UGLOBALS` is now an empty
+compatibility unit; the shared storage lives in the typed `UD00..UD16` data
+units, which reproduce the original data-segment addresses.
 
 - **UMEM helper object:** the default prebuilt TPU and `/ASM` rebuilt TPU
   use the byte-exact `umem/UMEM.ASM` object matching the original `0x94` bytes;

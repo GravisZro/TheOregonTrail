@@ -8,7 +8,8 @@ procedure ShowTopTenScreen;
 
 implementation
 
-uses UPCX, Crt, Graph, UUI, UGlobals;
+uses UPCX, Crt, Graph, UUI, UGlobals, UD02, UD09, UD00, UD01, UD03, UD04, UD05, UD06, UD07, UD08,
+  UD10, UD11, UD12, UD13, UD14, UD15, UD16;
 
 const
   TopTenTitle = 'The Oregon Top Ten';
@@ -37,10 +38,10 @@ const
     ' Oregon\as a carpenter, and triple\points for arriving as a farmer.';
 
 var
-  QuitRequested: Byte absolute UGlobals.G_1520;
-  Answer: string absolute UGlobals.G_141A;
-  CursorX: Word absolute UGlobals.G_157A;
-  CursorY: Word absolute UGlobals.G_157C;
+  QuitRequested: Byte absolute UD02.D_G_1520;
+  Answer: string absolute UD02.D_G_141A;
+  CursorX: Word absolute UD09.D_G_157A;
+  CursorY: Word absolute UD09.D_G_157C;
   ScreenMargin: Word absolute UPCX.G_06A0;
   HeaderTop: Word absolute UPCX.G_069E;
 

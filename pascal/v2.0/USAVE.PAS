@@ -9,7 +9,7 @@ procedure SaveGame;
 
 implementation
 
-uses UPCX, Crt, Graph, UUI, UGlobals;
+uses UPCX, Crt, Graph, UUI, UGlobals, UD02, UD09;
 
 const
   LeavingTitle = 'Leaving the Oregon Trail';
@@ -22,11 +22,11 @@ const
   GameSaved = 'Your game has been saved.';
 
 var
-  QuitRequested: Byte absolute UGlobals.G_1520;
-  Answer: string absolute UGlobals.G_141A;
+  QuitRequested: Byte absolute UD02.D_G_1520;
+  Answer: string absolute UD02.D_G_141A;
   ScreenMargin: Word absolute UPCX.G_06A0;
   HeaderTop: Word absolute UPCX.G_069E;
-  CurrentSaveRecord: TSaveRecord absolute UGlobals.G_1588;
+  CurrentSaveRecord: TSaveRecord absolute UD09.D_G_1588;
 
 { 0x0CDB0:0x00DF }
 procedure SaveGame;

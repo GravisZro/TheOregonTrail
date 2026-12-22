@@ -585,3 +585,30 @@ but it cannot move them ahead of the already-linked library BSS.  Reaching
 - keeping `UGLOBALS` for the shared storage.
 
 This is the current stopping point for the full `UGLOBALS` removal.
+
+### Final result: pad-delimited typed data units
+
+The alignment problem was the block segmentation, not the linker.  Splitting
+the data units at the original `Pad_XXXX` boundaries, using typed variables
+and `{$A-}` in every data unit, and placing the data units after the
+libraries but before the game code units gives the target layout exactly:
+
+```text
+D_G_1400 0x1400
+D_G_1410 0x1410
+D_G_1412 0x1412
+D_G_141A 0x141A
+...
+D_G_189C 0x189C
+```
+
+There are 17 pad-delimited data units (`UD00..UD16`), each with 0 bytes of
+code, plus `UTypes.PAS` for the shared record types.  The resulting
+`OREGON.EXE` has the same SHA-256 as the pre-split build:
+
+```text
+7f40be44edcf6706923bd3cdddd5c96cb2e50b7183f3bc68e1d6635edc877fb2
+```
+
+`UGLOBALS.PAS` is now an empty compatibility unit; all shared storage lives
+in the typed data units.

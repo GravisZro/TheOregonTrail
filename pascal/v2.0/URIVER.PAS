@@ -10,7 +10,7 @@ procedure RiverCrossing;
 
 implementation
 
-uses UPCX, Crt, Graph, UUI, UImage, UGlobals;
+uses UPCX, Crt, Graph, UUI, UImage, UGlobals, UD02, UD07, UD09, UD10, UD12, UD15;
 
 type
   TClipRect = UImage.TClipRect;
@@ -88,20 +88,20 @@ var
   { Shared data-segment variables used by this unit. }
   ScreenMargin: Word absolute UPCX.G_06A0;
   HeaderTop: Word absolute UPCX.G_069E;
-  QuitRequested: Byte absolute UGlobals.G_1520;
-  Answer: string absolute UGlobals.G_141A;
-  MenuChoice: Word absolute UGlobals.G_1570;
-  CursorX: Word absolute UGlobals.G_157A;
-  CursorY: Word absolute UGlobals.G_157C;
-  CurrentLandmark: Word absolute UGlobals.G_15EA;
-  RiverVariation: Real absolute UGlobals.G_15EC;
-  WaitAbortFlag: Byte absolute UGlobals.G_1586;
-  ClothingCount: Byte absolute UGlobals.G_15CC;
-  Money: Real absolute UGlobals.G_15D2;
-  DrownedCount: Word absolute UGlobals.G_177A;
-  GraphicsColourFlag: Byte absolute UGlobals.G_179A;
-  TravelProgressFlag: Word absolute UGlobals.G_160D;
-  TravelEventFlag: Byte absolute UGlobals.G_1729;
+  QuitRequested: Byte absolute UD02.D_G_1520;
+  Answer: string absolute UD02.D_G_141A;
+  MenuChoice: Word absolute UD07.D_G_1570;
+  CursorX: Word absolute UD09.D_G_157A;
+  CursorY: Word absolute UD09.D_G_157C;
+  CurrentLandmark: Word absolute UD09.D_G_15EA;
+  RiverVariation: Real absolute UD09.D_G_15EC;
+  WaitAbortFlag: Byte absolute UD09.D_G_1586;
+  ClothingCount: Byte absolute UD09.D_G_15CC;
+  Money: Real absolute UD09.D_G_15D2;
+  DrownedCount: Word absolute UD12.D_G_177A;
+  GraphicsColourFlag: Byte absolute UD15.D_G_179A;
+  TravelProgressFlag: Word absolute UD09.D_G_160D;
+  TravelEventFlag: Byte absolute UD10.D_G_1729;
   LocationPrompt: string absolute UPCX.G_0684;
 
 procedure RiverCrossing;

@@ -9,7 +9,7 @@ procedure HuntForFood;
 
 implementation
 
-uses UPCX, Crt, Graph, UUI, UImage, UMem, UGlobals, UHUNTD;
+uses UPCX, Crt, Graph, UUI, UImage, UMem, UGlobals, UD00, UD02, UD03, UD09, UD10;
 
 type
   TPosition = record
@@ -61,18 +61,22 @@ var
   PressSpaceText: string[27] absolute UPCX.G_0664;
   { Shared data-segment variables used by this unit. }
   ScreenMargin: Word absolute UPCX.G_06A0;
-  Answer: string absolute UGlobals.G_141A;
-  SoundFlag: Byte absolute UGlobals.G_1410;
-  QuitRequested: Byte absolute UGlobals.G_1520;
-  CurrentLandmark: Integer absolute UGlobals.G_15EA;
-  Region: Byte absolute UGlobals.G_172C;
-  FoodTotal: Integer absolute UGlobals.G_15CA;
-  Ammo: Integer absolute UGlobals.G_15CD;
-  TimerTicks: LongInt absolute UGlobals.G_153E;
-  SoundPtrA: Pointer absolute UGlobals.G_153A;
-  SoundPtrB: Pointer absolute UGlobals.G_1536;
-  Flag154B: Byte absolute UGlobals.G_154B;
-  Flag154C: Byte absolute UGlobals.G_154C;
+  Answer: string absolute UD02.D_G_141A;
+  SoundFlag: Byte absolute UD00.D_G_1410;
+  QuitRequested: Byte absolute UD02.D_G_1520;
+  CurrentLandmark: Integer absolute UD09.D_G_15EA;
+  Region: Byte absolute UD10.D_G_172C;
+  FoodTotal: Integer absolute UD09.D_G_15CA;
+  Ammo: Integer absolute UD09.D_G_15CD;
+  TimerTicks: LongInt absolute UD03.D_G_153E;
+  SoundPtrA: Pointer absolute UD03.D_G_153A;
+  SoundPtrB: Pointer absolute UD03.D_G_1536;
+  Flag154B: Byte absolute UD03.D_G_154B;
+  Flag154C: Byte absolute UD03.D_G_154C;
+  HunterImage: Pointer absolute UD00.D_G_1400;
+  TerrainImage: Pointer absolute UD00.D_G_1404;
+  AnimalsImage: Pointer absolute UD00.D_G_1408;
+  SuppliesImage: Pointer absolute UD00.D_G_140C;
 
 procedure HuntForFood;
 var

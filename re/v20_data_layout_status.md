@@ -162,22 +162,15 @@ was unchanged, the data offsets were unchanged, and `OREGON.EXE` was
 `pascal/v2.0/` and built by `BUILD.BAT`; this is the path to removing
 `UGLOBALS` without changing either layout.
 
-A full 22-block split was also attempted.  Typed data units (with a shared
-`UTypes` unit) fixed TP5 error 136 once the importing unit also `uses` the
-data unit directly, and the full build linked.  The data offsets were still
-wrong, however: the data units are used by many code units, so their link
-order is determined by those `uses` clauses rather than solely by the main
-program's data-unit order.
+The final split uses typed, pad-delimited data units.  Splitting at the
+original `Pad_XXXX` boundaries, adding `{$A-}` to every data unit, and
+placing the data units after the libraries but before the game code units
+reproduces every `G_XXXX` offset exactly.  The resulting `OREGON.EXE` is
+byte-identical to the pre-split build (same SHA-256).
 
-The UHUNT split remains correct because `UHUNTD` is used by only one code
-unit and the main program.
-
-Modifying the code-unit `uses` clauses does control the data units' relative
-order: listing them in `UUI`'s interface uses in reverse target order produced
-the correct relative order.  They still started at `0x34C6` rather than
-`0x1400`, because the code units' own local data blocks (UUI 110 bytes,
-UTRAVEL 6 bytes, etc.) came first.  Moving those local blocks into data units
-as well, leaving the code units with 0 data, is the remaining step.
+There are 17 data units (`UD00..UD16`, 0 bytes of code each) and
+`UTypes.PAS` for the shared record types.  `UGLOBALS.PAS` is now an empty
+compatibility unit; the shared storage lives in the data units.
 
 ## Why this is a useful first step
 
