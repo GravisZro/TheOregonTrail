@@ -1,11 +1,11 @@
-#include "pascal/usetup.h"
+#include "usetup.h"
 
 #include <chrono>
 #include <cstdint>
 #include <random>
 
-#include "globals.h"
-#include "render.h"
+#include "lib/globals.h"
+#include "lib/render.h"
 
 namespace usetup
 {

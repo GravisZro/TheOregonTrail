@@ -16,6 +16,8 @@
 #include <algorithm>
 #include <string>
 
+#include "lib/real48.h"
+
 namespace pascal
 {
 
@@ -26,7 +28,7 @@ using Integer = int16_t;
 using LongInt = int32_t;
 using Boolean = bool;
 using Char = char;
-using Real = double;
+using Real = Real48;
 using Pointer = void*;
 
 // Turbo Pascal record with four Integer fields.  Some units spell the fields

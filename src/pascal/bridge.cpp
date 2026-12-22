@@ -1,4 +1,4 @@
-#include "pascal/bridge.h"
+#include "bridge.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -6,15 +6,70 @@
 #include <string>
 #include <vector>
 
-#include "asset_loader.h"
-#include "assets_data.h"
-#include "globals.h"
-#include "render.h"
-#include "sound.h"
-#include "helpers.h"
+#include "lib/asset_loader.h"
+#include "lib/assets_data.h"
+#include "lib/globals.h"
+#include "lib/render.h"
+#include "lib/sound.h"
+#include "lib/helpers.h"
 #include <SDL.h>
 
-int mapHuntingKey(SDL_Keycode k);
+
+int mapHuntingKey(SDL_Keycode k)
+{
+  switch (k)
+  {
+    case SDLK_RETURN:
+    case SDLK_KP_ENTER:
+      return 0x0d;
+    case SDLK_SPACE:
+      return 0x20;
+    case SDLK_COMMA:
+      return 0x2c;
+    case SDLK_PERIOD:
+      return 0x2e;
+    case SDLK_UP:
+      return 0xc8;
+    case SDLK_HOME:
+      return 0xc7;
+    case SDLK_PAGEUP:
+      return 0xc9;
+    case SDLK_LEFT:
+      return 0xcb;
+    case SDLK_RIGHT:
+      return 0xcd;
+    case SDLK_END:
+      return 0xcf;
+    case SDLK_DOWN:
+      return 0xd0;
+    case SDLK_PAGEDOWN:
+      return 0xd1;
+    case SDLK_KP_1:
+      return '1';
+    case SDLK_KP_2:
+      return '2';
+    case SDLK_KP_3:
+      return '3';
+    case SDLK_KP_4:
+      return '4';
+    case SDLK_p:
+      return 0x10;
+    case SDLK_KP_5:
+      return '5';
+    case SDLK_KP_6:
+      return '6';
+    case SDLK_KP_7:
+      return '7';
+    case SDLK_KP_8:
+      return '8';
+    case SDLK_KP_9:
+      return '9';
+    default:
+      if (k >= '1' && k <= '9')
+        return static_cast<int>(k);
+      return 0;
+  }
+}
 
 namespace
 {

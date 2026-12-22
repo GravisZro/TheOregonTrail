@@ -1,6 +1,6 @@
-#include "pascal/uriver.h"
+#include "uriver.h"
 
-#include "globals.h"
+#include "lib/globals.h"
 
 namespace uriver
 {

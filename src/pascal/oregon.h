@@ -4,9 +4,9 @@
 // 0x00000).  The begin/end body becomes oregon::main(); the unit keeps the
 // Pascal uses order and the shared data-segment aliases.
 
-#include "pascal/bridge.h"
-#include "pascal/uui.h"
-#include "pascal/uimage.h"
+#include "bridge.h"
+#include "uui.h"
+#include "uimage.h"
 
 namespace oregon
 {

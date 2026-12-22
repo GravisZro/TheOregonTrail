@@ -4,7 +4,7 @@
 // The unit is a namespace, the records and globals keep their Pascal names,
 // and the PCX/archive entry points map onto the SDL asset/render backend.
 
-#include "pascal/bridge.h"
+#include "bridge.h"
 
 namespace uimage
 {

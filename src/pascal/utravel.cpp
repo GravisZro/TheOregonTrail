@@ -1,15 +1,15 @@
-#include "pascal/utravel.h"
+#include "utravel.h"
 
 #include <fstream>
 #include <string>
 #include <vector>
 
-#include "asset_loader.h"
-#include "globals.h"
-#include "pascal/uarrival.h"
-#include "pascal/uhunt.h"
-#include "pascal/uriver.h"
-#include "render.h"
+#include "lib/asset_loader.h"
+#include "lib/globals.h"
+#include "uarrival.h"
+#include "uhunt.h"
+#include "uriver.h"
+#include "lib/render.h"
 
 namespace utravel
 {

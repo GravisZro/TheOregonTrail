@@ -1,5 +1,5 @@
-#include "pascal/uui.h"
-#include "pascal/uimage.h"
+#include "uui.h"
+#include "uimage.h"
 
 #include <algorithm>
 #include <array>
@@ -11,10 +11,10 @@
 #include <string>
 #include <vector>
 
-#include "asset_loader.h"
-#include "globals.h"
-#include "render.h"
-#include "save_format.h"
+#include "lib/asset_loader.h"
+#include "lib/globals.h"
+#include "lib/render.h"
+#include "lib/save_format.h"
 
 namespace uui
 {

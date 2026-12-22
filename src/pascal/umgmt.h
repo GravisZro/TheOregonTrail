@@ -3,7 +3,7 @@
 // Direct C++ translation of pascal/v2.0/UMGMT.PAS (image 0x0C000).
 // The Oregon Top Ten display and the "how points are earned" pages.
 
-#include "pascal/bridge.h"
+#include "bridge.h"
 
 namespace umgmt
 {

@@ -1,4 +1,4 @@
-#include "pascal/oregon.h"
+#include "oregon.h"
 
 // uses
 //   Crt, Graph, UMem, UPCX, UFont, UUI, UImage, UOptions, USetup,

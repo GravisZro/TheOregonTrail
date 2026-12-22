@@ -3,7 +3,7 @@
 // Direct C++ translation of pascal/v2.0/ULEARN.PAS (image 0x0C6B0).
 // "Learn about the trail" text pages shown from the options screen.
 
-#include "pascal/bridge.h"
+#include "bridge.h"
 
 namespace ulearn
 {

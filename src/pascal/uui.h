@@ -9,7 +9,7 @@
 // file helpers.  The bodies live in uui.cpp and use render:: / assets / sound
 // directly (the stopgap uui:: definitions in bridge.cpp are replaced).
 
-#include "pascal/bridge.h"
+#include "bridge.h"
 
 namespace uui
 {

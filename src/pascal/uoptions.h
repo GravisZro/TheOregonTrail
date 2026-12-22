@@ -4,8 +4,8 @@
 // Management Options: erase Top Ten, erase tombstones, erase saved games,
 // joystick toggle and calibration.
 
-#include "pascal/bridge.h"
-#include "pascal/uui.h"
+#include "bridge.h"
+#include "uui.h"
 
 namespace uoptions
 {

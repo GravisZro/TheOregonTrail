@@ -1,6 +1,6 @@
 // Generated from UGLOBALS.PAS; do not edit by hand.
 #pragma once
-#include "pascal/ds.h"
+#include "ds.h"
 
 namespace pascal { namespace uglobals {
 

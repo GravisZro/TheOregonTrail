@@ -88,10 +88,12 @@ emulator.
     `pascal/v2.0/*.PAS` unit, the same records, fields, variable and procedure
     names and the same control flow, a `pascal::String<N>` short-string type,
     and a shared DS overlay generated from the original data layout.  The
-    library units are pragmatic SDL/asset shims.  Run
-    `OT_PASCAL=1 ./oregontrail` to exercise the translated `oregon::main()`;
-    the default path remains the behavioural SDL reconstruction while the
-    migration completes.  See `src/pascal/README.md`.
+    library units are pragmatic SDL/asset shims.  The tree is self-contained
+    (its reused backend lives in `src/pascal/lib/`), and builds the
+    `oregontrail_pascal` executable, which runs the translated
+    `oregon::main()`; the default `oregontrail` path remains the behavioural
+    SDL reconstruction while the migration completes.  See
+    `src/pascal/README.md`.
 - `tests/` — C++ core unit tests (`probe.cpp`), C++ parity tests using
   libunicorn directly (`parity_test.cpp`, `/usr/include/unicorn/x86.h`), and
   the complete assembly-to-C++ coverage auditor (`audit_test.cpp`).

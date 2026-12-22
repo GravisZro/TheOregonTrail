@@ -1,13 +1,13 @@
-#include "pascal/uimage.h"
+#include "uimage.h"
 
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
 
-#include "asset_loader.h"
-#include "globals.h"
-#include "render.h"
+#include "lib/asset_loader.h"
+#include "lib/globals.h"
+#include "lib/render.h"
 
 namespace uimage
 {

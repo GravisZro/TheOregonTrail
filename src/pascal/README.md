@@ -16,6 +16,8 @@ names.  This is deliberately different from the older behavioural
 | `upcx_globals.h` | Generated `G_XXXX` aliases for the `UPCX.PAS` initialised data |
 | `bridge.h`, `bridge.cpp` | Pascal-named library backends (`graph`, `crt`, `umem`) over the SDL/asset runtime |
 | `uimage.h`, `uimage.cpp` | Translated `UIMAGE` wrapper over the asset/render backend (library substitute) |
+| `lib/` | Self-contained copies of the reused SDL/asset/save/sound/Real48 backend (asset loader, assets data, save formats, renderer, OPL sound, helpers, minimal `Game`/PRNG) |
+| `main.cpp` | Entry point for the self-contained `oregontrail_pascal` executable |
 | `TRANSLATION.md` | The rules used for every unit translation |
 
 ## Units
@@ -35,9 +37,18 @@ names.  This is deliberately different from the older behavioural
 | `UIMAGE.PAS` | `uimage` | translated |
 | `OREGON.PAS` | `oregon` | translated |
 
-The old behavioural modules in `src/*.cpp` remain for the SDL app and the
-parity tests until the app is switched over.  `pascal::ds::init()` is called
-from `main.cpp` so the translated units see the original initialised data.
+This tree is self-contained: it includes only `src/pascal/` headers and the
+local `src/pascal/lib/` copies; it does not reference any `src/*.cpp` or
+`src/*.h` file.  `main.cpp` calls `pascal::ds::init()` and then
+`oregon::main()`.
+
+The old behavioural modules in `src/*.cpp` remain for the default SDL app and
+the parity tests.  Build the Pascal-mirroring executable with:
+
+```sh
+cmake --build build --target oregontrail_pascal
+./build/oregontrail_pascal
+```
 
 ## Library substitutes
 

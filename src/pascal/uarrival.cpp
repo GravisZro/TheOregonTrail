@@ -1,12 +1,12 @@
-#include "pascal/uarrival.h"
+#include "uarrival.h"
 
 #include <cstdlib>
 #include <fstream>
 #include <string>
 
-#include "game.h"
-#include "globals.h"
-#include "render.h"
+#include "lib/game.h"
+#include "lib/globals.h"
+#include "lib/render.h"
 
 namespace uarrival
 {

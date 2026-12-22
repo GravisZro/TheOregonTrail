@@ -4,8 +4,8 @@
 // The unit is a namespace, the records and globals keep their Pascal names,
 // and the nested procedures are lambdas capturing the same locals.
 
-#include "pascal/bridge.h"
-#include "pascal/uui.h"
+#include "bridge.h"
+#include "uui.h"
 
 namespace utravel
 {

@@ -5,9 +5,9 @@
 // UImage.DrawImage, ...) over the SDL/asset backend.  The game units are
 // translated one-for-one from pascal/v2.0/*.PAS and call these directly.
 
-#include "pascal/pascal.h"
-#include "pascal/uglobals.h"
-#include "pascal/upcx_globals.h"
+#include "pascal.h"
+#include "uglobals.h"
+#include "upcx_globals.h"
 
 namespace uui
 {

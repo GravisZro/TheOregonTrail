@@ -84,6 +84,17 @@ add_library(ot_app STATIC
     src/uhunt.cpp
     src/sound.h
     src/sound.cpp
+)
+target_include_directories(ot_app PUBLIC src src/nuked ${SDL2_INCLUDE_DIRS})
+target_compile_definitions(ot_app PRIVATE OT_APP_ONLY)
+target_link_libraries(ot_app PUBLIC ot_core ${SDL2_LIBRARIES})
+target_link_directories(ot_app PUBLIC ${SDL2_LIBRARY_DIRS})
+target_compile_options(ot_app PUBLIC ${SDL2_CFLAGS_OTHER})
+
+# Self-contained Pascal-mirroring implementation: src/pascal and its local
+# copies of the SDL/asset/save/sound backend (src/pascal/lib).  It does not
+# reference any src/ translation unit.
+add_library(ot_pascal STATIC
     src/pascal/pascal.h
     src/pascal/ds.h
     src/pascal/ds.cpp
@@ -91,6 +102,7 @@ add_library(ot_app STATIC
     src/pascal/upcx_globals.h
     src/pascal/bridge.h
     src/pascal/bridge.cpp
+    src/pascal/app_helpers.h
     src/pascal/uhunt.h
     src/pascal/uhunt.cpp
     src/pascal/uimage.h
@@ -115,12 +127,38 @@ add_library(ot_app STATIC
     src/pascal/utravel.cpp
     src/pascal/oregon.h
     src/pascal/oregon.cpp
+    src/pascal/lib/real48.h
+    src/pascal/lib/real48.cpp
+    src/pascal/lib/asset_loader.h
+    src/pascal/lib/asset_loader.cpp
+    src/pascal/lib/assets_data.h
+    src/pascal/lib/assets_data.cpp
+    src/pascal/lib/save_format.h
+    src/pascal/lib/save_format.cpp
+    src/pascal/lib/game_data.h
+    src/pascal/lib/game.h
+    src/pascal/lib/game.cpp
+    src/pascal/lib/globals.h
+    src/pascal/lib/globals.cpp
+    src/pascal/lib/render.h
+    src/pascal/lib/render.cpp
+    src/pascal/lib/sound.h
+    src/pascal/lib/sound.cpp
+    src/pascal/lib/opl_emu.h
+    src/pascal/lib/opl_emu.cpp
+    src/pascal/lib/helpers.h
+    src/pascal/lib/helpers.cpp
+    src/pascal/lib/nuked/opl3.c
+    src/pascal/lib/nuked/opl3.h
+    src/pascal/lib/nuked/wf_rom.h
 )
-target_include_directories(ot_app PUBLIC src src/nuked ${SDL2_INCLUDE_DIRS})
-target_compile_definitions(ot_app PRIVATE OT_APP_ONLY)
-target_link_libraries(ot_app PUBLIC ot_core ${SDL2_LIBRARIES})
-target_link_directories(ot_app PUBLIC ${SDL2_LIBRARY_DIRS})
-target_compile_options(ot_app PUBLIC ${SDL2_CFLAGS_OTHER})
+target_include_directories(ot_pascal PUBLIC src/pascal src/pascal/lib src/pascal/lib/nuked ${SDL2_INCLUDE_DIRS})
+target_link_libraries(ot_pascal PUBLIC ${SDL2_LIBRARIES})
+target_link_directories(ot_pascal PUBLIC ${SDL2_LIBRARY_DIRS})
+target_compile_options(ot_pascal PUBLIC ${SDL2_CFLAGS_OTHER})
+
+add_executable(oregontrail_pascal src/pascal/main.cpp)
+target_link_libraries(oregontrail_pascal PRIVATE ot_pascal)
 
 add_executable(oregontrail
     src/main.h

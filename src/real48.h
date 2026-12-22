@@ -12,6 +12,36 @@ struct Real48
 {
   uint8_t b[6] {};
 
+  // Drop-in arithmetic/comparison behaviour: Real48 converts to double for
+  // expressions and back on assignment, while the 6-byte Turbo Pascal layout
+  // (and the exact add/sub/mul/div helpers) remain available.
+  Real48() = default;
+  Real48(int v)
+  {
+    *this = fromInt(v);
+  }
+  Real48(long v)
+  {
+    *this = fromInt(static_cast<int32_t>(v));
+  }
+  Real48(unsigned v)
+  {
+    *this = fromInt(static_cast<int32_t>(v));
+  }
+  Real48(double v)
+  {
+    *this = fromDouble(v);
+  }
+  Real48(float v)
+  {
+    *this = fromDouble(static_cast<double>(v));
+  }
+
+  operator double() const
+  {
+    return toDouble();
+  }
+
   static Real48 zero()
   {
     return Real48 {};
@@ -47,17 +77,6 @@ struct Real48
   static Real48 div(const Real48& a, const Real48& b);
   static int compare(const Real48& a, const Real48& b);
 
-  bool operator==(const Real48& o) const
-  {
-    for (int i = 0; i < 6; ++i)
-      if (b[i] != o.b[i])
-        return false;
-    return true;
-  }
-  bool operator!=(const Real48& o) const
-  {
-    return !(*this == o);
-  }
 };
 
 // Parse/encode the little-endian 6-byte representation from a buffer.

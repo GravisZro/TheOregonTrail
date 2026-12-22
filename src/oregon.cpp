@@ -11,8 +11,6 @@
 #include "usetup.h"
 #include "uui.h"
 #include "globals.h"
-#include "pascal/oregon.h"
-#include <cstdlib>
 
 void soundToggleScreen()
 {
@@ -195,14 +193,6 @@ int run(bool cgaStartup)
     auto joycal = savefmt::readJoycal("JOYCAL.REC");
     joystickOn = joycal[8] != 0;
     render::joystickLoadCalibration(joycal);
-  }
-  if (std::getenv("OT_PASCAL") != nullptr)
-  {
-    // Pascal-mirroring implementation (src/pascal/oregon.cpp).
-    oregon::main();
-    sound.shutdown();
-    render::shutdown();
-    return 0;
   }
   mainMenuLoop();
   sound.shutdown();

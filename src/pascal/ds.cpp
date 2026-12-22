@@ -1,5 +1,5 @@
 // Generated from re/oregon_unpacked.bin DATA segment; do not edit by hand.
-#include "pascal/ds.h"
+#include "ds.h"
 
 namespace pascal { namespace ds {
 

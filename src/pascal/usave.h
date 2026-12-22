@@ -4,8 +4,8 @@
 // Save-game flow: confirm saving, find a free slot (or erase another
 // game), copy the current game record, and write GAMES.REC.
 
-#include "pascal/bridge.h"
-#include "pascal/uui.h"
+#include "bridge.h"
+#include "uui.h"
 
 namespace usave
 {
