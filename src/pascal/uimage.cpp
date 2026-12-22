@@ -267,6 +267,24 @@ void InitialiseGraphics()
 // { 0x14C60:0x021A }
 void LoadAndShowImage(const string& FileName, Integer X, Integer Y)
 {
+  // The startup logo is a standalone resource, not a PCL archive member.
+  if (FileName == "LOGO.256")
+  {
+    render::setPalette(&assets.palette());
+    render::clear(0);
+    render::drawRawOpaque(assets.logo(), assets.logoWidth(), assets.logoHeight(), X, Y);
+    render::present();
+    return;
+  }
+  if (FileName == "LOGO.004")
+  {
+    render::setPalette(&assets.cgaPalette());
+    render::clear(0);
+    render::drawRawOpaque(assets.logo004(), assets.logoWidth(), assets.logoHeight(), X, Y);
+    render::present();
+    return;
+  }
+
   TPCXHeader Header;         // bp-0x180
   Integer ResultCode;        // bp-0x182
   Pointer ImageData;         // bp-0x186

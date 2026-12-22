@@ -1,4 +1,5 @@
 #include "oregon.h"
+#include "lib/render.h"
 
 // uses
 //   Crt, Graph, UMem, UPCX, UFont, UUI, UImage, UOptions, USetup,
@@ -59,6 +60,8 @@ void main()
   uui::ShowLogo();
   do
   {
+    if (render::quit)
+      break;
     QuitRequested = 0;
     EscapeCount = 0;
 
@@ -73,6 +76,8 @@ void main()
 
     crt::GotoXY(0x1A, 0x13);
     ReadInput(1, 1, ChoiceChars, Answer);
+    if (render::quit)
+      break;
     if (Length(Answer) > 0)
       Choice = static_cast<Word>(ParseChoice(Answer));
     else

@@ -101,9 +101,8 @@ void LoadImage(const string& FileName, Pointer& Image)
 
 void LoadAndShowImage(const string& FileName, int X, int Y)
 {
-  const IndexedImage* Img = ImageFromName(FileName);
-  if (Img)
-    render::drawImage(Img, X, Y);
+  // Delegate to UImage so standalone resources such as LOGO.256 are handled.
+  uimage::LoadAndShowImage(FileName, static_cast<Integer>(X), static_cast<Integer>(Y));
 }
 
 // The original ImageSize / GetImage / PutImage primitives.  The image is
@@ -690,12 +689,26 @@ void ReadInput(int a, int b, const string& Choices, string& S)
 
   ExpandChoices();
   SetTextPos(SaveX, SaveY);
+  if (render::quit)
+  {
+    GameQuitFlag = true;
+    S = "";
+    InputResult = 0;
+    return;
+  }
   NoEcho = Ord(b == 0);
   if (NoEcho == 0)
     DrawFontText("_");
   S = "";
   PrevKey = 0;
 NextInput:
+  if (render::quit)
+  {
+    GameQuitFlag = true;
+    S = "";
+    InputResult = 0;
+    return;
+  }
   Key = static_cast<Byte>(ReadKeyRaw());
   if (Chr(Key) == Chr(SoundKey))
   {
@@ -791,7 +804,7 @@ void DrawFontText(const string& S)
   Word R;
   R = 0;
   (void)R;
-  render::text(TextCursorX, TextCursorY + 6, S.toStd(), gTextForeground, gTextBackground);
+  render::text(TextCursorX, TextCursorY, S.toStd(), gTextForeground, gTextBackground);
   TextCursorX = static_cast<Word>(TextCursorX + StrLen(S) * 8);
 }
 
@@ -2157,6 +2170,8 @@ void ShowLogo()
   EndPtr = static_cast<LongInt>(TimerCounter + 100);
   do
   {
+    if (render::quit)
+      return;
   } while (!(KeyPressedRaw() || (TimerCounter >= EndPtr)));
   umem::SetInterruptVector(0x1C, OldTimerVector);
 }

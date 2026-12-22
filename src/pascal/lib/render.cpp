@@ -952,6 +952,11 @@ bool init(const Palette* p, const BitmapFont* f)
       return;
     if (e.type == SDL_WINDOWEVENT)
     {
+      if (e.window.event == SDL_WINDOWEVENT_CLOSE)
+      {
+        quit = true;
+        return;
+      }
       if (e.window.event == SDL_WINDOWEVENT_EXPOSED || e.window.event == SDL_WINDOWEVENT_SHOWN ||
           e.window.event == SDL_WINDOWEVENT_RESTORED || e.window.event == SDL_WINDOWEVENT_SIZE_CHANGED)
       {
