@@ -170,9 +170,14 @@ order is determined by those `uses` clauses rather than solely by the main
 program's data-unit order.
 
 The UHUNT split remains correct because `UHUNTD` is used by only one code
-unit and the main program.  Fully removing `UGLOBALS` needs a way to isolate
-data units from code-unit `uses` (accessor procedures), a linker-list patch,
-or a hybrid that keeps the widely shared storage in `UGLOBALS`.
+unit and the main program.
+
+Modifying the code-unit `uses` clauses does control the data units' relative
+order: listing them in `UUI`'s interface uses in reverse target order produced
+the correct relative order.  They still started at `0x34C6` rather than
+`0x1400`, because the code units' own local data blocks (UUI 110 bytes,
+UTRAVEL 6 bytes, etc.) came first.  Moving those local blocks into data units
+as well, leaving the code units with 0 data, is the remaining step.
 
 ## Why this is a useful first step
 

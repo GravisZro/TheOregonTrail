@@ -545,3 +545,25 @@ The remaining options are:
    or
 3. keep `UGLOBALS` for the shared storage and split only units whose data is
    used by a single code unit.
+
+### Modifying code-unit `uses` clauses
+
+The code-unit `uses` clauses do control the data units' relative order.  By
+listing all data units in `UUI`'s interface `uses` clause in reverse target
+order, the data units came out in the correct **relative** order:
+
+```text
+D_G_1410 0x34C6
+D_G_151A 0x35D0
+D_G_151C 0x35D2
+...
+```
+
+but they started at `0x34C6` instead of `0x1400`, after the code units'
+own local data blocks (`UUI` 110 bytes, `UTRAVEL` 6 bytes, etc.).
+
+So the remaining requirement is to move the code units' **local** data into
+data units as well, leaving the code units with 0 bytes of data.  Then the
+data units are the only data blocks and the main `uses` order can place them
+at `0x1400`.  The relative order is already controllable through the code
+units' `uses` clauses.
