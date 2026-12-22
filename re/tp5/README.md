@@ -482,3 +482,33 @@ This is the recipe for removing `UGLOBALS`:
 3. put the data units after the code units, in reverse target data order;
 4. compile the data units before the code units that use them;
 5. verify `OREGON.EXE` against the reference after each split.
+
+### Full data-unit experiment and the TP5 alias limit
+
+A full split was attempted: 22 data units (`UD01..UD22`) for the remaining
+blocks, `UGLOBALS` reduced to an empty compatibility unit, and every code
+unit's aliases changed to point directly at the data units.
+
+The build reached `UIMAGE.PAS` and failed with:
+
+```text
+UIMAGE.PAS(67): Error 136: Invalid indirect reference.
+    GraphicsColourFlag := 0;
+```
+
+`GraphicsColourFlag` is an interface variable in `UUI` that is now an
+`absolute` alias to a data-unit byte array.  TP5 allows reading such an
+imported alias but rejects writing through it.  The same pattern would affect
+other shared interface variables.
+
+This is the current blocker for removing `UGLOBALS` completely.  The
+workarounds are:
+
+1. data units declare the **typed** variables (needs a shared type unit so
+   both the data unit and its users see the type), or
+2. keep the interface-shared variables in `UGLOBALS` and split only the
+   implementation-local/shared data, or
+3. expose the data through accessor procedures instead of absolute aliases.
+
+The UHUNT split remains valid and byte-identical; it uses only implementation
+data and does not hit this limit.

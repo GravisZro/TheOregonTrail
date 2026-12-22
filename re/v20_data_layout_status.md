@@ -162,6 +162,12 @@ was unchanged, the data offsets were unchanged, and `OREGON.EXE` was
 `pascal/v2.0/` and built by `BUILD.BAT`; this is the path to removing
 `UGLOBALS` without changing either layout.
 
+A full 22-block split was also attempted.  It reached `UIMAGE.PAS` and
+stopped on TP5 error 136: writing through an imported interface `absolute`
+alias to a data-unit byte array is rejected.  Removing `UGLOBALS` completely
+therefore needs typed data-unit declarations (with a shared type unit),
+accessor procedures, or keeping the interface-shared variables in UGLOBALS.
+
 ## Why this is a useful first step
 
 The reconstructed table gives a complete, contiguous, zero-unknown v2.0
