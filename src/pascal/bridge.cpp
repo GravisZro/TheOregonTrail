@@ -11,7 +11,6 @@
 #include "globals.h"
 #include "render.h"
 #include "sound.h"
-#include "uui.h"
 #include "helpers.h"
 #include <SDL.h>
 
@@ -71,136 +70,7 @@ void syncQuit()
 }
 } // namespace
 
-namespace uui
-{
 
-int RandomInt(Word n)
-{
-  if (n == 0)
-    return 0;
-  return game.rngInt(static_cast<int>(n));
-}
-
-void CenteredText(const string& S, int X, int Y)
-{
-  render::text(X - static_cast<int>(Length(S)) * 4, Y, S.toStd(), 15);
-}
-
-void PascalText(int X, int Y, const string& S, int Color)
-{
-  render::pascalText(X, Y, S.toStd(), Color);
-}
-
-void PascalTextXY(int X, int Y, const string& S, int Color)
-{
-  render::pascalText(X, Y, S.toStd(), Color);
-}
-
-void PascalTextBlock(int X, int Y, const string& S, int Color)
-{
-  render::pascalText(X, Y, S.toStd(), Color);
-}
-
-void ClearRegion(int X1, int Y1, int X2, int Y2)
-{
-  if (X2 < X1 || Y2 < Y1)
-    return;
-  render::fillRect(X1, Y1, X2 - X1 + 1, Y2 - Y1 + 1, 0);
-}
-
-void WaitSpace()
-{
-  ::waitSpacePrompt();
-  syncQuit();
-}
-
-void GetKey(Char& Key)
-{
-  if (gKeyBuffered)
-  {
-    Key = static_cast<Char>(gPendingKey);
-    gKeyBuffered = false;
-  }
-  else
-  {
-    Key = static_cast<Char>(mapKey(static_cast<SDL_Keycode>(render::waitKey())));
-  }
-  syncQuit();
-}
-
-string WrapText(int Width, const string& S)
-{
-  return string(otWrapText(S.toStd(), Width));
-}
-
-void ReadChoice(int MinLen, int MaxLen, const string& Choices, string& Answer)
-{
-  std::string in = ::readMenuInput(gCursorX, gCursorY, Choices.toStd(), false, MaxLen, MinLen);
-  Answer = in;
-  syncQuit();
-}
-
-void ParseChoice(const string& S, int& Choice)
-{
-  int code = 0;
-  Val(S, Choice, code);
-  if (code != 0)
-    Choice = 0;
-}
-
-void InitializeProgram() {}
-void ShutdownProgram() {}
-void HideCursor() {}
-void ShowLogo() {}
-void DrawMainMenu() {}
-void SetTextMode(int) {}
-void LossAnimation()
-{
-  ::lossAnimation();
-}
-int ReadHighScores(int* scores)
-{
-  (void)scores;
-  return 0;
-}
-void WriteHighScores(const int* scores)
-{
-  (void)scores;
-}
-
-} // namespace uui
-
-namespace uimage
-{
-
-void DrawImage(Pointer Image, const TFrameRect& Rect, int X, int Y)
-{
-  const IndexedImage* img = static_cast<const IndexedImage*>(Image);
-  if (!img)
-    return;
-  render::drawSprite(img, Rect.A, Rect.B, Rect.C, Rect.D, X, Y, false);
-}
-
-void LoadImage(const string& FileName, Pointer& Image)
-{
-  Image = const_cast<IndexedImage*>(imageFromName(FileName.toStd()));
-}
-
-void FreeImage(Pointer& Image)
-{
-  Image = nullptr;
-}
-
-void LoadAndShowImage(const string& FileName, int X, int Y)
-{
-  const IndexedImage* img = imageFromName(FileName.toStd());
-  if (img)
-    render::drawImage(img, X, Y);
-}
-
-void InitialiseGraphics() {}
-
-} // namespace uimage
 
 namespace graph
 {

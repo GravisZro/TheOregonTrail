@@ -247,6 +247,11 @@ inline string operator+(const String<N>& a, char b)
 {
   return a + string(b);
 }
+template <std::size_t N>
+inline string operator+(char a, const String<N>& b)
+{
+  return string(a) + b;
+}
 
 // ---------------------------------------------------------------------------
 // Runtime helpers
@@ -291,6 +296,18 @@ template <std::size_t M>
 inline int Pos(const char* sub, const String<M>& s)
 {
   return Pos(string(sub ? sub : ""), s);
+}
+template <std::size_t N>
+inline int Pos(char c, const String<N>& s)
+{
+  for (int i = 1; i <= s.data_[0]; ++i)
+    if (s.data_[i] == static_cast<unsigned char>(c))
+      return i;
+  return 0;
+}
+inline int Pos(char c, const char* s)
+{
+  return Pos(c, string(s ? s : ""));
 }
 
 template <std::size_t N>
@@ -403,6 +420,34 @@ inline void Val(const String<N>& s, int& out, int& code)
   }
   code = (end && *end) ? static_cast<int>(end - t.c_str()) + 1 : 0;
   out = static_cast<int>(v);
+}
+template <std::size_t N>
+inline void Val(const String<N>& s, Word& out, int& code)
+{
+  int v = 0;
+  Val(s, v, code);
+  out = static_cast<Word>(v);
+}
+template <std::size_t N>
+inline void Val(const String<N>& s, Integer& out, int& code)
+{
+  int v = 0;
+  Val(s, v, code);
+  out = static_cast<Integer>(v);
+}
+template <std::size_t N>
+inline void Val(const String<N>& s, Byte& out, int& code)
+{
+  int v = 0;
+  Val(s, v, code);
+  out = static_cast<Byte>(v);
+}
+template <std::size_t N>
+inline void Val(const String<N>& s, ShortInt& out, int& code)
+{
+  int v = 0;
+  Val(s, v, code);
+  out = static_cast<ShortInt>(v);
 }
 template <std::size_t N>
 inline void Val(const String<N>& s, double& out, int& code)

@@ -5,6 +5,7 @@
 // and the nested procedures are lambdas capturing the same locals.
 
 #include "pascal/bridge.h"
+#include "pascal/uimage.h"
 
 namespace uhunt
 {

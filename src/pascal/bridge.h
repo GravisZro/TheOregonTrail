@@ -28,23 +28,9 @@ void HideCursor();
 void ShowLogo();
 void DrawMainMenu();
 void SetTextMode(int Mode);
-void ParseChoice(const string& S, int& Choice);
 void LossAnimation();
-void PascalTextBlock(int X, int Y, const string& S, int Color = 15);
-int ReadHighScores(int* scores);
-void WriteHighScores(const int* scores);
 } // namespace uui
 
-namespace uimage
-{
-using namespace pascal;
-
-void DrawImage(Pointer Image, const TFrameRect& Rect, int X, int Y);
-void LoadImage(const string& FileName, Pointer& Image);
-void FreeImage(Pointer& Image);
-void LoadAndShowImage(const string& FileName, int X, int Y);
-void InitialiseGraphics();
-} // namespace uimage
 
 namespace graph
 {

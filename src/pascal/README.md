@@ -14,7 +14,8 @@ names.  This is deliberately different from the older behavioural
 | `ds.h`, `ds.cpp` | The shared data segment (`DS:0x0000..0x3B9F`), initialised from the original v2.0 DATA image |
 | `uglobals.h` | Generated `G_XXXX` aliases for the `UGLOBALS.PAS` BSS layout |
 | `upcx_globals.h` | Generated `G_XXXX` aliases for the `UPCX.PAS` initialised data |
-| `bridge.h`, `bridge.cpp` | Pascal-named backends (`uui`, `uimage`, `graph`, `crt`, `umem`) over the SDL/asset runtime |
+| `bridge.h`, `bridge.cpp` | Pascal-named library backends (`graph`, `crt`, `umem`) over the SDL/asset runtime |
+| `uimage.h`, `uimage.cpp` | Translated `UIMAGE` wrapper over the asset/render backend (library substitute) |
 | `TRANSLATION.md` | The rules used for every unit translation |
 
 ## Units
@@ -37,6 +38,16 @@ names.  This is deliberately different from the older behavioural
 The old behavioural modules in `src/*.cpp` remain for the SDL app and the
 parity tests until the app is switched over.  `pascal::ds::init()` is called
 from `main.cpp` so the translated units see the original initialised data.
+
+## Library substitutes
+
+The statically linked library units (`UPCX`, `UFONT`, `UMEM`, `GRAPH`, `CRT`,
+`UIMAGE`) do not need to be literal translations.  Their C++ replacements are
+thin SDL/asset/render shims that expose the same Pascal procedure names
+(`Graph.Line`, `UImage.DrawImage`, `UMem.SetInterruptVector`, ...).  Only the
+game units (`UUI`, `USETUP`, `UTRAVEL`, `URIVER`, `UARRIVAL`, `UHUNT`,
+`UOPTIONS`, `UMGMT`, `ULEARN`, `USAVE`, `OREGON`) mirror the Pascal structure,
+names and control flow.
 
 ## Conventions
 

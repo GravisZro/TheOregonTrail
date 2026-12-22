@@ -93,6 +93,28 @@ add_library(ot_app STATIC
     src/pascal/bridge.cpp
     src/pascal/uhunt.h
     src/pascal/uhunt.cpp
+    src/pascal/uimage.h
+    src/pascal/uimage.cpp
+    src/pascal/uui.h
+    src/pascal/uui.cpp
+    src/pascal/uarrival.h
+    src/pascal/uarrival.cpp
+    src/pascal/uriver.h
+    src/pascal/uriver.cpp
+    src/pascal/uoptions.h
+    src/pascal/uoptions.cpp
+    src/pascal/umgmt.h
+    src/pascal/umgmt.cpp
+    src/pascal/ulearn.h
+    src/pascal/ulearn.cpp
+    src/pascal/usave.h
+    src/pascal/usave.cpp
+    src/pascal/usetup.h
+    src/pascal/usetup.cpp
+    src/pascal/utravel.h
+    src/pascal/utravel.cpp
+    src/pascal/oregon.h
+    src/pascal/oregon.cpp
 )
 target_include_directories(ot_app PUBLIC src src/nuked ${SDL2_INCLUDE_DIRS})
 target_compile_definitions(ot_app PRIVATE OT_APP_ONLY)
