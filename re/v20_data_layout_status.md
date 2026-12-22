@@ -166,3 +166,51 @@ v2.1 counterpart. They are the remaining manual decisions.
 | `G_179C` | `0x179c` | UIMAGE | `ArchiveFileName` | `string` | `v20-alias+v21-name` | v21 owner UTRAVEL; v21 name CurrentArchiveName; v21 block 0xfe; aliases: ArchiveFileName:string (UIMAGE), CurrentArchiveName:string (UTRAVEL) |
 | `G_189C` | `0x189c` | UIMAGE | `ImageHandle` | `Word` | `v20-alias+v21-name` | v21 block 0x0 |
 
+## Candidate unit-block segmentation
+
+`re/v20_unit_blocks.tsv` is an inferred segmentation of the contiguous
+UGLOBALS range into the smallest sequence of contiguous blocks whose owner
+aliases every store in the block.  The objective also penalises assigning a
+store to a non-preferred owner, so the result is more plausible than a pure
+minimum-block split.
+
+Regenerate with:
+
+```sh
+python3 tools/segment_v20_blocks.py
+```
+
+The result has 23 blocks:
+
+```text
+0x1400-0x1410 UHUNT
+0x1410-0x151a UUI
+0x151a-0x151c UARRIVAL
+0x151c-0x1552 UUI
+0x1552-0x1554 UTRAVEL
+0x1554-0x1558 OREGON
+0x1558-0x1570 UUI
+0x1570-0x1574 UARRIVAL
+0x1574-0x1587 UUI
+0x1587-0x1588 UTRAVEL
+0x1588-0x1589 UARRIVAL
+0x1589-0x15f8 UUI
+0x15f8-0x160f UTRAVEL
+0x160f-0x1611 UARRIVAL
+0x1611-0x1617 UUI
+0x1617-0x1674 UTRAVEL
+0x1674-0x1728 UUI
+0x1728-0x172a UTRAVEL
+0x172a-0x1740 UUI
+0x1740-0x177a UTRAVEL
+0x177a-0x178a UARRIVAL
+0x178a-0x179c UUI
+0x179c-0x189e UIMAGE
+```
+
+This is a hypothesis, not proof.  The DP can choose any owner that aliases
+every store in a run; the largest blocks (`0x1589-0x15f8`, `0x1410-0x151a`,
+`0x1674-0x1728`) are the most likely to split once the original declaration
+order is known.  It is still useful as a candidate `uses`/link order and as a
+checklist for the owner review queue.
+
