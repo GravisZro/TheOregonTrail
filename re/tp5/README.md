@@ -470,6 +470,11 @@ data:  HUNTERIMAGE 0x1400, TERRAINIMAGE 0x1404,
 reports no differences).  The zero-code data unit did not shift the code
 segments, and the data units controlled the data order independently.
 
+This split is now applied in the repository: `pascal/v2.0/UHUNTD.PAS` is the
+data unit, `pascal/v2.0/UHUNT.PAS` uses it, and `pascal/v2.0/BUILD.BAT`
+compiles `UHUNTD.PAS` before `UHUNT.PAS`.  A fresh build of the modified
+sources is byte-identical to the pre-split build.
+
 This is the recipe for removing `UGLOBALS`:
 
 1. split each module into a code unit and a `<UNIT>D` data unit;

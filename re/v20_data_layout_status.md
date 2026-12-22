@@ -158,7 +158,8 @@ uses <code units in reverse desired code order>,
 The real v2.0 UHUNT was split this way (`UHUNTD` data unit, `UHUNT` code
 unit, four `G_1400..G_140C` stores removed from UGLOBALS).  The code order
 was unchanged, the data offsets were unchanged, and `OREGON.EXE` was
-**byte-identical** to the reference.  This is the path to removing
+**byte-identical** to the reference.  The split is now applied in
+`pascal/v2.0/` and built by `BUILD.BAT`; this is the path to removing
 `UGLOBALS` without changing either layout.
 
 ## Why this is a useful first step

@@ -9,7 +9,7 @@ procedure HuntForFood;
 
 implementation
 
-uses UPCX, Crt, Graph, UUI, UImage, UMem, UGlobals;
+uses UPCX, Crt, Graph, UUI, UImage, UMem, UGlobals, UHUNTD;
 
 type
   TPosition = record
@@ -73,10 +73,6 @@ var
   SoundPtrB: Pointer absolute UGlobals.G_1536;
   Flag154B: Byte absolute UGlobals.G_154B;
   Flag154C: Byte absolute UGlobals.G_154C;
-  HunterImage: Pointer absolute UGlobals.G_1400;
-  TerrainImage: Pointer absolute UGlobals.G_1404;
-  AnimalsImage: Pointer absolute UGlobals.G_1408;
-  SuppliesImage: Pointer absolute UGlobals.G_140C;
 
 procedure HuntForFood;
 var

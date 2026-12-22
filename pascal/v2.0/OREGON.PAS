@@ -10,7 +10,7 @@ program OregonTrail;
 
 uses
   Crt, Graph, UMem, UPCX, UFont, UUI, UImage, UOptions, USetup,
-  USave, ULearn, UMgmt, UArrival, UHunt, URiver, UTravel, UGlobals;
+  USave, ULearn, UMgmt, UArrival, UHunt, URiver, UTravel, UGlobals, UHUNTD;
 
 const
   MainMenuText =

@@ -14,10 +14,6 @@ type
   TStr12 = string[12];
 
 var
-  G_1400: array[0..3] of Byte;  { HunterImage (UHUNT.PAS) }
-  G_1404: array[0..3] of Byte;  { TerrainImage (UHUNT.PAS) }
-  G_1408: array[0..3] of Byte;  { AnimalsImage (UHUNT.PAS) }
-  G_140C: array[0..3] of Byte;  { SuppliesImage (UHUNT.PAS) }
   G_1410: array[0..0] of Byte;  { SoundFlag (UUI.PAS) }
   G_1411: array[0..0] of Byte;  { JoystickSaved (UUI.PAS) }
   G_1412: array[0..1] of Byte;  { EscCount (UUI.PAS) }

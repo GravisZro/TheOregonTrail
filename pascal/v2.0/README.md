@@ -70,6 +70,7 @@ The game logic is in the `.PAS` files:
 | `UTRAVEL.PAS` | `0x00320` | Travel loop, status/menu screens, daily events, landmarks, map, trail branches. |
 | `URIVER.PAS` | `0x04420` | River menu, ford/float/ferry/guide/wait flows and crossing animation. |
 | `UHUNT.PAS` | `0x06060` | Hunting mini-game simulation and result screen. |
+| `UHUNTD.PAS` | — | Data-only companion to `UHUNT`: the four image pointers. Split out so the linker can place the data block at `DS:0x1400` without moving `UHUNT`'s code segment. |
 | `UARRIVAL.PAS` | `0x07ce0` | Arrival/Top Ten, death/tombstone flow, trade, dialogue, fort store, pace/rations/rest, Dalles raft game. |
 | `UMGMT.PAS` | `0x0c000` | Oregon Top Ten display and points explanation pages. |
 | `ULEARN.PAS` | `0x0c6b0` | “Learn about the trail” pages. |
@@ -299,6 +300,7 @@ and recompile `UUI.PAS`.
 
 ```bat
 TPC UARRIVAL.PAS
+TPC UHUNTD.PAS
 TPC UHUNT.PAS
 TPC URIVER.PAS
 TPC USETUP.PAS
@@ -313,6 +315,12 @@ TPC OREGON.PAS /GP
 `TPC` writes a `.TPU` for each unit and produces `OREGON.EXE` and `OREGON.MAP`
 when compiling `OREGON.PAS`.  There are **no TPC command-line switches** for the
 units; only the main program uses `/GP` to emit the map.
+
+`UHUNTD.PAS` is the data-only companion to `UHUNT` (0 code, 16 bytes data).
+It is compiled before `UHUNT.PAS`, and the main `uses` list places it after
+`UGlobals` so the four image pointers land at `DS:0x1400` without shifting the
+code segments.  The resulting executable is byte-identical to the pre-split
+build.
 
 ### Complete `BUILD.BAT`
 
