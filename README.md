@@ -29,6 +29,9 @@ emulator.
     (`DallesText`, `BankerDescription`, ...) directly; `audit_literals.py`
     filters the harmless literal differences and reports only unexplained
     ones.  See `src/pascal/LITERAL_AUDIT.md`.
+  - `audit_port.py` checks that every non-library Pascal routine has a C++
+    counterpart, flags empty/stub bodies, local static shadows and missing
+    definitions.  See `src/pascal/PORT_AUDIT.md`.
   - `generate_assets.py` converts every resource file in `original/v2.0/` to C arrays
     (`src/assets_data.cpp`).
   - `generate_game_data.py` extracts the original landmark, month and hunting

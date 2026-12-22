@@ -49,6 +49,9 @@ cmake --build build --target oregontrail_pascal
 ./build/oregontrail_pascal
 ```
 
+See `PORT_AUDIT.md` for the non-library port coverage audit and
+`LITERAL_AUDIT.md` for the constant/literal checks.
+
 ## Library substitutes
 
 The statically linked library units (`UPCX`, `UFONT`, `UMEM`, `GRAPH`, `CRT`,
