@@ -1,0 +1,51 @@
+# Pascal-mirroring C++ units
+
+This directory is the structural C++ translation of `pascal/v2.0/*.PAS`.
+Each Pascal unit becomes one C++ namespace and one `.h`/`.cpp` pair; the
+records, fields, variables, procedures and control flow keep their Pascal
+names.  This is deliberately different from the older behavioural
+`src/*.cpp` modules: those are being migrated to this tree.
+
+## Foundation
+
+| File | Purpose |
+|---|---|
+| `pascal.h` | Pascal scalar types (`Byte`, `Word`, `Integer`, `LongInt`, `Real`, ...), `String<N>` short strings, `Length`/`Copy`/`Pos`/`Val`/`Str` helpers |
+| `ds.h`, `ds.cpp` | The shared data segment (`DS:0x0000..0x3B9F`), initialised from the original v2.0 DATA image |
+| `uglobals.h` | Generated `G_XXXX` aliases for the `UGLOBALS.PAS` BSS layout |
+| `upcx_globals.h` | Generated `G_XXXX` aliases for the `UPCX.PAS` initialised data |
+| `bridge.h`, `bridge.cpp` | Pascal-named backends (`uui`, `uimage`, `graph`, `crt`, `umem`) over the SDL/asset runtime |
+| `TRANSLATION.md` | The rules used for every unit translation |
+
+## Units
+
+| Pascal unit | C++ namespace | Status |
+|---|---|---|
+| `UHUNT.PAS` | `uhunt` | translated |
+| `UARRIVAL.PAS` | `uarrival` | translated |
+| `UTRAVEL.PAS` | `utravel` | translated |
+| `URIVER.PAS` | `uriver` | translated |
+| `USETUP.PAS` | `usetup` | translated |
+| `UOPTIONS.PAS` | `uoptions` | translated |
+| `UMGMT.PAS` | `umgmt` | translated |
+| `ULEARN.PAS` | `ulearn` | translated |
+| `USAVE.PAS` | `usave` | translated |
+| `UUI.PAS` | `uui` | translated |
+| `UIMAGE.PAS` | `uimage` | translated |
+| `OREGON.PAS` | `oregon` | translated |
+
+The old behavioural modules in `src/*.cpp` remain for the SDL app and the
+parity tests until the app is switched over.  `pascal::ds::init()` is called
+from `main.cpp` so the translated units see the original initialised data.
+
+## Conventions
+
+- `string[N]` is `pascal::String<N>`; `string` is `pascal::string`.
+- `absolute` aliases use `reinterpret_cast<T&>(uglobals::G_XXXX[0])` or
+  `reinterpret_cast<T&>(upcx::G_XXXX[0])`.
+- Nested procedures are lambdas capturing `[&]`; a lambda that assigns to its
+  own result uses a local result variable.
+- `with` is expanded to explicit member access.
+- `Exit` becomes `return`.
+- `UUI.*`, `UImage.*`, `Graph.*`, `Crt.*`, `UMem.*` and `UPCX.*` become the
+  corresponding namespaces.

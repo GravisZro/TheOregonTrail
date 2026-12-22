@@ -12,6 +12,7 @@
 #include "render.h"
 #include "sound.h"
 #include "uui.h"
+#include "helpers.h"
 #include <SDL.h>
 
 int mapHuntingKey(SDL_Keycode k);
@@ -80,9 +81,9 @@ int RandomInt(Word n)
   return game.rngInt(static_cast<int>(n));
 }
 
-void CenteredText(const string& S, int Y, int Color)
+void CenteredText(const string& S, int X, int Y)
 {
-  ::centeredText(Y, S.toStd(), Color);
+  render::text(X - static_cast<int>(Length(S)) * 4, Y, S.toStd(), 15);
 }
 
 void PascalText(int X, int Y, const string& S, int Color)
@@ -129,15 +130,7 @@ void GetKey(Char& Key)
 
 string WrapText(int Width, const string& S)
 {
-  std::vector<std::string> lines = render::wrap(S.toStd(), Width);
-  std::string joined;
-  for (size_t i = 0; i < lines.size(); ++i)
-  {
-    if (i)
-      joined += '\\';
-    joined += lines[i];
-  }
-  return string(joined);
+  return string(otWrapText(S.toStd(), Width));
 }
 
 void ReadChoice(int MinLen, int MaxLen, const string& Choices, string& Answer)

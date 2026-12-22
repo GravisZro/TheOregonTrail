@@ -14,7 +14,7 @@ namespace uui
 using namespace pascal;
 
 int RandomInt(Word n);
-void CenteredText(const string& S, int Y, int Color);
+void CenteredText(const string& S, int X, int Y);
 void PascalText(int X, int Y, const string& S, int Color = 15);
 void PascalTextXY(int X, int Y, const string& S, int Color = 15);
 void ClearRegion(int X1, int Y1, int X2, int Y2);

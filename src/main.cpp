@@ -1,6 +1,7 @@
 #include <string>
 #include "main.h"
 #include "oregon.h"
+#include "pascal/ds.h"
 
 // Module symbol index (re/function_map.tsv compatibility):
 //   main travelLoop startNewTravel text
@@ -23,5 +24,6 @@ int main(int argc, char** argv)
     if (arg == "cga" || arg == "CGA" || arg == "-cga")
       cgaStartup = true;
   }
+  pascal::ds::init();
   return run(cgaStartup);
 }

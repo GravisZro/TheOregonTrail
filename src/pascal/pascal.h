@@ -252,9 +252,9 @@ inline string operator+(const String<N>& a, char b)
 // Runtime helpers
 // ---------------------------------------------------------------------------
 template <std::size_t N>
-inline String<N> Copy(const String<N>& s, int start, int count)
+inline string Copy(const String<N>& s, int start, int count)
 {
-  String<N> r;
+  string r;
   if (start < 1)
     start = 1;
   if (count <= 0 || start > s.data_[0])
@@ -262,16 +262,15 @@ inline String<N> Copy(const String<N>& s, int start, int count)
   int n = s.data_[0] - start + 1;
   if (n > count)
     n = count;
-  if (n > static_cast<int>(N))
-    n = static_cast<int>(N);
+  if (n > 255)
+    n = 255;
   r.data_[0] = static_cast<uint8_t>(n);
   std::memcpy(r.data_ + 1, s.data_ + start, n);
   return r;
 }
-template <std::size_t N>
-inline String<N> Copy(const char* s, int start, int count)
+inline string Copy(const char* s, int start, int count)
 {
-  return Copy(String<N>(s), start, count);
+  return Copy(string(s ? s : ""), start, count);
 }
 
 template <std::size_t N, std::size_t M>
