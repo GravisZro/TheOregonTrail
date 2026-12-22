@@ -135,3 +135,34 @@ layout with exact offsets and sizes. It does not yet prove original
 ownership for every store, but it turns the move into a verification problem:
 each owner/type decision can be checked against the reference DS image and
 the byte-identical build.
+
+## Review queue: owner/type inference
+
+These rows have verified offsets but their owner/name/type is
+inferred from a v2.0 alias and cross-checked by name, or has no
+v2.1 counterpart. They are the remaining manual decisions.
+
+| Store | Off | Owner | Name | Type | Source | v2.1 note |
+|---|---:|---|---|---|---|---|
+| `G_140C` | `0x140c` | UHUNT | `SuppliesImage` | `Pointer` | `v20-alias+v21-name` |  |
+| `G_1416` | `0x1416` | UUI | `InputResult` | `Word` | `v20-alias+v21-name` | v21 owner USETUP; v21 name KeyState; v21 block 0x4; aliases: KeyState:Word (USETUP), InputResult:Word (UUI) |
+| `G_151C` | `0x151c` | UUI | `SavedExitProc` | `Pointer` | `v20-alias+v21-name` |  |
+| `G_1554` | `0x1554` | OREGON | `Choice` | `Word` | `v20-alias` |  |
+| `G_1558` | `0x1558` | UUI | `SettingsName` | `string[12]` | `v20-alias+v21-name` | v21 block 0x10e; aliases: StatusText:string[12] (OREGON), SettingsName:string[12] (UUI) |
+| `G_1589` | `0x1589` | UUI | `PartyNames` | `array[0..4] of string[10]` | `v20-alias+v21-name` | v21 owner UTRAVEL; aliases: LeaderName:string[10] (UARRIVAL), FamilyNames:array[0..4] of string[10] (USETUP), PartyNames:array[0..4] of string[10] (UTRAVEL), PartyNames:array[0..4] of string[10] (UUI) |
+| `G_15DE` | `0x15de` | UUI | `PartyStatus` | `array[0..4] of Byte` | `v20-alias+v21-name` | v21 owner UTRAVEL; v21 name PartyIllness; aliases: Byte15DE:array[0..4] of Byte (USETUP), PartyIllness:array[0..4] of Byte (UTRAVEL), PartyStatus:array[0..4] of Byte (UUI) |
+| `G_15E3` | `0x15e3` | UUI | `PartyDays` | `array[0..4] of Byte` | `v20-alias+v21-name` | v21 owner UTRAVEL; v21 name PartyIllnessDays; aliases: Byte15E3:array[0..4] of Byte (USETUP), PartyIllnessDays:array[0..4] of Byte (UTRAVEL), PartyDays:array[0..4] of Byte (UUI) |
+| `G_15F8` | `0x15f8` | UTRAVEL | `VisitedLandmarks` | `array[0..17] of Byte` | `v20-alias+v21-name` | aliases: Byte15F8:array[0..17] of Byte (USETUP), VisitedLandmarks:array[0..17] of Byte (UTRAVEL) |
+| `G_1674` | `0x1674` | UUI | `HighScores` | `TScoreTable` | `v20-alias+v21-name` | v21 owner UARRIVAL; aliases: HighScores:TScoreTable (UARRIVAL), CurrentHighScores:TScoreTable (UOPTIONS), HighScores:TScoreTable (UUI) |
+| `G_172A` | `0x172a` | UUI | `SickCount` | `Byte` | `v20-alias+v21-name` | v21 owner UTRAVEL; v21 name IllnessCount; aliases: IllnessCount:Byte (UTRAVEL), SickCount:Byte (UUI) |
+| `G_1732` | `0x1732` | UUI | `WeatherChanged` | `Word` | `v20-alias+v21-name` |  |
+| `G_1734` | `0x1734` | UUI | `WeatherFactor1` | `Real` | `v20-alias+v21-name` |  |
+| `G_173A` | `0x173a` | UUI | `WeatherFactor2` | `Real` | `v20-alias+v21-name` |  |
+| `G_1792` | `0x1792` | UUI | `TextCursorX` | `Word` | `v20-alias+v21-name` |  |
+| `G_1794` | `0x1794` | UUI | `TextCursorY` | `Word` | `v20-alias+v21-name` |  |
+| `G_1796` | `0x1796` | UUI | `SoundKey` | `Byte` | `v20-alias+v21-name` | v21 owner USETUP; v21 name InputChar; v21 block 0x2; aliases: InputChar:Byte (USETUP), SoundKey:Byte (UUI) |
+| `G_1798` | `0x1798` | UUI | `FontHandle` | `Integer` | `v20-alias+v21-name` |  |
+| `G_179A` | `0x179a` | UUI | `GraphicsColourFlag` | `Byte` | `v20-alias+v21-name` | v21 owner UTRAVEL |
+| `G_179C` | `0x179c` | UIMAGE | `ArchiveFileName` | `string` | `v20-alias+v21-name` | v21 owner UTRAVEL; v21 name CurrentArchiveName; v21 block 0xfe; aliases: ArchiveFileName:string (UIMAGE), CurrentArchiveName:string (UTRAVEL) |
+| `G_189C` | `0x189c` | UIMAGE | `ImageHandle` | `Word` | `v20-alias+v21-name` | v21 block 0x0 |
+
