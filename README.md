@@ -59,7 +59,7 @@ emulator.
   - `pascal/v2.0/` — v2.0 source units and main program.  The reconstructed
     sources build a byte-identical `0x23710` load image (0 unmasked differing
     bytes, sha256 `fa5b0814ac7a593d08b04bece1e19b69aea6188642770ee436d88d509d474cde`)
-    with no masking or post-link transform.  See `pascal/v2.0/readme.md` and
+    with no masking or post-link transform.  See `pascal/v2.0/README.md` and
     `pascal/v2.0/reconstruction.md`.
   - `pascal/v2.1/` — v2.1 source tree. Its initialized DATA prefix
     (`0x0000..0x157F`) is byte-identical, every module span is exact, DATA
@@ -68,7 +68,7 @@ emulator.
     call is emitted after the main-program prologue instead of before it.
     The earlier 22-byte `Move` residual was fixed with the same
     record/string-assignment source change used for v2.0. See
-    `pascal/v2.1/readme.md` and `re/v21_data_layout_status.md`.
+    `pascal/v2.1/README.md` and `re/v21_data_layout_status.md`.
 - `src/` — C++/SDL reconstruction, organised one C++ module per Pascal unit:
   - `ugdata.{h,cpp}` — reconstructed `ugdata.pas`: shared tables, Real48
     constants, calendar/climate data and pure helpers.

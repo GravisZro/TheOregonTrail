@@ -218,7 +218,7 @@ offset, so this is not a valid fix.
 decision (`tp5init.pas`). It models the code layout, the TPU init record and
 the linker call, and its test harness reproduces every case above. It is a
 functional reconstruction, not a byte-identical reimplementation of
-`TPC.EXE`. See `re/tp5/src/readme.md`.
+`TPC.EXE`. See `re/tp5/src/README.md`.
 
 The original `ULICENSE` layout therefore points at a patched compiler or a
 TPU post-process. The validated fallback remains the deterministic 12-byte

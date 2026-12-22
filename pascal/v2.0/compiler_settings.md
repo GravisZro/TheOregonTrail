@@ -17,7 +17,7 @@ objects.
   defaults (`TPC unit.pas`, with `/GP` only for a wrapper/main compile when a
   `.MAP` is needed to extract code segments).
 - The fresh full project build order is the one documented in
-  `pascal/v2.0/readme.md`, including `TPC uglobals.pas` before the game units and
+  `pascal/v2.0/README.md`, including `TPC uglobals.pas` before the game units and
   the isolated `stub/uimage.pas` two-pass UUI/UIMAGE bootstrap. Fresh headless DOSBox builds of all three modes succeed and produce
   `OREGON.EXE` and `OREGON.MAP`: default (prebuilt root `.TPU`/`.OBJ` from the
   byte-exact assembly), `build.bat /C` (C library implementations), and
@@ -71,7 +71,7 @@ The external source report resolves the choice in favor of **Turbo C 2.01**.
 A local C/Pascal demo in `other/demo/` was built with TC 2.01 using the same
 flags, with inline assembly assembled by TASM 2.01 from
 `other/TA2.01/Disk1.img` (`TASM.ZIP`), and linked with TP 5.0. See
-`pascal/v2.0/readme.md` for full details.
+`pascal/v2.0/README.md` for full details.
 
 ## Directive/flag experiments
 

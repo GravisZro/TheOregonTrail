@@ -32,7 +32,7 @@ the INT wrapper); `build.bat /ASM` rebuilds the byte-exact reconstruction in the
 readable macro-based `pcx_text/ufont.asm` assembled with TASM 2.01. The
 assembly preserves original instruction bytes and offsets modulo relocated
 data/code-segment operands.
-See `pascal/v2.0/readme.md` for the version evidence: Turbo C 1.0/1.5 are excluded
+See `pascal/v2.0/README.md` for the version evidence: Turbo C 1.0/1.5 are excluded
 by frame/shift code generation, Turbo C 2.0 and 2.01 produce identical code
 for the reconstructed UFONT module, and the external source report identifies
 2.01 specifically.
@@ -55,7 +55,7 @@ for the reconstructed UFONT module, and the external source report identifies
 ## Source tree
 
 The Pascal source lives in `pascal/v2.0/` by original module (see
-`pascal/v2.0/readme.md` for a file-by-file guide):
+`pascal/v2.0/README.md` for a file-by-file guide):
 
 | Module | Original base | Source |
 |---|---:|---|
