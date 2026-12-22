@@ -495,55 +495,25 @@ void TalkToPeople()
   using namespace graph;
   using namespace crt;
 
-  struct TDialogRec
-  {
-    String<29> Speaker;
-    String<255> Message;
-  };
-
-  TDialogRec DialogBuf;
-  std::ifstream DlgFile;
-  Integer DialogIndex;
-  Integer WrapWidth;
-  Word IOResultCode;
-
   if (QuitRequested != 0)
     return;
-  // Assign(DlgFile, S_DialogsRec);
-  // {$I-}
-  do
-  {
-    DlgFile.close();
-    DlgFile.clear();
-    DlgFile.open(S_DialogsRec, std::ios::binary);
-    if (DlgFile)
-      IOResultCode = 1;
-    else
-    {
-      IOResultCode = uui::HandleDiskError();
-      // A retry cannot succeed while the file is still missing; report the
-      // Pascal abort code so the repeat/until terminates.
-      if (IOResultCode != 3)
-        IOResultCode = 3;
-    }
-  } while (!(IOResultCode == 1 || IOResultCode == 3));
-  // {$I+}
-  if (IOResultCode == 3)
+  // DIALOGS.REC is embedded in the asset store, not read from disk.
+  const auto& Dialogues = assets.dialogues();
+  if (Dialogues.empty())
     return;
-
-  DialogIndex = static_cast<Integer>(CurrentLandmark * 3 + TalkCounter);
+  Integer DialogIndex = static_cast<Integer>(CurrentLandmark * 3 + TalkCounter);
   TalkCounter = (TalkCounter + 1) % 3;
-  DlgFile.seekg(static_cast<std::streamoff>(DialogIndex) * static_cast<std::streamoff>(sizeof(TDialogRec)));
-  DlgFile.read(reinterpret_cast<char*>(&DialogBuf), sizeof(TDialogRec));
-  DlgFile.close();
+  if (DialogIndex < 0 || DialogIndex >= static_cast<Integer>(Dialogues.size()))
+    DialogIndex = 0;
+  const auto& DialogBuf = Dialogues[DialogIndex];
 
   ClearDevice();
   uui::InitScreen(ScreenZero, HeaderTop);
-  WrapWidth = 0x140 - 2 * ScreenMargin;
+  Integer WrapWidth = 0x140 - 2 * ScreenMargin;
   uui::PascalText(ScreenMargin, 0x2D,
-                  uui::WrapText(WrapWidth, DialogBuf.Speaker + S_TellsYou) + S_Backslash);
+                  uui::WrapText(WrapWidth, string(DialogBuf.speaker) + S_TellsYou) + S_Backslash);
   uui::PascalText(CursorX, CursorY,
-                  uui::WrapText(WrapWidth, S_Quote + DialogBuf.Message + S_Quote));
+                  uui::WrapText(WrapWidth, S_Quote + string(DialogBuf.text) + S_Quote));
   uui::WaitSpace();
 }
 
