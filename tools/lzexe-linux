@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""Linux wrapper for the bundled DOS LZEXE 0.91 compressor.
+
+Usage:
+    tools/lzexe-linux [options] INPUT.EXE [OUTPUT.EXE]
+
+The DOS executable tools/lzexe/LZEXE.EXE is run inside headless DOSBox on a
+temporary copy of the input.  With an output path the compressed file is
+written there; otherwise the input is compressed in place and a DOS-style
+.OLD backup is kept beside it.
+
+Options:
+    -o, --output PATH   write the compressed file to PATH
+    --lzexe PATH        LZEXE.EXE to run (default: tools/lzexe/LZEXE.EXE)
+    --dosbox PATH       DOSBox executable (default: $DOSBOX or "dosbox")
+    --conf PATH         DOSBox config file (default: /dev/null)
+    --keep              keep the temporary working directory
+
+Exit status is non-zero if LZEXE did not produce a compressed file.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from typing import NoReturn
+
+ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_LZEXE = ROOT / "tools" / "lzexe" / "LZEXE.EXE"
+LZEXE_MAGICS = (b"LZ90", b"LZ91")
+
+
+def fail(message: str) -> NoReturn:
+    print(f"lzexe-linux: {message}", file=sys.stderr)
+    raise SystemExit(1)
+
+
+def run_dosbox(dosbox: str, conf: str, workdir: Path) -> None:
+    env = dict(os.environ)
+    env["SDL_VIDEODRIVER"] = "dummy"
+    command = [
+        dosbox,
+        "-conf",
+        conf,
+        "-c",
+        f"mount c {workdir}",
+        "-c",
+        "c:",
+        "-c",
+        "LZEXE.EXE INPUT.EXE",
+        "-c",
+        "exit",
+    ]
+    try:
+        result = subprocess.run(
+            command,
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            timeout=180,
+        )
+    except FileNotFoundError:
+        fail(f"DOSBox executable not found: {dosbox}")
+    except subprocess.TimeoutExpired:
+        fail("DOSBox timed out while running LZEXE")
+
+    output = result.stdout.decode("latin1", "replace")
+    if result.returncode != 0:
+        fail(f"DOSBox exited with status {result.returncode}:\n{output}")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Compress a DOS EXE with the bundled LZEXE 0.91 via DOSBox",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=__doc__.split("Options:", 1)[0],
+    )
+    parser.add_argument("input", type=Path, help="DOS EXE to compress")
+    parser.add_argument(
+        "-o", "--output", type=Path, help="write compressed EXE here (default: in place)"
+    )
+    parser.add_argument(
+        "--lzexe", type=Path, default=DEFAULT_LZEXE, help="path to LZEXE.EXE"
+    )
+    parser.add_argument(
+        "--dosbox", default=os.environ.get("DOSBOX", "dosbox"), help="DOSBox executable"
+    )
+    parser.add_argument("--conf", default="/dev/null", help="DOSBox config file")
+    parser.add_argument(
+        "--keep", action="store_true", help="keep the temporary working directory"
+    )
+    args = parser.parse_args()
+
+    input_path = args.input
+    if not input_path.is_file():
+        fail(f"input file not found: {input_path}")
+    if not args.lzexe.is_file():
+        fail(f"LZEXE.EXE not found: {args.lzexe}")
+
+    original = input_path.read_bytes()
+    if len(original) < 0x20 or original[:2] not in (b"MZ", b"ZM"):
+        fail(f"not a DOS EXE file: {input_path}")
+    if len(original) >= 0x20 and original[0x1C:0x20] in LZEXE_MAGICS:
+        fail(f"already LZEXE-compressed: {input_path}")
+
+    output_path = args.output if args.output else input_path
+    if output_path.resolve() == input_path.resolve():
+        in_place = True
+    else:
+        in_place = args.output is None
+
+    temp_root = Path("/tmp/opencode")
+    workdir = Path(
+        tempfile.mkdtemp(
+            prefix="lzexe_linux_",
+            dir=temp_root if temp_root.is_dir() else None,
+        )
+    )
+
+    try:
+        shutil.copy2(args.lzexe, workdir / "LZEXE.EXE")
+        shutil.copy2(input_path, workdir / "INPUT.EXE")
+
+        run_dosbox(args.dosbox, args.conf, workdir)
+
+        compressed = workdir / "INPUT.EXE"
+        backup = workdir / "INPUT.OLD"
+        if not compressed.is_file():
+            fail("LZEXE did not produce INPUT.EXE")
+        data = compressed.read_bytes()
+        if len(data) < 0x20 or data[0x1C:0x20] not in LZEXE_MAGICS:
+            fail("LZEXE did not produce an LZEXE-compressed file")
+
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        if in_place:
+            if backup.is_file():
+                shutil.copy2(backup, input_path.with_suffix(".OLD"))
+            shutil.copy2(compressed, input_path)
+            print(
+                f"compressed {input_path} in place "
+                f"({len(original)} -> {len(data)} bytes; backup {input_path.with_suffix('.OLD')})"
+            )
+        else:
+            shutil.copy2(compressed, output_path)
+            print(f"compressed {input_path} -> {output_path} ({len(original)} -> {len(data)} bytes)")
+    finally:
+        if args.keep:
+            print(f"temporary files kept in {workdir}", file=sys.stderr)
+        else:
+            shutil.rmtree(workdir, ignore_errors=True)
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
