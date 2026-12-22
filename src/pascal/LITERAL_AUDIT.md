@@ -58,13 +58,16 @@ categories:
    `render::`/`ImageSize`/`GetImage`/`Upcx`/`UFont` helpers add literals
    (screen dimensions, error codes, buffer sizes) that have no Pascal
    counterpart.
-4. **1-based vs 0-based indices.** Pascal `NextLandmark[2]` becomes C++
+4. **Embedded-resource filenames.** `UTRAVEL` no longer opens `songs.txt`
+   from disk, so that filename literal is absent from the C++; the songs are
+   read from the embedded asset store (`assets.songs()`).
+5. **1-based vs 0-based indices.** Pascal `NextLandmark[2]` becomes C++
    `NextLandmark[1]` for the same element.  The audit flags the index value;
    the mapping is correct.
-5. **Routine attribution.** Pascal nested procedures and C++ lambdas can move
+6. **Routine attribution.** Pascal nested procedures and C++ lambdas can move
    a literal from one routine bucket to another.  The file-level multiset
    (`--file`) is the reliable check.
-6. **Type bounds.** Pascal `array[0..17]` vs C++ `[18]`; ignored by default
+7. **Type bounds.** Pascal `array[0..17]` vs C++ `[18]`; ignored by default
    (`--bounds` includes them).
 
 At file level no Pascal numeric literal is missing for `OREGON`, `UTRAVEL`,
