@@ -142,8 +142,20 @@ data-only reorder is possible.
 
 A data-order unit (`UDataOrd`) referencing the UHUNT interface pointers
 preserved every data offset and kept UHUNT after URIVER in code order, but
-the unit's own 0x5D-byte code segment shifted all later code.  A byte-identical
-move therefore needs a zero-code data reference or a linker-list patch.
+the unit's own 0x5D-byte code segment shifted all later code.
+
+A controlled split-unit experiment resolved this: a code unit (procedures,
+0 data) and a data unit (variables, 0 code) can be placed in different parts
+of the main `uses` list.  The data units have no code, so they do not shift
+the code segments; the code units have no data, so they do not shift the data
+blocks.  Code and data order are therefore independently controllable:
+
+```text
+uses <code units in reverse desired code order>,
+     <data units in reverse desired data order>;
+```
+
+This is the path to removing `UGLOBALS` without changing either layout.
 
 ## Why this is a useful first step
 

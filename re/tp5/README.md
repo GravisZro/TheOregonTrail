@@ -405,3 +405,41 @@ This confirms the data-order mechanism works, but the trigger unit must have
 **zero code size** or be inserted only into the data list.  The remaining
 options are a zero-code data reference (e.g. a typed constant/pointer) or a
 linker-list patch.
+
+### Split-unit decoupling (confirmed)
+
+A controlled experiment shows code and data order can be controlled
+independently by splitting a module into a **code unit** and a **data unit**:
+
+```pascal
+unit AData;  interface var AI: Byte; implementation end.
+unit ACode;  interface uses AData; procedure TouchA;
+             implementation procedure TouchA; begin AI := 1; end; end.
+unit BData;  interface var BI: Byte; implementation end.
+unit BCode;  interface uses BData; procedure TouchB;
+             implementation procedure TouchB; begin BI := 2; end; end.
+program Main; uses ACode, BCode, AData, BData;
+```
+
+Result:
+
+| Unit | Code | Data |
+|---|---:|---:|
+| `ACode` / `BCode` | 32 bytes each | 0 |
+| `AData` / `BData` | 0 | 2 bytes each |
+
+- code order: `MAIN`, `BCODE`, `ACODE` (the data units have 0 code, so they
+  do not shift the code segments);
+- data order: `BI` at `0x3C`, `AI` at `0x3E` (reverse order of the data
+  units in `uses`).
+
+So the main program's `uses` list can be arranged as:
+
+```text
+<code units in reverse desired code order>,
+<data units in reverse desired data order>
+```
+
+The code units carry no data and the data units carry no code, so each list
+controls only its own layout.  This is the mechanism that can remove
+`UGLOBALS` while preserving both code and data order.
