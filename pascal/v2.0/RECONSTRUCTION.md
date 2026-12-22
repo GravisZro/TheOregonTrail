@@ -425,6 +425,9 @@ The reference `re/oregon_unpacked.bin` is `0x23830`; its first `0x23710`
 bytes are exactly the rebuilt load image, and the trailing `0x120` bytes are
 the relocated LZEXE stub.  No masking or post-link transform is used.
 
-`UIMSTUB.PAS` now lives in this directory (it was previously only staged
-externally).  Its interface must mirror `UIMAGE.PAS` exactly; the two-pass
-`UUI`/`UIMAGE` bootstrap fails with a unit-version mismatch otherwise.
+`STUB/UIMAGE.PAS` is the isolated interface-only bootstrap stub (it was
+previously staged as `UIMSTUB.PAS` in the source root).  Its interface must
+mirror the real `UIMAGE.PAS` exactly; the two-pass `UUI`/`UIMAGE` bootstrap
+fails with a unit-version mismatch otherwise.  The build compiles the stub
+into `OUT` with `/B /E`, so the real `UIMAGE.PAS` is never renamed or
+overwritten.

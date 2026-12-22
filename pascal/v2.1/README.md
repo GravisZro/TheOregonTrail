@@ -159,7 +159,12 @@ The whole tree compiles and links with Turbo Pascal 5.0 against the v2.1
 ```sh
 TPC UGlobals.PAS
 TPC USOUND.PAS
-# UUI/UIMAGE two-pass bootstrap, then
+# UUI/UIMAGE two-pass bootstrap from STUB/UIMAGE.PAS into OUT:
+TPC /B /EOUT STUB\UIMAGE.PAS
+TPC /B /EOUT /UOUT UUI.PAS
+TPC /B /EOUT /UOUT UIMAGE.PAS
+TPC /B /EOUT /UOUT UUI.PAS
+# then
 TPC UHUNT.PAS
 TPC USAVE.PAS
 ...

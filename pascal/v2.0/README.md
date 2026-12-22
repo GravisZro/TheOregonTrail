@@ -50,8 +50,8 @@ SDL_VIDEODRIVER=dummy dosbox -conf /dev/null \
 The build directory `/tmp/tp-build` must contain the toolchain files listed
 above plus the staged game and library files described in Step 1: `BUILD.BAT`,
 `UFONTNIL.ASM`, the prebuilt root `.TPU`/`.OBJ` library artifacts, the staged
-library wrappers/sources, all game `.PAS` files, and the temporary
-`UIMSTUB.PAS` file. The library wrapper Pascal units and prebuilt `.TPU`/`.OBJ`
+library wrappers/sources, all game `.PAS` files, and the
+`STUB\UIMAGE.PAS` bootstrap stub. The library wrapper Pascal units and prebuilt `.TPU`/`.OBJ`
 artifacts are placed in the build-directory root together with the game `.PAS`
 files so `TPC` resolves units by name with no path directive. Run `BUILD.BAT`
 for the default prebuilt-TPU build, `BUILD.BAT /C` to rebuild with the C
@@ -81,7 +81,7 @@ The game logic is in the `.PAS` files:
 | `UUI.PAS` | `0x10490` | Shared UI, text/input, PRNG, daily update, resource loss, save, high-score, and tombstone helpers. |
 | `UIMAGE.PAS` | `0x14c60` | Graphics bootstrap and image loading/display wrappers. Shares `UUI.GraphicsColourFlag` so CGA fallback uses `LOGO.004`/`OTCGA.PCL` consistently. |
 | `BUILD.BAT` | build script | Builds `OREGON.EXE`; default uses prebuilt library `.TPU`/`.OBJ` artifacts, `/C` rebuilds with C libraries, `/ASM` rebuilds with byte-exact assembly libraries. |
-| `UIMSTUB.PAS` | build helper | Interface-only `UIMAGE` stub used for the two-pass `UUI`/`UIMAGE` bootstrap; must mirror `UIMAGE.PAS` exactly. |
+| `STUB/UIMAGE.PAS` | build helper | Interface-only `UIMAGE` stub used for the two-pass `UUI`/`UIMAGE` bootstrap. It lives in a separate `STUB` directory so it cannot be confused with the real `UIMAGE.PAS`; its interface must mirror the real unit exactly. |
 | `UFONT.TPU`, `UPCX.TPU`, `UMEM.TPU` | compiled library units | Prebuilt Turbo Pascal unit artifacts in the `pascal/v2.0/` root generated from the byte-exact assembly objects; used by the default build. |
 | `UFONT.OBJ`, `UFONTASM.OBJ`, `UPCXASM.OBJ`, `UMEM.OBJ` | compiled library objects | Root link objects referenced by the prebuilt `.TPU` files; `UFONT.OBJ` is the empty `UFONTNIL.ASM` placeholder for the byte-exact UFONT slot. |
 | `pcx_text/UFONT.C` | `0x150c0` | Plain high-level C implementation of the Genus PCX Text 1.01 / UFONT module, including core font/rasterizer logic and the INT wrapper. |
@@ -169,18 +169,19 @@ Create a clean build directory and copy into it:
      prebuilt `.TPU`/`.OBJ` files are placed in the build-directory root with
      the game `.PAS` files; this keeps `TPC` unit lookup by unit name with no
      path directive
-3. `UIMSTUB.PAS` from this directory (the interface-only stub below).  It is
-   part of the source tree; its interface must match `UIMAGE.PAS` exactly.
+3. `STUB\UIMAGE.PAS` from this directory (the interface-only stub below).
+   Keep it in a separate `STUB` directory; its interface must match the real
+   `UIMAGE.PAS` exactly.
 
 Turbo C 2.01 requires CRLF line endings in the C source. When staging from a
 Unix checkout, convert the text sources before launching DOSBox:
 
 ```sh
 unix2dos /tmp/tp-build/*.PAS /tmp/tp-build/*.ASM /tmp/tp-build/*.C \
-  /tmp/tp-build/BUILD.BAT /tmp/tp-build/UIMSTUB.PAS /tmp/tp-build/video/*.c
+  /tmp/tp-build/BUILD.BAT /tmp/tp-build/STUB/UIMAGE.PAS /tmp/tp-build/video/*.c
 ```
 
-`UIMSTUB.PAS`:
+`STUB/UIMAGE.PAS`:
 
 ```pascal
 unit UIMAGE;
@@ -283,25 +284,24 @@ TPC USOUND.PAS
 ### Step 4: Resolve the `UUI` / `UIMAGE` circular dependency
 
 `UUI.PAS` and `UIMAGE.PAS` reference each other in their implementation
-sections.  Use this two-pass bootstrap:
+sections.  Use the isolated interface stub and the `/B` (build all),
+`/E` (output directory) and `/U` (unit directory) switches:
 
 ```bat
-rem Save the real unit, then compile the interface-only stub
-ren UIMAGE.PAS UIMAGE.REAL
-copy UIMSTUB.PAS UIMAGE.PAS > NUL
-TPC UIMAGE.PAS
-rem Compile UUI against the stub interface
-TPC UUI.PAS
-rem Restore the real UIMAGE and compile it, then recompile UUI
-del UIMAGE.PAS
-ren UIMAGE.REAL UIMAGE.PAS
-TPC UIMAGE.PAS
-TPC UUI.PAS
+if not exist OUT mkdir OUT
+TPC /B /EOUT STUB\UIMAGE.PAS
+TPC /B /EOUT /UOUT UUI.PAS
+TPC /B /EOUT /UOUT UIMAGE.PAS
+TPC /B /EOUT /UOUT UUI.PAS
+copy OUT\UIMAGE.TPU UIMAGE.TPU > NUL
+copy OUT\UUI.TPU UUI.TPU > NUL
 ```
 
-If `UIMSTUB.PAS` was created manually as `UIMAGE.PAS`, simply compile the stub,
-compile `UUI.PAS` once, restore the real `UIMAGE.PAS`, compile `UIMAGE.PAS`,
-and recompile `UUI.PAS`.
+The stub is compiled from `STUB\UIMAGE.PAS` into `OUT\UIMAGE.TPU`, so the real
+`UIMAGE.PAS` is never overwritten or renamed.  `UUI.PAS` is compiled against
+that stub, the real `UIMAGE.PAS` then overwrites `OUT\UIMAGE.TPU`, and `UUI.PAS`
+is recompiled against the real unit.  The final `UIMAGE.TPU` is always the real
+one.
 
 ### Step 5: Compile the remaining units and link the program
 

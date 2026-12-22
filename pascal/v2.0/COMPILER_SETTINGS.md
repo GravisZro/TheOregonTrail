@@ -18,7 +18,7 @@ objects.
   `.MAP` is needed to extract code segments).
 - The fresh full project build order is the one documented in
   `pascal/v2.0/README.md`, including `TPC UGLobals.PAS` before the game units and
-  the two-pass UUI/UIMAGE bootstrap. Fresh headless DOSBox builds of all three modes succeed and produce
+  the isolated `STUB/UIMAGE.PAS` two-pass UUI/UIMAGE bootstrap. Fresh headless DOSBox builds of all three modes succeed and produce
   `OREGON.EXE` and `OREGON.MAP`: default (prebuilt root `.TPU`/`.OBJ` from the
   byte-exact assembly), `BUILD.BAT /C` (C library implementations), and
   `BUILD.BAT /ASM` (byte-exact assembly libraries).
