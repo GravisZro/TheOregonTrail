@@ -189,18 +189,6 @@ static Word LoadMapScreen(const string& Archive, const string& FileName, int X, 
   return 0;
 }
 
-// The URiver/UArrival translations are separate units; these keep the same
-// call sites until they are linked in.
-static void RiverCrossing() {}
-static void HandleDalles() {}
-static void ChangePace() {}
-static void ChangeFoodRations() {}
-static void RestPrompt() {}
-static void TradeWithEmigrant() {}
-static void TalkToPeople() {}
-static void FortStore() {}
-static void HandleDeath() {}
-static void ArrivalInOregon() {}
 
 // ---------------------------------------------------------------------------
 
@@ -1525,7 +1513,7 @@ void TravelTheTrail()
                                                                              0) &&
                                                                             (RiverCrossed == 0))
                                                                         {
-                                                                          RiverCrossing();
+                                                                          uriver::RiverCrossing();
                                                                           RiverCrossed = 1;
                                                                           DistanceToNext =
                                                                               static_cast<Byte>(DistanceToNext - 1);
@@ -1553,7 +1541,7 @@ void TravelTheTrail()
                                                                               uimage::LoadAndShowImage(P16File,
                                                                                                        0x1E, 0);
                                                                             NextLandmark = 0x11;
-                                                                            HandleDalles();
+                                                                            uarrival::HandleDalles();
                                                                             return;
                                                                           }
                                                                         }
@@ -1773,20 +1761,20 @@ void TravelTheTrail()
                                                                                   ShowMap();
                                                                                   break;
                                                                                 case 4:
-                                                                                  ChangePace();
+                                                                                  uarrival::ChangePace();
                                                                                   break;
                                                                                 case 5:
-                                                                                  ChangeFoodRations();
+                                                                                  uarrival::ChangeFoodRations();
                                                                                   break;
                                                                                 case 6:
-                                                                                  RestPrompt();
+                                                                                  uarrival::RestPrompt();
                                                                                   break;
                                                                                 case 7:
-                                                                                  TradeWithEmigrant();
+                                                                                  uarrival::TradeWithEmigrant();
                                                                                   break;
                                                                                 case 8:
                                                                                   if (AtLandmarkFlag != 0)
-                                                                                    TalkToPeople();
+                                                                                    uarrival::TalkToPeople();
                                                                                   else
                                                                                   {
                                                                                     uhunt::HuntForFood();
@@ -1794,7 +1782,7 @@ void TravelTheTrail()
                                                                                   }
                                                                                   break;
                                                                                 case 9:
-                                                                                  FortStore();
+                                                                                  uarrival::FortStore();
                                                                                   break;
                                                                               }
                                                                               if (QuitRequested != 0)
@@ -1843,7 +1831,7 @@ void TravelTheTrail()
                                                                             return;
                                                                           }
                                                                           if (AbortFlag != 0)
-                                                                            HandleDeath();
+                                                                            uarrival::HandleDeath();
                                                                           CurrentLandmark = NextLandmark;
                                                                           WinFlag = static_cast<Byte>(
                                                                               (CurrentLandmark == 0x11) &&
@@ -1856,7 +1844,7 @@ void TravelTheTrail()
                                                                           ShowArrivalPicture();
                                                                           if (QuitRequested != 0)
                                                                             return;
-                                                                          ArrivalInOregon();
+                                                                          uarrival::ArrivalInOregon();
                                                                         }
                                                                         graph::ClearDevice();
 }
