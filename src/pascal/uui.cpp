@@ -1666,7 +1666,6 @@ void DrawMainMenu()
   graph::ClearDevice();
   DrawImage(BannerImage, BannerRectRec, 8, 0);
   InitScreen(0x1E, 0xA5);
-  render::present();
 }
 
 // ---------------------------------------------------------------------------

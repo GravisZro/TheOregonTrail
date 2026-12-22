@@ -132,6 +132,7 @@ bool init(const Palette* p, const BitmapFont* f)
     }
     if (SDL_CreateWindowAndRenderer(SCR_W * 3, SCR_H * 3, SDL_WINDOW_SHOWN, &win, &ren) != 0)
       return false;
+    SDL_SetWindowTitle(win, "The Oregon Trail");
     SDL_RenderSetLogicalSize(ren, SCR_W, SCR_H);
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
     tex = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, SCR_W, SCR_H);

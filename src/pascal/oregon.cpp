@@ -65,6 +65,7 @@ void main()
     QuitRequested = 0;
     EscapeCount = 0;
 
+    render::beginTransition();
     uui::DrawMainMenu();
     uui::SetTextMode(1);
     uui::PascalText(ScreenMargin, 0x3F, MainMenuText);
@@ -73,6 +74,7 @@ void main()
     else
       uui::PascalTextXY(EndCursorX, EndCursorY, SoundOnText);
     uui::PascalText(CursorX, CursorY, MenuFooter + LocationPrompt);
+    render::presentReveal();
 
     crt::GotoXY(0x1A, 0x13);
     ReadInput(1, 1, ChoiceChars, Answer);

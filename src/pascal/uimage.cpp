@@ -1,5 +1,6 @@
 #include "uimage.h"
 
+#include <SDL.h>
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
@@ -265,23 +266,72 @@ void InitialiseGraphics()
 }
 
 // { 0x14C60:0x021A }
+namespace
+{
+// The original UPCX.PutImage writes the PCX scanlines straight to video
+// memory, so the startup logo appears progressively.  Reveal it over the
+// same 200 ms window the old showMeccScreen reconstruction uses.
+void RevealLogo(const std::vector<uint8_t>& Logo, const Palette* Pal, Integer X, Integer Y)
+{
+  const int W = assets.logoWidth();
+  const int H = assets.logoHeight();
+  render::setPalette(Pal);
+  render::clear(0);
+  render::present();
+
+  const uint32_t Start = SDL_GetTicks();
+  int Shown = 0;
+  while (!render::quit && Shown < H)
+  {
+    uint32_t Elapsed = SDL_GetTicks() - Start;
+    int Rows = static_cast<int>((uint64_t)Elapsed * (uint64_t)H / 200);
+    if (Rows > H)
+      Rows = H;
+    if (Rows > Shown)
+    {
+      Shown = Rows;
+      render::clear(0);
+      render::drawRawOpaque(Logo, W, Shown, X, Y);
+      render::present();
+    }
+    SDL_Event E;
+    while (SDL_PollEvent(&E))
+    {
+      if (E.type == SDL_WINDOWEVENT)
+      {
+        render::handleWindowEvent(E);
+        continue;
+      }
+      if (E.type == SDL_QUIT)
+      {
+        render::quit = true;
+        return;
+      }
+      if (E.type == SDL_KEYDOWN)
+        Shown = H;
+    }
+    if (Shown < H)
+      SDL_Delay(4);
+  }
+  if (render::quit)
+    return;
+  render::clear(0);
+  render::drawRawOpaque(Logo, W, H, X, Y);
+  render::present();
+}
+} // namespace
+
 void LoadAndShowImage(const string& FileName, Integer X, Integer Y)
 {
   // The startup logo is a standalone resource, not a PCL archive member.
   if (FileName == "LOGO.256")
   {
-    render::setPalette(&assets.palette());
-    render::clear(0);
-    render::drawRawOpaque(assets.logo(), assets.logoWidth(), assets.logoHeight(), X, Y);
-    render::present();
+    RevealLogo(assets.logo(), &assets.palette(), X, Y);
     return;
   }
   if (FileName == "LOGO.004")
   {
-    render::setPalette(&assets.cgaPalette());
-    render::clear(0);
-    render::drawRawOpaque(assets.logo004(), assets.logoWidth(), assets.logoHeight(), X, Y);
-    render::present();
+    RevealLogo(assets.logo004(), &assets.cgaPalette(), X, Y);
     return;
   }
 
