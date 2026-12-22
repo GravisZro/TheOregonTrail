@@ -104,7 +104,7 @@ def cpp_value(expr: str) -> bytes:
 
 def pascal_constants():
     out = {}
-    for p in sorted((ROOT / "pascal" / "v2.0").glob("*.PAS")):
+    for p in sorted((ROOT / "pascal" / "v2.0").glob("*.pas")):
         text = p.read_text(encoding="latin1")
         for m in re.finditer(r"^\s*([A-Za-z_]\w*)\s*=\s*(.*?);", text, re.M | re.S):
             name, expr = m.group(1), m.group(2)

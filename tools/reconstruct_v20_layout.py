@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
-LEGACY (2026-12-22): the v2.0 tree now uses `UINIT.PAS` instead of
-`UGLOBALS.PAS`, so this generator no longer runs against the current source.
+LEGACY (2026-12-22): the v2.0 tree now uses `uinit.pas` instead of
+`uglobals.pas`, so this generator no longer runs against the current source.
 The produced `re/v20_unit_vars.tsv` remains the verified layout table.
 
 Reconstruct the v2.0 shared-data layout from the surviving evidence.
 
 Inputs:
-  pascal/v2.0/UGLOBALS.PAS      canonical v2.0 store order and sizes
-  pascal/v2.0/*.PAS             absolute aliases (names/types/units)
+  pascal/v2.0/uglobals.pas      canonical v2.0 store order and sizes
+  pascal/v2.0/*.pas             absolute aliases (names/types/units)
   re/v21_unit_vars.tsv          v2.1 owner/name/type/offset table
   re/v21_global_map.tsv         v2.0 offset -> v2.1 offset mapping
 
@@ -57,7 +57,7 @@ def parse_v20_stores():
     """Return [(offset, size, name)] with G_*_hi merged into the base row."""
     rows = []
     by_name = {}
-    for line in (V20 / "UGLOBALS.PAS").read_text(encoding="latin1").splitlines():
+    for line in (V20 / "uglobals.pas").read_text(encoding="latin1").splitlines():
         m = STORE_RE.match(line)
         if not m:
             continue
@@ -81,7 +81,7 @@ def parse_v20_stores():
 
 def parse_aliases():
     aliases = defaultdict(list)
-    for p in sorted(V20.glob("*.PAS")):
+    for p in sorted(V20.glob("*.pas")):
         if p.name.lower() == "uglobals.pas":
             continue
         unit = p.stem.upper()

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-LEGACY (2026-12-22): the v2.0 tree now uses a single `UINIT.PAS` unit
+LEGACY (2026-12-22): the v2.0 tree now uses a single `uinit.pas` unit
 with semantic names, so there is no `UGlobals.G_XXXX` alias set to segment.
 
 Infer a candidate v2.0 unit-block segmentation.
@@ -40,7 +40,7 @@ RANGE_END = 0x189E
 
 def parse_aliases():
     aliases = defaultdict(set)
-    for p in sorted(V20.glob("*.PAS")):
+    for p in sorted(V20.glob("*.pas")):
         if p.name.lower() == "uglobals.pas":
             continue
         unit = p.stem.upper()

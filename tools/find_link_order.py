@@ -18,7 +18,7 @@ libraries).  Candidate orderings tried, in sequence:
   3. the reverse of the current clause,
   4. permutations of the game-unit block (breadth-limited by --limit).
 
-Only `OREGON.PAS`'s `uses` clause is modified, and only in the private build
+Only `oregon.pas`'s `uses` clause is modified, and only in the private build
 directory.
 """
 import argparse
@@ -88,11 +88,11 @@ def score(order, target):
 
 
 def run_build(workdir: Path, uses_units):
-    src = (STAGE / "OREGON.PAS").read_text()
-    (workdir / "OREGON.PAS").write_bytes(
+    src = (STAGE / "oregon.pas").read_text()
+    (workdir / "oregon.pas").write_bytes(
         write_uses(src, uses_units).replace("\r\n", "\n").replace("\n", "\r\n").encode("latin1"))
     batch = workdir / "GO.BAT"
-    batch.write_bytes(b"@echo off\r\nTPC OREGON.PAS /GP > OR.LOG\r\n"
+    batch.write_bytes(b"@echo off\r\nTPC oregon.pas /GP > OR.LOG\r\n"
                       b"IF ERRORLEVEL 1 GOTO fail\r\necho DONE > DONE.TXT\r\nexit\r\n"
                       b":fail\r\necho FAIL > DONE.TXT\r\nexit\r\n")
     env = dict(os.environ)
@@ -119,7 +119,7 @@ def main():
     args = ap.parse_args()
 
     target = args.target_order.split(",") if args.target_order else TARGET_ORDER
-    base_uses = read_uses((STAGE / "OREGON.PAS").read_text())
+    base_uses = read_uses((STAGE / "oregon.pas").read_text())
     if not base_uses:
         print("cannot parse the uses clause", file=sys.stderr)
         return 2

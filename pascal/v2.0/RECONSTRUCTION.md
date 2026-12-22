@@ -24,7 +24,7 @@ The original `0x150C0` UFONT module (and the other high-level `8B EC` modules
 such as UPCX) is not a TP5 unit body: it is a **Turbo C 2.01** C/assembly
 object linked into a TP-style unit stub using Borland's `{$L}` C/Pascal
 interface (Pascal calling convention, TP-compatible segment names, no Turbo C
-runtime library dependencies). `pcx_text/UFONT.PAS` implements that invocation
+runtime library dependencies). `pcx_text/ufont.pas` implements that invocation
 stub. The default `BUILD.BAT` uses the prebuilt root TPU/OBJ artifacts generated
 from the byte-exact assembly; `BUILD.BAT /C` rebuilds with the plain high-level
 C implementation `pcx_text/UFONT.C` (including C callbacks, bank helpers, and
@@ -59,24 +59,24 @@ The Pascal source lives in `pascal/v2.0/` by original module (see
 
 | Module | Original base | Source |
 |---|---:|---|
-| Main / menu | `0x00000` | `OREGON.PAS` |
-| Travel / events | `0x00320` | `UTRAVEL.PAS` (reconstructed; verified below) |
-| River crossings | `0x04420` | `URIVER.PAS` (fully reconstructed; instruction sequence verified) |
-| Hunting | `0x06060` | `UHUNT.PAS` (reconstructed; verified below) |
-| Arrival / Top Ten / store | `0x07ce0` | `UARRIVAL.PAS` (reconstructed; verified below) |
-| Management / help data | `0x0c000`, `0x0c6b0` | `UMGMT.PAS` (reconstructed), `ULEARN.PAS` (reconstructed) |
-| Save game | `0x0cdb0` | `USAVE.PAS` |
-| New game / Matt's store | `0x0d080` | `USETUP.PAS` |
-| Joystick / options | `0x0f340` | `UOPTIONS.PAS` (reconstructed) |
-| UI/text wrappers | `0x10490` | `UUI.PAS` |
-| Image loader | `0x14c60` | `UIMAGE.PAS` (reconstructed; verified below) |
-| Font library | `0x150c0` | Prebuilt root `UFONT.TPU` / `pcx_text/UFONT.C` (`/C` plain C implementation) / `pcx_text/UFONT.ASM` (`/ASM` byte-exact assembly) + `pcx_text/UFONT.PAS` (TP5 interface wrapper) |
-| PCX library | `0x182e0` | Prebuilt root `UPCX.TPU` / `pcx_tool/UPCXASM.C` (`/C` plain C port) / `pcx_tool/UPCXASM.ASM` (`/ASM` byte-exact raw assembly) + `pcx_tool/UPCX.PAS` (TP5 interface wrapper) |
+| Main / menu | `0x00000` | `oregon.pas` |
+| Travel / events | `0x00320` | `utravel.pas` (reconstructed; verified below) |
+| River crossings | `0x04420` | `uriver.pas` (fully reconstructed; instruction sequence verified) |
+| Hunting | `0x06060` | `uhunt.pas` (reconstructed; verified below) |
+| Arrival / Top Ten / store | `0x07ce0` | `uarrival.pas` (reconstructed; verified below) |
+| Management / help data | `0x0c000`, `0x0c6b0` | `umgmt.pas` (reconstructed), `ulearn.pas` (reconstructed) |
+| Save game | `0x0cdb0` | `usave.pas` |
+| New game / Matt's store | `0x0d080` | `usetup.pas` |
+| Joystick / options | `0x0f340` | `uoptions.pas` (reconstructed) |
+| UI/text wrappers | `0x10490` | `uui.pas` |
+| Image loader | `0x14c60` | `uimage.pas` (reconstructed; verified below) |
+| Font library | `0x150c0` | Prebuilt root `UFONT.TPU` / `pcx_text/UFONT.C` (`/C` plain C implementation) / `pcx_text/UFONT.ASM` (`/ASM` byte-exact assembly) + `pcx_text/ufont.pas` (TP5 interface wrapper) |
+| PCX library | `0x182e0` | Prebuilt root `UPCX.TPU` / `pcx_tool/UPCXASM.C` (`/C` plain C port) / `pcx_tool/UPCXASM.ASM` (`/ASM` byte-exact raw assembly) + `pcx_tool/upcx.pas` (TP5 interface wrapper) |
 | BGI graphics | `0x1ceb0` | `bgi/BGI.C` (standalone plain C BGI/Graph port) + `bgi/BGI.ASM` (annotated disassembly; executable links compiler `GRAPH.TPU`) |
-| Memory/interrupt helpers | `0x1ce10` | Prebuilt root `UMEM.TPU` / `umem/UMEM.C` (`/C` plain C implementation) / `umem/UMEM.ASM` (`/ASM` byte-exact assembly) + `umem/UMEM.PAS` (interface wrapper) |
-| Shared mutable globals | shared DS | `UINIT.PAS` (typed, semantic names) |
+| Memory/interrupt helpers | `0x1ce10` | Prebuilt root `UMEM.TPU` / `umem/UMEM.C` (`/C` plain C implementation) / `umem/UMEM.ASM` (`/ASM` byte-exact assembly) + `umem/umem.pas` (interface wrapper) |
+| Shared mutable globals | shared DS | `uinit.pas` (typed, semantic names) |
 
-`URIVER.PAS` has been reconstructed through all nine original procedures
+`uriver.pas` has been reconstructed through all nine original procedures
 (1,954 instructions) and verified by standalone Turbo Pascal 5.0 compilation:
 the code segment is `0x1c3b` bytes, all function offsets match the original
 module (`0x0000`, `0x02be`, `0x0695`, `0x09ef`, `0x0e2c`, `0x1090`, `0x126f`,
@@ -89,7 +89,7 @@ status, including the documented shared-state integration deltas.
 
 ## Verification build (Turbo Pascal 5.0, fresh rebuild)
 
-Each current `pascal/v2.0/*.PAS` was compiled freshly with the bundled TP 5.0
+Each current `pascal/v2.0/*.pas` was compiled freshly with the bundled TP 5.0
 toolchain and linked with interface-only stubs where needed (the historical
 cross-unit identifiers are not always named consistently across independently
 reconstructed units).  The resulting unit code segments were compared against
@@ -112,13 +112,13 @@ segment addresses and external far-call link targets were allowed to differ.
 | UOPTIONS | `0x0f340` | `0x114d / 0x114d` | `7/7` | Match modulo DS addresses |
 | UUI | `0x10490` | `0x47c5 / 0x47c5` | `82/82` starts + interrupt wrapper | **Match** modulo allowed DS/link addresses; 83/83 functions, 6575/6575 instructions, zero data/string-gap differences; PlayNote uses the original Real48 division target (`Round(Freq / 2.0)` at `0x10490:0445`) |
 | UIMAGE | `0x14c60` | `0x45e / 0x45e` | `6/6` | Match modulo DS/code-segment addresses after fixing `TPCXHeader` to 128 bytes, parameter order and reserved local frame layout |
-| UFONT (`pcx_text/UFONT.ASM` + TP `pcx_text/UFONT.PAS` wrapper; `pcx_text/UFONT.C` plain C implementation) | `0x150c0` | original `0x321e` / U data `0xc6e`; reconstruction code `0x321e` / U data `0xc6e` (+6 bytes VersionChars unit data) | all 23 public entries and internal offsets match; TP-init stub exact | **Instruction-identical modulo relocated operands**: TASM assembles the macro-based `pcx_text/UFONT.ASM` (5144 instructions, original order/encodings); differences from the original binary are limited to relocated U/VersionChars offsets and code-segment operands in far calls/callback tables. Full project builds `OREGON.EXE` |
-| UPCX (`pcx_tool/UPCXASM.ASM` + TP `pcx_tool/UPCX.PAS` wrapper; `pcx_tool/UPCXASM.C` plain C port) | `0x182e0` | original `0x4b2a`; reconstruction code `0x4b2a` | 49/49 public entries and internal offsets match; TP-init wrapper exact | **Assembly path instruction-identical modulo relocated operands** (prebuilt default TPU and `BUILD.BAT /ASM`): complete original module code span reconstructed as raw assembly in `pcx_tool/UPCXASM.ASM`; linked code segment is exactly `0x4b2a` bytes. `BUILD.BAT /C` compiles the plain C port `pcx_tool/UPCXASM.C`; all modes produce a runnable `OREGON.EXE` |
+| UFONT (`pcx_text/UFONT.ASM` + TP `pcx_text/ufont.pas` wrapper; `pcx_text/UFONT.C` plain C implementation) | `0x150c0` | original `0x321e` / U data `0xc6e`; reconstruction code `0x321e` / U data `0xc6e` (+6 bytes VersionChars unit data) | all 23 public entries and internal offsets match; TP-init stub exact | **Instruction-identical modulo relocated operands**: TASM assembles the macro-based `pcx_text/UFONT.ASM` (5144 instructions, original order/encodings); differences from the original binary are limited to relocated U/VersionChars offsets and code-segment operands in far calls/callback tables. Full project builds `OREGON.EXE` |
+| UPCX (`pcx_tool/UPCXASM.ASM` + TP `pcx_tool/upcx.pas` wrapper; `pcx_tool/UPCXASM.C` plain C port) | `0x182e0` | original `0x4b2a`; reconstruction code `0x4b2a` | 49/49 public entries and internal offsets match; TP-init wrapper exact | **Assembly path instruction-identical modulo relocated operands** (prebuilt default TPU and `BUILD.BAT /ASM`): complete original module code span reconstructed as raw assembly in `pcx_tool/UPCXASM.ASM`; linked code segment is exactly `0x4b2a` bytes. `BUILD.BAT /C` compiles the plain C port `pcx_tool/UPCXASM.C`; all modes produce a runnable `OREGON.EXE` |
 | BGI (`bgi/BGI.C` plain C port; `bgi/BGI.ASM` disassembly; compiler `GRAPH.TPU`) | `0x1ceb0` | compiler-supplied TP 5.0 `GRAPH.TPU` runtime | Graph unit entry points link unchanged | Standalone `bgi/BGI.C` (not compiled by `BUILD.BAT`) compiles with Turbo C 2.01 and hosted C; host unit tests cover initialization, graphics primitives, viewport, palette, text, images, and polygons. The DOS executable links the matching compiler `GRAPH.TPU` implicitly through `uses Graph;` with no library path specified |
-| UMEM (`umem/UMEM.C` `/C` / `umem/UMEM.ASM` default-prebuilt and `/ASM` + TP `umem/UMEM.PAS` wrapper) | `0x1ce10` | original `0x94` / assembly reconstruction `0x94` | function offsets `0x00`, `0x18`, `0x2b` match | **Assembly path exact code**: assembled helper object matches original `0x1ce10..0x1cea4` bytes; `/C` path matches the original interrupt-vector and path/attribute behavior; wrapper lives in `pascal/v2.0/umem/` |
+| UMEM (`umem/UMEM.C` `/C` / `umem/UMEM.ASM` default-prebuilt and `/ASM` + TP `umem/umem.pas` wrapper) | `0x1ce10` | original `0x94` / assembly reconstruction `0x94` | function offsets `0x00`, `0x18`, `0x2b` match | **Assembly path exact code**: assembled helper object matches original `0x1ce10..0x1cea4` bytes; `/C` path matches the original interrupt-vector and path/attribute behavior; wrapper lives in `pascal/v2.0/umem/` |
 
-The fixes in `UIMAGE.PAS`, `USAVE.PAS`, `USETUP.PAS`, `UARRIVAL.PAS` and
-`UUI.PAS` bring those modules to instruction-level parity modulo allowed
+The fixes in `uimage.pas`, `usave.pas`, `usetup.pas`, `uarrival.pas` and
+`uui.pas` bring those modules to instruction-level parity modulo allowed
 absolute/link addresses. `UFONT`, `UPCX`, and `UMEM` are available as prebuilt root TPU/OBJ artifacts
 from the byte-exact assembly (default `BUILD.BAT`), as plain C implementations
 (`BUILD.BAT /C`), or rebuilt from byte-exact assembly (`BUILD.BAT /ASM`). The
@@ -129,7 +129,7 @@ operands. `bgi/BGI.C` provides a standalone plain C BGI/Graph
 port; the executable build keeps the matching compiler `GRAPH.TPU` runtime
 linked by unit name with no explicit library path. Runtime fixes include the
 main program `{$M 40000,0,163840}` directive (the original `0x9C40` stack
-plus enough DOS memory for UFONT allocations), canonical shared data storage in `UGLOBALS.PAS`
+plus enough DOS memory for UFONT allocations), canonical shared data storage in `uglobals.pas`
 (including full 4-byte pointers and explicit save-state/event-threshold overlay
 helpers), sharing `UUI.GraphicsColourFlag` with `UIMAGE` so CGA fallback uses
 `LOGO.004`/`OTCGA.PCL`, preserving both ornament/banner crop rectangles in
@@ -154,7 +154,7 @@ The 2026-12-21 rebuild (BUILD.BAT /ASM) has:
 - `USETUP` back to the original `0x22bb` bytes: the load path copies directly
   to `DS:0x1588`, and the six event thresholds are direct
   `Thresholds[...] := ...` stores instead of `SetThreshold` calls.
-- `OREGON.PAS` now uses `UUI` before `UIMAGE`, restoring the original module
+- `oregon.pas` now uses `UUI` before `UIMAGE`, restoring the original module
   order (`UUI` at `0x10490`, `UIMAGE` at `0x14c60`, `UFONT` at `0x150c0`).
 
 Remaining v2.0 differences:
@@ -174,7 +174,7 @@ mapping.
 
 ## 2026-12-21: UGLOBALS static-initialization migration
 
-`UGLOBALS.PAS` no longer has `InitData`, `InitGlobals`, `StateBuffer`,
+`uglobals.pas` no longer has `InitData`, `InitGlobals`, `StateBuffer`,
 `PackState`, `UnpackState`, or `SetThreshold`.
 
 - All `G_XXXX` globals below `DS:0x1400` are now typed constants emitted
@@ -236,7 +236,7 @@ move the global block to the start and make the initialized DATA image match.
 ### Key data finding: UPCX.CDATA is the original DS image
 
 The exact `0x1400`-byte initialized DS image already exists as
-`pcx_toolkit/UPCX.PAS` `CDATA: array[0..$13FF] of Byte`. In the current build
+`pcx_toolkit/upcx.pas` `CDATA: array[0..$13FF] of Byte`. In the current build
 it is the block at DATA+`0x0738` whose first `0x1400` bytes match
 `re/oregon_unpacked.bin` perfectly.
 
@@ -250,7 +250,7 @@ block.
 ## 2026-12-21: UPCX.CDATA becomes the canonical initialized block
 
 The global constant tiling moved out of `UGLOBALS` and into
-`pcx_toolkit/UPCX.PAS`:
+`pcx_toolkit/upcx.pas`:
 
 - `{$A-}` keeps the split constant declarations at exact offsets.
 - The split slices are exported as `G_XXXX` constants in the UPCX interface.
@@ -338,7 +338,7 @@ load image itself is complete at `0x23710`.
 
 ## 2026-12-21: BSS base fixed by unit link order
 
-Moving `UGlobals` to the **end** of `OREGON.PAS`'s `uses` clause changes the
+Moving `UGlobals` to the **end** of `oregon.pas`'s `uses` clause changes the
 unit link order so the `UGLOBALS` BSS block is allocated first:
 
 ```text
@@ -409,7 +409,7 @@ The remaining 92 bytes were three source-level classes:
    `DrawRect`/`BannerRect` arrays and uses typed absolute aliases for the
    three `DrawImage` calls.
 
-Two more small source fixes completed the image: `OREGON.PAS` calls
+Two more small source fixes completed the image: `oregon.pas` calls
 `UUI.ReadInput` (not `ReadChoice`), and `USETUP` uses `UUI.RandomInt(10)`
 and the original `TongueParts`/`AxleParts` initialization order.
 
@@ -425,23 +425,23 @@ The reference `re/oregon_unpacked.bin` is `0x23830`; its first `0x23710`
 bytes are exactly the rebuilt load image, and the trailing `0x120` bytes are
 the relocated LZEXE stub.  No masking or post-link transform is used.
 
-`STUB/UIMAGE.PAS` is the isolated interface-only bootstrap stub (it was
-previously staged as `UIMSTUB.PAS` in the source root).  Its interface must
-mirror the real `UIMAGE.PAS` exactly; the two-pass `UUI`/`UIMAGE` bootstrap
+`stub/uimage.pas` is the isolated interface-only bootstrap stub (it was
+previously staged as `uimstub.pas` in the source root).  Its interface must
+mirror the real `uimage.pas` exactly; the two-pass `UUI`/`UIMAGE` bootstrap
 fails with a unit-version mismatch otherwise.  The build compiles the stub
-into `OUT` with `/B /E`, so the real `UIMAGE.PAS` is never renamed or
+into `OUT` with `/B /E`, so the real `uimage.pas` is never renamed or
 overwritten.
 
 ## 2026-12-22: UINIT replaces the UGLOBALS/UD split
 
-The shared data unit is now `UINIT.PAS`.  It works like the original
-`UGLOBALS.PAS` (one unit, one contiguous declaration block) but every
+The shared data unit is now `uinit.pas`.  It works like the original
+`uglobals.pas` (one unit, one contiguous declaration block) but every
 identifier is the semantic name of the memory it maps to: `SoundFlag`,
 `HighScores`, `SaveName`, `ImageHandle`, and so on, with pads named
 `Pad_<offset>`.  Declarations remain in the verified `DS:0x1400..0x189E`
 order with `{$A-}`, and game units alias to `UInit.<name>`.
 
-This replaces both `UGLOBALS.PAS` and the intermediate `UD00..UD16` data-unit
+This replaces both `uglobals.pas` and the intermediate `UD00..UD16` data-unit
 split.  A fresh build from the repository sources is byte-identical:
 
 ```text

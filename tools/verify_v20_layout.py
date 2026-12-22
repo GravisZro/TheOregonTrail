@@ -4,7 +4,7 @@
 Usage:
   python3 tools/verify_v20_layout.py [OREGON.MAP]
 
-The map is the one produced by `TPC OREGON.PAS /GP`; it lists public symbols
+The map is the one produced by `TPC oregon.pas /GP`; it lists public symbols
 as `SEG:OFFSET NAME`.  Only the UGLOBALS stores (`G_1400..G_189E`) are
 checked; UPCX's lower `G_0000..G_0EBA` constants are ignored.
 """

@@ -8,12 +8,12 @@ declarations are never moved/edited again. Only declarations in the current
 Addresses below are `DATA`-relative; DATA base must be `0x23480` in the final
 image (`DS=0x3358`).
 
-**Current source (2026-12-22):** the mutable shared block is `UINIT.PAS`
-(formerly `UGLOBALS.PAS`), with semantic names such as `SoundFlag`,
+**Current source (2026-12-22):** the mutable shared block is `uinit.pas`
+(formerly `uglobals.pas`), with semantic names such as `SoundFlag`,
 `HighScores`, `SaveName`, and `ImageHandle`.  It preserves the
 `0x1572..0x1B13` layout and emits 0 bytes of code.  A clean build is
-byte-identical to the current baseline
-(sha256 `54359050910c01dffd8a838911f6b7008c23b53208c8b7bdd87c4991ef1af5f7`);
+byte-identical to the current baseline built with the repository
+`pascal/v2.1/lib/` artifacts (sha256 `574e9f3d36f80e006a9bbd03744624fd31f9648f9b154950e8418ecfcbb65921`);
 the remaining 12-byte `ULICENSE` init-order residual is unchanged.
 
 ## LOCKED (verified byte-identical, `DATA+0x0000..0x157F`)
@@ -108,7 +108,7 @@ call/prologue ordering in `OREGONTRAIL` is fixed after the build by
 ### Fixed 2026-12-20: three source-level deltas
 
 1. **`UMEM.FindFirst` attribute width.** `UMEM.ASM` reads the attribute as a
-   **word** (`mov cx,[bp+0x0A]`), but `lib/UMEM.PAS` declared `Attr: Byte`, so
+   **word** (`mov cx,[bp+0x0A]`), but `lib/umem.pas` declared `Attr: Byte`, so
    callers emitted an 8-bit load (`mov al,0x3f`). Changing only the parameter
    to `Attr: Word` (and rebuilding `UMEM.TPU`) makes `USAVE` byte-identical
    and moves the `USETUP`/`UOPTIONS` deltas later. `TSearchRec.Attr` remains
@@ -179,19 +179,19 @@ call/prologue ordering in `OREGONTRAIL` is fixed after the build by
    (`Rec=bp-0x216`, `Prompt=bp-0x316`, `Choices=bp-0x434`, frame `0x636`).
    The prebuilt `UPCX.TPU` was stale: it treated `Header`/`ImageData` like
    untyped `var` parameters, so explicit `@Header`/`@ImageData` were rejected.
-   Rebuilding `UPCX.TPU` from `lib/UPCX.PAS` (value `Pointer` parameters) and
+   Rebuilding `UPCX.TPU` from `lib/upcx.pas` (value `Pointer` parameters) and
    using `@Header`/`@ImageData` reproduces the original 8-byte DX:AX pointer
    pushes. Changing `WriteLn(#3#7)` to `WriteLn('^C')` fixes the last string
    bytes. `UUI` is now fully byte-identical at `0x48D8`.
 
-10. **`UIMAGE` empty unit initialization.** `UIMAGE.PAS` ended with an empty
+10. **`UIMAGE` empty unit initialization.** `uimage.pas` ended with an empty
     `begin end.` initialization block, which emitted a 7-byte empty far
     procedure at `+0x4B5`. The original UIMAGE has no initialization section;
     removing the `begin` makes `UIMAGE` fully byte-identical at `0x4B5`.
 
 11. **`ULICENSE` init stub placement.** The original ULICENSE has the 7-byte
     empty init stub at `0x9E5` *after* the raw code. Removing the
-    `begin end.` from `ULICENSE.PAS` stops TPC emitting it at offset 0;
+    `begin end.` from `ulicense.pas` stops TPC emitting it at offset 0;
     appending `55 89 E5 89 EC 5D CB` to `ULICENSE.ASM`, rebuilding
     `ULICENSE.OBJ`/`ULICENSE.TPU`, makes `ULICENSE` fully byte-identical at
     `0x9EC`. Removing the extra unit initializer also makes `OREGONTRAIL`
@@ -465,14 +465,14 @@ Boundaries around the range:
 initialized DS image), `InitGlobals` (runtime `Move`s into BSS), and three
 unused helpers (`PackState`, `UnpackState`, `SetThreshold`). The initialized
 globals that still required values are now single typed constants in
-`UGLOBALS.PAS`; the unit has **0 bytes of code** and data-only storage.
+`uglobals.pas`; the unit has **0 bytes of code** and data-only storage.
 
 Consequences:
 
 - `UGLOBALS` no longer links a code segment; DATA now starts at the original
   `0x23480`, and every module span matches its original target span.
 - `ULICENSE` keeps its real `Init` entry: the raw stub at `0x9E5` is exported as
-  `INIT`, and `OREGON.PAS` calls `ULicense.Init` before `InitializeProgram`.
+  `INIT`, and `oregon.pas` calls `ULicense.Init` before `InitializeProgram`.
   `ULICENSE` is byte-identical again (`2540/2540`).
 - The explicit call is emitted after the main-program prologue, not before it.
   That is the only remaining `OREGONTRAIL` diff (`+0x123`, 4/803 bytes).
@@ -494,7 +494,7 @@ now alias storage that already exists at the correct DS offsets:
 | `0x0750..0x0803` | `UUI.DefaultHighScoresInit` |
 | `0x0896..0x0B2F` | `UUI.LocationNames` |
 
-`UGLOBALS.PAS` is now `0x0` bytes of code and `0x482` bytes of data, all
+`uglobals.pas` is now `0x0` bytes of code and `0x482` bytes of data, all
 mutable BSS. Remaining image overhang is `0x290`: the duplicate linked-library
 data at `0x1580` (`0x24B`) plus tail bytes from `SYSTEM`/other unit data.
 
@@ -552,7 +552,7 @@ the `0x1580` DATA prefix and flat size.
   alignment, which otherwise inserted `+1` repeatedly.
 - `Pad17DA` was shortened by two bytes after measuring the actual `Ofs()`
   values.
-- `UGlobals` moved to the end of `OREGON.PAS`'s `uses` clause. Its BSS block
+- `UGlobals` moved to the end of `oregon.pas`'s `uses` clause. Its BSS block
   shifted from `+0x2FA` to `+0x100` relative to the target.
 
 All module spans and the initialized DATA image stay exact, and all modules
@@ -578,9 +578,9 @@ Incremental measurements (program constant `Ofs(G_1693)`):
 linked before `UGLOBALS`. In the real build `UGLOBALS` links after `UIMAGE`,
 leaving `0x100` of other BSS before it.
 
-Reordering `UGlobals` in `OREGON.PAS`'s `uses` clause changed the shift from
+Reordering `UGlobals` in `oregon.pas`'s `uses` clause changed the shift from
 `+0x2FA` (first) to `+0x100` (middle/last). Moving it to the front of
-`UTRAVEL.PAS`'s own `uses` clause did not move it past `UIMAGE` in the MAP.
+`utravel.pas`'s own `uses` clause did not move it past `UIMAGE` in the MAP.
 
 Next: force `UGLOBALS` ahead of `UIMAGE`/the library BSS in link order, or make
 one of those units depend on `UGLOBALS` so its block is allocated first.
@@ -597,7 +597,7 @@ link order produced by dependencies/initialization, which currently puts
 
 ### Program-BSS marker experiment
 
-Adding a one-byte program global to `OREGON.PAS`:
+Adding a one-byte program global to `oregon.pas`:
 
 ```pascal
 var Marker: Byte;
@@ -764,7 +764,7 @@ to UPCX so `UMem.DosError` lands at `DS:0x3BDE`, and the accumulation lines
 already use `IOResult`.
 
 The remaining 12 bytes are the ULICENSE init-call placement.  Adding
-`begin Init; end.` to `ULICENSE.PAS` makes TP 5.0 emit a 0x10-byte unit-init
+`begin Init; end.` to `ulicense.pas` makes TP 5.0 emit a 0x10-byte unit-init
 stub and shifts the module, so it does not reproduce the original; the
 12-byte post-link swap in `tools/fix_v21_init.py` remains a stopgap.
 

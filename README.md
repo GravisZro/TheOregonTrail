@@ -43,7 +43,7 @@ emulator.
   - `reconstruct_v20_layout.py` (historical) built the v2.0 shared-data
     layout table (`re/v20_unit_vars.tsv`) from the old `UGLOBALS` order/sizes,
     the v2.0 aliases, the v2.1 owner/type table and the v2.0↔v2.1 offset map;
-    the current source now uses `pascal/v2.0/UINIT.PAS`;
+    the current source now uses `pascal/v2.0/uinit.pas`;
     `verify_v20_layout.py` checks the table against a TP5 `OREGON.MAP`, and
     `segment_v20_blocks.py` infers a candidate unit-block order.
     See `re/v20_data_layout_status.md`.
@@ -70,25 +70,25 @@ emulator.
     record/string-assignment source change used for v2.0. See
     `pascal/v2.1/README.md` and `re/v21_data_layout_status.md`.
 - `src/` — C++/SDL reconstruction, organised one C++ module per Pascal unit:
-  - `ugdata.{h,cpp}` — reconstructed `UGDATA.PAS`: shared tables, Real48
+  - `ugdata.{h,cpp}` — reconstructed `ugdata.pas`: shared tables, Real48
     constants, calendar/climate data and pure helpers.
-  - `uui.{h,cpp}` — reconstructed `UUI.PAS`: PRNG, date/health/ration logic,
+  - `uui.{h,cpp}` — reconstructed `uui.pas`: PRNG, date/health/ration logic,
     text layout, prompts, tombstones, saved-game chooser and shared UI helpers.
-  - `usetup.{h,cpp}` — reconstructed `USETUP.PAS`: new game setup, party,
+  - `usetup.{h,cpp}` — reconstructed `usetup.pas`: new game setup, party,
     occupation and Matt's General Store flow.
-  - `utravel.{h,cpp}` — reconstructed `UTRAVEL.PAS`: travel simulation,
+  - `utravel.{h,cpp}` — reconstructed `utravel.pas`: travel simulation,
     calendar, weather, health, daily events, map and landmark handling.
-  - `uriver.{h,cpp}` — reconstructed `URIVER.PAS`: river conditions and
+  - `uriver.{h,cpp}` — reconstructed `uriver.pas`: river conditions and
     ford/float/ferry/guide/wait crossings.
-  - `uarrival.{h,cpp}` — reconstructed `UARRIVAL.PAS`: arrival scoring, death,
+  - `uarrival.{h,cpp}` — reconstructed `uarrival.pas`: arrival scoring, death,
     trade/dialogue, fort store, pace/rations/rest and the Columbia River raft
     simulation.
-  - `uhunt.{h,cpp}` — reconstructed `UHUNT.PAS`: hunting simulation, targets,
+  - `uhunt.{h,cpp}` — reconstructed `uhunt.pas`: hunting simulation, targets,
     collisions, bullets and render operations.
   - `uoptions.cpp`, `umgmt.cpp`, `ulearn.cpp`, `usave.cpp`, `uimage.cpp` —
-    reconstructed `UOPTIONS.PAS`, `UMGMT.PAS`, `ULEARN.PAS`, `USAVE.PAS` and
-    `UIMAGE.PAS` UI screens.
-  - `oregon.cpp` — reconstructed `OREGON.PAS` main menu/loop.
+    reconstructed `uoptions.pas`, `umgmt.pas`, `ulearn.pas`, `usave.pas` and
+    `uimage.pas` UI screens.
+  - `oregon.cpp` — reconstructed `oregon.pas` main menu/loop.
   - `main.cpp` — thin SDL2 320x200 front-end/replay driver around the modules.
   - `game.h` / `globals.h` — shared `Game` and front-end state/declarations.
   - `asset_loader.{h,cpp}` — verbatim embedded original resource arrays, PCL
@@ -104,7 +104,7 @@ emulator.
   - `sound.{h,cpp}`, `opl_emu.cpp`, `nuked/` — OPL2/OPL3 emulation, used for
     OPL sound effects/jingle.
   - `pascal/` — structural Pascal-mirroring C++ units: one namespace per
-    `pascal/v2.0/*.PAS` unit, the same records, fields, variable and procedure
+    `pascal/v2.0/*.pas` unit, the same records, fields, variable and procedure
     names and the same control flow, a `pascal::String<N>` short-string type,
     and a shared DS overlay generated from the original data layout.  The
     library units are pragmatic SDL/asset shims.  The tree is self-contained

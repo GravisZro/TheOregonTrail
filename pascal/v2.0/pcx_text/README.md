@@ -13,6 +13,6 @@ Files:
 
 - `UFONT.ASM` — readable macro-based byte-exact assembly reconstruction
 - `UFONT.C` — plain C implementation
-- `UFONT.PAS` — Turbo Pascal 5.0 interface wrapper linked by the build
+- `ufont.pas` — Turbo Pascal 5.0 interface wrapper linked by the build
 - `UFONT.NORMALIZE.json` — legacy normalization metadata
 - `video/` — per-video-card C backend files included by `UFONT.C`

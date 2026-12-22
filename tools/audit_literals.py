@@ -161,10 +161,12 @@ def main():
     names = args.units or list(PAIRS)
     total = 0
     for name in names:
-        key = name if name.upper().endswith(".PAS") else name.upper() + ".PAS"
+        key = name.lower()
+        if not key.endswith(".pas"):
+            key += ".pas"
         if key not in PAIRS:
-            # allow lowercase / .cpp spelling
-            matches = [k for k in PAIRS if k.lower().startswith(name.lower().rstrip(".pas"))]
+            # allow unit names without the .pas suffix
+            matches = [k for k in PAIRS if k.startswith(name.lower().rstrip(".pas"))]
             if not matches:
                 print(f"unknown unit {name}")
                 continue

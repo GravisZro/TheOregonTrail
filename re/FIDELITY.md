@@ -233,7 +233,7 @@ port**.  This file records the honest status of each subsystem.
   approximate travel/event simulation above.
 - **Sound** — OPL2 voice/jingle uses the vendored OPL3 core.  `SONGS.TXT`
   note parsing (length/dots, sharp/flat adjustment) and octave halving now
-  match `UUI.PAS`/original `0x10490`, but PC-speaker tone synthesis versus the
+  match `uui.pas`/original `0x10490`, but PC-speaker tone synthesis versus the
   OPL translation remains an approximation.
 - **BGI/PCX/runtime equivalents** — `re_graphics.cpp` and `re_runtime.cpp`
   provide semantically equivalent C++ operations; they are not cycle-accurate

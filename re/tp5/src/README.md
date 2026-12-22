@@ -30,7 +30,7 @@ no `initialization`/`finalization` sections.
 
 ## What this reconstruction covers
 
-`TP5INIT.PAS` models the unit-init decision:
+`tp5init.pas` models the unit-init decision:
 
 1. **Unit code layout.**  A unit with a `begin..end.` section gets a
    compiler-generated entry trampoline.  For a unit whose implementation is

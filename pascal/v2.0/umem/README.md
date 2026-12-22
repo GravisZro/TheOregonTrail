@@ -11,4 +11,4 @@ Files:
 - `UMEM.ASM` — byte-exact assembly reconstruction selected by
   `BUILD.BAT /asm`.
 
-`UMEM.PAS` is the Turbo Pascal interface wrapper in this directory and links `UMEM.OBJ` via `{$L UMEM.OBJ}`.
+`umem.pas` is the Turbo Pascal interface wrapper in this directory and links `UMEM.OBJ` via `{$L UMEM.OBJ}`.

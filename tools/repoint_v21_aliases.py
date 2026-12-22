@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-LEGACY (2026-12-22): the v2.1 tree now uses `UINIT.PAS` with semantic
+LEGACY (2026-12-22): the v2.1 tree now uses `uinit.pas` with semantic
 names (`UInit.SoundFlag`, etc.); this re-pointer targets the old
 `UGlobals.G_XXXX` form.
 
@@ -56,8 +56,8 @@ def delta(off):
 def main():
     check = "--check" in sys.argv
     changed = 0
-    for path in sorted(UNIT_DIR.glob("*.PAS")):
-        if path.name == "UGLOBALS.PAS":
+    for path in sorted(UNIT_DIR.glob("*.pas")):
+        if path.name == "uglobals.pas":
             continue
         text = path.read_text()
         new = PATTERN.sub(lambda m: f"UGlobals.G_{int(m.group(1), 16) + delta(int(m.group(1), 16)):04X}", text)

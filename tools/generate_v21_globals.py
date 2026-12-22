@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""LEGACY: rebuild the old `InitData`/`InitGlobals` form of UGLOBALS.PAS.
+"""LEGACY: rebuild the old `InitData`/`InitGlobals` form of uglobals.pas.
 
-Do not run this against the migrated unit: `pascal/v2.1/UGLOBALS.PAS` is now
+Do not run this against the migrated unit: `pascal/v2.1/uglobals.pas` is now
 data-only (typed constants + BSS, no InitData and no code segment).
 
 Original description follows.
 
-Rebuild `pascal/v2.1/UGLOBALS.PAS` for the v2.1 data-segment layout.
+Rebuild `pascal/v2.1/uglobals.pas` for the v2.1 data-segment layout.
 
 The v2.1 shared data segment lives at image offset 0x23480 and its variable
 layout differs from v2.0 in blocks (see re/v21_global_map.tsv).  This tool:
@@ -25,8 +25,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC_UNIT = ROOT / "pascal" / "v2.1" / "UGLOBALS.PAS"
-OUT_UNIT = ROOT / "pascal" / "v2.1" / "UGLOBALS.PAS"
+SRC_UNIT = ROOT / "pascal" / "v2.1" / "uglobals.pas"
+OUT_UNIT = ROOT / "pascal" / "v2.1" / "uglobals.pas"
 MAP = ROOT / "re" / "v21_global_map.tsv"
 IMAGE = ROOT / "re" / "oregon_v21_unpacked.bin"
 DS_BASE = 0x23480

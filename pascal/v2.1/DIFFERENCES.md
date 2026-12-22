@@ -70,7 +70,7 @@ v2.1 strings (module `0x05ED0`, at `0x61BF`):
 
 Changes: an `Escape Key` label was added, the key spacing changed, and the
 action order is now *walk / fire / point / stop hunting* instead of
-*walk / point / point / fire*.  Applied in `UHUNT.PAS`.
+*walk / point / point / fire*.  Applied in `uhunt.pas`.
 
 ### `USAVE` — named save files
 
@@ -96,7 +96,7 @@ The v2.1 `SaveGame` function (`0x0CC40:0x00FD`) queries free disk space,
 returns early with the "not enough space" panel when the drive is nearly
 full, prompts for a name, appends `.gam`, checks for an existing file,
 prompts to replace it, then writes the 0x90-byte save buffer and reports
-success or `Error writing file.`.  `USAVE.PAS` now follows that flow.
+success or `Error writing file.`.  `usave.pas` now follows that flow.
 
 ### New unit at `0x151C0` (licensing / copy protection)
 
@@ -304,14 +304,14 @@ deltas, e.g.:
 Full table: `re/v21_global_map.tsv`.
 
 Because every absolute data operand is part of the instruction bytes,
-**byte-identical v2.1 code cannot be produced until `UGLOBALS.PAS` is rebuilt
+**byte-identical v2.1 code cannot be produced until `uglobals.pas` is rebuilt
 from this mapping** (and the v2.1 initialised-data image at `0x23480`).
 This is the prerequisite for finishing `UUI`, `USAVE`, `USETUP`, `UOPTIONS`
 and the `.gam` selector: they reference many of these globals.
 
 Order of work now:
 
-1. Rebuild `pascal/v2.1/UGLOBALS.PAS` from `re/v21_global_map.tsv` + the v2.1
+1. Rebuild `pascal/v2.1/uglobals.pas` from `re/v21_global_map.tsv` + the v2.1
    initialised data image.
 2. Re-point the unit `absolute` aliases at the new offsets.
 3. Reconstruct the `.gam` save subsystem (new `UUI` selector first).
@@ -322,7 +322,7 @@ Order of work now:
 
 `tools/generate_v21_globals.py` is now legacy: it still emits the old
 `InitData`/`InitGlobals` form and must not be run against the migrated unit.
-The current `UGLOBALS.PAS` is hand-migrated (typed constants + BSS, no code).
+The current `uglobals.pas` is hand-migrated (typed constants + BSS, no code).
 The tool originally derived the unit from `re/v21_global_map.tsv`, but the map
 only covered the **unit-variable area (`>= 0x1400`)**.
 The block below `0x1400` is the initialised typed-constant area (the landmark

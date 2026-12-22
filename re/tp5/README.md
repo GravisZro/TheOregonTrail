@@ -15,7 +15,7 @@ separate linker executable and no verbose link switch; `/L` only moves the
 link buffer to disk.
 
 > **2026-12-22 update:** the experimental `UD00..UD16` pad-delimited data-unit
-> split described below was superseded by `UINIT.PAS`, a single typed shared
+> split described below was superseded by `uinit.pas`, a single typed shared
 > data unit with semantic variable names.  The split experiments remain here
 > as the link-order evidence that made the single-unit layout safe.
 
@@ -75,7 +75,7 @@ lines and the "Data segment too large" check. Ghidra/radare2 can be used on
 ## BSS block identification (v2.1)
 
 Temporary public markers were inserted at the start of each game unit's BSS
-and referenced from `OREGON.PAS`. In the resulting MAP:
+and referenced from `oregon.pas`. In the resulting MAP:
 
 ```text
 0x1572  MK_UTRAVEL
@@ -215,7 +215,7 @@ offset, so this is not a valid fix.
 ## Source reconstruction
 
 `re/tp5/src/` contains a Turbo Pascal reconstruction of the unit-init
-decision (`TP5INIT.PAS`). It models the code layout, the TPU init record and
+decision (`tp5init.pas`). It models the code layout, the TPU init record and
 the linker call, and its test harness reproduces every case above. It is a
 functional reconstruction, not a byte-identical reimplementation of
 `TPC.EXE`. See `re/tp5/src/README.md`.
@@ -230,7 +230,7 @@ Controlled TPU experiments show that TP 5.0 (and TP 6.0) allocate a unit's BSS
 only when the data is actually referenced:
 
 - a unit whose procedure is used but whose `var` is never referenced gets no
-  BSS block (`P.PAS` data stays at `0x484`);
+  BSS block (`p.pas` data stays at `0x484`);
 - referencing the variable (directly, or via an `absolute` alias that is then
   used) allocates the whole block;
 - the blocks are laid out contiguously in **reverse `uses` order**.
@@ -314,7 +314,7 @@ declaration order.
 
 A first real move was tested: `G_1400..G_140C` (the four UHUNT image
 pointers) were declared as normal `UHUNT` interface variables and removed
-from `UGLOBALS`, and `UHunt` was moved to the end of `OREGON.PAS`'s `uses`
+from `UGLOBALS`, and `UHunt` was moved to the end of `oregon.pas`'s `uses`
 list so its data block would be first.
 
 Result:
@@ -394,7 +394,7 @@ position in the main `uses` list:
 
 - the four image pointers were moved to `UHUNT`'s **interface**;
 - a new `UDataOrd` unit used `UHunt` and referenced all four pointers;
-- `UDataOrd` was placed last in `OREGON.PAS`'s `uses` list, while `UHUNT`
+- `UDataOrd` was placed last in `oregon.pas`'s `uses` list, while `UHUNT`
   stayed in its original third position.
 
 Result:
@@ -453,12 +453,12 @@ controls only its own layout.  This is the mechanism that can remove
 
 The split-unit mechanism was applied to the real v2.0 build:
 
-- `UHUNTD.PAS` is a data-only unit containing the four image pointers
+- `uhuntd.pas` is a data-only unit containing the four image pointers
   (0 code, 16 bytes data);
-- `UHUNT.PAS` is the code unit, `uses UHUNTD`, and no longer declares the
+- `uhunt.pas` is the code unit, `uses UHUNTD`, and no longer declares the
   pointers;
-- the four `G_1400..G_140C` stores are removed from `UGLOBALS.PAS`;
-- `OREGON.PAS` uses the original code-unit order and then
+- the four `G_1400..G_140C` stores are removed from `uglobals.pas`;
+- `oregon.pas` uses the original code-unit order and then
   `..., UGlobals, UHUNTD`.
 
 Result:
@@ -475,9 +475,9 @@ data:  HUNTERIMAGE 0x1400, TERRAINIMAGE 0x1404,
 reports no differences).  The zero-code data unit did not shift the code
 segments, and the data units controlled the data order independently.
 
-This split is now applied in the repository: `pascal/v2.0/UHUNTD.PAS` is the
-data unit, `pascal/v2.0/UHUNT.PAS` uses it, and `pascal/v2.0/BUILD.BAT`
-compiles `UHUNTD.PAS` before `UHUNT.PAS`.  A fresh build of the modified
+This split is now applied in the repository: `pascal/v2.0/uhuntd.pas` is the
+data unit, `pascal/v2.0/uhunt.pas` uses it, and `pascal/v2.0/BUILD.BAT`
+compiles `uhuntd.pas` before `uhunt.pas`.  A fresh build of the modified
 sources is byte-identical to the pre-split build.
 
 This is the recipe for removing `UGLOBALS`:
@@ -494,10 +494,10 @@ A full split was attempted: 22 data units (`UD01..UD22`) for the remaining
 blocks, `UGLOBALS` reduced to an empty compatibility unit, and every code
 unit's aliases changed to point directly at the data units.
 
-The build reached `UIMAGE.PAS` and failed with:
+The build reached `uimage.pas` and failed with:
 
 ```text
-UIMAGE.PAS(67): Error 136: Invalid indirect reference.
+uimage.pas(67): Error 136: Invalid indirect reference.
     GraphicsColourFlag := 0;
 ```
 
@@ -608,12 +608,12 @@ D_G_189C 0x189C
 ```
 
 There are 17 pad-delimited data units (`UD00..UD16`), each with 0 bytes of
-code, plus `UTypes.PAS` for the shared record types.  The resulting
+code, plus `utypes.pas` for the shared record types.  The resulting
 `OREGON.EXE` has the same SHA-256 as the pre-split build:
 
 ```text
 7f40be44edcf6706923bd3cdddd5c96cb2e50b7183f3bc68e1d6635edc877fb2
 ```
 
-`UGLOBALS.PAS` is now an empty compatibility unit; all shared storage lives
+`uglobals.pas` is now an empty compatibility unit; all shared storage lives
 in the typed data units.

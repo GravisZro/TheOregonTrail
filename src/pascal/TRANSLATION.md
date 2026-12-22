@@ -1,6 +1,6 @@
 # Translating a Pascal unit to C++
 
-The C++ reconstruction mirrors `pascal/v2.0/*.PAS` one-for-one.  Read
+The C++ reconstruction mirrors `pascal/v2.0/*.pas` one-for-one.  Read
 `src/pascal/uhunt.h` / `src/pascal/uhunt.cpp` first; it is the reference
 translation.
 
@@ -9,7 +9,7 @@ translation.
 - One namespace per Pascal unit, named after the unit (`namespace uarrival`,
   `namespace utravel`, ...).  Do **not** use class wrappers.
 - Keep every Pascal type, record, field, variable, procedure and function
-  name.  Pascal is case-insensitive; use the spelling from the `.PAS` file.
+  name.  Pascal is case-insensitive; use the spelling from the `.pas` file.
 - Keep the Pascal control flow: `if`, `case`, `repeat..until`, `while`,
   `for`, `with` expanded to explicit member access, and `Exit` as `return`.
 - Nested Pascal procedures become lambdas declared in the same order,

@@ -15,5 +15,5 @@ Files:
 - `UPCXASM.ASM` — complete byte-exact raw assembly reconstruction selected by
   `BUILD.BAT /asm`.
 
-`UPCX.PAS` is the Turbo Pascal interface wrapper in this directory that supplies `CDATA`/`BDATA`, declares the 49 public functions, links
+`upcx.pas` is the Turbo Pascal interface wrapper in this directory that supplies `CDATA`/`BDATA`, declares the 49 public functions, links
 `UPCXASM.OBJ` with `{$L UPCXASM.OBJ}`, and initializes the library.

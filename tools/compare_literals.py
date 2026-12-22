@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Extract and compare numeric/string literals from Pascal and C++ sources.
 
-The C++ reconstruction mirrors pascal/v2.0/*.PAS one-for-one, so the literals
+The C++ reconstruction mirrors pascal/v2.0/*.pas one-for-one, so the literals
 in each routine should match after normalisation:
 
   * integers   -> decimal value            ($A0 == 0xA0 == 160)
@@ -9,12 +9,12 @@ in each routine should match after normalisation:
   * strings    -> decoded bytes            (#13 == '\\r' == static_cast<Char>(13))
 
 Usage:
-    python3 tools/compare_literals.py pascal/v2.0/UHUNT.PAS src/pascal/uhunt.cpp
-    python3 tools/compare_literals.py --dump pascal/v2.0/UHUNT.PAS
+    python3 tools/compare_literals.py pascal/v2.0/uhunt.pas src/pascal/uhunt.cpp
+    python3 tools/compare_literals.py --dump pascal/v2.0/uhunt.pas
     python3 tools/compare_literals.py --dump src/pascal/uhunt.cpp
     python3 tools/compare_literals.py --pairs
     python3 tools/compare_literals.py --routine CheckCollision \
-        pascal/v2.0/UHUNT.PAS src/pascal/uhunt.cpp
+        pascal/v2.0/uhunt.pas src/pascal/uhunt.cpp
 
 By default the whole-file multiset is compared per routine and array/string
 type bounds are ignored.  Known sources of harmless differences:
@@ -538,18 +538,18 @@ def compare(pas_path: Path, cpp_paths, only_routine=None, show_raw=True):
 
 
 PAIRS = {
-    "OREGON.PAS": "oregon.cpp",
-    "UTRAVEL.PAS": "utravel.cpp",
-    "URIVER.PAS": "uriver.cpp",
-    "UHUNT.PAS": "uhunt.cpp",
-    "UARRIVAL.PAS": "uarrival.cpp",
-    "UMGMT.PAS": "umgmt.cpp",
-    "ULEARN.PAS": "ulearn.cpp",
-    "USAVE.PAS": "usave.cpp",
-    "USETUP.PAS": "usetup.cpp",
-    "UOPTIONS.PAS": "uoptions.cpp",
-    "UUI.PAS": "uui.cpp",
-    "UIMAGE.PAS": "uimage.cpp",
+    "oregon.pas": "oregon.cpp",
+    "utravel.pas": "utravel.cpp",
+    "uriver.pas": "uriver.cpp",
+    "uhunt.pas": "uhunt.cpp",
+    "uarrival.pas": "uarrival.cpp",
+    "umgmt.pas": "umgmt.cpp",
+    "ulearn.pas": "ulearn.cpp",
+    "usave.pas": "usave.cpp",
+    "usetup.pas": "usetup.cpp",
+    "uoptions.pas": "uoptions.cpp",
+    "uui.pas": "uui.cpp",
+    "uimage.pas": "uimage.cpp",
 }
 
 

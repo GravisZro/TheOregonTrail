@@ -7,8 +7,8 @@ from the surviving evidence rather than from an original symbol table.
 
 | Input | Use |
 |---|---|
-| `pascal/v2.0/UINIT.PAS` | canonical v2.0 store order, sizes, and semantic names |
-| `pascal/v2.0/*.PAS` | `absolute UInit.<name>` aliases: candidate names/types/units |
+| `pascal/v2.0/uinit.pas` | canonical v2.0 store order, sizes, and semantic names |
+| `pascal/v2.0/*.pas` | `absolute UInit.<name>` aliases: candidate names/types/units |
 | `re/v21_unit_vars.tsv` | v2.1 owner/name/type table |
 | `re/v21_global_map.tsv` | v2.0 offset -> v2.1 offset mapping |
 
@@ -36,7 +36,7 @@ python3 tools/reconstruct_v20_layout.py
 ## Verification
 
 The table was checked against a real v2.0 build map produced by
-`TPC OREGON.PAS /GP`:
+`TPC oregon.pas /GP`:
 
 ```sh
 python3 tools/verify_v20_layout.py /path/to/OREGON.MAP
@@ -162,11 +162,11 @@ was unchanged, the data offsets were unchanged, and `OREGON.EXE` was
 `pascal/v2.0/` and built by `BUILD.BAT`; this is the path to removing
 `UGLOBALS` without changing either layout.
 
-The split was later collapsed back into a single shared unit, `UINIT.PAS`,
+The split was later collapsed back into a single shared unit, `uinit.pas`,
 which works like the original `UGLOBALS` but names every variable for the
 memory it maps to (`SoundFlag`, `HighScores`, `SaveName`, `Pad_1414`, ...).
 It keeps the original `0x1400..0x189E` declaration order, uses `{$A-}`, and
-carries 0 bytes of code.  `UTypes.PAS` supplies the shared record types.
+carries 0 bytes of code.  `utypes.pas` supplies the shared record types.
 
 `UINIT` is placed after the libraries but before the game code units in the
 main `uses` list.  All 115 declarations land at their documented offsets and
@@ -262,7 +262,7 @@ checklist for the owner review queue.
 
 ## Current state (2026-12-22)
 
-`UINIT.PAS` replaces both `UGLOBALS.PAS` and the intermediate `UD00..UD16`
+`uinit.pas` replaces both `uglobals.pas` and the intermediate `UD00..UD16`
 data units.  A clean build from `pascal/v2.0/` is byte-identical to the
 reference, and every `UINIT` symbol was checked against `re/v20_unit_vars.tsv`
 through `OREGON.MAP` with zero missing or mismatched offsets.

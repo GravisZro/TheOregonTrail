@@ -1,6 +1,6 @@
 # Pascal-mirroring C++ units
 
-This directory is the structural C++ translation of `pascal/v2.0/*.PAS`.
+This directory is the structural C++ translation of `pascal/v2.0/*.pas`.
 Each Pascal unit becomes one C++ namespace and one `.h`/`.cpp` pair; the
 records, fields, variables, procedures and control flow keep their Pascal
 names.  This is deliberately different from the older behavioural
@@ -12,7 +12,7 @@ names.  This is deliberately different from the older behavioural
 |---|---|
 | `pascal.h` | Pascal scalar types (`Byte`, `Word`, `Integer`, `LongInt`, `Real`, ...), `String<N>` short strings, `Length`/`Copy`/`Pos`/`Val`/`Str` helpers |
 | `ds.h`, `ds.cpp` | The shared data segment (`DS:0x0000..0x3B9F`), initialised from the original v2.0 DATA image |
-| `upcx_globals.h` | Generated `G_XXXX` aliases for the `UPCX.PAS` initialised constant data |
+| `upcx_globals.h` | Generated `G_XXXX` aliases for the `upcx.pas` initialised constant data |
 | `bridge.h`, `bridge.cpp` | Pascal-named library backends (`graph`, `crt`, `umem`) over the SDL/asset runtime |
 | `uimage.h`, `uimage.cpp` | Translated `UIMAGE` wrapper over the asset/render backend (library substitute) |
 | `lib/` | Self-contained copies of the reused SDL/asset/save/sound/Real48 backend (asset loader, assets data, save formats, renderer, OPL sound, helpers, minimal `Game`/PRNG) |
@@ -23,18 +23,18 @@ names.  This is deliberately different from the older behavioural
 
 | Pascal unit | C++ namespace | Status |
 |---|---|---|
-| `UHUNT.PAS` | `uhunt` | translated |
-| `UARRIVAL.PAS` | `uarrival` | translated |
-| `UTRAVEL.PAS` | `utravel` | translated |
-| `URIVER.PAS` | `uriver` | translated |
-| `USETUP.PAS` | `usetup` | translated |
-| `UOPTIONS.PAS` | `uoptions` | translated |
-| `UMGMT.PAS` | `umgmt` | translated |
-| `ULEARN.PAS` | `ulearn` | translated |
-| `USAVE.PAS` | `usave` | translated |
-| `UUI.PAS` | `uui` | translated |
-| `UIMAGE.PAS` | `uimage` | translated |
-| `OREGON.PAS` | `oregon` | translated |
+| `uhunt.pas` | `uhunt` | translated |
+| `uarrival.pas` | `uarrival` | translated |
+| `utravel.pas` | `utravel` | translated |
+| `uriver.pas` | `uriver` | translated |
+| `usetup.pas` | `usetup` | translated |
+| `uoptions.pas` | `uoptions` | translated |
+| `umgmt.pas` | `umgmt` | translated |
+| `ulearn.pas` | `ulearn` | translated |
+| `usave.pas` | `usave` | translated |
+| `uui.pas` | `uui` | translated |
+| `uimage.pas` | `uimage` | translated |
+| `oregon.pas` | `oregon` | translated |
 
 This tree is self-contained: it includes only `src/pascal/` headers and the
 local `src/pascal/lib/` copies; it does not reference any `src/*.cpp` or

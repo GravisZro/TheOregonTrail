@@ -1,15 +1,15 @@
 # C++ vs. Pascal function-level audit
 
-Scope: compare implementation routines in `pascal/v2.0/*.PAS` with the actual
+Scope: compare implementation routines in `pascal/v2.0/*.pas` with the actual
 production code paths in `src/*.{h,cpp}` and with the address map
 `re/function_map.tsv`.  This is a source-function audit, not the
 address-coverage audit in `re/AUDIT.md`.
 
 ## Method and status
 
-- Pascal implementation bodies were extracted from `pascal/v2.0/*.PAS`
+- Pascal implementation bodies were extracted from `pascal/v2.0/*.pas`
   (375 routine definitions including nested procedures and forwards; 359
-  unique names).  `OREGON.PAS` and `UGDATA.PAS` have no implementation
+  unique names).  `oregon.pas` and `ugdata.pas` have no implementation
   routines (program flow and data respectively).
 - Every game routine was compared with the C++ production call graph, not just
   symbol names.  Library-heavy units (`UFONT`, `UPCX`, `UIMAGE`, `UMEM`) are
@@ -94,7 +94,7 @@ address-coverage audit in `re/AUDIT.md`.
   without leading digits and no longer force-clamps a parsed zero length;
   `AdjustNote` checks the original symbol for sharp/flat; `PlayNote` halves
   the base frequency once per octave step as the original `0x10490:0445`
-  division does.  The matching Pascal `UUI.PAS` line was corrected from
+  division does.  The matching Pascal `uui.pas` line was corrected from
   `* 2.0` to `/ 2.0` so its Real48 divide call target now matches too.
 - **UARRIVAL/UUI panel and loss text parity** confirmed in C++: rest-popup
   and all-dead/crash panel rectangles use the corrected Pascal coordinates,
@@ -136,7 +136,7 @@ or hardware/error paths; they are documented rather than claimed exact:
   `Chr($37 - Y*3 + X)` grid/Enter/Space mapping.  `calibration_no_joystick`
   covers the no-device path; hardware/SDL device behavior is implemented but
   not exercised in the headless Unicorn comparison.
-- **USOUND:** Pascal `USOUND.PAS` is an empty interface stub; the C++ OPL
+- **USOUND:** Pascal `usound.pas` is an empty interface stub; the C++ OPL
   layer is an independent audio implementation, not a transcription of a
   Pascal body.
 - **UUI global text state:** `GetTextPos`/`SetTextPos`/`SetTextMode`/
@@ -153,22 +153,22 @@ or hardware/error paths; they are documented rather than claimed exact:
 
 | Pascal unit | C++ production mapping | Status / notes |
 |---|---|---|
-| `OREGON.PAS` | `run`, `mainMenuLoop`, `drawMainMenuScreen`, `soundToggleScreen`; startup split across providers | adapted; no memory/CGA-fallback/missing-archive prompts |
-| `ULEARN.PAS` | `learnAboutTrail` | adapted, all pages pixel-tested |
-| `UMGMT.PAS` | `showTopTen` + internal heading/table drawing | adapted, Top Ten and points pages tested |
-| `UOPTIONS.PAS` | `management`, `drawManagementOptions`, `eraseTopTenScreen`, `eraseTombstonesScreen`, `eraseSavedGamesScreen`, `joystickToggleScreen`, `calibrateJoystickScreen` | game logic direct; calibration hardware path limited; erase branches not all pixel-tested |
-| `USAVE.PAS` | `saveGame` + `savefmt` + `savedGamesSelect` | adapted; no disk-error retries |
-| `USETUP.PAS` | `startNewTravel`, `loadOrCreateGame`, `newGameSetup`, `occupationMenu`, `inputOnFamily`, `inputOtherNames`, `nameConfirmation`, `monthMenu`, `storeIntro`, `openStore`, `storeMenu`, `drawStoreItemBase` | adapted; normal setup/store/advice paths pixel-tested; some error/cap branches approximate |
-| `UHUNT.PAS` | `handleHunt`, `runHuntingGame`, `hunting::Simulation` methods/tables | close direct port; rules/tables parity-tested; intermediate hunting frames not pixel-compared |
-| `UIMAGE.PAS` | `AssetStore::load`, `decodePcxAt`, `render::drawImageRect`/`drawSprite`, `showMeccScreen`, `showTrailStart` | library-replacement; progressive LOGO reveal implemented; VGA `LOGO.256`/`PAL.256` and CGA `LOGO.004` startup paths implemented (`cga`/`CGA`/`-cga`) |
-| `UMEM.PAS` | SDL/asset/save replacements | native replacement; original interrupt/path helpers absent |
-| `USOUND.PAS` | `OplSound` | Pascal is empty stub; independent audio implementation |
-| `UFONT.C` / `UFONT.PAS` | `BitmapFont::decodeGft`, `render::glyph`/`text`, `cgaText` | partial library-replacement (see above); TP stub invokes reconstructed C object |
-| `UPCX.PAS` | `AssetStore`/`decodePcxAt`/`render` blits | partial library-replacement (see above) |
-| `URIVER.PAS` | `Game::updateRiverConditions`/`resetRiver` + `handleRiver`, `riverIntro`, `riverMenu`, `showRiverInfo`, `showRiverCrossingAnimation` | active path ported and river matrix/animation tested; pending messages now synchronous; duplicate core methods removed |
-| `UARRIVAL.PAS` | `handleVictory`, `handleDeath`, `renderTombstone`, `doTrade`, `talkToPeople`, `openFortStore`, `changePace`, `changeRations`, `restPrompt`, `handleDalles`, `raft::Simulation` | active UI path largely direct; duplicate pure helpers removed; `PressSpaceBar` music remains omitted; nested pops fixed |
-| `UTRAVEL.PAS` | `travelLoop`, `runContinueSegment`, `drawTravelScreen`, `drawTravelAnimation`, `drawTravelStatus`, `processDailyEvents`, `eventLoseDays`, `showMap`, `milesPastLandmarkMessage`, `showSupplies`, `branchMenu`, `handleDalles` | active path direct/pixel-tested; missing Miles message added; dead core duplicates removed; rare event branches/edge seeds remain unverified |
-| `UUI.PAS` | `Game::{rngInt,rngReal,aliveCount,dailyUpdate,randomIllness,removePartyMember,...}`, `render`, `uui` helpers, `savefmt` | core math/layout/state largely direct; UI input/font/joystick/disk-error wrappers partial; nested pending illness fixed |
+| `oregon.pas` | `run`, `mainMenuLoop`, `drawMainMenuScreen`, `soundToggleScreen`; startup split across providers | adapted; no memory/CGA-fallback/missing-archive prompts |
+| `ulearn.pas` | `learnAboutTrail` | adapted, all pages pixel-tested |
+| `umgmt.pas` | `showTopTen` + internal heading/table drawing | adapted, Top Ten and points pages tested |
+| `uoptions.pas` | `management`, `drawManagementOptions`, `eraseTopTenScreen`, `eraseTombstonesScreen`, `eraseSavedGamesScreen`, `joystickToggleScreen`, `calibrateJoystickScreen` | game logic direct; calibration hardware path limited; erase branches not all pixel-tested |
+| `usave.pas` | `saveGame` + `savefmt` + `savedGamesSelect` | adapted; no disk-error retries |
+| `usetup.pas` | `startNewTravel`, `loadOrCreateGame`, `newGameSetup`, `occupationMenu`, `inputOnFamily`, `inputOtherNames`, `nameConfirmation`, `monthMenu`, `storeIntro`, `openStore`, `storeMenu`, `drawStoreItemBase` | adapted; normal setup/store/advice paths pixel-tested; some error/cap branches approximate |
+| `uhunt.pas` | `handleHunt`, `runHuntingGame`, `hunting::Simulation` methods/tables | close direct port; rules/tables parity-tested; intermediate hunting frames not pixel-compared |
+| `uimage.pas` | `AssetStore::load`, `decodePcxAt`, `render::drawImageRect`/`drawSprite`, `showMeccScreen`, `showTrailStart` | library-replacement; progressive LOGO reveal implemented; VGA `LOGO.256`/`PAL.256` and CGA `LOGO.004` startup paths implemented (`cga`/`CGA`/`-cga`) |
+| `umem.pas` | SDL/asset/save replacements | native replacement; original interrupt/path helpers absent |
+| `usound.pas` | `OplSound` | Pascal is empty stub; independent audio implementation |
+| `UFONT.C` / `ufont.pas` | `BitmapFont::decodeGft`, `render::glyph`/`text`, `cgaText` | partial library-replacement (see above); TP stub invokes reconstructed C object |
+| `upcx.pas` | `AssetStore`/`decodePcxAt`/`render` blits | partial library-replacement (see above) |
+| `uriver.pas` | `Game::updateRiverConditions`/`resetRiver` + `handleRiver`, `riverIntro`, `riverMenu`, `showRiverInfo`, `showRiverCrossingAnimation` | active path ported and river matrix/animation tested; pending messages now synchronous; duplicate core methods removed |
+| `uarrival.pas` | `handleVictory`, `handleDeath`, `renderTombstone`, `doTrade`, `talkToPeople`, `openFortStore`, `changePace`, `changeRations`, `restPrompt`, `handleDalles`, `raft::Simulation` | active UI path largely direct; duplicate pure helpers removed; `PressSpaceBar` music remains omitted; nested pops fixed |
+| `utravel.pas` | `travelLoop`, `runContinueSegment`, `drawTravelScreen`, `drawTravelAnimation`, `drawTravelStatus`, `processDailyEvents`, `eventLoseDays`, `showMap`, `milesPastLandmarkMessage`, `showSupplies`, `branchMenu`, `handleDalles` | active path direct/pixel-tested; missing Miles message added; dead core duplicates removed; rare event branches/edge seeds remain unverified |
+| `uui.pas` | `Game::{rngInt,rngReal,aliveCount,dailyUpdate,randomIllness,removePartyMember,...}`, `render`, `uui` helpers, `savefmt` | core math/layout/state largely direct; UI input/font/joystick/disk-error wrappers partial; nested pending illness fixed |
 
 ## Test evidence
 

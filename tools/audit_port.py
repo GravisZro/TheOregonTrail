@@ -176,10 +176,10 @@ def main():
             print(f"unknown unit {pas_name}")
             continue
         if pas_name not in per_unit:
-            print(f"\n### {pas_name}.PAS -> (no separate C++ file; handled by the bridge)")
+            print(f"\n### {pas_name}.pas -> (no separate C++ file; handled by the bridge)")
             continue
         cpp_name, funcs, lambdas, decls, hdr_decls = per_unit[pas_name]
-        pas_file = PAS / f"{pas_name}.PAS"
+        pas_file = PAS / f"{pas_name.lower()}.pas"
         if not pas_file.exists():
             continue
         pas_names, pas_interface = pascal_routines(pas_file)
@@ -187,7 +187,7 @@ def main():
 
         missing = sorted(set(pas_names) - cpp_names)
         extra = sorted((cpp_names - set(pas_names)) - HELPERS - TYPES)
-        print(f"\n### {pas_name}.PAS -> {cpp_name}.cpp")
+        print(f"\n### {pas_name}.pas -> {cpp_name}.cpp")
         print(f"  Pascal routines {len(set(pas_names))}, C++ names {len(cpp_names)}")
         if missing:
             total_issues += len(missing)
