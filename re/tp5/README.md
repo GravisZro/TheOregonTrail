@@ -381,3 +381,27 @@ The remaining RE target is the insertion logic at `CS:0x0B75`/`0x0BBB` and
 the traversal that feeds the two lists.  If the code and data lists are
 populated from different traversals, a data-only reorder is possible without
 changing the code list.
+
+### Data-order unit experiment
+
+A second move was tried to decouple code and data without changing `UHUNT`'s
+position in the main `uses` list:
+
+- the four image pointers were moved to `UHUNT`'s **interface**;
+- a new `UDataOrd` unit used `UHunt` and referenced all four pointers;
+- `UDataOrd` was placed last in `OREGON.PAS`'s `uses` list, while `UHUNT`
+  stayed in its original third position.
+
+Result:
+
+- data layout preserved: `HUNTERIMAGE`/`TERRAINIMAGE`/`ANIMALSIMAGE`/
+  `SUPPLIESIMAGE` at `0x1400..0x140C`, and `G_1410..G_189C` unchanged;
+- `UHUNT`'s code stayed after `URIVER` (relative order preserved);
+- but `UDataOrd` itself emitted a `0x5D`-byte code segment at `0x00320`,
+  shifting every later code segment, so the executable was still not
+  byte-identical.
+
+This confirms the data-order mechanism works, but the trigger unit must have
+**zero code size** or be inserted only into the data list.  The remaining
+options are a zero-code data reference (e.g. a typed constant/pointer) or a
+linker-list patch.

@@ -140,6 +140,11 @@ carry different orders.  The remaining RE target is the insertion logic at
 `CS:0x0B75`/`0x0BBB`; if code and data are fed from different traversals, a
 data-only reorder is possible.
 
+A data-order unit (`UDataOrd`) referencing the UHUNT interface pointers
+preserved every data offset and kept UHUNT after URIVER in code order, but
+the unit's own 0x5D-byte code segment shifted all later code.  A byte-identical
+move therefore needs a zero-code data reference or a linker-list patch.
+
 ## Why this is a useful first step
 
 The reconstructed table gives a complete, contiguous, zero-unknown v2.0
