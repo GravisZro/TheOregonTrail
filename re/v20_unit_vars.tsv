@@ -1,0 +1,116 @@
+off	size	owner	name	type	init	source	notes
+0x1400	0x004	UHUNT	HunterImage	Pointer	BSS	v20-alias+v21-offset	
+0x1404	0x004	UHUNT	TerrainImage	Pointer	BSS	v20-alias+v21-offset	
+0x1408	0x004	UHUNT	AnimalsImage	Pointer	BSS	v20-alias+v21-offset	
+0x140c	0x004	UHUNT	SuppliesImage	Pointer	BSS	v20-alias+v21-name	
+0x1410	0x001	UUI	SoundFlag	Byte	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; aliases: SoundEnabled:Boolean (OREGON), SoundFlag:Byte (UHUNT), SoundFlag:Byte (UTRAVEL), SoundFlag:Byte (UUI)
+0x1411	0x001	UUI	JoystickSaved	Byte	BSS	v20-alias+v21-offset	v21 owner UOPTIONS; v21 name JoystickEnabled; v21 type Boolean; aliases: JoystickEnabled:Boolean (UOPTIONS), JoystickSaved:Byte (UUI)
+0x1412	0x002	UUI	EscCount	Word	BSS	v20-alias+v21-offset	v21 block 0x4; aliases: EscapeCount:Word (OREGON), EscCount:Word (UUI)
+0x1414	0x002	PAD	Pad_1414	Byte[2]	BSS	padding	
+0x1416	0x002	UUI	InputResult	Word	BSS	v20-alias+v21-name	v21 owner USETUP; v21 name KeyState; v21 block 0x4; aliases: KeyState:Word (USETUP), InputResult:Word (UUI)
+0x1418	0x002	PAD	Pad_1418	Byte[2]	BSS	padding	
+0x141a	0x100	UUI	Answer	string	BSS	v20-alias+v21-offset	v21 owner UTRAVEL
+0x151a	0x002	UARRIVAL	FortFlag	Word	BSS	v20-alias+v21-offset	
+0x151c	0x004	UUI	SavedExitProc	Pointer	BSS	v20-alias+v21-name	
+0x1520	0x001	OREGON	QuitRequested	Byte	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; v21 block 0x17; aliases: QuitRequested:Byte (OREGON), QuitRequested:Byte (UARRIVAL), QuitRequested:Byte (UHUNT), QuitRequested:Byte (ULEARN), QuitRequested:Byte (UMGMT), QuitRequested:Byte (UOPTIONS), QuitRequested:Byte (URIVER), QuitRequested:Byte (USAVE), QuitRequested:Byte (USETUP), QuitRequested:Byte (UTRAVEL), GameQuitFlag:Boolean (UUI)
+0x1521	0x015	PAD	Pad_1521	Byte[21]	BSS	padding	
+0x1536	0x004	UUI	OldTimerVector	Pointer	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; aliases: SoundPtrB:Pointer (UHUNT), OldTimerVector:Pointer (UTRAVEL), OldTimerVector:Pointer (UUI)
+0x153a	0x004	UUI	TimerVector	Pointer	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; v21 name NewTimerVector; aliases: SoundPtrA:Pointer (UHUNT), NewTimerVector:Pointer (UTRAVEL), TimerVector:Pointer (UUI)
+0x153e	0x004	UUI	TimerCounter	Pointer	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; v21 name TimerState; aliases: TickCount:LongInt (UARRIVAL), TimerTicks:LongInt (UHUNT), TimerState:Pointer (UTRAVEL), TimerCounter:Pointer (UUI)
+0x1542	0x002	UUI	JoyXMin	Integer	BSS	v20-alias+v21-offset	v21 owner UOPTIONS; v21 name JoyLeft; v21 type Word; aliases: JoyLeft:Word (UOPTIONS), JoyXMin:Integer (UUI)
+0x1544	0x002	UUI	JoyXMax	Integer	BSS	v20-alias+v21-offset	v21 owner UOPTIONS; v21 name JoyRight; v21 type Word; aliases: JoyRight:Word (UOPTIONS), JoyXMax:Integer (UUI)
+0x1546	0x002	UUI	JoyYMin	Integer	BSS	v20-alias+v21-offset	v21 owner UOPTIONS; v21 name JoyUp; v21 type Word; aliases: JoyUp:Word (UOPTIONS), JoyYMin:Integer (UUI)
+0x1548	0x002	UUI	JoyYMax	Integer	BSS	v20-alias+v21-offset	v21 owner UOPTIONS; v21 name JoyDown; v21 type Word; aliases: JoyDown:Word (UOPTIONS), JoyYMax:Integer (UUI)
+0x154a	0x001	UUI	JoystickCalibrated	Byte	BSS	v20-alias+v21-offset	
+0x154b	0x001	UUI	LastButton1	Byte	BSS	v20-alias+v21-offset	v21 owner UHUNT; v21 name Flag154B; aliases: Flag154B:Byte (UHUNT), LastButton1:Byte (UUI)
+0x154c	0x001	UUI	LastButton2	Byte	BSS	v20-alias+v21-offset	v21 owner UHUNT; v21 name Flag154C; v21 block 0x2; aliases: Flag154C:Byte (UHUNT), LastButton2:Byte (UUI)
+0x154d	0x001	PAD	Pad_154D	Byte[1]	BSS	padding	
+0x154e	0x002	UUI	LastJoyX	Integer	BSS	v20-alias+v21-offset	
+0x1550	0x002	UUI	LastJoyY	Integer	BSS	v20-alias+v21-offset	
+0x1552	0x001	UTRAVEL	BetweenLandmarks	Byte	BSS	v20-alias+v21-offset	v21 block 0x2; aliases: SetupStarted:Byte (USETUP), BetweenLandmarks:Byte (UTRAVEL)
+0x1553	0x001	PAD	Pad_1553	Byte[1]	BSS	padding	
+0x1554	0x002	OREGON	Choice	Word	BSS	v20-alias	
+0x1556	0x002	PAD	Pad_1556	Byte[2]	BSS	padding	
+0x1558	0x00d	UUI	SettingsName	string[12]	BSS	v20-alias+v21-name	v21 block 0x10e; aliases: StatusText:string[12] (OREGON), SettingsName:string[12] (UUI)
+0x1565	0x001	PAD	Pad_1565	Byte[1]	BSS	padding	
+0x1566	0x004	UUI	SavedImage	Pointer	BSS	v20-alias+v21-offset	
+0x156a	0x002	UUI	SavedImageSize	Word	BSS	v20-alias+v21-offset	
+0x156c	0x004	UUI	BannerImage	Pointer	BSS	v20-alias+v21-offset	
+0x1570	0x002	UARRIVAL	MenuChoice	Word	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; v21 block 0x4; aliases: MenuChoice:Word (UARRIVAL), MenuChoice:Word (URIVER), MenuChoice:Integer (USETUP), MenuChoice:Word (UTRAVEL)
+0x1572	0x002	PAD	Pad_1572	Byte[2]	BSS	padding	
+0x1574	0x002	UUI	PanelX	Word	BSS	v20-alias+v21-offset	
+0x1576	0x002	UUI	PanelY	Word	BSS	v20-alias+v21-offset	
+0x1578	0x001	UUI	PanelActive	Byte	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; v21 name DisplayModeFlag; v21 block 0x2; aliases: DisplayModeFlag:Byte (UTRAVEL), PanelActive:Byte (UUI)
+0x1579	0x001	PAD	Pad_1579	Byte[1]	BSS	padding	
+0x157a	0x002	UUI	CursorX	Word	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; aliases: CursorX:Word (OREGON), CursorX:Integer (UARRIVAL), CursorX:Word (UMGMT), CursorX:Word (UOPTIONS), CursorX:Word (URIVER), CursorX:Word (USETUP), CursorX:Word (UTRAVEL), CursorX:Word (UUI)
+0x157c	0x002	UUI	CursorY	Word	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; aliases: CursorY:Word (OREGON), CursorY:Integer (UARRIVAL), CursorY:Word (UMGMT), CursorY:Word (UOPTIONS), CursorY:Word (URIVER), CursorY:Word (USETUP), CursorY:Word (UTRAVEL), CursorY:Word (UUI)
+0x157e	0x002	UUI	SaveX	Word	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; v21 name EditCursorX; v21 type Integer; aliases: EndCursorX:Word (OREGON), PrevCursorX:Integer (UARRIVAL), TextX:Word (UOPTIONS), EndCursorX:Word (USETUP), EditCursorX:Integer (UTRAVEL), SaveX:Word (UUI)
+0x1580	0x002	UUI	SaveY	Word	BSS	v20-alias+v21-offset	v21 owner UARRIVAL; v21 name PrevCursorY; v21 type Integer; aliases: EndCursorY:Word (OREGON), PrevCursorY:Integer (UARRIVAL), TextY:Word (UOPTIONS), EndCursorY:Word (USETUP), SaveY:Word (UUI)
+0x1582	0x002	UUI	TextTop	Word	BSS	v20-alias+v21-offset	v21 owner ULEARN; v21 name BaseY; aliases: BaseY:Word (ULEARN), BaseY:Word (USETUP), TextTop:Word (UUI)
+0x1584	0x002	UUI	TextBottom	Word	BSS	v20-alias+v21-offset	
+0x1586	0x001	UUI	PartyAbort	Byte	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; v21 name AbortFlag; aliases: WaitAbortFlag:Byte (OREGON), AbortFlag:Byte (UARRIVAL), WaitAbortFlag:Byte (URIVER), WaitAbortFlag:Byte (USETUP), AbortFlag:Byte (UTRAVEL), PartyAbort:Byte (UUI)
+0x1587	0x001	UTRAVEL	WinFlag	Byte	BSS	v20-alias+v21-offset	v21 block 0x2; aliases: Flag1587:Byte (OREGON), Flag1587:Byte (USETUP), WinFlag:Byte (UTRAVEL)
+0x1588	0x001	UARRIVAL	Occupation	Byte	BSS	v20-alias+v21-offset	aliases: Occupation:Byte (UARRIVAL), CurrentSaveRecord:TSaveRecord (USAVE), CurrentSaveRecord:TSaveRecord (USETUP), Occupation:Byte (USETUP)
+0x1589	0x037	UUI	PartyNames	array[0..4] of string[10]	BSS	v20-alias+v21-name	v21 owner UTRAVEL; aliases: LeaderName:string[10] (UARRIVAL), FamilyNames:array[0..4] of string[10] (USETUP), PartyNames:array[0..4] of string[10] (UTRAVEL), PartyNames:array[0..4] of string[10] (UUI)
+0x15c0	0x001	UUI	Day	Byte	BSS	v20-alias+v21-offset	v21 owner USETUP; v21 name CurrentDay; aliases: CurrentDay:Byte (USETUP), Day:Byte (UUI)
+0x15c1	0x001	UUI	Month	Byte	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; aliases: StartingMonth:Byte (USETUP), Month:Byte (UTRAVEL), Month:Byte (UUI)
+0x15c2	0x002	UUI	Year	Integer	BSS	v20-alias+v21-offset	v21 owner USETUP; v21 name StartYear; v21 type Word; aliases: StartYear:Word (USETUP), Year:Integer (UUI)
+0x15c4	0x006	UUI	OxenCount	Real	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; v21 name Oxen; aliases: Oxen:Real (UARRIVAL), OxenCount:Real (USETUP), Oxen:Real (UTRAVEL), OxenCount:Real (UUI)
+0x15ca	0x002	UUI	FoodPounds	Integer	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; v21 name Food; aliases: Food:Integer (UARRIVAL), FoodTotal:Integer (UHUNT), FoodPounds:Word (USETUP), Food:Integer (UTRAVEL), FoodPounds:Integer (UUI)
+0x15cc	0x001	UUI	ClothingCount	Byte	BSS	v20-alias+v21-offset	v21 owner URIVER
+0x15cd	0x002	UUI	Bullets	Integer	BSS	v20-alias+v21-offset	v21 owner UHUNT; v21 name Ammo; aliases: Bullets:Integer (UARRIVAL), Ammo:Integer (UHUNT), Ammunition:Word (USETUP), Bullets:Integer (UUI)
+0x15cf	0x001	UUI	WagonWheels	Byte	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; v21 name SpareWheels; aliases: SpareWheel:Byte (UARRIVAL), WheelParts:Byte (USETUP), SpareWheels:Byte (UTRAVEL), WagonWheels:Byte (UUI)
+0x15d0	0x001	UUI	WagonAxles	Byte	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; v21 name SpareAxles; aliases: SpareAxle:Byte (UARRIVAL), AxleParts:Byte (USETUP), SpareAxles:Byte (UTRAVEL), WagonAxles:Byte (UUI)
+0x15d1	0x001	UUI	WagonTongues	Byte	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; v21 name SpareTongues; aliases: SpareTongue:Byte (UARRIVAL), TongueParts:Byte (USETUP), SpareTongues:Byte (UTRAVEL), WagonTongues:Byte (UUI)
+0x15d2	0x006	UUI	Money	Real	BSS	v20-alias+v21-offset	v21 owner UTRAVEL
+0x15d8	0x006	UUI	Health	Real	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; aliases: Health:Real (UARRIVAL), Real15D8:Real (USETUP), Health:Real (UTRAVEL), Health:Real (UUI)
+0x15de	0x005	UUI	PartyStatus	array[0..4] of Byte	BSS	v20-alias+v21-name	v21 owner UTRAVEL; v21 name PartyIllness; aliases: Byte15DE:array[0..4] of Byte (USETUP), PartyIllness:array[0..4] of Byte (UTRAVEL), PartyStatus:array[0..4] of Byte (UUI)
+0x15e3	0x005	UUI	PartyDays	array[0..4] of Byte	BSS	v20-alias+v21-name	v21 owner UTRAVEL; v21 name PartyIllnessDays; aliases: Byte15E3:array[0..4] of Byte (USETUP), PartyIllnessDays:array[0..4] of Byte (UTRAVEL), PartyDays:array[0..4] of Byte (UUI)
+0x15e8	0x001	UUI	Pace	ShortInt	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; aliases: Pace:Byte (UARRIVAL), Byte15E8:Byte (USETUP), Pace:ShortInt (UTRAVEL), Pace:ShortInt (UUI)
+0x15e9	0x001	UUI	Rations	ShortInt	BSS	v20-alias+v21-offset	v21 owner UARRIVAL; v21 type Byte; aliases: Rations:Byte (UARRIVAL), Byte15E9:Byte (USETUP), Rations:ShortInt (UUI)
+0x15ea	0x002	UUI	CurrentLandmark	Integer	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; aliases: CurrentLandmark:Integer (UARRIVAL), CurrentLandmark:Integer (UHUNT), CurrentLandmark:Word (URIVER), CurrentLandmark:Word (USETUP), CurrentLandmark:Integer (UTRAVEL), CurrentLandmark:Integer (UUI)
+0x15ec	0x006	UUI	RiverVariation	Real	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; v21 name WeatherFactor; aliases: RiverVariation:Real (URIVER), RiverVariation:Real (USETUP), WeatherFactor:Real (UTRAVEL), RiverVariation:Real (UUI)
+0x15f2	0x006	UUI	RiverLevel	Real	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; v21 name ConditionFactor; aliases: RiverSeasonBase:Real (USETUP), ConditionFactor:Real (UTRAVEL), RiverLevel:Real (UUI)
+0x15f8	0x012	UTRAVEL	VisitedLandmarks	array[0..17] of Byte	BSS	v20-alias+v21-name	aliases: Byte15F8:array[0..17] of Byte (USETUP), VisitedLandmarks:array[0..17] of Byte (UTRAVEL)
+0x160a	0x001	UTRAVEL	VisitedCount	Byte	BSS	v20-alias+v21-offset	aliases: Byte160A:Byte (USETUP), VisitedCount:Byte (UTRAVEL)
+0x160b	0x002	UTRAVEL	TotalMiles	Integer	BSS	v20-alias+v21-offset	aliases: Word160B:Word (USETUP), TotalMiles:Integer (UTRAVEL)
+0x160d	0x002	UTRAVEL	MilesSinceLandmark	Integer	BSS	v20-alias+v21-offset	aliases: TravelProgressFlag:Word (URIVER), TravelProgressFlag:Word (USETUP), MilesSinceLandmark:Integer (UTRAVEL)
+0x160f	0x001	UARRIVAL	DeathDateByte	Byte	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; v21 name DistanceToNext; aliases: DeathDateByte:Byte (UARRIVAL), DistanceToNext:Byte (UTRAVEL)
+0x1610	0x001	UARRIVAL	DeathPlaceByte	Byte	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; v21 name NextLandmark; aliases: DeathPlaceByte:Byte (UARRIVAL), Byte1610:Byte (USETUP), NextLandmark:Byte (UTRAVEL)
+0x1611	0x006	UUI	HealthTrend	Real	BSS	v20-alias+v21-offset	v21 owner USETUP; v21 name Real1611; aliases: Real1611:Real (USETUP), HealthTrend:Real (UUI)
+0x1617	0x001	UTRAVEL	FirstMenuFlag	Byte	BSS	v20-alias+v21-offset	
+0x1618	0x001	UUI	EnterFlag	Byte	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; v21 name DialogStopped; aliases: DialogStopped:Byte (UTRAVEL), EnterFlag:Byte (UUI)
+0x1619	0x001	PAD	Pad_1619	Byte[1]	BSS	padding	
+0x161a	0x05a	UTRAVEL	EventThreshold	array[0..14] of Real	BSS	v20-alias+v21-offset	aliases: Thresholds:array[0..14] of Real (USETUP), EventThreshold:array[0..14] of Real (UTRAVEL)
+0x1674	0x0b4	UUI	HighScores	TScoreTable	BSS	v20-alias+v21-name	v21 owner UARRIVAL; aliases: HighScores:TScoreTable (UARRIVAL), CurrentHighScores:TScoreTable (UOPTIONS), HighScores:TScoreTable (UUI)
+0x1728	0x001	UARRIVAL	TravelFlag1	Byte	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; v21 name MapShownFlag; aliases: TravelFlag1:Byte (UARRIVAL), MapShownFlag:Byte (UTRAVEL)
+0x1729	0x001	UTRAVEL	AtLandmarkFlag	Byte	BSS	v20-alias+v21-offset	aliases: TravelEventFlag:Byte (URIVER), AtLandmarkFlag:Byte (UTRAVEL)
+0x172a	0x001	UUI	SickCount	Byte	BSS	v20-alias+v21-name	v21 owner UTRAVEL; v21 name IllnessCount; aliases: IllnessCount:Byte (UTRAVEL), SickCount:Byte (UUI)
+0x172b	0x001	UUI	HealthAdj	Byte	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; v21 name TrailDelay; aliases: TrailDelay:Byte (UTRAVEL), HealthAdj:Byte (UUI)
+0x172c	0x001	UUI	ClimateZone	Byte	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; v21 name TerrainZone; v21 block 0x2; aliases: Region:Byte (UHUNT), TerrainZone:Byte (UTRAVEL), ClimateZone:Byte (UUI)
+0x172d	0x001	PAD	Pad_172D	Byte[1]	BSS	padding	
+0x172e	0x002	UUI	WeatherIndex	Integer	BSS	v20-alias+v21-offset	v21 owner UTRAVEL
+0x1730	0x002	UUI	WeatherValue	Integer	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; v21 name WeatherSeverity; aliases: WeatherSeverity:Integer (UTRAVEL), WeatherValue:Integer (UUI)
+0x1732	0x002	UUI	WeatherChanged	Word	BSS	v20-alias+v21-name	
+0x1734	0x006	UUI	WeatherFactor1	Real	BSS	v20-alias+v21-name	
+0x173a	0x006	UUI	WeatherFactor2	Real	BSS	v20-alias+v21-name	
+0x1740	0x002	UARRIVAL	TalkCounter	Integer	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; v21 name EventRandom; aliases: TalkCounter:Integer (UARRIVAL), EventRandom:Integer (UTRAVEL)
+0x1742	0x037	UTRAVEL	Tombstone	TTombstone	BSS	v20-alias+v21-offset	v21 block 0x38
+0x1779	0x001	PAD	Pad_1779	Byte[1]	BSS	padding	
+0x177a	0x002	UUI	DrownedCount	Integer	BSS	v20-alias+v21-offset	v21 owner URIVER; v21 type Word; aliases: DrownedCount:Integer (UARRIVAL), DrownedCount:Word (URIVER), DrownedCount:Integer (UUI)
+0x177c	0x001	UARRIVAL	EventFlag	Byte	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; v21 name NoOxenFlag; v21 block 0x2; aliases: EventFlag:Byte (UARRIVAL), NoOxenFlag:Byte (UTRAVEL)
+0x177d	0x001	PAD	Pad_177D	Byte[1]	BSS	padding	
+0x177e	0x00b	UARRIVAL	EventItem	string[10]	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; v21 name MissingPart; aliases: EventItem:string[10] (UARRIVAL), MissingPart:string[10] (UTRAVEL)
+0x1789	0x001	UARRIVAL	KeyResult	Char	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; v21 name SongKey; aliases: KeyResult:Char (UARRIVAL), SongKey:Char (UTRAVEL)
+0x178a	0x001	UUI	KeyOne	Char	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; v21 name KeyChar; aliases: KeyChar:Char (UTRAVEL), KeyOne:Char (UUI)
+0x178b	0x001	UUI	KeyTwo	Char	BSS	v20-alias+v21-offset	v21 owner UTRAVEL; v21 name KeyScan; v21 block 0x7; aliases: KeyScan:Char (UTRAVEL), KeyTwo:Char (UUI)
+0x178c	0x006	PAD	Pad_178C	Byte[6]	BSS	padding	
+0x1792	0x002	UUI	TextCursorX	Word	BSS	v20-alias+v21-name	
+0x1794	0x002	UUI	TextCursorY	Word	BSS	v20-alias+v21-name	
+0x1796	0x001	UUI	SoundKey	Byte	BSS	v20-alias+v21-name	v21 owner USETUP; v21 name InputChar; v21 block 0x2; aliases: InputChar:Byte (USETUP), SoundKey:Byte (UUI)
+0x1797	0x001	PAD	Pad_1797	Byte[1]	BSS	padding	
+0x1798	0x002	UUI	FontHandle	Integer	BSS	v20-alias+v21-name	
+0x179a	0x001	UUI	GraphicsColourFlag	Byte	BSS	v20-alias+v21-name	v21 owner UTRAVEL
+0x179b	0x001	PAD	Pad_179B	Byte[1]	BSS	padding	
+0x179c	0x100	UIMAGE	ArchiveFileName	string	BSS	v20-alias+v21-name	v21 owner UTRAVEL; v21 name CurrentArchiveName; v21 block 0xfe; aliases: ArchiveFileName:string (UIMAGE), CurrentArchiveName:string (UTRAVEL)
+0x189c	0x002	UIMAGE	ImageHandle	Word	BSS	v20-alias+v21-name	v21 block 0x0

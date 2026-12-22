@@ -40,13 +40,18 @@ emulator.
     image and reports byte-identity modulo link/data addresses;
     `true_code_diff.py` gives the per-instruction detail and
     `instruction_set_diff.py` compares instruction sets.
+  - `reconstruct_v20_layout.py` builds the v2.0 shared-data layout table
+    (`re/v20_unit_vars.tsv`) from the v2.0 `UGLOBALS` order/sizes, the
+    v2.0 aliases, the v2.1 owner/type table and the v2.0↔v2.1 offset map.
+    See `re/v20_data_layout_status.md`.
   - The SDL renderer loads the decoded original `BIT8X8.GFT` font directly;
     no generated/substitute artwork is used.
 - `re/` — unpacked image, full NASM disassembly, annotated disassembly, function
   map, complete audit (`re/AUDIT.md`, `re/function_map.tsv`), function-level
   C++/Pascal audit (`re/CPP_PASCAL_FUNCTION_AUDIT.md`), rendering audit
-  (`re/GRAPHICS_AUDIT.md`, `re/RENDER_ORDER_AUDIT.md`) and reverse-engineering
-  notes (`re/NOTES.md`).
+  (`re/GRAPHICS_AUDIT.md`, `re/RENDER_ORDER_AUDIT.md`), reconstructed v2.0
+  shared-data layout (`re/v20_unit_vars.tsv`, `re/v20_data_layout_status.md`)
+  and reverse-engineering notes (`re/NOTES.md`).
 - `pascal/` — reconstructed Turbo Pascal 5.0 sources:
   - `pascal/v2.0/` — v2.0 source units and main program.  The reconstructed
     sources build a byte-identical `0x23710` load image (0 unmasked differing
