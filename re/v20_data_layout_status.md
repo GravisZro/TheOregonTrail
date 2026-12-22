@@ -128,6 +128,11 @@ accepted, the alias unit allocates 0 bytes of data, and the alias reads/writes
 the owning unit's store. See `re/tp5/README.md` for the controlled
 experiments.
 
+A first real move (the four UHUNT image pointers) preserved every data offset
+but changed the code segment order because `UHUNT` had to move in the main
+program's `uses` list.  The resulting executable was not byte-identical.  The
+data/code order coupling is now the blocking issue for the actual move.
+
 ## Why this is a useful first step
 
 The reconstructed table gives a complete, contiguous, zero-unknown v2.0

@@ -304,3 +304,24 @@ the link order directly.
 These results remove the cross-unit `absolute` uncertainty; the remaining
 layout problem is choosing the original unit block order and per-unit
 declaration order.
+
+### Moving storage: data order vs code order
+
+A first real move was tested: `G_1400..G_140C` (the four UHUNT image
+pointers) were declared as normal `UHUNT` interface variables and removed
+from `UGLOBALS`, and `UHunt` was moved to the end of `OREGON.PAS`'s `uses`
+list so its data block would be first.
+
+Result:
+
+- the data layout was preserved: `G_1410`, `G_1412`, `G_141A`, `G_1520`,
+  `G_1588`, `G_179C`, `G_189C` all stayed at their original offsets;
+- the code order changed: `UHUNT` moved from `0x06060` to `0x04420`, and
+  `URIVER` moved from `0x04420` to `0x060A0`;
+- the resulting `OREGON.EXE` was therefore not byte-identical.
+
+So the data block can be placed correctly, but in this build the main
+program's `uses` order controls both code and data order.  A byte-identical
+move needs a way to decouple the two (for example a dedicated data-order
+unit, or a linker-order mechanism) before storage can be moved out of
+`UGLOBALS`.
