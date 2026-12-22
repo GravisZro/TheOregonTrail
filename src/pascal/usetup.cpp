@@ -13,15 +13,15 @@ namespace
 {
 // --- Constants ----------------------------------------------------------
 const char* const OccupationMenuText =
-    "Many kinds of people made the\\trip to Oregon.\\\\You may:\\\\  1. Be a banker from Boston"
+    "Many kinds of people made the\\trip to Oregon.\\\\You may:\\\\  1. Be a banker from Boston\\"
     "  2. Be a carpenter from Ohio\\  3. Be a farmer from Illinois\\  4. ";
 const char* const FindOutDifferencesText = "Find out the differences\\between these choices\\";
 const char* const OccupationsChoices = "1-4";
 const char* const BankerDescription =
-    "Traveling to Oregon isn't easy!\\But if you're a banker, you'll\\have more money for supplies"
+    "Traveling to Oregon isn't easy!\\But if you're a banker, you'll\\have more money for supplies\\"
     "and services than a carpenter\\or a farmer.\\";
 const char* const OccupationPointsText =
-    "However, the harder you have\\to try, the more points you\\deserve!  Therefore, the"
+    "However, the harder you have\\to try, the more points you\\deserve!  Therefore, the\\"
     "farmer earns the greatest\\number of points and the\\banker earns the least.";
 const char* const NameChars = "A-Za-z '.-";
 const char* const FamilyImageFile = "family.pcc";
@@ -37,7 +37,7 @@ const char* const NameChoices = "1-5";
 const char* const BlankName = "          ";
 const char* const YesAnswer = "Y";
 const char* const MonthIntroText =
-    "It is 1848.  Your jumping off\\place for Oregon is Independence,\\Missouri.  You must decide which"
+    "It is 1848.  Your jumping off\\place for Oregon is Independence,\\Missouri.  You must decide which\\"
     "month to leave Independence.\\\\";
 const char* const MonthMenuText =
     "   1. March\\   2. April\\   3. May\\   4. June\\   5. July\\   6. Ask for advice\\\\\\";
@@ -45,8 +45,8 @@ const char* const MonthChoices = "1-6";
 const char* const PublicMeetingText =
     "You attend a public meeting held\\for \"folks with the California - \\Oregon fever.\"  You're told:\\";
 const char* const MonthAdviceText =
-    "If you leave too early, there\\won't be any grass for your\\oxen to eat.  If you leave too"
-    "late, you may not get to Oregon\\before winter comes.  If you\\leave at just the right time,"
+    "If you leave too early, there\\won't be any grass for your\\oxen to eat.  If you leave too\\"
+    "late, you may not get to Oregon\\before winter comes.  If you\\leave at just the right time,\\"
     "there will be green grass and\\the weather will still be cool.";
 const char* const StoreIntroText = "Before leaving Independence you should buy equipment and supplies.  You have ";
 const char* const StoreIntroCashText = " in cash, but you don't have";
@@ -62,13 +62,13 @@ const char* const OxenPromptText =
     "There are 2 oxen in a yoke;\\I recommend at least 3 yoke.\\I charge $40 a yoke.\\\\How many yoke do you\\want? ";
 const char* const OxenChoices = "1-9";
 const char* const FoodPromptText =
-    "I recommend you take at\\least 200 pounds of food\\for each person in your\\family.  I see that you have"
+    "I recommend you take at\\least 200 pounds of food\\for each person in your\\family.  I see that you have\\"
     "5 people in all.  You'll need\\flour, sugar, bacon, and\\coffee.  My price is 20\\cents a pound.";
 const char* const FoodQuestionText = "\\How many pounds of food do\\you want? ";
 const char* const DigitChoices = "0-9";
 const char* const FoodLimitText = "Your wagon may only carry\\2000 pounds of food.";
 const char* const ClothingPromptText =
-    "You'll need warm clothing in\\the mountains.  I recommend\\taking at least 2 sets of"
+    "You'll need warm clothing in\\the mountains.  I recommend\\taking at least 2 sets of\\"
     "clothes per person.  Each\\set is $10.00.\\\\How many sets of clothes do\\you want? ";
 const char* const AmmoPromptText =
     "I sell ammunition in boxes\\of 20 bullets.  Each box\\costs $2.00.\\\\How many boxes do you\\want? ";

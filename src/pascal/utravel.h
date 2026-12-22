@@ -199,7 +199,7 @@ inline const string HeadForText = "\\ 2. head for ";
 inline const string SeeMapText = "\\ 3. see the map\\\\";
 inline const string Choices123 = "1-3";
 inline const string DallesText =
-    "The trail divides here.\\You may:\\\\\\  1. float down the Columbia River\\"
+    "The trail divides here.\\You may:\\\\\\  1. float down the Columbia River\\\\"
     "  2. take the Barlow Toll Road\\\\\\";
 inline const string Choices12 = "1-2";
 inline const string Choice1 = "1";

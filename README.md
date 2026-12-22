@@ -25,6 +25,10 @@ emulator.
     and its C++ translation (or every v2.0 pair with `--pairs`), normalising
     `$A0`/`0xA0`, `#13`/`'\r'`, and C++ string escapes so mis-copied values
     show up as differences.
+  - `compare_constants.py` compares named Pascal/C++ string constants
+    (`DallesText`, `BankerDescription`, ...) directly; `audit_literals.py`
+    filters the harmless literal differences and reports only unexplained
+    ones.  See `src/pascal/LITERAL_AUDIT.md`.
   - `generate_assets.py` converts every resource file in `original/v2.0/` to C arrays
     (`src/assets_data.cpp`).
   - `generate_game_data.py` extracts the original landmark, month and hunting
