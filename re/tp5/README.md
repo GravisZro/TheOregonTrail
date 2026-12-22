@@ -567,3 +567,21 @@ data units as well, leaving the code units with 0 bytes of data.  Then the
 data units are the only data blocks and the main `uses` order can place them
 at `0x1400`.  The relative order is already controllable through the code
 units' `uses` clauses.
+
+### The library BSS boundary
+
+The data units still start at `0x34C6` after the `uses` reorder.  That is not
+just the game units' private data: the data segment before `0x34C6` includes
+the linked libraries' BSS (`UPCX`, `UFONT`, `UMEM`, `GRAPH`).  The data units
+are inserted after the library BSS in the data list, so they land at the end
+of the data segment.
+
+The `uses`-clause mechanism can order the data units relative to each other,
+but it cannot move them ahead of the already-linked library BSS.  Reaching
+`0x1400` now requires one of:
+
+- inserting the data units into the `DS:0x18D0` list before the library BSS,
+- changing the library link order / BSS placement, or
+- keeping `UGLOBALS` for the shared storage.
+
+This is the current stopping point for the full `UGLOBALS` removal.
