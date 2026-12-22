@@ -64,15 +64,16 @@ names and control flow.
 
 ## Asset interface
 
-`lib/asset_loader.h` mirrors the original Pascal resource names.  Every
-accessor takes the same file name literal the Pascal unit used, e.g.
-`assets.image("MAP.PCX")`, `assets.dialogues("DIALOGS.REC")`,
-`assets.songs("songs.txt")`, `assets.highScores("hiscores.rec")`.  The names
-are collected in `asset_file` (`asset_file::Map`, `asset_file::Dialogs`, ...)
-so call sites read like the original source.  Archive lookups are
-case-insensitive and ignore the extension, so `MAP.PCX`, `map.pcx` and `MAP`
-all resolve to the same embedded image.  The standalone `LOGO.256` and
-`LOGO.004` resources are exposed through the same `image()` call.
+The original units had no typed accessor per resource.  Images, palettes and
+logos go through the `UPCX`/`UFont` substitutes, which take the original file
+names (`UPCX.GetImageInfo(ArchiveFileName, "MAP.PCX", ...)`,
+`UPCX.LoadPalette(ImageHandle, "PAL.256", ...)`, `UFont.Initialize(...)`).
+
+Record and text files keep Pascal file I/O.  `lib/pascal_file.h` supplies
+`Assign`/`Reset`/`Read`/`ReadLn`/`Seek`/`Write`/`Rewrite`/`Close` over the
+embedded originals, so `TalkToPeople` opens `DIALOGS.REC` and
+`ShowArrivalPicture` reads `songs.txt` exactly as the Pascal source does.
+`asset_file` in `lib/asset_loader.h` collects the original file names.
 
 ## Conventions
 

@@ -237,79 +237,6 @@ void AssetStore::parsePcl()
   }
 }
 
-void AssetStore::parseRecords()
-{
-  // High scores: 10 records of 18 bytes; name is a length-prefixed string padded to 16.
-  const uint8_t* hs = asset_hiscores_rec;
-  for (int i = 0; i < 10 && (i + 1) * 18 <= (int)asset_hiscores_rec_size; ++i)
-  {
-    const uint8_t* r = hs + i * 18;
-    int L = r[0];
-    if (L > 15)
-      L = 15;
-    HighScore s;
-    s.name.assign((const char*)r + 1, L);
-    s.score = rd16(r + 16);
-    m_defaultHighScores.push_back(s);
-  }
-  // Dialogues: each entry is rounded up to a 143-byte boundary.
-  const uint8_t* dl = asset_dialogs_rec;
-  size_t len = asset_dialogs_rec_size, off = 0;
-  while (off + 31 <= len)
-  {
-    int sl = dl[off];
-    if (sl < 0 || sl > 29)
-      break;
-    Dialogue d;
-    d.speaker.assign((const char*)dl + off + 1, sl);
-    int ml = dl[off + 30];
-    if (off + 31 + ml > len)
-      break;
-    d.text.assign((const char*)dl + off + 31, ml);
-    m_dialogues.push_back(std::move(d));
-    size_t total = 30 + ml;
-    size_t step = ((total + 142) / 143) * 143;
-    off += step;
-  }
-  // Tombstones: 2 records of 55 bytes: landmark/next/distance bytes at
-  // +0..2, Pascal name at +3 (length + 10 bytes), Pascal epitaph at +14
-  // (length + 40 bytes).
-  const uint8_t* tb = asset_tomb_rec;
-  for (int i = 0; i < 2 && (i + 1) * 55 <= (int)asset_tomb_rec_size; ++i)
-  {
-    const uint8_t* r = tb + i * 55;
-    Tombstone t;
-    int nl = r[3];
-    if (nl > 10)
-      nl = 10;
-    t.name.assign((const char*)r + 4, nl);
-    int el = r[14];
-    if (el > 40)
-      el = 40;
-    t.epitaph.assign((const char*)r + 15, el);
-    m_tombstones.push_back(std::move(t));
-  }
-  // Songs: each line is one ABC-style tune.
-  const uint8_t* sg = asset_songs_txt;
-  std::string cur;
-  for (size_t i = 0; i < asset_songs_txt_size; ++i)
-  {
-    char c = (char)sg[i];
-    if (c == '\n' || c == '\r' || c == 0x1a)
-    {
-      if (!cur.empty())
-      {
-        m_songs.push_back(cur);
-        cur.clear();
-      }
-    }
-    else
-      cur.push_back(c);
-  }
-  if (!cur.empty())
-    m_songs.push_back(cur);
-}
-
 bool BitmapFont::decodeGft(const uint8_t* data, size_t len)
 {
   valid = false;
@@ -430,7 +357,6 @@ bool AssetStore::load()
   if (!m_font.valid)
     return false;
   parsePcl();
-  parseRecords();
   return m_images.count("TRAVELOX") > 0;
 }
 

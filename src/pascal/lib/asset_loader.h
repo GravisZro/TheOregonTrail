@@ -26,12 +26,6 @@ struct HighScore
   uint16_t score = 0;
 };
 
-struct Dialogue
-{
-  std::string speaker;
-  std::string text;
-};
-
 struct Tombstone
 {
   std::string name;
@@ -93,44 +87,25 @@ public:
   AssetStore();
   bool load();
 
-  // Every accessor takes the original Pascal file name.  Archive images are
-  // looked up by base name, so "MAP.PCX", "map.pcx" and "MAP" all resolve to
-  // the same embedded resource.
+  // UPCX archive access: the file name is the original Pascal resource name.
+  // Lookups are case-insensitive and ignore the extension, so "MAP.PCX",
+  // "map.pcx" and "MAP" all resolve to the same embedded resource.
   const IndexedImage* image(const std::string& fileName) const;
   const std::vector<IndexedImage>& frames(const std::string& fileName) const;
-  const Palette& palette(const std::string& fileName = asset_file::Palette) const
+  const Palette& palette() const
   {
-    (void)fileName;
     return m_palette;
   }
-  const BitmapFont& font(const std::string& fileName = asset_file::Font) const
+  const BitmapFont& font() const
   {
-    (void)fileName;
     return m_font;
   }
-  const std::vector<HighScore>& highScores(const std::string& fileName = asset_file::HighScores) const
+  const std::vector<uint8_t>& logo() const
   {
-    (void)fileName;
-    return m_defaultHighScores;
-  }
-  const std::vector<Dialogue>& dialogues(const std::string& fileName = asset_file::Dialogs) const
-  {
-    (void)fileName;
-    return m_dialogues;
-  }
-  const std::vector<Tombstone>& tombstones(const std::string& fileName = asset_file::Tomb) const
-  {
-    (void)fileName;
-    return m_tombstones;
-  }
-  const std::vector<uint8_t>& logo(const std::string& fileName = asset_file::Logo) const
-  {
-    (void)fileName;
     return m_logoPixels;
   }
-  const std::vector<uint8_t>& logo004(const std::string& fileName = asset_file::LogoCga) const
+  const std::vector<uint8_t>& logo004() const
   {
-    (void)fileName;
     return m_logo004Pixels;
   }
   const Palette& cgaPalette() const
@@ -145,27 +120,17 @@ public:
   {
     return 200;
   }
-  const std::vector<std::string>& songs(const std::string& fileName = asset_file::Songs) const
-  {
-    (void)fileName;
-    return m_songs;
-  }
 
 private:
   Palette m_palette;
   BitmapFont m_font;
   std::map<std::string, std::vector<IndexedImage>> m_images;
-  std::vector<HighScore> m_defaultHighScores;
-  std::vector<Dialogue> m_dialogues;
-  std::vector<Tombstone> m_tombstones;
   std::vector<uint8_t> m_logoPixels;
   std::vector<uint8_t> m_logo004Pixels;
   IndexedImage m_logoImage;
   IndexedImage m_logo004Image;
   Palette m_cgaPalette;
-  std::vector<std::string> m_songs;
   void parsePcl();
-  void parseRecords();
 };
 
 bool decodePcxAt(const uint8_t* data, size_t len, size_t offset, IndexedImage& out, size_t* endOffset = nullptr);

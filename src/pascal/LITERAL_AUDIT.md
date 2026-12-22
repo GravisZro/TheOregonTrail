@@ -58,9 +58,9 @@ categories:
    `render::`/`ImageSize`/`GetImage`/`Upcx`/`UFont` helpers add literals
    (screen dimensions, error codes, buffer sizes) that have no Pascal
    counterpart.
-4. **Embedded-resource filenames.** `UTRAVEL` no longer opens `songs.txt`
-   from disk, so that filename literal is absent from the C++; the songs are
-   read from the embedded asset store (`assets.songs()`).
+4. **Embedded-resource filenames.** `UTRAVEL` reads the embedded `songs.txt`
+   through Pascal file I/O (`SongFileName`), so the filename is still present
+   as a named constant.
 5. **1-based vs 0-based indices.** Pascal `NextLandmark[2]` becomes C++
    `NextLandmark[1]` for the same element.  The audit flags the index value;
    the mapping is correct.

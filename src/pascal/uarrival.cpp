@@ -6,6 +6,7 @@
 
 #include "lib/game.h"
 #include "lib/globals.h"
+#include "lib/pascal_file.h"
 #include "lib/render.h"
 
 namespace uarrival
@@ -495,25 +496,41 @@ void TalkToPeople()
   using namespace graph;
   using namespace crt;
 
+  struct TDialogRec
+  {
+    String<29> Speaker;
+    String<255> Message;
+  };
+
+  TDialogRec DialogBuf;
+  FileOf<TDialogRec> DlgFile;
+  Integer DialogIndex;
+  Integer WrapWidth;
+  Word IOResultCode;
+
   if (QuitRequested != 0)
     return;
-  // DIALOGS.REC is embedded in the asset store, not read from disk.
-  const auto& Dialogues = assets.dialogues(S_DialogsRec);
-  if (Dialogues.empty())
+  Assign(DlgFile, S_DialogsRec);
+  do
+  {
+    IOResultCode = static_cast<Word>(Reset(DlgFile) ? 1 : 3);
+  } while (!((IOResultCode == 1) || (IOResultCode == 3)));
+  if (IOResultCode == 3)
     return;
-  Integer DialogIndex = static_cast<Integer>(CurrentLandmark * 3 + TalkCounter);
+
+  DialogIndex = static_cast<Integer>(CurrentLandmark * 3 + TalkCounter);
   TalkCounter = (TalkCounter + 1) % 3;
-  if (DialogIndex < 0 || DialogIndex >= static_cast<Integer>(Dialogues.size()))
-    DialogIndex = 0;
-  const auto& DialogBuf = Dialogues[DialogIndex];
+  Seek(DlgFile, DialogIndex);
+  Read(DlgFile, DialogBuf);
+  Close(DlgFile);
 
   ClearDevice();
   uui::InitScreen(ScreenZero, HeaderTop);
-  Integer WrapWidth = 0x140 - 2 * ScreenMargin;
+  WrapWidth = 0x140 - 2 * ScreenMargin;
   uui::PascalText(ScreenMargin, 0x2D,
-                  uui::WrapText(WrapWidth, string(DialogBuf.speaker) + S_TellsYou) + S_Backslash);
+                  uui::WrapText(WrapWidth, DialogBuf.Speaker + S_TellsYou) + S_Backslash);
   uui::PascalText(CursorX, CursorY,
-                  uui::WrapText(WrapWidth, S_Quote + string(DialogBuf.text) + S_Quote));
+                  uui::WrapText(WrapWidth, S_Quote + DialogBuf.Message + S_Quote));
   uui::WaitSpace();
 }
 

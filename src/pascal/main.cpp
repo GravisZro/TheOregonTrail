@@ -23,7 +23,7 @@ int main(int argc, char** argv)
     std::fprintf(stderr, "Failed to load assets\n");
     return 1;
   }
-  if (!render::init(&assets.palette(asset_file::Palette), &assets.font(asset_file::Font)))
+  if (!render::init(&assets.palette(), &assets.font()))
   {
     std::fprintf(stderr, "SDL init failed: %s\n", SDL_GetError());
     return 1;

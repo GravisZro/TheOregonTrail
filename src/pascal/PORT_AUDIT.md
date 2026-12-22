@@ -71,8 +71,8 @@ routine name is present.
   could loop forever. Initialised from the entity under test.
 - The timer counter is written by the SDL timer thread; it is `volatile` so
   the release-build hunting busy-wait sees it.
-- `UTRAVEL` read `songs.txt` from disk; songs are embedded, so it now uses
-  `assets.songs()`.
+- `UTRAVEL` read `songs.txt` from disk; the file is embedded, so it is now
+  opened with Pascal `Assign`/`Reset`/`ReadLn` over the embedded copy.
 - Text input preserves case and accepts keypad digits (including the
   NumLock-on duplicate-event guard).
 - The startup logo is revealed scanline-by-scanline and the main menu uses the

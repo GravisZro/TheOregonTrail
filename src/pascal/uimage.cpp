@@ -318,12 +318,12 @@ void LoadAndShowImage(const string& FileName, Integer X, Integer Y)
   // The startup logo is a standalone resource, not a PCL archive member.
   if (FileName == asset_file::Logo)
   {
-    RevealLogo(assets.logo(asset_file::Logo), &assets.palette(asset_file::Palette), X, Y);
+    RevealLogo(assets.logo(), &assets.palette(), X, Y);
     return;
   }
   if (FileName == asset_file::LogoCga)
   {
-    RevealLogo(assets.logo004(asset_file::LogoCga), &assets.cgaPalette(), X, Y);
+    RevealLogo(assets.logo004(), &assets.cgaPalette(), X, Y);
     return;
   }
 

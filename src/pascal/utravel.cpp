@@ -9,6 +9,7 @@
 #include "uarrival.h"
 #include "uhunt.h"
 #include "uriver.h"
+#include "lib/pascal_file.h"
 #include "lib/render.h"
 
 namespace utravel
@@ -227,6 +228,7 @@ void TravelTheTrail()
         auto ShowArrivalPicture = [&]()
         {
           String<12> FileName;
+          Text SongFile;           // Text
           String<255> SongLine;   // string[255]
           Integer I;
           Word Pad;
@@ -253,17 +255,16 @@ void TravelTheTrail()
           uui::CenteredText(uui::GetDateString(), 0xA0, 0xB2);
           uui::SetTextAttr(3, 0);
           crt::GotoXY(1, 1);
-          // songs.txt is embedded in the asset store, not read from disk.
-          const auto& Songs = assets.songs(SongFileName.toStd());
-          Status = static_cast<Word>(Songs.empty() ? 3 : 1);
+          Assign(SongFile, SongFileName);
+          do
+          {
+            Status = static_cast<Word>(Reset(SongFile) ? 1 : 3);
+          } while (!((Status == 1) || (Status == 3)));
           if (Status != 3)
           {
-            Integer SongIndex = static_cast<Integer>(CurrentLandmark);
-            if (SongIndex < 0)
-              SongIndex = 0;
-            if (SongIndex >= static_cast<Integer>(Songs.size()))
-              SongIndex = static_cast<Integer>(Songs.size()) - 1;
-            SongLine = Songs[SongIndex];
+            for (I = 0; I <= CurrentLandmark; ++I)
+              ReadLn(SongFile, SongLine);
+            Close(SongFile);
           }
           uui::ClearRegion(0, 0xBE, 0x13F, 0xC7);
           crt::GotoXY(1, 0x19);
