@@ -66,7 +66,7 @@ The game logic is in the `.PAS` files:
 
 | File | Original module | Contents |
 |---|---|---|
-| `OREGON.PAS` | `0x00000` | Main program, startup, main menu, sound toggle, dispatch, shutdown. Uses `{$M 65520,0,163840}` for a 64K stack and enough DOS memory for UFONT allocations. |
+| `OREGON.PAS` | `0x00000` | Main program, startup, main menu, sound toggle, dispatch, shutdown. Uses `{$M 40000,0,163840}` for the original `0x9C40` stack and enough DOS memory for UFONT allocations. |
 | `UTRAVEL.PAS` | `0x00320` | Travel loop, status/menu screens, daily events, landmarks, map, trail branches. |
 | `URIVER.PAS` | `0x04420` | River menu, ford/float/ferry/guide/wait flows and crossing animation. |
 | `UHUNT.PAS` | `0x06060` | Hunting mini-game simulation and result screen. |

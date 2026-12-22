@@ -171,7 +171,7 @@ carries 0 bytes of code.  `UTypes.PAS` supplies the shared record types.
 `UINIT` is placed after the libraries but before the game code units in the
 main `uses` list.  All 115 declarations land at their documented offsets and
 the resulting `OREGON.EXE` is byte-identical to the pre-split build
-(sha256 `7f40be44...`).
+(sha256 `d76bc10e...` uncompressed; LZEXE-compressed form matches the original modulo the DOS memory-request header fields).
 
 ## Why this is a useful first step
 

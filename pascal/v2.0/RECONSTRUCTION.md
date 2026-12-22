@@ -128,8 +128,8 @@ spans, instruction encodings and offsets modulo relocated data/code-segment
 operands. `bgi/BGI.C` provides a standalone plain C BGI/Graph
 port; the executable build keeps the matching compiler `GRAPH.TPU` runtime
 linked by unit name with no explicit library path. Runtime fixes include the
-main program `{$M 65520,0,163840}` directive (64K stack plus enough DOS memory
-for UFONT allocations), canonical shared data storage in `UGLOBALS.PAS`
+main program `{$M 40000,0,163840}` directive (the original `0x9C40` stack
+plus enough DOS memory for UFONT allocations), canonical shared data storage in `UGLOBALS.PAS`
 (including full 4-byte pointers and explicit save-state/event-threshold overlay
 helpers), sharing `UUI.GraphicsColourFlag` with `UIMAGE` so CGA fallback uses
 `LOGO.004`/`OTCGA.PCL`, preserving both ornament/banner crop rectangles in
@@ -446,7 +446,7 @@ split.  A fresh build from the repository sources is byte-identical:
 
 ```text
 v2.0 OREGON.EXE sha256
-7f40be44edcf6706923bd3cdddd5c96cb2e50b7183f3bc68e1d6635edc877fb2
+d76bc10ef8f138fb20b086553827ae076441dc18fc10d411aa9e8d27cb465585
 ```
 
 Every `UINIT` symbol was checked against `re/v20_unit_vars.tsv` through
