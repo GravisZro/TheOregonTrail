@@ -43,12 +43,13 @@ emulator.
     with no masking or post-link transform.  See `pascal/v2.0/README.md` and
     `pascal/v2.0/RECONSTRUCTION.md`.
   - `pascal/v2.1/` — v2.1 source tree. Its initialized DATA prefix
-    (`0x0000..0x157F`) is byte-identical and every module span is exact.
-    `UGLOBALS` is now data-only, so DATA links at the original `0x23480`.
-    Remaining diffs are the `OREGONTRAIL` init-call placement, the DATA overhang
-    (duplicate library data / unpacked globals) and the linked `SYSTEM` data
-    table. See `pascal/v2.1/README.md` and
-    `re/v21_data_layout_status.md`.
+    (`0x0000..0x157F`) is byte-identical, every module span is exact, DATA
+    links at the original `0x23480`, and the stack is at `SS=0x274A`.
+    The unmasked flat image differs in only 12 bytes: the `ULicense.Init`
+    call is emitted after the main-program prologue instead of before it.
+    The earlier 22-byte `Move` residual was fixed with the same
+    record/string-assignment source change used for v2.0. See
+    `pascal/v2.1/README.md` and `re/v21_data_layout_status.md`.
 - `src/` — C++/SDL reconstruction, organised one C++ module per Pascal unit:
   - `ugdata.{h,cpp}` — reconstructed `UGDATA.PAS`: shared tables, Real48
     constants, calendar/climate data and pure helpers.

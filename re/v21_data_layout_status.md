@@ -727,18 +727,37 @@ python3 tools/verify_module_bytes.py OREGON.EXE OREGON.MAP
 # then compare with re/oregon_v21_unpacked.bin -> 0 differing bytes.
 ```
 
-## 2026-12-21: source-only state
+## 2026-12-21: source-only state (12 bytes)
 
 The library BSS, DATA/STACK sizes and all module spans are now source-exact.
-With no post-link fixups, the unmasked flat-image difference is **34 bytes**:
+With no post-link fixups, the unmasked flat-image difference is **12 bytes**:
 
 - `OREGONTRAIL` 12: ULICENSE init-call ordering.
-- 22 bytes across 11 `Move` calls: TP 5.0 emits the overlap-safe
-  `SYSTEM:0x19B7`; the original uses `SYSTEM:0x025D` (simple) or
-  `SYSTEM:0x064E` (string copy).
 
-Both are compiler codegen differences. The `DosError` comparisons are now
-source-exact: the `0x8A` pad moved from UMEM to UPCX so `UMem.DosError` lands
-at `DS:0x3BDE`, and the accumulation lines already use `IOResult`.
+The 22-byte `Move` residual was eliminated by applying the v2.0 finding that
+the original source used record and string assignments, not `Move`.  TP 5.0
+compiles a record assignment to the simple copy (`SYSTEM:0x025D`) and a
+string assignment to the length-clamped copy (`SYSTEM:0x064E`), while an
+explicit `Move` always uses the overlap-safe variant (`SYSTEM:0x19B7`).  The
+11 sites were fixed as follows:
+
+- `UHUNT`: `Choices := RegionChoices[Region]` with a 6-byte `TRegionChoice`.
+- `UARRIVAL`: `HighScores[I] := ArrivalPad` with `ArrivalPad: TScoreRecord`.
+- `UOPTIONS`: `CurrentHighScores := UUI.DefaultHighScores`.
+- `USETUP`: `FamilyNames[...] := Answer` / `:= SuggestedNames[R]`.
+- `UUI`: `Name := Names[Choice]`, `HighScores := DefaultHighScores`,
+  `Rec := Data[Idx]`, `Data[Idx] := Rec`.
+- `UIMAGE`: typed `var ClipRect: TClipRect` plus `Rect := ClipRect`; the
+  units share `TClipRect`/`TFrameRect` through a variant record, and `UUI`
+  uses typed absolute aliases for its interface `DrawRect`/`BannerRect`.
+
+The `DosError` comparisons are source-exact: the `0x8A` pad moved from UMEM
+to UPCX so `UMem.DosError` lands at `DS:0x3BDE`, and the accumulation lines
+already use `IOResult`.
+
+The remaining 12 bytes are the ULICENSE init-call placement.  Adding
+`begin Init; end.` to `ULICENSE.PAS` makes TP 5.0 emit a 0x10-byte unit-init
+stub and shifts the module, so it does not reproduce the original; the
+12-byte post-link swap in `tools/fix_v21_init.py` remains a stopgap.
 
 `tools/verify_raw.py` is the unmasked verifier.

@@ -13,9 +13,7 @@ implementation
 uses Graph, UMem, UUI, UImage, UGlobals;
 
 type
-  TClipRect = record
-    A, B, C, D: Integer;
-  end;
+  TClipRect = UImage.TClipRect;
   TName18 = string[18];
   TSaveState = array[0..143] of Byte;
 
@@ -246,7 +244,7 @@ var
     if ValidName <> 0 then
       Answer[0] := #0;
     if Length(Answer) > 0 then
-      Move(Answer, FamilyNames[NameIndex], 10);
+      FamilyNames[NameIndex] := Answer;
   end;
 
 begin
@@ -263,7 +261,7 @@ begin
         ValidName := 0;
   until ValidName = 0;
   if QuitRequested <> 0 then Exit;
-  Move(Answer, FamilyNames[0], 10);
+  FamilyNames[0] := Answer;
   UUI.ClearRegion(0, $77, $13F, $C7);
   UUI.PascalText(0, $77, PartyPrompt);
   UUI.PascalText(1, $90, NumberedLines);
@@ -285,7 +283,7 @@ begin
         R := UUI.RandomInt(10);
       until Used[R] = 0;
       Used[R] := 1;
-      Move(SuggestedNames[R], FamilyNames[J], 10);
+      FamilyNames[J] := SuggestedNames[R];
       UUI.PascalText(EndCursorX, EndCursorY, FamilyNames[J] + BackslashOnly);
     end;
   end;

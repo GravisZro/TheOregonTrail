@@ -14,9 +14,7 @@ implementation
 uses Crt, Graph, UUI, UImage, UGlobals;
 
 type
-  TClipRect = record
-    A, B, C, D: Integer;
-  end;
+  TClipRect = UImage.TClipRect;
 
   TRiverInfo = record
     DepthBase: Integer;

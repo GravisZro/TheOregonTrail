@@ -332,6 +332,8 @@ var
   LicenseArea: TLicenseArea absolute UGlobals.G_1A10;
   { The string just above SettingsName (DS:0x16DA), cleared at startup. }
   SettingsTail: TSettingsTail absolute UGlobals.G_16CC;
+  DrawRectRec: UImage.TClipRect absolute DrawRectInit;
+  BannerRectRec: UImage.TClipRect absolute BannerRectInit;
 
 procedure QuitProgram;
 begin
@@ -1216,8 +1218,8 @@ procedure InitScreen(A, B: Word);
 begin
   TextTop := A + $13;
   TextBottom := B;
-  UImage.DrawImage(BannerImage, DrawRect, 8, A);
-  UImage.DrawImage(BannerImage, DrawRect, 8, B);
+  UImage.DrawImage(BannerImage, DrawRectRec, 8, A);
+  UImage.DrawImage(BannerImage, DrawRectRec, 8, B);
 end;
 
 procedure HideCursor;
@@ -1389,7 +1391,7 @@ begin
       begin
         Done := True;
         Selected := True;
-        Move(Names[Choice], Name, 12);
+        Name := Names[Choice];
       end;
     until Done;
   until Selected;
@@ -1417,7 +1419,7 @@ begin
     Close(F);
   end;
   if Code = 3 then
-    Move(DefaultHighScores, HighScores, $B4);
+    HighScores := DefaultHighScores;
 end;
 
 procedure WriteHighScores;
@@ -1486,10 +1488,10 @@ begin
       end;
   end;
   if not WriteFlag then
-    Move(Data[Idx], Rec, $37)
+    Rec := Data[Idx]
   else
   begin
-    Move(Rec, Data[Idx], $37);
+    Data[Idx] := Rec;
     DiskRetry := 0;
     repeat
       {$I-}
@@ -1601,7 +1603,7 @@ end;
 procedure DrawMainMenu;
 begin
   ClearDevice;
-  UImage.DrawImage(BannerImage, BannerRect, 8, 0);
+  UImage.DrawImage(BannerImage, BannerRectRec, 8, 0);
   InitScreen($1E, $A5);
 end;
 

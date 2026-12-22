@@ -169,48 +169,26 @@ TPC OREGON.PAS /GP
 ## Status (2026-12-21)
 
 The initialized DATA segment (`0x0000..0x157F`) is byte-identical, DATA links
-at the original `0x23480`, every module span is exact, and every original
-module verifies byte-identical **modulo masked link/data addresses**.
+at the original `0x23480`, every module span is exact, and the linked
+`ULICENSE`/`UFONT`/`UPCX`/`UMEM`/`GRAPH`/`CRT`/`SYSTEM` modules match
+byte-for-byte.  The stack is at the original `SS=0x274A`.
 
-That is not the same as a byte-identical executable. A raw comparison of the
-relocated flat image against `re/oregon_v21_unpacked.bin` still differs in
-`1032` bytes (after applying the reference's `0x1010` relocation base). The
-module verifier masks far-call targets and DS-relative operands, so it reports
-`OK` even where the raw bytes differ.
+A raw comparison of the relocated flat image against
+`re/oregon_v21_unpacked.bin` now differs in **12 bytes**, all in
+`OREGONTRAIL`: the `ULicense.Init` call is emitted after the main-program
+prologue instead of before it.
 
-Remaining raw differences:
+The earlier 22-byte `Move` residual was a source construct, not compiler
+codegen.  The original used record and string assignments, which TP 5.0
+compiles to `SYSTEM:0x025D` (simple copy) and `SYSTEM:0x064E`
+(length-clamped string copy); an explicit `Move` always uses the overlap-safe
+`SYSTEM:0x19B7`.  Replacing the reconstructed `Move` calls with typed
+assignments fixed all 11 sites (8 record copies, 3 string copies), and the
+same change made v2.0 byte-identical.
 
-1. **ULICENSE data block.** The original `ULICENSE` unit owns a data/BSS block
-   (the licence buffer) starting at `DS:0x1D09`. Our `ULICENSE.PAS` declares
-   no data, so the statically linked library BSS (`UPCX`/`GRAPH`/`CRT`/
-   `SYSTEM`) lands `0x20CC` lower than the original. The original stack is at
-   `SS=0x274A`; ours is at `0x253E`. This is the dominant remaining gap.
-2. **Link-address operands** that follow from (1) and from the different
-   absolute segment bases.
-
-Two real content differences were found and fixed on 2026-12-21:
-
-- `USETUP` initialised `AxleParts`/`TongueParts` in the wrong order. The
-  original order is `WheelParts`, `TongueParts`, `AxleParts`.
-- `USETUP.SaveState` aliased `G_17FD`; the original writes the save record
-  from `DS:0x17FC`, so it now aliases `Pad17FD`.
-
-The stack size is also corrected to the original `0x9C40` (`{$M 40000,...}`).
-
-The 2026-12-20 work items are otherwise done:
-
-1. The `UGLOBALS` BSS block is back at the original offsets after
-   `USAVE.GameName` was aliased to `UGlobals.G_16DA`.
-2. The `ULICENSE` init call is moved before the main prologue by the
-   post-link swap in `tools/fix_v21_init.py`.
-
-TP 5.0 cannot emit the original ULICENSE TPU from source; see
-`re/tp5/README.md` and `re/tp5/src/` for the language identification and the
-Turbo Pascal reconstruction.
-
-Next step for full byte identity: reconstruct the `ULICENSE` data block and
-get the linker to place it before the library BSS, then re-check the raw
-`cmp`.
+The only remaining raw difference is the ULICENSE init placement; see the
+`ULICENSE init call` section below.  `tools/fix_v21_init.py` is a validated
+12-byte post-link stopgap, not part of the source-only build.
 
 `re/oregon_v21_unpacked.bin` and `re/oregon_v21_annotated.asm` provide the
 reference, and `tools/extract_lzexe.py` / `tools/disassemble.py v21` regenerate
@@ -323,10 +301,12 @@ rebuilt: 0x123  prologue (7) + ULICENSE call (5)
 target:  0x123  ULICENSE call (5) + prologue (7)
 ```
 
-TP 5.0 cannot produce the target layout from source. The TPU experiments and
+TP 5.0 cannot produce the target layout from source.  The TPU experiments and
 the Turbo Pascal source reconstruction in `re/tp5/src/` show that adding a
-`begin end.` inserts a 7-byte compiler entry before the `{$L}` object, while
-omitting it drops the init record and the call.
+`begin end.` inserts a compiler entry before the `{$L}` object, while
+omitting it drops the init record and the call.  Adding `begin Init; end.`
+(2026-12-21) emits a 0x10-byte unit-init stub and shifts the whole module, so
+it does not reproduce the original either.
 
 The validated fix is the deterministic 12-byte post-link swap, implemented in
 `tools/fix_v21_init.py`:
@@ -342,29 +322,39 @@ every other module unchanged.
 ## Source-only status (2026-12-21)
 
 Without the post-link fixups, the reconstructed flat image differs from
-`re/oregon_v21_unpacked.bin` in **34 bytes**:
+`re/oregon_v21_unpacked.bin` in **12 bytes**:
 
 ```text
 OREGONTRAIL  12   ULICENSE init-call ordering
-UUI           8   Move variants
-USETUP        6   Move variants
-UHUNT         2   Move variant
-UARRIVAL      2   Move variant
-UOPTIONS      2   Move variant
-UIMAGE        2   Move variant
 ```
 
-Both remaining causes are compiler codegen, not source constructs:
+The 22-byte `Move` residual is gone.  It was a source construct, not compiler
+codegen: the original used record and string assignments, not `Move`.  The
+11 sites were:
 
-1. **ULICENSE init ordering.** TP 5.0 emits the unit-init call after the main
-   prologue; the original has it before. TP 5.0 cannot produce the original
-   TPU from source (see `re/tp5/`).
-2. **Move variants.** TP 5.0 emits the overlap-safe `Move` (`SYSTEM:0x19B7`)
-   for both explicit `Move` and string copies. The original uses the simple
-   `Move` (`SYSTEM:0x025D`) or the length-clamped string copy
-   (`SYSTEM:0x064E`).
+```text
+UHUNT     1   RegionChoices record copy
+UARRIVAL  1   empty score record copy
+UOPTIONS  1   high-score table copy
+USETUP    3   family-name string assignments
+UUI       4   saved-game name, high-score table, tombstone record
+UIMAGE    1   clip-rectangle record copy
+```
 
-`tools/verify_raw.py` performs the unmasked comparison. The post-link tools
-(`fix_v21_init.py`, `fix_v21_move.py`) reach 0 bytes but are stopgaps that
-conflict with the source-reconstruction goal. Removing them requires
-reconstructing/patching the TP 5.0 compiler or its `TURBO.TPL` symbol table.
+TP 5.0 compiles a record assignment to `SYSTEM:0x025D` and a string
+assignment to `SYSTEM:0x064E`; an explicit `Move` uses the overlap-safe
+`SYSTEM:0x19B7`.  `UIMAGE.DrawImage` needed a typed `TClipRect` parameter
+(shared with the units via a variant record), and `UUI`'s interface
+`DrawRect`/`BannerRect` arrays use typed absolute aliases for the three
+`DrawImage` calls.
+
+The remaining cause is compiler codegen:
+
+- **ULICENSE init ordering.** TP 5.0 emits the `ULicense.Init` call after the
+  main prologue; the original has it before.  Adding `begin Init; end.` makes
+  TP 5.0 emit a 0x10-byte unit-init stub and shifts the module, so it does not
+  reproduce the original.  See `re/tp5/`.
+
+`tools/verify_raw.py` performs the unmasked comparison.  The post-link tool
+`fix_v21_init.py` reaches 0 bytes but is a stopgap that conflicts with the
+source-reconstruction goal.

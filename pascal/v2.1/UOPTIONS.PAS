@@ -130,7 +130,7 @@ var
     if QuitRequested <> 0 then Exit;
     if Answer = NoAnswer then Exit;
     if QuitRequested <> 0 then Exit;
-    Move(UUI.DefaultHighScores, CurrentHighScores, $B4);
+    CurrentHighScores := UUI.DefaultHighScores;
     UUI.WriteHighScores;
   end;
 

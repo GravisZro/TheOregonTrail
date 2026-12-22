@@ -1,18 +1,19 @@
 unit UIMAGE;
 interface
 
+type
+  TClipRect = record
+    case Integer of
+      0: (A, B, C, D: Integer);
+      1: (X, Y, W, H: Integer);
+  end;
+  TFrameRect = TClipRect;
+
 procedure InitialiseGraphics;
 procedure LoadAndShowImage(FileName: string; X, Y: Integer);
 procedure LoadImage(FileName: string; var ImageData: Pointer);
-procedure DrawImage(ImageData: Pointer; var ClipRect; X, Y: Integer);
+procedure DrawImage(ImageData: Pointer; var ClipRect: TClipRect; X, Y: Integer);
 procedure FreeImage(ImageData: Pointer);
-type
-  TClipRect = record
-    A, B, C, D: Integer;
-  end;
-  TFrameRect = record
-    X, Y, W, H: Integer;
-  end;
 
 const
   ImageRect0: TClipRect = (A: 200; B: 0; C: 48; D: 109);   { DS:0x0D18 }
@@ -155,6 +156,6 @@ implementation
 procedure InitialiseGraphics; begin end;
 procedure LoadAndShowImage(FileName: string; X, Y: Integer); begin end;
 procedure LoadImage(FileName: string; var ImageData: Pointer); begin end;
-procedure DrawImage(ImageData: Pointer; var ClipRect; X, Y: Integer); begin end;
+procedure DrawImage(ImageData: Pointer; var ClipRect: TClipRect; X, Y: Integer); begin end;
 procedure FreeImage(ImageData: Pointer); begin end;
 end.

@@ -19,9 +19,7 @@ implementation
 uses Crt, Graph, UMem, UUI, UImage, UGlobals;
 
 type
-  TClipRect = record
-    A, B, C, D: Integer;
-  end;
+  TClipRect = UImage.TClipRect;
 
   TObstacle = record
     A, B, C, D: Integer;
@@ -149,10 +147,7 @@ const
   S_RaftInstr2 = 'After passing the third direction sign, land your raft at the trail to the Willamette Valley.';
   S_FloatPcc = 'float.pcc';
 
-  ArrivalPad: array[0..17] of Byte = (
-    $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,
-    $FF,$7F
-  );
+  ArrivalPad: TScoreRecord = (Name: ''; Score: $7FFF);
   KeyWaitTextInit: array[0..255] of Byte = (
     $60,$74,$39,$30,$6F,$35,$6C,$38,$63,$2E,$6C,$31,$36,$63,$6C,$32,
     $66,$2E,$6C,$38,$63,$2E,$6C,$31,$36,$66,$6C,$32,$61,$2E,$6C,$38,
@@ -391,7 +386,7 @@ begin
       begin
         for J := 10 downto I + 1 do
           HighScores[J] := HighScores[J - 1];
-        Move(ArrivalPad, HighScores[I], SizeOf(TScoreRecord));
+        HighScores[I] := ArrivalPad;
         Rank := I;
       end;
 

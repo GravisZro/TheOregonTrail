@@ -6,19 +6,22 @@ unit UIMAGE;
 
 interface
 
+{ Shared clip/frame rectangle.  The original modules refer to the
+  four Integer fields as A/B/C/D in some units and X/Y/W/H in others;
+  a variant part keeps both spellings on the same 8-byte layout. }
+type
+  TClipRect = record
+    case Integer of
+      0: (A, B, C, D: Integer);
+      1: (X, Y, W, H: Integer);
+  end;
+  TFrameRect = TClipRect;
+
 procedure InitialiseGraphics;
 procedure LoadAndShowImage(FileName: string; X, Y: Integer);
 procedure LoadImage(FileName: string; var ImageData: Pointer);
-procedure DrawImage(ImageData: Pointer; var ClipRect; X, Y: Integer);
+procedure DrawImage(ImageData: Pointer; var ClipRect: TClipRect; X, Y: Integer);
 procedure FreeImage(ImageData: Pointer);
-
-type
-  TClipRect = record
-    A, B, C, D: Integer;
-  end;
-  TFrameRect = record
-    X, Y, W, H: Integer;
-  end;
 
 const
   ImageRect0: TClipRect = (A: 200; B: 0; C: 48; D: 109);   { DS:0x0D18 }
@@ -317,14 +320,14 @@ begin
 end;
 
 { 0x14C60:0x03EA }
-procedure DrawImage(ImageData: Pointer; var ClipRect; X, Y: Integer);
+procedure DrawImage(ImageData: Pointer; var ClipRect: TClipRect; X, Y: Integer);
 var
-  Rect: array[0..3] of Integer; { bp-8 }
+  Rect: TClipRect;              { bp-8 }
   ResultCode: Integer;          { bp-0xA }
 begin
-  Move(ClipRect, Rect, 8);
-  ResultCode := UPCX.PutImage(ImageData, Rect[0], Rect[1],
-    X, Y, X + Rect[2], Y + Rect[3], 0);
+  Rect := ClipRect;
+  ResultCode := UPCX.PutImage(ImageData, Rect.A, Rect.B,
+    X, Y, X + Rect.C, Y + Rect.D, 0);
 end;
 
 { 0x14C60:0x043C }

@@ -44,6 +44,10 @@ type
     D: Integer;
   end;
 
+  TRegionChoice = record
+    Bytes: array[0..5] of Byte;
+  end;
+
 const
   NoBulletsText = 'You cannot go hunting because\you have no bullets.';
 
@@ -159,12 +163,12 @@ const
     (DX: 4; DY: -2)
   );
 
-  RegionChoices: array[0..4] of array[0..5] of Byte = (
-    (0, 1, 2, 6, 7, 8),
-    (6, 7, 8, 6, 7, 8),
-    (3, 4, 5, 12, 13, 14),
-    (9, 10, 11, 12, 13, 14),
-    (3, 4, 5, 3, 4, 5)
+  RegionChoices: array[0..4] of TRegionChoice = (
+    (Bytes: (0, 1, 2, 6, 7, 8)),
+    (Bytes: (6, 7, 8, 6, 7, 8)),
+    (Bytes: (3, 4, 5, 12, 13, 14)),
+    (Bytes: (9, 10, 11, 12, 13, 14)),
+    (Bytes: (3, 4, 5, 3, 4, 5))
   );
 
   BulletOffsets: array[-4..3] of TPoint = (
@@ -339,7 +343,7 @@ var
   var
     Pad1: Integer;
     NumAnimals: Byte;                    { bp-03 }
-    Choices: array[0..5] of Byte;        { bp-0A }
+    Choices: TRegionChoice;              { bp-0A }
     Pad2, Pad3: Integer;
     AnimalType: Integer;                 { bp-10 }
     I: Integer;                          { bp-12 }
@@ -380,7 +384,7 @@ var
     NumAnimals := UUI.RandomInt(4) + 5;
     for I := 0 to 16 do
       Positions[I].Kind := 0;
-    Move(RegionChoices[Region], Choices, 6);
+    Choices := RegionChoices[Region];
     CanHunt0 := (CurrentLandmark > 3) and (CurrentLandmark < 13);
     CanHunt1 := CurrentLandmark > 6;
     CanHunt2 := CurrentLandmark < 7;
@@ -388,7 +392,7 @@ var
       Facing[I] := FacingRight;
     for I := 1 to NumAnimals do
     begin
-      AnimalType := Choices[UUI.RandomInt(6)];
+      AnimalType := Choices.Bytes[UUI.RandomInt(6)];
       Positions[I + 2].Kind := 2;
       PlaceEntity(I + 2, AnimalType);
     end;
