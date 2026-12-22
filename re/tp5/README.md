@@ -354,3 +354,30 @@ This identifies the exact place to look for a code/data decoupling: the list
 order is shared by the code and data layout paths, so moving a unit's data
 entries independently of its code entry requires either a separate list entry
 or a post-link layout patch.
+
+### Two unit lists: `DS:0x18D0` and `DS:0x18CE`
+
+The loader maintains two linked lists:
+
+- `DS:0x18D0` — walked by the data-layout routine at `CS:0x772A`;
+- `DS:0x18CE` — a second list, updated alongside it around `CS:0x0B75`
+  and `CS:0x0BBB`.
+
+At `CS:0x0A66` a new unit record is **prepended** to `0x18D0`:
+
+```asm
+mov ax,[0x18d0]
+mov [es:0x4],ax
+mov [0x18d0],es
+```
+
+Because `CS:0x772A` walks the list from head to tail, the data blocks are
+laid out in reverse insertion order.  The two lists can therefore carry
+different orders: the v2.0 map already shows different code and data orders,
+which is why `UHUNT` can have data at `0x1400` while its code stays at
+`0x06060`.
+
+The remaining RE target is the insertion logic at `CS:0x0B75`/`0x0BBB` and
+the traversal that feeds the two lists.  If the code and data lists are
+populated from different traversals, a data-only reorder is possible without
+changing the code list.

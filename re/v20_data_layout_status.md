@@ -133,6 +133,13 @@ but changed the code segment order because `UHUNT` had to move in the main
 program's `uses` list.  The resulting executable was not byte-identical.  The
 data/code order coupling is now the blocking issue for the actual move.
 
+TP5's loader keeps two unit lists: `DS:0x18D0` (walked by the data-layout
+routine at `CS:0x772A`) and `DS:0x18CE` (a second list updated alongside it).
+The v2.0 map already has different code and data orders, so the two lists can
+carry different orders.  The remaining RE target is the insertion logic at
+`CS:0x0B75`/`0x0BBB`; if code and data are fed from different traversals, a
+data-only reorder is possible.
+
 ## Why this is a useful first step
 
 The reconstructed table gives a complete, contiguous, zero-unknown v2.0
