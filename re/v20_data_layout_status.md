@@ -162,11 +162,17 @@ was unchanged, the data offsets were unchanged, and `OREGON.EXE` was
 `pascal/v2.0/` and built by `BUILD.BAT`; this is the path to removing
 `UGLOBALS` without changing either layout.
 
-A full 22-block split was also attempted.  It reached `UIMAGE.PAS` and
-stopped on TP5 error 136: writing through an imported interface `absolute`
-alias to a data-unit byte array is rejected.  Removing `UGLOBALS` completely
-therefore needs typed data-unit declarations (with a shared type unit),
-accessor procedures, or keeping the interface-shared variables in UGLOBALS.
+A full 22-block split was also attempted.  Typed data units (with a shared
+`UTypes` unit) fixed TP5 error 136 once the importing unit also `uses` the
+data unit directly, and the full build linked.  The data offsets were still
+wrong, however: the data units are used by many code units, so their link
+order is determined by those `uses` clauses rather than solely by the main
+program's data-unit order.
+
+The UHUNT split remains correct because `UHUNTD` is used by only one code
+unit and the main program.  Fully removing `UGLOBALS` needs a way to isolate
+data units from code-unit `uses` (accessor procedures), a linker-list patch,
+or a hybrid that keeps the widely shared storage in `UGLOBALS`.
 
 ## Why this is a useful first step
 

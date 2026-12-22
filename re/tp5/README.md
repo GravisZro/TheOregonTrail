@@ -512,3 +512,36 @@ workarounds are:
 
 The UHUNT split remains valid and byte-identical; it uses only implementation
 data and does not hit this limit.
+
+### Typed data units: the link-order blocker
+
+Typed data units (`UD01..UD22` with real `Byte`/`Word`/`Integer`/`Real`/
+`string`/`Pointer`/`TScoreTable`/`TTombstone` declarations, plus a shared
+`UTypes` unit) fixed the TP5 error 136, provided the importing unit also
+`uses` the data unit directly:
+
+- `UIMAGE` needed `UD21` in its uses to write `GraphicsColourFlag`;
+- `UMGMT` needed `UD16` in its uses to read `UUI.HighScores`.
+
+The full build then linked, but the data layout was wrong:
+
+```text
+D_G_1554 0x1400   (target G_1554 0x1554)
+D_G_1740 0x1414   (target G_1740 0x1740)
+D_G_1742 0x1416   (target G_1742 0x1742)
+...
+```
+
+The data units are now used by many code units, and their link order is
+determined by those code-unit `uses` clauses rather than solely by the main
+program's data-unit order.  The UHUNT split works because `UHUNTD` is used by
+only one code unit and the main program; the general case does not.
+
+The remaining options are:
+
+1. isolate data units from code-unit `uses` (e.g. accessor procedures in a
+   single data-order unit), or
+2. patch the linker's data list to place the data units in the target order,
+   or
+3. keep `UGLOBALS` for the shared storage and split only units whose data is
+   used by a single code unit.
