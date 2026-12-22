@@ -443,3 +443,37 @@ So the main program's `uses` list can be arranged as:
 The code units carry no data and the data units carry no code, so each list
 controls only its own layout.  This is the mechanism that can remove
 `UGLOBALS` while preserving both code and data order.
+
+### Successful UHUNT split (byte-identical)
+
+The split-unit mechanism was applied to the real v2.0 build:
+
+- `UHUNTD.PAS` is a data-only unit containing the four image pointers
+  (0 code, 16 bytes data);
+- `UHUNT.PAS` is the code unit, `uses UHUNTD`, and no longer declares the
+  pointers;
+- the four `G_1400..G_140C` stores are removed from `UGLOBALS.PAS`;
+- `OREGON.PAS` uses the original code-unit order and then
+  `..., UGlobals, UHUNTD`.
+
+Result:
+
+```text
+code:  OREGONTRAIL 0x00000, UTRAVEL 0x00320, URIVER 0x04420,
+       UHUNT 0x06060, UHUNTD 0x07CE0 (0 bytes), UARRIVAL 0x07CE0, ...
+data:  HUNTERIMAGE 0x1400, TERRAINIMAGE 0x1404,
+       ANIMALSIMAGE 0x1408, SUPPLIESIMAGE 0x140C,
+       G_1410..G_189C unchanged
+```
+
+`OREGON.EXE` is **byte-identical** to the reference (same SHA-256, `cmp`
+reports no differences).  The zero-code data unit did not shift the code
+segments, and the data units controlled the data order independently.
+
+This is the recipe for removing `UGLOBALS`:
+
+1. split each module into a code unit and a `<UNIT>D` data unit;
+2. keep the code units in the original main `uses` order;
+3. put the data units after the code units, in reverse target data order;
+4. compile the data units before the code units that use them;
+5. verify `OREGON.EXE` against the reference after each split.

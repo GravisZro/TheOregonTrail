@@ -155,7 +155,11 @@ uses <code units in reverse desired code order>,
      <data units in reverse desired data order>;
 ```
 
-This is the path to removing `UGLOBALS` without changing either layout.
+The real v2.0 UHUNT was split this way (`UHUNTD` data unit, `UHUNT` code
+unit, four `G_1400..G_140C` stores removed from UGLOBALS).  The code order
+was unchanged, the data offsets were unchanged, and `OREGON.EXE` was
+**byte-identical** to the reference.  This is the path to removing
+`UGLOBALS` without changing either layout.
 
 ## Why this is a useful first step
 
