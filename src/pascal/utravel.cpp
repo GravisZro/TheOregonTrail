@@ -240,7 +240,6 @@ void TravelTheTrail()
         auto ShowArrivalPicture = [&]()
         {
           String<12> FileName;
-          std::ifstream SongFile; // Text
           String<255> SongLine;   // string[255]
           Integer I;
           Word Pad;
@@ -267,21 +266,17 @@ void TravelTheTrail()
           uui::CenteredText(uui::GetDateString(), 0xA0, 0xB2);
           uui::SetTextAttr(3, 0);
           crt::GotoXY(1, 1);
-          do
-          {
-            // {$I-} Reset(SongFile); {$I+}
-            SongFile.open("songs.txt");
-            Status = static_cast<Word>(SongFile.is_open() ? 1 : 3);
-          } while (!((Status == 1) || (Status == 3)));
+          // songs.txt is embedded in the asset store, not read from disk.
+          const auto& Songs = assets.songs();
+          Status = static_cast<Word>(Songs.empty() ? 3 : 1);
           if (Status != 3)
           {
-            for (I = 0; I <= CurrentLandmark; ++I)
-            {
-              std::string LineText;
-              std::getline(SongFile, LineText);
-              SongLine = LineText;
-            }
-            SongFile.close();
+            Integer SongIndex = static_cast<Integer>(CurrentLandmark);
+            if (SongIndex < 0)
+              SongIndex = 0;
+            if (SongIndex >= static_cast<Integer>(Songs.size()))
+              SongIndex = static_cast<Integer>(Songs.size()) - 1;
+            SongLine = Songs[SongIndex];
           }
           uui::ClearRegion(0, 0xBE, 0x13F, 0xC7);
           crt::GotoXY(1, 0x19);

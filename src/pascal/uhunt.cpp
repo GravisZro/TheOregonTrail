@@ -59,6 +59,14 @@ void HuntForFood()
       return !Separated;
     };
 
+    // Overlap() writes R2 from the second index; initialise it to the
+    // entity under test so the screen-edge check is valid even when no
+    // other sprite is occupied.
+    R2X1 = Positions[Index].X;
+    R2X2 = Positions[Index].X + Positions[Index].W;
+    R2Y1 = Positions[Index].Y;
+    R2Y2 = Positions[Index].Y + Positions[Index].H;
+
     for (I = 0; I <= 16; ++I)
     {
       if ((Index != I) && (Positions[I].Kind != 0) && Overlap(I, Index))

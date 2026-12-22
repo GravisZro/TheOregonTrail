@@ -88,7 +88,7 @@ inline string& PressSpacePrompt = reinterpret_cast<string&>(upcx::G_0664[0]);
 
 // --- Shared game state --------------------------------------------------
   inline Pointer& NewTimerVector = uui::TimerVector;
-  inline Pointer& TimerState = reinterpret_cast<Pointer&>(uui::TimerCounter);
+  inline Pointer& TimerState = *reinterpret_cast<Pointer*>(const_cast<LongInt*>(&uui::TimerCounter));
   inline Byte& BetweenLandmarks = uui::SetupStarted;
   inline Byte& DisplayModeFlag = uui::PanelActive;
   inline Integer& EditCursorX = reinterpret_cast<Integer&>(uui::SaveX);

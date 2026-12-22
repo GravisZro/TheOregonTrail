@@ -174,7 +174,7 @@ inline String<27>& PressSpace = reinterpret_cast<String<27>&>(upcx::G_0664[0]);
   inline Boolean& GameQuitFlag = reinterpret_cast<Boolean&>(QuitRequested);
   inline Pointer OldTimerVector;
   inline Pointer TimerVector;
-  inline LongInt TimerCounter;
+  inline volatile LongInt TimerCounter;
   inline Integer JoyXMin;
   inline Integer JoyXMax;
   inline Integer JoyYMin;
