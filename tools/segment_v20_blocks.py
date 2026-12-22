@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Infer a candidate v2.0 unit-block segmentation.
+"""
+LEGACY (2026-12-22): the v2.0 tree now uses a single `UINIT.PAS` unit
+with semantic names, so there is no `UGlobals.G_XXXX` alias set to segment.
+
+Infer a candidate v2.0 unit-block segmentation.
 
 The reconstructed v2.0 layout is one contiguous UGLOBALS block.  The original
 source declared these stores in several units, so this tool searches for the

@@ -9,7 +9,7 @@ procedure ManagementOptions;
 
 implementation
 
-uses UPCX, Crt, Graph, UUI, UGlobals, UD00, UD02, UD03, UD09, UD10;
+uses UPCX, Crt, Graph, UUI, UInit;
 
 type
   TTombRecord = array[0..$36] of Byte;
@@ -83,20 +83,20 @@ const
   OriginalTopTenTitle = 'Original Top Ten list';
 
 var
-  QuitRequested: Byte absolute UD02.D_G_1520;
-  Answer: string absolute UD02.D_G_141A;
-  JoystickEnabled: Boolean absolute UD00.D_G_1411;
+  QuitRequested: Byte absolute UInit.QuitRequested;
+  Answer: string absolute UInit.Answer;
+  JoystickEnabled: Boolean absolute UInit.JoystickSaved;
   ScreenMargin: Word absolute UPCX.G_06A0;
-  CursorX: Word absolute UD09.D_G_157A;
-  CursorY: Word absolute UD09.D_G_157C;
-  TextX: Word absolute UD09.D_G_157E;
-  TextY: Word absolute UD09.D_G_1580;
-  JoyLeft: Word absolute UD03.D_G_1542;
-  JoyRight: Word absolute UD03.D_G_1544;
-  JoyUp: Word absolute UD03.D_G_1546;
-  JoyDown: Word absolute UD03.D_G_1548;
+  CursorX: Word absolute UInit.CursorX;
+  CursorY: Word absolute UInit.CursorY;
+  TextX: Word absolute UInit.SaveX;
+  TextY: Word absolute UInit.SaveY;
+  JoyLeft: Word absolute UInit.JoyXMin;
+  JoyRight: Word absolute UInit.JoyXMax;
+  JoyUp: Word absolute UInit.JoyYMin;
+  JoyDown: Word absolute UInit.JoyYMax;
   DefaultHighScores: TScoreTable absolute UPCX.G_0750;
-  CurrentHighScores: TScoreTable absolute UD10.D_G_1674;
+  CurrentHighScores: TScoreTable absolute UInit.HighScores;
   EmptyGameRecord: TSaveRecord absolute UPCX.G_0BC0;
   ChoicePrompt: string absolute UPCX.G_0684;
   PositionPrompt: string absolute UPCX.G_0638;

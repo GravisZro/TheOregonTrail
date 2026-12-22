@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Re-point `UGlobals.G_XXXX` aliases in the v2.1 units to the v2.1 layout.
+"""
+LEGACY (2026-12-22): the v2.1 tree now uses `UINIT.PAS` with semantic
+names (`UInit.SoundFlag`, etc.); this re-pointer targets the old
+`UGlobals.G_XXXX` form.
+
+Re-point `UGlobals.G_XXXX` aliases in the v2.1 units to the v2.1 layout.
 
 Uses the same piecewise data-segment shift as tools/generate_v21_globals.py:
 

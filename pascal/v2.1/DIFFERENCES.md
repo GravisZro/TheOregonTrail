@@ -180,14 +180,14 @@ below are the remaining size deltas (0 = unchanged).
 v2.0 functions at `0x1F84` and `0x202A` and accounts for most of the `+0x399`
 module growth.
 
-## Not yet applied
+## Current state (2026-12-22)
 
 All module spans are exact and `ULICENSE` is byte-identical. `OREGONTRAIL`
-still differs in the placement of the explicit `ULicense.Init` call (after the
-main-program prologue instead of before it). `UGLOBALS` is now data-only (no
-code segment), so DATA links at `0x23480`; its remaining initialized constants,
-the duplicate linked-library data and the BSS packing are the open DATA work.
-The linked `SYSTEM` data table also still differs.
+still differs only in the placement of the explicit `ULicense.Init` call
+(after the main-program prologue instead of before it; 12 bytes). `UINIT`
+(formerly `UGLOBALS`) is data-only (no code segment), so DATA links at
+`0x23480`, and its mutable globals use semantic names while preserving the
+original `0x1572..0x1B13` layout. The linked `SYSTEM` data table is resolved.
 
 ## `UOPTIONS` main menu detail (v2.1 `0x0F8C`)
 

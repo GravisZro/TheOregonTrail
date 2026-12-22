@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Reconstruct the v2.0 shared-data layout from the surviving evidence.
+"""
+LEGACY (2026-12-22): the v2.0 tree now uses `UINIT.PAS` instead of
+`UGLOBALS.PAS`, so this generator no longer runs against the current source.
+The produced `re/v20_unit_vars.tsv` remains the verified layout table.
+
+Reconstruct the v2.0 shared-data layout from the surviving evidence.
 
 Inputs:
   pascal/v2.0/UGLOBALS.PAS      canonical v2.0 store order and sizes

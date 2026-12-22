@@ -7,8 +7,8 @@ from the surviving evidence rather than from an original symbol table.
 
 | Input | Use |
 |---|---|
-| `pascal/v2.0/UGLOBALS.PAS` | canonical v2.0 store order and exact store sizes |
-| `pascal/v2.0/*.PAS` | `absolute UGlobals.G_XXXX` aliases: candidate names/types/units |
+| `pascal/v2.0/UINIT.PAS` | canonical v2.0 store order, sizes, and semantic names |
+| `pascal/v2.0/*.PAS` | `absolute UInit.<name>` aliases: candidate names/types/units |
 | `re/v21_unit_vars.tsv` | v2.1 owner/name/type table |
 | `re/v21_global_map.tsv` | v2.0 offset -> v2.1 offset mapping |
 
@@ -162,15 +162,16 @@ was unchanged, the data offsets were unchanged, and `OREGON.EXE` was
 `pascal/v2.0/` and built by `BUILD.BAT`; this is the path to removing
 `UGLOBALS` without changing either layout.
 
-The final split uses typed, pad-delimited data units.  Splitting at the
-original `Pad_XXXX` boundaries, adding `{$A-}` to every data unit, and
-placing the data units after the libraries but before the game code units
-reproduces every `G_XXXX` offset exactly.  The resulting `OREGON.EXE` is
-byte-identical to the pre-split build (same SHA-256).
+The split was later collapsed back into a single shared unit, `UINIT.PAS`,
+which works like the original `UGLOBALS` but names every variable for the
+memory it maps to (`SoundFlag`, `HighScores`, `SaveName`, `Pad_1414`, ...).
+It keeps the original `0x1400..0x189E` declaration order, uses `{$A-}`, and
+carries 0 bytes of code.  `UTypes.PAS` supplies the shared record types.
 
-There are 17 data units (`UD00..UD16`, 0 bytes of code each) and
-`UTypes.PAS` for the shared record types.  `UGLOBALS.PAS` is now an empty
-compatibility unit; the shared storage lives in the data units.
+`UINIT` is placed after the libraries but before the game code units in the
+main `uses` list.  All 115 declarations land at their documented offsets and
+the resulting `OREGON.EXE` is byte-identical to the pre-split build
+(sha256 `7f40be44...`).
 
 ## Why this is a useful first step
 
@@ -258,3 +259,10 @@ every store in a run; the largest blocks (`0x1589-0x15f8`, `0x1410-0x151a`,
 order is known.  It is still useful as a candidate `uses`/link order and as a
 checklist for the owner review queue.
 
+
+## Current state (2026-12-22)
+
+`UINIT.PAS` replaces both `UGLOBALS.PAS` and the intermediate `UD00..UD16`
+data units.  A clean build from `pascal/v2.0/` is byte-identical to the
+reference, and every `UINIT` symbol was checked against `re/v20_unit_vars.tsv`
+through `OREGON.MAP` with zero missing or mismatched offsets.

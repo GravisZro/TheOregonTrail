@@ -9,7 +9,7 @@ procedure HuntForFood;
 
 implementation
 
-uses UPCX, Crt, Graph, UUI, UImage, UMem, UGlobals, UD00, UD02, UD03, UD09, UD10;
+uses UPCX, Crt, Graph, UUI, UImage, UMem, UInit;
 
 type
   TPosition = record
@@ -61,22 +61,22 @@ var
   PressSpaceText: string[27] absolute UPCX.G_0664;
   { Shared data-segment variables used by this unit. }
   ScreenMargin: Word absolute UPCX.G_06A0;
-  Answer: string absolute UD02.D_G_141A;
-  SoundFlag: Byte absolute UD00.D_G_1410;
-  QuitRequested: Byte absolute UD02.D_G_1520;
-  CurrentLandmark: Integer absolute UD09.D_G_15EA;
-  Region: Byte absolute UD10.D_G_172C;
-  FoodTotal: Integer absolute UD09.D_G_15CA;
-  Ammo: Integer absolute UD09.D_G_15CD;
-  TimerTicks: LongInt absolute UD03.D_G_153E;
-  SoundPtrA: Pointer absolute UD03.D_G_153A;
-  SoundPtrB: Pointer absolute UD03.D_G_1536;
-  Flag154B: Byte absolute UD03.D_G_154B;
-  Flag154C: Byte absolute UD03.D_G_154C;
-  HunterImage: Pointer absolute UD00.D_G_1400;
-  TerrainImage: Pointer absolute UD00.D_G_1404;
-  AnimalsImage: Pointer absolute UD00.D_G_1408;
-  SuppliesImage: Pointer absolute UD00.D_G_140C;
+  Answer: string absolute UInit.Answer;
+  SoundFlag: Byte absolute UInit.SoundFlag;
+  QuitRequested: Byte absolute UInit.QuitRequested;
+  CurrentLandmark: Integer absolute UInit.CurrentLandmark;
+  Region: Byte absolute UInit.ClimateZone;
+  FoodTotal: Integer absolute UInit.FoodPounds;
+  Ammo: Integer absolute UInit.Bullets;
+  TimerTicks: LongInt absolute UInit.TimerCounter;
+  SoundPtrA: Pointer absolute UInit.TimerVector;
+  SoundPtrB: Pointer absolute UInit.OldTimerVector;
+  Flag154B: Byte absolute UInit.LastButton1;
+  Flag154C: Byte absolute UInit.LastButton2;
+  HunterImage: Pointer absolute UInit.HunterImage;
+  TerrainImage: Pointer absolute UInit.TerrainImage;
+  AnimalsImage: Pointer absolute UInit.AnimalsImage;
+  SuppliesImage: Pointer absolute UInit.SuppliesImage;
 
 procedure HuntForFood;
 var

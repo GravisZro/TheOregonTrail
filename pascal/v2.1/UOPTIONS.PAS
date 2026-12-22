@@ -10,7 +10,7 @@ procedure ManagementOptions;
 
 implementation
 
-uses Crt, Graph, UMem, UUI, UGlobals;
+uses Crt, Graph, UMem, UInit, UUI;
 
 const
   PositionPromptInit: array[0..41] of Byte = (
@@ -94,20 +94,20 @@ type
   TGameName = TStr12;
 
 var
-  QuitRequested: Byte absolute UGlobals.G_1693;
-  Answer: string absolute UGlobals.G_158C;
-  JoystickEnabled: Boolean absolute UGlobals.G_1583;
-  CursorX: Word absolute UGlobals.G_17EE;
-  CursorY: Word absolute UGlobals.G_17F0;
-  TextX: Word absolute UGlobals.G_17F2;
-  TextY: Word absolute UGlobals.G_17F4;
-  JoyLeft: Word absolute UGlobals.G_16B6;
-  JoyRight: Word absolute UGlobals.G_16B8;
-  JoyUp: Word absolute UGlobals.G_16BA;
-  JoyDown: Word absolute UGlobals.G_16BC;
-  CurrentHighScores: TScoreTable absolute UGlobals.G_18E8;
-  GraphicsColourFlag: Byte absolute UGlobals.G_1A10;
-  DiskRetry: Integer absolute UGlobals.G_1A0E;
+  QuitRequested: Byte absolute UInit.QuitRequested;
+  Answer: string absolute UInit.Answer;
+  JoystickEnabled: Boolean absolute UInit.JoystickEnabled;
+  CursorX: Word absolute UInit.CursorX;
+  CursorY: Word absolute UInit.CursorY;
+  TextX: Word absolute UInit.EditCursorX;
+  TextY: Word absolute UInit.PrevCursorY;
+  JoyLeft: Word absolute UInit.JoyLeft;
+  JoyRight: Word absolute UInit.JoyRight;
+  JoyUp: Word absolute UInit.JoyUp;
+  JoyDown: Word absolute UInit.JoyDown;
+  CurrentHighScores: TScoreTable absolute UInit.HighScores;
+  GraphicsColourFlag: Byte absolute UInit.GraphicsColourFlag;
+  DiskRetry: Integer absolute UInit.DiskRetry;
 var
   PositionPrompt: string absolute PositionPromptInit;
 

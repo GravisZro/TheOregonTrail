@@ -21,8 +21,7 @@ procedure FreeImage(ImageData: Pointer);
 
 implementation
 
-uses Crt, Graph, UUI, UPCX, UFont, UGlobals, UD16, UD00, UD01, UD02, UD03, UD04, UD05, UD06, UD07,
-  UD08, UD09, UD10, UD11, UD12, UD13, UD14, UD15;
+uses Crt, Graph, UUI, UPCX, UFont, UInit;
 
 type
   TPCXHeader = record
@@ -33,8 +32,8 @@ type
 
 var
   { GraphicsColourFlag (DS:0x179A) is shared with UUI and declared there. }
-  ImageHandle: Word absolute UD16.D_G_189C;
-  ArchiveFileName: string absolute UD16.D_G_179C;
+  ImageHandle: Word absolute UInit.ImageHandle;
+  ArchiveFileName: string absolute UInit.ArchiveFileName;
 
 
 { 0x14C60:0x007D }

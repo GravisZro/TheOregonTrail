@@ -11,7 +11,7 @@ procedure RiverCrossing;
 
 implementation
 
-uses Crt, Graph, UUI, UImage, UGlobals;
+uses Crt, Graph, UInit, UUI, UImage;
 
 type
   TClipRect = UImage.TClipRect;
@@ -102,20 +102,20 @@ const
 
 var
   { Shared data-segment variables used by this unit. }
-  QuitRequested: Byte absolute UGlobals.G_1693;
-  Answer: string absolute UGlobals.G_158C;
-  MenuChoice: Word absolute UGlobals.G_17E4;
-  CursorX: Word absolute UGlobals.G_17EE;
-  CursorY: Word absolute UGlobals.G_17F0;
-  CurrentLandmark: Word absolute UGlobals.G_185F;
-  RiverVariation: Real absolute UGlobals.G_1861;
-  WaitAbortFlag: Byte absolute UGlobals.G_17FA;
-  ClothingCount: Byte absolute UGlobals.G_1841;
-  Money: Real absolute UGlobals.G_1847;
-  DrownedCount: Word absolute UGlobals.G_19EE;
-  GraphicsColourFlag: Byte absolute UGlobals.G_1A10;
-  TravelProgressFlag: Word absolute UGlobals.G_1882;
-  TravelEventFlag: Byte absolute UGlobals.G_199D;
+  QuitRequested: Byte absolute UInit.QuitRequested;
+  Answer: string absolute UInit.Answer;
+  MenuChoice: Word absolute UInit.MenuChoice;
+  CursorX: Word absolute UInit.CursorX;
+  CursorY: Word absolute UInit.CursorY;
+  CurrentLandmark: Word absolute UInit.CurrentLandmark;
+  RiverVariation: Real absolute UInit.WeatherFactor;
+  WaitAbortFlag: Byte absolute UInit.AbortFlag;
+  ClothingCount: Byte absolute UInit.ClothingCount;
+  Money: Real absolute UInit.Money;
+  DrownedCount: Word absolute UInit.DrownedCount;
+  GraphicsColourFlag: Byte absolute UInit.GraphicsColourFlag;
+  TravelProgressFlag: Word absolute UInit.MilesSinceLandmark;
+  TravelEventFlag: Byte absolute UInit.AtLandmarkFlag;
 procedure RiverCrossing;
 var
   Weather: Byte;             { bp-1 }

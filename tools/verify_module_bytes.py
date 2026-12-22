@@ -59,7 +59,7 @@ LINKED = {
 }
 # Reconstruction-only unit with no counterpart in the original image.
 EXTRA_UNITS = {
-    "UGLOBALS": "reconstruction-only unit; its init segment is extra",
+    "UGLOBALS": "reconstruction-only unit (now UINIT); its init segment is extra",
 }
 
 # v2.0 module bases.

@@ -40,9 +40,10 @@ emulator.
     image and reports byte-identity modulo link/data addresses;
     `true_code_diff.py` gives the per-instruction detail and
     `instruction_set_diff.py` compares instruction sets.
-  - `reconstruct_v20_layout.py` builds the v2.0 shared-data layout table
-    (`re/v20_unit_vars.tsv`) from the v2.0 `UGLOBALS` order/sizes, the
-    v2.0 aliases, the v2.1 owner/type table and the v2.0↔v2.1 offset map;
+  - `reconstruct_v20_layout.py` (historical) built the v2.0 shared-data
+    layout table (`re/v20_unit_vars.tsv`) from the old `UGLOBALS` order/sizes,
+    the v2.0 aliases, the v2.1 owner/type table and the v2.0↔v2.1 offset map;
+    the current source now uses `pascal/v2.0/UINIT.PAS`;
     `verify_v20_layout.py` checks the table against a TP5 `OREGON.MAP`, and
     `segment_v20_blocks.py` infers a candidate unit-block order.
     See `re/v20_data_layout_status.md`.

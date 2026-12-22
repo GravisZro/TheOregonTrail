@@ -9,7 +9,7 @@ procedure LearnAboutTrail;
 
 implementation
 
-uses UUI, UGlobals;
+uses UInit, UUI;
 
 const
   IntroText = 'Try taking a journey by\covered wagon across 2000\miles of plains, rivers, and\mounta' +
@@ -39,8 +39,8 @@ const
   JulieRedland = 'Julie Redland';
 
 var
-  QuitRequested: Byte absolute UGlobals.G_1693;
-  BaseY: Word absolute UGlobals.G_17F6;
+  QuitRequested: Byte absolute UInit.QuitRequested;
+  BaseY: Word absolute UInit.BaseY;
 
 { 0x0C6B0:0x051B }
 procedure LearnAboutTrail;

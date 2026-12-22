@@ -10,7 +10,7 @@ procedure HuntForFood;
 
 implementation
 
-uses Crt, Graph, UUI, UImage, UMem, UGlobals;
+uses Crt, Graph, UInit, UUI, UImage, UMem;
 
 type
   TPosition = record
@@ -194,22 +194,22 @@ const
 
 var
   { Shared data-segment variables used by this unit. }
-  Answer: string absolute UGlobals.G_158C;
-  SoundFlag: Byte absolute UGlobals.G_1582;
-  QuitRequested: Byte absolute UGlobals.G_1693;
-  CurrentLandmark: Integer absolute UGlobals.G_185F;
-  Region: Byte absolute UGlobals.G_19A0;
-  FoodTotal: Integer absolute UGlobals.G_183F;
-  Ammo: Integer absolute UGlobals.G_1842;
-  TimerTicks: LongInt absolute UGlobals.G_16B2;
-  SoundPtrA: Pointer absolute UGlobals.G_16AE;
-  SoundPtrB: Pointer absolute UGlobals.G_16AA;
-  Flag154B: Byte absolute UGlobals.G_16BF;
-  Flag154C: Byte absolute UGlobals.G_16C0;
-  HunterImage: Pointer absolute UGlobals.G_1572;
-  TerrainImage: Pointer absolute UGlobals.G_1576;
-  AnimalsImage: Pointer absolute UGlobals.G_157A;
-  SuppliesImage: Pointer absolute UGlobals.G_157E;
+  Answer: string absolute UInit.Answer;
+  SoundFlag: Byte absolute UInit.SoundFlag;
+  QuitRequested: Byte absolute UInit.QuitRequested;
+  CurrentLandmark: Integer absolute UInit.CurrentLandmark;
+  Region: Byte absolute UInit.TerrainZone;
+  FoodTotal: Integer absolute UInit.Food;
+  Ammo: Integer absolute UInit.Ammo;
+  TimerTicks: LongInt absolute UInit.TimerState;
+  SoundPtrA: Pointer absolute UInit.NewTimerVector;
+  SoundPtrB: Pointer absolute UInit.OldTimerVector;
+  Flag154B: Byte absolute UInit.Flag154B;
+  Flag154C: Byte absolute UInit.Flag154C;
+  HunterImage: Pointer absolute UInit.HunterImage;
+  TerrainImage: Pointer absolute UInit.TerrainImage;
+  AnimalsImage: Pointer absolute UInit.AnimalsImage;
+  SuppliesImage: Pointer absolute UInit.SuppliesImage;
 
 procedure HuntForFood;
 var

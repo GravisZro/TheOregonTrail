@@ -14,6 +14,11 @@ sha256 095e26ddb83386eb8d90509faf1e9a3d63a2f81fffb43fb2ff7968b228936c34
 separate linker executable and no verbose link switch; `/L` only moves the
 link buffer to disk.
 
+> **2026-12-22 update:** the experimental `UD00..UD16` pad-delimited data-unit
+> split described below was superseded by `UINIT.PAS`, a single typed shared
+> data unit with semantic variable names.  The split experiments remain here
+> as the link-order evidence that made the single-unit layout safe.
+
 ## MZ header
 
 ```text

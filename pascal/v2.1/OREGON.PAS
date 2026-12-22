@@ -10,8 +10,8 @@ program OregonTrail;
   Original module entry is 0x00000:0x010a. }
 
 uses
-  Crt, Graph, UMem, UPCX, UFont, ULicense, UUI, UImage, UOptions, USetup,
-  USave, ULearn, UMgmt, UArrival, UHunt, URiver, UTravel, UGlobals;
+  Crt, Graph, UMem, UPCX, UFont, ULicense, UUI, UImage, UOptions, USetup, USave, ULearn, UMgmt, UArrival, UHunt,
+  URiver, UTravel, UInit;
 
 const
   MainMenuText =
@@ -30,18 +30,18 @@ const
 
 var
   { Shared data-segment state used by this module. }
-  SoundEnabled: Boolean absolute UGlobals.G_1582;
-  EscapeCount: Word absolute UGlobals.G_1584;
-  Answer: string absolute UGlobals.G_158C;
-  QuitRequested: Byte absolute UGlobals.G_1693;
-  Choice: Word absolute UGlobals.G_16C8;
-  StatusText: string[12] absolute UGlobals.G_16CC;
-  CursorX: Word absolute UGlobals.G_17EE;
-  CursorY: Word absolute UGlobals.G_17F0;
-  EndCursorX: Word absolute UGlobals.G_17F2;
-  EndCursorY: Word absolute UGlobals.G_17F4;
-  WaitAbortFlag: Byte absolute UGlobals.G_17FA;
-  Flag1587: Byte absolute UGlobals.G_17FB;
+  SoundEnabled: Boolean absolute UInit.SoundFlag;
+  EscapeCount: Word absolute UInit.EscCount;
+  Answer: string absolute UInit.Answer;
+  QuitRequested: Byte absolute UInit.QuitRequested;
+  Choice: Word absolute UInit.SavedY;
+  StatusText: string[12] absolute UInit.SettingsName;
+  CursorX: Word absolute UInit.CursorX;
+  CursorY: Word absolute UInit.CursorY;
+  EndCursorX: Word absolute UInit.EditCursorX;
+  EndCursorY: Word absolute UInit.PrevCursorY;
+  WaitAbortFlag: Byte absolute UInit.AbortFlag;
+  Flag1587: Byte absolute UInit.WinFlag;
 
 begin
   ULicense.Init;

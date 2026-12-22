@@ -9,8 +9,8 @@ program OregonTrail;
   Original module entry is 0x00000:0x010a. }
 
 uses
-  Crt, Graph, UMem, UPCX, UFont, UD16, UD15, UD14, UD13, UD12, UD11, UD10, UD09, UD08, UD07, UD06, UD05, UD04, UD03,
-  UD02, UD01, UD00, UUI, UImage, UOptions, USetup, USave, ULearn, UMgmt, UArrival, UHunt, URiver, UTravel, UGlobals;
+  Crt, Graph, UMem, UPCX, UFont, UInit, UUI, UImage, UOptions, USetup, USave, ULearn, UMgmt, UArrival, UHunt, URiver,
+  UTravel;
 
 const
   MainMenuText =
@@ -31,18 +31,18 @@ var
   { Shared data-segment state used by this module. }
   LocationPrompt: string absolute UPCX.G_0684;
   ScreenMargin: Word absolute UPCX.G_06A0;
-  SoundEnabled: Boolean absolute UD00.D_G_1410;
-  EscapeCount: Word absolute UD00.D_G_1412;
-  Answer: string absolute UD02.D_G_141A;
-  QuitRequested: Byte absolute UD02.D_G_1520;
-  Choice: Word absolute UD05.D_G_1554;
-  StatusText: string[12] absolute UD06.D_G_1558;
-  CursorX: Word absolute UD09.D_G_157A;
-  CursorY: Word absolute UD09.D_G_157C;
-  EndCursorX: Word absolute UD09.D_G_157E;
-  EndCursorY: Word absolute UD09.D_G_1580;
-  WaitAbortFlag: Byte absolute UD09.D_G_1586;
-  Flag1587: Byte absolute UD09.D_G_1587;
+  SoundEnabled: Boolean absolute UInit.SoundFlag;
+  EscapeCount: Word absolute UInit.EscCount;
+  Answer: string absolute UInit.Answer;
+  QuitRequested: Byte absolute UInit.QuitRequested;
+  Choice: Word absolute UInit.Choice;
+  StatusText: string[12] absolute UInit.SettingsName;
+  CursorX: Word absolute UInit.CursorX;
+  CursorY: Word absolute UInit.CursorY;
+  EndCursorX: Word absolute UInit.SaveX;
+  EndCursorY: Word absolute UInit.SaveY;
+  WaitAbortFlag: Byte absolute UInit.PartyAbort;
+  Flag1587: Byte absolute UInit.WinFlag;
 
 begin
   UUI.InitializeProgram;

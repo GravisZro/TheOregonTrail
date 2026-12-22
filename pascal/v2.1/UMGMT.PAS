@@ -9,7 +9,7 @@ procedure ShowTopTenScreen;
 
 implementation
 
-uses Crt, Graph, UUI, UGlobals;
+uses Crt, Graph, UInit, UUI;
 
 const
   TopTenTitle = 'The Oregon Top Ten';
@@ -38,10 +38,10 @@ const
     ' Oregon\as a carpenter, and triple\points for arriving as a farmer.';
 
 var
-  QuitRequested: Byte absolute UGlobals.G_1693;
-  Answer: string absolute UGlobals.G_158C;
-  CursorX: Word absolute UGlobals.G_17EE;
-  CursorY: Word absolute UGlobals.G_17F0;
+  QuitRequested: Byte absolute UInit.QuitRequested;
+  Answer: string absolute UInit.Answer;
+  CursorX: Word absolute UInit.CursorX;
+  CursorY: Word absolute UInit.CursorY;
 { 0x0C000:0x0433 -- display Top Ten and points explanation screens. }
 procedure ShowTopTenScreen;
 var

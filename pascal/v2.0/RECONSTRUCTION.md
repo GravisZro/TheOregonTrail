@@ -74,7 +74,7 @@ The Pascal source lives in `pascal/v2.0/` by original module (see
 | PCX library | `0x182e0` | Prebuilt root `UPCX.TPU` / `pcx_tool/UPCXASM.C` (`/C` plain C port) / `pcx_tool/UPCXASM.ASM` (`/ASM` byte-exact raw assembly) + `pcx_tool/UPCX.PAS` (TP5 interface wrapper) |
 | BGI graphics | `0x1ceb0` | `bgi/BGI.C` (standalone plain C BGI/Graph port) + `bgi/BGI.ASM` (annotated disassembly; executable links compiler `GRAPH.TPU`) |
 | Memory/interrupt helpers | `0x1ce10` | Prebuilt root `UMEM.TPU` / `umem/UMEM.C` (`/C` plain C implementation) / `umem/UMEM.ASM` (`/ASM` byte-exact assembly) + `umem/UMEM.PAS` (interface wrapper) |
-| Shared mutable globals | shared DS | `UGLOBALS.PAS` |
+| Shared mutable globals | shared DS | `UINIT.PAS` (typed, semantic names) |
 
 `URIVER.PAS` has been reconstructed through all nine original procedures
 (1,954 instructions) and verified by standalone Turbo Pascal 5.0 compilation:
@@ -431,3 +431,23 @@ mirror the real `UIMAGE.PAS` exactly; the two-pass `UUI`/`UIMAGE` bootstrap
 fails with a unit-version mismatch otherwise.  The build compiles the stub
 into `OUT` with `/B /E`, so the real `UIMAGE.PAS` is never renamed or
 overwritten.
+
+## 2026-12-22: UINIT replaces the UGLOBALS/UD split
+
+The shared data unit is now `UINIT.PAS`.  It works like the original
+`UGLOBALS.PAS` (one unit, one contiguous declaration block) but every
+identifier is the semantic name of the memory it maps to: `SoundFlag`,
+`HighScores`, `SaveName`, `ImageHandle`, and so on, with pads named
+`Pad_<offset>`.  Declarations remain in the verified `DS:0x1400..0x189E`
+order with `{$A-}`, and game units alias to `UInit.<name>`.
+
+This replaces both `UGLOBALS.PAS` and the intermediate `UD00..UD16` data-unit
+split.  A fresh build from the repository sources is byte-identical:
+
+```text
+v2.0 OREGON.EXE sha256
+7f40be44edcf6706923bd3cdddd5c96cb2e50b7183f3bc68e1d6635edc877fb2
+```
+
+Every `UINIT` symbol was checked against `re/v20_unit_vars.tsv` through
+`OREGON.MAP`: all 115 declarations land at their documented offsets.

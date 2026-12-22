@@ -42,9 +42,9 @@ As of 2026-12-20:
   `ULicense.Init` call lands after the main-program prologue instead of before
   it (`+0x123`, 4/803 bytes).
 - **Linked units:** every linked unit is now OK: `ULICENSE`, `UFONT`, `UPCX`,
-  `UMEM`, `GRAPH`, `CRT` **and `SYSTEM`** match byte-for-byte. `UGLOBALS`
-  emits **0 bytes of code** and `0x4CC` bytes of data (`LibraryTail` plus
-  mutable BSS). `InitData`, the init helpers and every typed constant are
+  `UMEM`, `GRAPH`, `CRT` **and `SYSTEM`** match byte-for-byte. `UINIT`
+  (formerly `UGLOBALS`) emits **0 bytes of code** and 1442 bytes of data
+  (`LibraryTail` plus mutable BSS). `InitData`, the init helpers and every typed constant are
   gone. `LocationPrompt`, `ScreenMargin`, `HeaderTop`, `SecondMargin`,
   `Landmarks` and the panel defaults use UUI's storage at their original DS
   offsets.
@@ -90,15 +90,22 @@ runtime stack checks).  Verified against the v2.1 image:
 
 Function-level status is produced by `tools/func_diff.py MODULE` (pairs the two
 annotated disassemblies function by function). Every game module is now
-byte-identical; the remaining work is the linked `SYSTEM`/`UGLOBALS` items — the exact functions are
-listed in [`DIFFERENCES.md`](DIFFERENCES.md).
+byte-identical; the remaining linked-unit work is tracked in [`DIFFERENCES.md`](DIFFERENCES.md).
 
 ## v2.1 data segment
 
-`UGLOBALS.PAS` is generated for the v2.1 layout by
+The shared data unit is now `UINIT.PAS` (formerly `UGLOBALS.PAS`).  Its
+variables are named for the memory they map to and are declared in the
+original `0x1572..0x1B13` order with `{$A-}`.  Game units alias their own
+variables to `UInit.<name>`; in v2.1, `UInit` is listed before `UUI` in each
+unit's `uses` clause so UUI's exported typed aliases keep precedence over
+`UInit`'s raw storage declarations (the later unit wins in TP5).
+
+The former `UGLOBALS.PAS` was produced for the v2.1 layout by
 `tools/generate_v21_globals.py` (120 globals, `InitData` = the initialised
-bytes at image `0x23480`) and the unit `absolute` aliases are re-pointed by
-`tools/repoint_v21_aliases.py`.  The v2.0→v2.1 shift is block-constant:
+bytes at image `0x23480`) and the unit `absolute` aliases were re-pointed by
+`tools/repoint_v21_aliases.py`; both tools are historical and are superseded
+by `UINIT.PAS`.  The v2.0→v2.1 shift is block-constant:
 
 | v2.0 range | shift |
 |---|---|
@@ -200,9 +207,8 @@ reference, and `tools/extract_lzexe.py` / `tools/disassemble.py v21` regenerate
 them. Use `tools/verify_module_bytes.py` for the module verdict and
 `tools/true_code_diff.py` for per-instruction detail.
 
-`UGLOBALS.PAS` is now generated for the v2.1 layout by
-`tools/generate_v21_globals.py` (DS base `0x23480`, `DS=0x3358`) and the unit
-`absolute` aliases are re-pointed by `tools/repoint_v21_aliases.py`; the DATA
+`UINIT.PAS` now holds the v2.1 shared data block (DS base `0x23480`,
+`DS=0x3358`); the unit `absolute` aliases reference `UInit.<name>`.  The DATA
 prefix verifies byte-identical, so no further DATA re-derivation is pending.
 
 ## v2.1 statically linked libraries (`lib/`)
@@ -272,8 +278,8 @@ The remaining `+0x100` BSS gap was caused by `USAVE.GameName: string`, a
 256-byte global declared in USAVE. The original code references it at
 `DS:0x16DA`, inside the shared global block.
 
-`GameName` now aliases `UGlobals.G_16DA` (with the UGLOBALS pad split at
-`0x16D9/0x16DA`). The BSS layout now matches the original:
+`GameName` now aliases `UInit.SaveName` (the `0x16DA` 256-byte block). The
+BSS layout now matches the original:
 
 ```text
 G_1572 = 0x1572

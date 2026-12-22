@@ -162,10 +162,10 @@ var
 
 implementation
 
-uses Crt, Graph, UUI, UPCX, UFont, UGlobals;
+uses Crt, Graph, UInit, UUI, UPCX, UFont;
 
 var
-  ImageHandle: Word absolute UGlobals.G_1B12;
+  ImageHandle: Word absolute UInit.ImageHandle;
 
 type
   TPCXHeader = record
@@ -180,7 +180,7 @@ type
 
 var
   { GraphicsColourFlag (DS:0x179A) is shared with UUI and declared there. }
-  ArchiveFileName: string absolute UGlobals.G_1A12;
+  ArchiveFileName: string absolute UInit.CurrentArchiveName;
 
 
 { 0x14D00:0x00B5 }

@@ -10,7 +10,7 @@ procedure StartNewTravel;
 
 implementation
 
-uses Graph, UMem, UUI, UImage, UGlobals;
+uses Graph, UMem, UInit, UUI, UImage;
 
 type
   TClipRect = UImage.TClipRect;
@@ -124,51 +124,51 @@ const
 
 var
   { Shared data-segment state. }
-  FamilyNames: array[0..4] of string[10] absolute UGlobals.G_17FE;
-  KeyState: Word absolute UGlobals.G_1588;
-  Answer: string absolute UGlobals.G_158C;
-  QuitRequested: Byte absolute UGlobals.G_1693;
-  SetupStarted: Byte absolute UGlobals.G_16C6;
-  MenuChoice: Integer absolute UGlobals.G_17E4;
-  CursorX: Word absolute UGlobals.G_17EE;
-  CursorY: Word absolute UGlobals.G_17F0;
-  EndCursorX: Word absolute UGlobals.G_17F2;
-  EndCursorY: Word absolute UGlobals.G_17F4;
-  BaseY: Word absolute UGlobals.G_17F6;
-  WaitAbortFlag: Byte absolute UGlobals.G_17FA;
-  Flag1587: Byte absolute UGlobals.G_17FB;
-  Occupation: Byte absolute UGlobals.G_17FD;
-  CurrentDay: Byte absolute UGlobals.G_1835;
-  StartingMonth: Byte absolute UGlobals.G_1836;
-  StartYear: Word absolute UGlobals.G_1837;
-  OxenCount: Real absolute UGlobals.G_1839;
-  FoodPounds: Word absolute UGlobals.G_183F;
-  ClothingCount: Byte absolute UGlobals.G_1841;
-  Ammunition: Word absolute UGlobals.G_1842;
-  WheelParts: Byte absolute UGlobals.G_1844;
-  AxleParts: Byte absolute UGlobals.G_1845;
-  TongueParts: Byte absolute UGlobals.G_1846;
-  Money: Real absolute UGlobals.G_1847;
-  Real15D8: Real absolute UGlobals.G_184D;
-  Byte15DE: array[0..4] of Byte absolute UGlobals.G_1853;
-  Byte15E3: array[0..4] of Byte absolute UGlobals.G_1858;
-  Byte15E8: Byte absolute UGlobals.G_185D;
-  Byte15E9: Byte absolute UGlobals.G_185E;
-  CurrentLandmark: Word absolute UGlobals.G_185F;
-  RiverVariation: Real absolute UGlobals.G_1861;
-  RiverSeasonBase: Real absolute UGlobals.G_1867;
-  Byte15F8: array[0..17] of Byte absolute UGlobals.G_186D;
-  Byte160A: Byte absolute UGlobals.G_187F;
-  Word160B: Word absolute UGlobals.G_1880;
-  TravelProgressFlag: Word absolute UGlobals.G_1882;
-  Byte1610: Byte absolute UGlobals.G_1885;
-  Real1611: Real absolute UGlobals.G_1886;
-  InputChar: Byte absolute UGlobals.G_1A0A;
-  GraphicsColourFlag: Byte absolute UGlobals.G_1A10;
-  SaveName: string absolute UGlobals.G_16DA;
-  SaveState: TSaveState absolute UGlobals.Pad17FD;
-  Thresholds: array[0..14] of Real absolute UGlobals.G_188E;
-  SavedY: Word absolute UGlobals.G_16C8;
+  FamilyNames: array[0..4] of string[10] absolute UInit.PartyNames;
+  KeyState: Word absolute UInit.KeyState;
+  Answer: string absolute UInit.Answer;
+  QuitRequested: Byte absolute UInit.QuitRequested;
+  SetupStarted: Byte absolute UInit.BetweenLandmarks;
+  MenuChoice: Integer absolute UInit.MenuChoice;
+  CursorX: Word absolute UInit.CursorX;
+  CursorY: Word absolute UInit.CursorY;
+  EndCursorX: Word absolute UInit.EditCursorX;
+  EndCursorY: Word absolute UInit.PrevCursorY;
+  BaseY: Word absolute UInit.BaseY;
+  WaitAbortFlag: Byte absolute UInit.AbortFlag;
+  Flag1587: Byte absolute UInit.WinFlag;
+  Occupation: Byte absolute UInit.Occupation;
+  CurrentDay: Byte absolute UInit.CurrentDay;
+  StartingMonth: Byte absolute UInit.Month;
+  StartYear: Word absolute UInit.StartYear;
+  OxenCount: Real absolute UInit.Oxen;
+  FoodPounds: Word absolute UInit.Food;
+  ClothingCount: Byte absolute UInit.ClothingCount;
+  Ammunition: Word absolute UInit.Ammo;
+  WheelParts: Byte absolute UInit.SpareWheels;
+  AxleParts: Byte absolute UInit.SpareAxles;
+  TongueParts: Byte absolute UInit.SpareTongues;
+  Money: Real absolute UInit.Money;
+  Real15D8: Real absolute UInit.Health;
+  Byte15DE: array[0..4] of Byte absolute UInit.PartyIllness;
+  Byte15E3: array[0..4] of Byte absolute UInit.PartyIllnessDays;
+  Byte15E8: Byte absolute UInit.Pace;
+  Byte15E9: Byte absolute UInit.Rations;
+  CurrentLandmark: Word absolute UInit.CurrentLandmark;
+  RiverVariation: Real absolute UInit.WeatherFactor;
+  RiverSeasonBase: Real absolute UInit.ConditionFactor;
+  Byte15F8: array[0..17] of Byte absolute UInit.VisitedLandmarks;
+  Byte160A: Byte absolute UInit.VisitedCount;
+  Word160B: Word absolute UInit.TotalMiles;
+  TravelProgressFlag: Word absolute UInit.MilesSinceLandmark;
+  Byte1610: Byte absolute UInit.NextLandmark;
+  Real1611: Real absolute UInit.Real1611;
+  InputChar: Byte absolute UInit.InputChar;
+  GraphicsColourFlag: Byte absolute UInit.GraphicsColourFlag;
+  SaveName: string absolute UInit.SaveName;
+  SaveState: TSaveState absolute UInit.Pad_17FC;
+  Thresholds: array[0..14] of Real absolute UInit.EventThreshold;
+  SavedY: Word absolute UInit.SavedY;
 
 procedure StartNewTravel;
 var

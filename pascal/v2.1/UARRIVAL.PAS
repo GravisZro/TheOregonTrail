@@ -16,7 +16,7 @@ procedure HandleDalles;
 
 implementation
 
-uses Crt, Graph, UMem, UUI, UImage, UGlobals;
+uses Crt, Graph, UMem, UInit, UUI, UImage;
 
 type
   TClipRect = UImage.TClipRect;
@@ -210,42 +210,42 @@ const
 
 
 var
-  GraphicsColourFlag: Byte absolute UGlobals.G_1A10;
-  DiskRetry: Integer absolute UGlobals.G_1A0E;
-  Answer: string absolute UGlobals.G_158C;
-  FortFlag: Word absolute UGlobals.G_168C;
-  QuitRequested: Byte absolute UGlobals.G_1693;
-  TickCount: LongInt absolute UGlobals.G_16B2;
-  MenuChoice: Word absolute UGlobals.G_17E4;
-  CursorX: Integer absolute UGlobals.G_17EE;
-  CursorY: Integer absolute UGlobals.G_17F0;
-  PrevCursorX: Integer absolute UGlobals.G_17F2;
-  PrevCursorY: Integer absolute UGlobals.G_17F4;
-  AbortFlag: Byte absolute UGlobals.G_17FA;
-  Occupation: Byte absolute UGlobals.G_17FD;
-  LeaderName: string[10] absolute UGlobals.G_17FE;
-  Oxen: Real absolute UGlobals.G_1839;
-  Food: Integer absolute UGlobals.G_183F;
-  ClothingCount: Byte absolute UGlobals.G_1841;
-  Bullets: Integer absolute UGlobals.G_1842;
-  SpareWheel: Byte absolute UGlobals.G_1844;
-  SpareAxle: Byte absolute UGlobals.G_1845;
-  SpareTongue: Byte absolute UGlobals.G_1846;
-  Money: Real absolute UGlobals.G_1847;
-  Health: Real absolute UGlobals.G_184D;
-  Pace: Byte absolute UGlobals.G_185D;
-  Rations: Byte absolute UGlobals.G_185E;
-  CurrentLandmark: Integer absolute UGlobals.G_185F;
-  DeathDateByte: Byte absolute UGlobals.G_1884;
-  DeathPlaceByte: Byte absolute UGlobals.G_1885;
-  TravelFlag1: Byte absolute UGlobals.G_199C;
-  DrownedCount: Integer absolute UGlobals.G_19EE;
-  EventFlag: Byte absolute UGlobals.G_19F0;
-  EventItem: string[10] absolute UGlobals.G_19F2;
-  HighScores: TScoreTable absolute UGlobals.G_18E8;
+  GraphicsColourFlag: Byte absolute UInit.GraphicsColourFlag;
+  DiskRetry: Integer absolute UInit.DiskRetry;
+  Answer: string absolute UInit.Answer;
+  FortFlag: Word absolute UInit.FortFlag;
+  QuitRequested: Byte absolute UInit.QuitRequested;
+  TickCount: LongInt absolute UInit.TimerState;
+  MenuChoice: Word absolute UInit.MenuChoice;
+  CursorX: Integer absolute UInit.CursorX;
+  CursorY: Integer absolute UInit.CursorY;
+  PrevCursorX: Integer absolute UInit.EditCursorX;
+  PrevCursorY: Integer absolute UInit.PrevCursorY;
+  AbortFlag: Byte absolute UInit.AbortFlag;
+  Occupation: Byte absolute UInit.Occupation;
+  LeaderName: string[10] absolute UInit.PartyNames;
+  Oxen: Real absolute UInit.Oxen;
+  Food: Integer absolute UInit.Food;
+  ClothingCount: Byte absolute UInit.ClothingCount;
+  Bullets: Integer absolute UInit.Ammo;
+  SpareWheel: Byte absolute UInit.SpareWheels;
+  SpareAxle: Byte absolute UInit.SpareAxles;
+  SpareTongue: Byte absolute UInit.SpareTongues;
+  Money: Real absolute UInit.Money;
+  Health: Real absolute UInit.Health;
+  Pace: Byte absolute UInit.Pace;
+  Rations: Byte absolute UInit.Rations;
+  CurrentLandmark: Integer absolute UInit.CurrentLandmark;
+  DeathDateByte: Byte absolute UInit.DistanceToNext;
+  DeathPlaceByte: Byte absolute UInit.NextLandmark;
+  TravelFlag1: Byte absolute UInit.MapShownFlag;
+  DrownedCount: Integer absolute UInit.DrownedCount;
+  EventFlag: Byte absolute UInit.NoOxenFlag;
+  EventItem: string[10] absolute UInit.MissingPart;
+  HighScores: TScoreTable absolute UInit.HighScores;
   KeyWaitText: string absolute KeyWaitTextInit;
-  KeyResult: Char absolute UGlobals.G_19FD;
-  TalkCounter: Integer absolute UGlobals.G_19B4;
+  KeyResult: Char absolute UInit.SongKey;
+  TalkCounter: Integer absolute UInit.EventRandom;
 
 procedure ArrivalInOregon;
 var

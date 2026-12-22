@@ -8,6 +8,14 @@ declarations are never moved/edited again. Only declarations in the current
 Addresses below are `DATA`-relative; DATA base must be `0x23480` in the final
 image (`DS=0x3358`).
 
+**Current source (2026-12-22):** the mutable shared block is `UINIT.PAS`
+(formerly `UGLOBALS.PAS`), with semantic names such as `SoundFlag`,
+`HighScores`, `SaveName`, and `ImageHandle`.  It preserves the
+`0x1572..0x1B13` layout and emits 0 bytes of code.  A clean build is
+byte-identical to the current baseline
+(sha256 `54359050910c01dffd8a838911f6b7008c23b53208c8b7bdd87c4991ef1af5f7`);
+the remaining 12-byte `ULICENSE` init-order residual is unchanged.
+
 ## LOCKED (verified byte-identical, `DATA+0x0000..0x157F`)
 
 | range | unit | contents |
@@ -204,7 +212,7 @@ No signedness mismatch was found in the remaining branch deltas;
 | `GRAPH` | `0x353B` | `0x3540` | **OK** | |
 | `CRT` | `0x613` | `0x620` | **OK** | |
 | `SYSTEM` | `0x1A89` | `0x1A90` | **OK** | `+0xCD3` data table resolves once the library/DATA split is exact |
-| `UGLOBALS` | `0x0` | — | **extra** | data-only: `LibraryTail` plus mutable BSS globals (`0x4CC` bytes of data) |
+| `UINIT` (was `UGLOBALS`) | `0x0` | — | **extra** | data-only: `LibraryTail` plus mutable BSS globals (1442 bytes of data) |
 
 `UGLOBALS` no longer contributes a code segment, so DATA links at the original
 `0x23480`. Shared initialized storage now lives where the original DS layout
@@ -217,7 +225,7 @@ already has it:
   also `UTRAVEL.GameTick662/663`.
 - `DefaultHighScores` aliases `UUI.DefaultHighScoresInit` (`DS:0x0750`).
 
-`UGLOBALS` now only holds mutable BSS globals.
+`UINIT` now only holds mutable BSS globals, with semantic names.
 
 ## Full decompressed-executable status
 

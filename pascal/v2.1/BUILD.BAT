@@ -82,7 +82,7 @@ IF ERRORLEVEL 1 GOTO fail
 rem The Graph unit links to GRAPH.TPU by unit name from the build directory;
 rem no unit/library search path is specified.
 IF NOT EXIST GRAPH.TPU GOTO fail
-TPC UGlobals.PAS > UGlobals.LOG
+TPC UINIT.PAS > UINIT.LOG
 IF ERRORLEVEL 1 GOTO fail
 TPC USOUND.PAS > USOUND.LOG
 IF ERRORLEVEL 1 GOTO fail
