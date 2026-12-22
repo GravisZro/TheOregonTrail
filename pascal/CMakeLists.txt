@@ -17,15 +17,25 @@ project(oregontrail_pascal LANGUAGES NONE)
 #
 # The build logs are kept under <build>/out/<version>/logs/.
 
-find_program(DOSBOX_EXECUTABLE NAMES dosbox dosbox-x)
+# Defaults match the current repository layout:
+#   DOSBox from PATH (normally /usr/bin/dosbox)
+#   TP5 toolchain in ../other/compiler relative to this pascal/ directory
+find_program(_DOSBOX_DEFAULT NAMES dosbox dosbox-x)
+set(DOSBOX_EXECUTABLE "${_DOSBOX_DEFAULT}"
+    CACHE FILEPATH "DOSBox-compatible executable")
 if(NOT DOSBOX_EXECUTABLE)
     message(FATAL_ERROR
         "DOSBox was not found.  Set -DDOSBOX_EXECUTABLE=/path/to/dosbox.")
 endif()
 
-set(TP5_COMPILER_DIR
-    "${CMAKE_CURRENT_SOURCE_DIR}/../other/compiler"
-    CACHE PATH "Directory containing TPC.EXE, TURBO.TPL and GRAPH.TPU")
+set(PASCAL_ROOT_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+set(TP5_COMPILER_DIR "../other/compiler"
+    CACHE PATH
+    "TP5 toolchain directory (relative to ${PASCAL_ROOT_DIR}, or absolute)")
+if(NOT IS_ABSOLUTE "${TP5_COMPILER_DIR}")
+    get_filename_component(TP5_COMPILER_DIR
+        "${PASCAL_ROOT_DIR}/${TP5_COMPILER_DIR}" ABSOLUTE)
+endif()
 
 foreach(tool TPC.EXE TURBO.TPL GRAPH.TPU)
     if(NOT EXISTS "${TP5_COMPILER_DIR}/${tool}")

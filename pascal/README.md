@@ -37,7 +37,14 @@ the per-unit compiler logs.
 - DOSBox (`dosbox` on `PATH`, or pass `-DDOSBOX_EXECUTABLE=/path/to/dosbox`)
 - Turbo Pascal 5.0 toolchain: `TPC.EXE`, `TURBO.TPL`, `GRAPH.TPU`
 
-The toolchain defaults to `other/compiler/`. Override it if needed:
+The configured defaults are:
+
+```text
+DOSBOX_EXECUTABLE   the dosbox found on PATH (normally /usr/bin/dosbox)
+TP5_COMPILER_DIR    ../other/compiler, relative to this pascal/ directory
+```
+
+Override either if needed:
 
 ```sh
 cmake -S pascal -B pascal/build -DTP5_COMPILER_DIR=/path/to/tp5
