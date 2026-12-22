@@ -1297,6 +1297,7 @@ void HandleDalles()
         BuildDamage(8);
         FlagFD = 1;
       }
+      render::present();
       do
       {
       } while (TickCount < 1);

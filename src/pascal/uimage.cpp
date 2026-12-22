@@ -149,8 +149,11 @@ Integer UpcxPutImage(Pointer ImageData, Integer SrcX, Integer SrcY, Integer X, I
   const IndexedImage* Img = static_cast<const IndexedImage*>(ImageData);
   if (!Img)
     return 0;
-  int SrcW = Right - X;
-  int SrcH = Bottom - Y;
+  // UPCX.PutImage uses inclusive right/bottom coordinates; the original
+  // UImage.DrawImage passes X + Rect.C / Y + Rect.D, so the blit width is
+  // Rect.C + 1 and the height is Rect.D + 1.
+  int SrcW = Right - X + 1;
+  int SrcH = Bottom - Y + 1;
   // A whole-image blit (LoadAndShowImage) is a plain drawImage; a clipped
   // sprite blit (DrawImage) goes through drawSprite.
   if ((SrcX == 0) && (SrcY == 0) && (SrcW == Img->width) && (SrcH == Img->height))

@@ -958,11 +958,14 @@ void TravelTheTrail()
                                                       for (I = 1; I <= 4; ++I)
                                                       {
                                                         uimage::DrawImage(EventImage, SmallRects[9], 0x94, 0);
+                                                        render::present();
                                                         if (SoundFlag != 0)
                                                           crt::Sound(static_cast<int>(uui::RandomInt(0x8C)) + 100);
                                                         uui::ClearRegion(0x94, 0, 0xBE, 0x10);
+                                                        render::present();
                                                         crt::Delay(20);
                                                         uimage::DrawImage(EventImage, SmallRects[9], 0x94, 0);
+                                                        render::present();
                                                         if (SoundFlag != 0)
                                                           crt::Sound(static_cast<int>(uui::RandomInt(0x8C)) + 100);
                                                         crt::Delay(20);
@@ -1475,6 +1478,7 @@ void TravelTheTrail()
                                                                               SceneryImage,
                                                                               SceneRects[SceneTable[NextLandmark].A],
                                                                               XPos, YPos);
+                                                                        render::present();
                                                                         crt::Delay(0x3C);
                                                                         TimerState = nullptr;
                                                                       }

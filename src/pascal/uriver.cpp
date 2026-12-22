@@ -1,6 +1,7 @@
 #include "uriver.h"
 
 #include "lib/globals.h"
+#include "lib/render.h"
 
 namespace uriver
 {
@@ -231,10 +232,11 @@ void RiverCrossing()
     WaitIndex = 0;
     while ((WaitIndex < WaitDays) && (WaitAbortFlag == 0))
     {
-      crt::Delay(500);
+      render::animationDelay(500);
       uui::AddDay(0);
       uui::ClearRegion(0, 9, 0x13F, 0x13);
       uui::CenteredText(uui::GetDateString(), 0xA0, 9);
+      render::present();
       WaitIndex = WaitIndex + 1;
     }
 
@@ -395,7 +397,7 @@ void RiverCrossing()
         break;
     }
 
-    crt::Delay(1000);
+    render::animationDelay(1000);
     graph::SetColor(FillColor);
     for (I = 0; I <= 0x33; ++I)
     {
@@ -403,13 +405,13 @@ void RiverCrossing()
       Y2 = Y2 + 1;
       graph::Line(X1, Y1, X2, Y2);
       graph::PutPixel(X1 - 1, Y1, FillColor);
-      crt::Delay(50);
+      render::animationDelay(50);
     }
 
     DelayTime = static_cast<Word>((RiverWidth - 0x96) * 4);
     if (Length(LossText) > 0)
       DelayTime = static_cast<Word>(uui::RandomInt(DelayTime));
-    crt::Delay(DelayTime);
+    render::animationDelay(DelayTime);
 
     if (Length(LossText) == 0)
     {
@@ -425,7 +427,7 @@ void RiverCrossing()
         Y1 = Y1 + 1;
         graph::PutPixel(X2 - 1, Y2, LineColor);
         graph::Line(X1, Y1, X2, Y2);
-        crt::Delay(50);
+        render::animationDelay(50);
       }
     }
 
@@ -450,12 +452,12 @@ void RiverCrossing()
           Y2 = Y2 - 1;
           graph::SetColor(FillColor);
           graph::Line(X1, Y1, X2, Y2);
-          crt::Delay(0x3C);
+          render::animationDelay(0x3C);
         }
       }
     }
 
-    crt::Delay(0x2BC);
+    render::animationDelay(0x2BC);
 
     MessageText = uui::WrapText(0xC8, MessageText);
     LineCount = static_cast<Word>(uui::CountLines(MessageText) + 1);
@@ -471,7 +473,7 @@ void RiverCrossing()
     uimage::FreeImage(AnimImage);
     if (QuitRequested != 0)
       return;
-    crt::Delay(0x384);
+    render::animationDelay(0x384);
   };
 
   graph::ClearDevice();
