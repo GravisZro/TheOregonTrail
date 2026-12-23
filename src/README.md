@@ -18,6 +18,7 @@ only C++ implementation.
 | `lib/` | Platform-neutral library code: asset loader/data, save formats, rendering API (`render.h`), sound API (`sound.h`), host API (`platform.h`), OPL emulator, helpers, Real48, minimal `Game`/PRNG |
 | `platform/sdl2/` | SDL2 implementation of the host/render/sound APIs: window, textures, input, joystick, audio, timers, entry point |
 | `platform/gl/` | GLFW/OpenGL/ALSA implementation of the same APIs |
+| `platform/win32/` | Native Windows GDI/user32/WinMM implementation |
 | `platform/sdl2/main.cpp` | Entry point for the self-contained `oregontrail` executable |
 | `TRANSLATION.md` | The rules used for every unit translation |
 
@@ -49,6 +50,7 @@ CMake enforces this boundary:
 - `ot_pascal_core` — game + platform-neutral `lib/` code; no SDL include path
 - `ot_pascal_sdl2` — SDL2 backend (`platform/sdl2/`), the only target with SDL
 - `ot_pascal_gl` — GLFW/OpenGL/ALSA backend (`platform/gl/`)
+- `ot_pascal_win32` — native Windows GDI/user32/WinMM backend
 - `oregontrail` — links core + GLFW/OpenGL/ALSA backend (default)
 - `oregontrail_sdl2` — links core + SDL2 backend (built on request; not
   part of the default build)

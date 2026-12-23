@@ -2,7 +2,7 @@
 
 This repository reconstructs the 1990 MECC release of *The Oregon Trail*
 (Version 2.0, `OREGON.EXE`) as a portable C++17 application with SDL2 and
-GLFW/OpenGL and ALSA platform backends, built with CMake.  The original DOS executable is unpacked, disassembled and analysed in
+GLFW/OpenGL/ALSA and native Windows platform backends, built with CMake.  The original DOS executable is unpacked, disassembled and analysed in
 `re/`; all resource files from `original/` are embedded as C arrays in
 `src/lib/assets_data.{h,cpp}` for the portable implementation.
 
@@ -82,6 +82,8 @@ GLFW/OpenGL and ALSA platform backends, built with CMake.  The original DOS exec
     point.
   - `platform/gl/` — GLFW/OpenGL/ALSA host, render, input, joystick,
     audio and entry point.
+  - `platform/win32/` — native Windows GDI graphics, user32 input, WinMM
+    audio and joystick support.
 - `tests/` — `ufont_test.c` and `bgi_test.c`, which compile the original
   Pascal library C sources directly.
 - `tests/` — `ufont_test.c` and `bgi_test.c`, which compile the original
@@ -99,8 +101,9 @@ cmake --build build -j
 ./build/oregontrail
 ```
 
-By default only the GLFW/OpenGL/ALSA backend is built, so
-`cmake --build build` builds `oregontrail`.  SDL2 is discovered when
+On Linux the default build is GLFW/OpenGL/ALSA, so `cmake --build build`
+builds `oregontrail`.  On Windows the default build uses the native Win32
+backend.  SDL2 is discovered when
 available, but `oregontrail_sdl2` is excluded from the default build:
 
 ```sh
@@ -123,7 +126,9 @@ optional:
 
 - SDL2 (`pkg-config sdl2`) for `oregontrail_sdl2`; optional, discovered
   automatically, and not part of the default build.
-- GLFW (`glfw3`), OpenGL, and ALSA (`alsa`) for `oregontrail`;
+- GLFW (`glfw3`), OpenGL, and ALSA (`alsa`) for the Linux GL backend.
+- Windows system libraries only (`user32`, `gdi32`, `winmm`) for the native
+  Windows backend; MinGW-w64 is supported for cross builds.
   disable with `-DOT_BUILD_GL=OFF`.
 
 Link-time optimization is enabled by default for the static core, the

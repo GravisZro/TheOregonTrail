@@ -111,6 +111,8 @@ target_include_directories(ot_pascal_core PUBLIC
 )
 ot_enable_lto(ot_pascal_core)
 
+if(NOT WIN32)
+
 # SDL2 platform backend.  SDL2 is optional: it is discovered when
 # available, but the executable is excluded from the default build and is
 # built only when explicitly requested.
@@ -184,6 +186,38 @@ if(OT_BUILD_GL)
     ot_enable_upx(oregontrail)
 endif()
 
+else() # WIN32
+
+# Native Windows backend: GDI graphics, WinMM audio, user32 input.
+option(OT_BUILD_WIN32 "Build the native Windows platform backend" ON)
+if(OT_BUILD_WIN32)
+    add_library(ot_pascal_win32 OBJECT
+        src/platform/win32/platform.cpp
+        src/platform/win32/render.cpp
+        src/platform/win32/sound.cpp
+    )
+    target_include_directories(ot_pascal_win32 PUBLIC
+        src
+        src/lib
+        src/lib/opl3
+        src/platform/win32
+    )
+    target_link_libraries(ot_pascal_win32 PUBLIC user32 gdi32 winmm)
+    ot_enable_lto(ot_pascal_win32)
+
+    add_executable(oregontrail src/platform/win32/main.cpp)
+    target_link_libraries(oregontrail PRIVATE ot_pascal_core ot_pascal_win32)
+    set_target_properties(oregontrail PROPERTIES WIN32_EXECUTABLE TRUE)
+    if(MINGW)
+        # Avoid requiring MinGW runtime DLLs beside the native executable.
+        target_link_options(oregontrail PRIVATE -static -static-libgcc -static-libstdc++)
+    endif()
+    ot_enable_lto(oregontrail)
+    ot_enable_upx(oregontrail)
+endif()
+
+endif() # WIN32
+
 # CMake reserves the lowercase "all" target for the default build.  The
 # default build is GL-only; this aggregate builds every backend that was
 # enabled at configure time.
@@ -198,6 +232,7 @@ if(OT_ALL_BACKEND_TARGETS)
     add_custom_target(all_backends DEPENDS ${OT_ALL_BACKEND_TARGETS})
 endif()
 
+if(NOT WIN32)
 enable_testing()
 add_executable(ot_ufont_test tests/ufont_test.c)
 set_target_properties(ot_ufont_test PROPERTIES EXCLUDE_FROM_ALL TRUE)
@@ -211,3 +246,4 @@ set_target_properties(ot_bgi_test PROPERTIES EXCLUDE_FROM_ALL TRUE)
 add_test(NAME bgi_unit_tests COMMAND $<TARGET_FILE:ot_bgi_test>)
 
 add_custom_target(tests DEPENDS ot_ufont_test ot_bgi_test)
+endif() # NOT WIN32

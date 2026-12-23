@@ -64,6 +64,33 @@ cmake --build build --target oregontrail_sdl2  # SDL2 on request
 cmake --build build --target all_backends      # every available backend
 ```
 
+## win32
+
+`platform/win32/` is the native Windows backend:
+
+| File | Purpose |
+|---|---|
+| `platform.cpp` | `GetTickCount64`/`Sleep`, text-input no-op, threaded timer |
+| `render.cpp` | Win32 window, `WM_KEYDOWN`/`WM_CHAR` input, GDI `StretchDIBits`, WinMM joystick |
+| `sound.cpp` | WinMM `waveOut` playback thread feeding the OPL emulator |
+| `main.cpp` | `WinMain` entry point |
+
+It links only Windows system DLLs: `user32`, `gdi32`, `winmm`.  CMake sets
+`WIN32_EXECUTABLE` and, for MinGW, statically links the compiler runtime so
+the executable does not need MinGW DLLs beside it.
+
+Cross-compile example:
+
+```sh
+cmake -S . -B build-win \
+  -DCMAKE_SYSTEM_NAME=Windows \
+  -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc \
+  -DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-g++ \
+  -DCMAKE_RC_COMPILER=x86_64-w64-mingw32-windres \
+  -DCMAKE_FIND_ROOT_PATH=/usr/x86_64-w64-mingw32
+cmake --build build-win --target oregontrail
+```
+
 ## Adding a backend
 
 Create `platform/<name>/`, implement the three neutral headers, and provide a
