@@ -13,59 +13,58 @@
 #include "lib/render.h"
 #include "lib/sound.h"
 #include "lib/helpers.h"
-#include <SDL.h>
+#include "lib/platform.h"
 
 
-int mapHuntingKey(SDL_Keycode k)
+int mapHuntingKey(int k)
 {
   switch (k)
   {
-    case SDLK_RETURN:
-    case SDLK_KP_ENTER:
+    case platform::KeyReturn:
       return 0x0d;
-    case SDLK_SPACE:
+    case platform::KeySpace:
       return 0x20;
-    case SDLK_COMMA:
+    case ',':
       return 0x2c;
-    case SDLK_PERIOD:
+    case '.':
       return 0x2e;
-    case SDLK_UP:
+    case platform::KeyUp:
       return 0xc8;
-    case SDLK_HOME:
+    case platform::KeyHome:
       return 0xc7;
-    case SDLK_PAGEUP:
+    case platform::KeyPageUp:
       return 0xc9;
-    case SDLK_LEFT:
+    case platform::KeyLeft:
       return 0xcb;
-    case SDLK_RIGHT:
+    case platform::KeyRight:
       return 0xcd;
-    case SDLK_END:
+    case platform::KeyEnd:
       return 0xcf;
-    case SDLK_DOWN:
+    case platform::KeyDown:
       return 0xd0;
-    case SDLK_PAGEDOWN:
+    case platform::KeyPageDown:
       return 0xd1;
-    case SDLK_KP_0:
+    case platform::KeyKp0:
       return '0';
-    case SDLK_KP_1:
+    case platform::KeyKp1:
       return '1';
-    case SDLK_KP_2:
+    case platform::KeyKp2:
       return '2';
-    case SDLK_KP_3:
+    case platform::KeyKp3:
       return '3';
-    case SDLK_KP_4:
+    case platform::KeyKp4:
       return '4';
-    case SDLK_p:
+    case 'p':
       return 0x10;
-    case SDLK_KP_5:
+    case platform::KeyKp5:
       return '5';
-    case SDLK_KP_6:
+    case platform::KeyKp6:
       return '6';
-    case SDLK_KP_7:
+    case platform::KeyKp7:
       return '7';
-    case SDLK_KP_8:
+    case platform::KeyKp8:
       return '8';
-    case SDLK_KP_9:
+    case platform::KeyKp9:
       return '9';
     default:
       if (k >= '1' && k <= '9')
@@ -76,11 +75,10 @@ int mapHuntingKey(SDL_Keycode k)
 
 namespace
 {
-SDL_TimerID gTimer = 0;
-Uint32 timerTick(Uint32, void*)
+bool gTimerActive = false;
+void timerTick()
 {
   ++uui::TimerCounter;
-  return 55;
 }
 
 int gLineColor = 15;
@@ -96,17 +94,17 @@ const IndexedImage* imageFromName(const std::string& name)
   return assets.image(name);
 }
 
-int mapKey(SDL_Keycode k)
+int mapKey(int k)
 {
-  if (k == SDLK_ESCAPE)
+  if (k == platform::KeyEscape)
     return 27;
-  if (k == SDLK_RETURN || k == SDLK_KP_ENTER)
+  if (k == platform::KeyReturn)
     return 13;
-  if (k == SDLK_SPACE)
+  if (k == platform::KeySpace)
     return 32;
-  if (k == SDLK_BACKSPACE)
+  if (k == platform::KeyBackspace)
     return 8;
-  if (k == SDLK_TAB)
+  if (k == platform::KeyTab)
     return 9;
   if (k >= 32 && k < 127)
     return static_cast<int>(k);
@@ -187,7 +185,7 @@ bool KeyPressed()
     syncQuit();
     return false;
   }
-  gPendingKey = mapKey(static_cast<SDL_Keycode>(k));
+  gPendingKey = mapKey(k);
   gKeyBuffered = true;
   return true;
 }
@@ -222,17 +220,19 @@ namespace umem
 
 // The original installs the 18.2 Hz timer ISR at INT 1Ch while hunting.
 // The translated FrameStep waits for DS:0x153E to advance, so the bridge
-// toggles an SDL timer on the two SetInterruptVector calls.
+// toggles a platform timer on the two SetInterruptVector calls.
 void SetInterruptVector(int IntNo, Pointer)
 {
   if (IntNo != 0x1C)
     return;
-  if (gTimer == 0)
-    gTimer = SDL_AddTimer(55, timerTick, nullptr);
+  if (!gTimerActive)
+  {
+    gTimerActive = platform::startTimer(55, timerTick);
+  }
   else
   {
-    SDL_RemoveTimer(gTimer);
-    gTimer = 0;
+    platform::stopTimer();
+    gTimerActive = false;
   }
 }
 

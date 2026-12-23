@@ -1,11 +1,15 @@
 #include "render.h"
 
+#include <SDL.h>
+
 #include <algorithm>
 #include <cstring>
 #include "helpers.h"
 
 namespace render
 {
+
+  static void handleWindowEvent(const SDL_Event& e);
 
   static SDL_Window* win = nullptr;
   static SDL_Renderer* ren = nullptr;
@@ -942,12 +946,50 @@ bool init(const Palette* p, const BitmapFont* f)
     return key;
   }
 
+  static int mapKeyCode(SDL_Keycode k)
+  {
+    switch (k)
+    {
+      case SDLK_ESCAPE: return platform::KeyEscape;
+      case SDLK_RETURN:
+      case SDLK_KP_ENTER: return platform::KeyReturn;
+      case SDLK_SPACE: return platform::KeySpace;
+      case SDLK_BACKSPACE: return platform::KeyBackspace;
+      case SDLK_TAB: return platform::KeyTab;
+      case SDLK_UP: return platform::KeyUp;
+      case SDLK_DOWN: return platform::KeyDown;
+      case SDLK_LEFT: return platform::KeyLeft;
+      case SDLK_RIGHT: return platform::KeyRight;
+      case SDLK_HOME: return platform::KeyHome;
+      case SDLK_END: return platform::KeyEnd;
+      case SDLK_PAGEUP: return platform::KeyPageUp;
+      case SDLK_PAGEDOWN: return platform::KeyPageDown;
+      case SDLK_INSERT: return platform::KeyInsert;
+      case SDLK_DELETE: return platform::KeyDelete;
+      case SDLK_KP_0: return platform::KeyKp0;
+      case SDLK_KP_1: return platform::KeyKp1;
+      case SDLK_KP_2: return platform::KeyKp2;
+      case SDLK_KP_3: return platform::KeyKp3;
+      case SDLK_KP_4: return platform::KeyKp4;
+      case SDLK_KP_5: return platform::KeyKp5;
+      case SDLK_KP_6: return platform::KeyKp6;
+      case SDLK_KP_7: return platform::KeyKp7;
+      case SDLK_KP_8: return platform::KeyKp8;
+      case SDLK_KP_9: return platform::KeyKp9;
+      case SDLK_F12: return platform::KeyF12;
+      default:
+        if (k >= 32 && k < 127)
+          return (int)k;
+        return platform::KeyNone;
+    }
+  }
+
   static bool isEnterKey(SDL_Keycode k)
   {
     return k == SDLK_RETURN || k == SDLK_KP_ENTER;
   }
 
-  void handleWindowEvent(const SDL_Event& e)
+  static void handleWindowEvent(const SDL_Event& e)
   {
     if (headless)
       return;
@@ -1002,7 +1044,7 @@ bool init(const Palette* p, const BitmapFont* f)
         quit = true;
         if (textMode)
           *gotText = false;
-        return SDLK_ESCAPE;
+        return platform::KeyEscape;
       }
       int k = replayKeys.front();
       replayKeys.pop_front();
@@ -1023,7 +1065,7 @@ bool init(const Palette* p, const BitmapFont* f)
     while (true)
     {
       if (quit)
-        return SDLK_ESCAPE;
+        return platform::KeyEscape;
       if (textMode)
       {
         // Text input mode: let SDL generate SDL_TEXTINPUT for printable
@@ -1038,7 +1080,7 @@ bool init(const Palette* p, const BitmapFont* f)
         if (e.type == SDL_QUIT)
         {
           quit = true;
-          return SDLK_ESCAPE;
+          return platform::KeyEscape;
         }
         if (e.type == SDL_TEXTINPUT)
         {
@@ -1055,7 +1097,7 @@ bool init(const Palette* p, const BitmapFont* f)
             if (!t.empty())
               *textOut += t;
             *gotText = false;
-            return SDLK_RETURN;
+            return platform::KeyReturn;
           }
           if (!t.empty())
           {
@@ -1071,22 +1113,22 @@ bool init(const Palette* p, const BitmapFont* f)
           if (k == SDLK_F12)
           {
             quit = true;
-            return SDLK_ESCAPE;
+            return platform::KeyEscape;
           }
           if (k == SDLK_BACKSPACE)
           {
             *gotText = false;
-            return SDLK_BACKSPACE;
+            return platform::KeyBackspace;
           }
           if (isEnterKey(k))
           {
             *gotText = false;
-            return SDLK_RETURN;
+            return platform::KeyReturn;
           }
           if (k == SDLK_ESCAPE)
           {
             *gotText = false;
-            return SDLK_ESCAPE;
+            return platform::KeyEscape;
           }
           {
             int Digit = -1;
@@ -1122,7 +1164,7 @@ bool init(const Palette* p, const BitmapFont* f)
           if (e.type == SDL_QUIT)
           {
             quit = true;
-            return SDLK_ESCAPE;
+            return platform::KeyEscape;
           }
           if (e.type == SDL_KEYDOWN)
           {
@@ -1130,11 +1172,11 @@ bool init(const Palette* p, const BitmapFont* f)
             if (k == SDLK_F12)
             {
               quit = true;
-              return SDLK_ESCAPE;
+              return platform::KeyEscape;
             }
             if (isEnterKey(k))
-              return SDLK_RETURN;
-            return (int)k;
+              return platform::KeyReturn;
+            return mapKeyCode(k);
           }
         }
       }
@@ -1169,7 +1211,7 @@ bool init(const Palette* p, const BitmapFont* f)
       if (e.type == SDL_QUIT)
       {
         quit = true;
-        return SDLK_ESCAPE;
+        return platform::KeyEscape;
       }
       if (e.type == SDL_WINDOWEVENT)
       {
@@ -1177,16 +1219,7 @@ bool init(const Palette* p, const BitmapFont* f)
         continue;
       }
       if (e.type == SDL_KEYDOWN)
-      {
-        int k = (int)e.key.keysym.sym;
-        if (k == SDLK_ESCAPE)
-          return SDLK_ESCAPE;
-        if (k == SDLK_RETURN || k == SDLK_KP_ENTER)
-          return SDLK_RETURN;
-        if (k == SDLK_SPACE)
-          return SDLK_SPACE;
-        return k;
-      }
+        return mapKeyCode(e.key.keysym.sym);
     }
     return 0;
   }

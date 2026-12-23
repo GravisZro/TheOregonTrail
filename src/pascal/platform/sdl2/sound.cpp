@@ -33,10 +33,10 @@ bool OplSound::init()
   want.format = AUDIO_S16SYS;
   want.channels = 1;
   want.samples = 1024;
-  want.callback = &OplSound::sdlCallback;
+  want.callback = &OplSound::audioCallback;
   want.userdata = this;
-  m_device = SDL_OpenAudioDevice(nullptr, 0, &want, &have, 0);
-  if (!m_device)
+  m_audioDevice = SDL_OpenAudioDevice(nullptr, 0, &want, &have, 0);
+  if (!m_audioDevice)
     return false;
   // Silence all operators, then set a simple 2-op sine voice on channel 0.
   writeReg(0x01, 0x20);
@@ -50,16 +50,16 @@ bool OplSound::init()
   writeReg(0x63, 0xf0);
   writeReg(0xA0, 0);
   writeReg(0xB0, 0);
-  SDL_PauseAudioDevice(m_device, 0);
+  SDL_PauseAudioDevice(m_audioDevice, 0);
   return true;
 }
 
 void OplSound::shutdown()
 {
-  if (m_device)
+  if (m_audioDevice)
   {
-    SDL_CloseAudioDevice(m_device);
-    m_device = 0;
+    SDL_CloseAudioDevice(m_audioDevice);
+    m_audioDevice = 0;
   }
   if (m_chip)
   {
@@ -75,7 +75,7 @@ void OplSound::writeReg(uint8_t reg, uint8_t val)
   nm_opl_write(m_chip, reg, val);
 }
 
-void OplSound::sdlCallback(void* userdata, uint8_t* stream, int len)
+void OplSound::audioCallback(void* userdata, uint8_t* stream, int len)
 {
   static_cast<OplSound*>(userdata)->callback(stream, len);
 }
@@ -114,22 +114,22 @@ void OplSound::noteOn(int freqHz)
 {
   if (!m_enabled || !m_chip)
     return;
-  if (m_device)
-    SDL_LockAudioDevice(m_device);
+  if (m_audioDevice)
+    SDL_LockAudioDevice(m_audioDevice);
   setFrequency(freqHz);
-  if (m_device)
-    SDL_UnlockAudioDevice(m_device);
+  if (m_audioDevice)
+    SDL_UnlockAudioDevice(m_audioDevice);
 }
 
 void OplSound::noteOff()
 {
   if (!m_chip)
     return;
-  if (m_device)
-    SDL_LockAudioDevice(m_device);
+  if (m_audioDevice)
+    SDL_LockAudioDevice(m_audioDevice);
   writeReg(0xB0, 0x00);
-  if (m_device)
-    SDL_UnlockAudioDevice(m_device);
+  if (m_audioDevice)
+    SDL_UnlockAudioDevice(m_audioDevice);
 }
 
 void OplSound::playTone(int freqHz, int ms)

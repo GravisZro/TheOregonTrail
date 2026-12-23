@@ -1,5 +1,4 @@
 #pragma once
-#include <SDL.h>
 #include <array>
 #include <cstdint>
 #include <deque>
@@ -10,6 +9,7 @@
 #include "asset_loader.h"
 #include "game.h"
 #include "save_format.h"
+#include "platform.h"
 #include "sound.h"
 
 static constexpr int SCR_W = 320;
@@ -87,7 +87,7 @@ namespace render
   void setCaptureTransitions(bool enable);
   void clearCapturedTransitions();
   const std::vector<std::vector<std::vector<uint8_t>>>& capturedTransitions();
-  // SDL joystick support (original UUI.GetJoystickPosition / DetectJoystick /
+  // Joystick support (original UUI.GetJoystickPosition / DetectJoystick /
   // GetKey joystick mapping and JOYCAL.REC calibration state).
   bool joystickPresent();
   void joystickLoadCalibration(const std::array<uint8_t, 9>& data);
@@ -99,8 +99,8 @@ namespace render
   void cgaSet(int x, int y, int on);
   void cgaClear(int on = 0);
   void cgaText(int x, int y, const std::string& s, int color = 15);
-  void handleWindowEvent(const SDL_Event& e);
   void flushInputEvents();
+  // Return a platform::KeyCode, printable ASCII, or 0 (no key).
   int waitKey(bool* gotText = nullptr, std::string* textOut = nullptr);
   int pollKeyNonBlocking();
 void clearAnimationFrames();

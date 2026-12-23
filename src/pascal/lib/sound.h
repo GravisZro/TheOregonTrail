@@ -23,9 +23,9 @@ public:
 
 private:
   void* m_chip = nullptr;
-  uint32_t m_device = 0;
+  uint32_t m_audioDevice = 0;
   bool m_enabled = true;
-  static void sdlCallback(void* userdata, uint8_t* stream, int len);
+  static void audioCallback(void* userdata, uint8_t* stream, int len);
   void callback(uint8_t* stream, int len);
   void writeReg(uint8_t reg, uint8_t val);
   void setFrequency(int freqHz);

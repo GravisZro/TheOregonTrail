@@ -91,10 +91,11 @@ target_link_libraries(ot_app PUBLIC ot_core ${SDL2_LIBRARIES})
 target_link_directories(ot_app PUBLIC ${SDL2_LIBRARY_DIRS})
 target_compile_options(ot_app PUBLIC ${SDL2_CFLAGS_OTHER})
 
-# Self-contained Pascal-mirroring implementation: src/pascal and its local
-# copies of the SDL/asset/save/sound backend (src/pascal/lib).  It does not
-# reference any src/ translation unit.
-add_library(ot_pascal STATIC
+# Self-contained Pascal-mirroring implementation.  ot_pascal_core is the
+# platform-neutral game/library code; ot_pascal_sdl2 supplies the SDL2
+# implementation of the host, render and sound APIs.  Neither target
+# references any src/ translation unit.
+add_library(ot_pascal_core STATIC
     src/pascal/pascal.h
     src/pascal/ds.h
     src/pascal/ds.cpp
@@ -140,9 +141,8 @@ add_library(ot_pascal STATIC
     src/pascal/lib/globals.h
     src/pascal/lib/globals.cpp
     src/pascal/lib/render.h
-    src/pascal/lib/render.cpp
     src/pascal/lib/sound.h
-    src/pascal/lib/sound.cpp
+    src/pascal/lib/platform.h
     src/pascal/lib/opl_emu.h
     src/pascal/lib/opl_emu.cpp
     src/pascal/lib/helpers.h
@@ -151,13 +151,21 @@ add_library(ot_pascal STATIC
     src/pascal/lib/nuked/opl3.h
     src/pascal/lib/nuked/wf_rom.h
 )
-target_include_directories(ot_pascal PUBLIC src/pascal src/pascal/lib src/pascal/lib/nuked ${SDL2_INCLUDE_DIRS})
-target_link_libraries(ot_pascal PUBLIC ${SDL2_LIBRARIES})
-target_link_directories(ot_pascal PUBLIC ${SDL2_LIBRARY_DIRS})
-target_compile_options(ot_pascal PUBLIC ${SDL2_CFLAGS_OTHER})
+target_include_directories(ot_pascal_core PUBLIC src/pascal src/pascal/lib src/pascal/lib/nuked)
 
-add_executable(oregontrail_pascal src/pascal/main.cpp)
-target_link_libraries(oregontrail_pascal PRIVATE ot_pascal)
+# Platform backend: the only target with SDL headers and libraries.
+add_library(ot_pascal_sdl2 OBJECT
+    src/pascal/platform/sdl2/platform.cpp
+    src/pascal/platform/sdl2/render.cpp
+    src/pascal/platform/sdl2/sound.cpp
+)
+target_include_directories(ot_pascal_sdl2 PUBLIC src/pascal src/pascal/lib src/pascal/lib/nuked src/pascal/platform/sdl2 ${SDL2_INCLUDE_DIRS})
+target_link_libraries(ot_pascal_sdl2 PUBLIC ${SDL2_LIBRARIES})
+target_link_directories(ot_pascal_sdl2 PUBLIC ${SDL2_LIBRARY_DIRS})
+target_compile_options(ot_pascal_sdl2 PUBLIC ${SDL2_CFLAGS_OTHER})
+
+add_executable(oregontrail_pascal src/pascal/platform/sdl2/main.cpp)
+target_link_libraries(oregontrail_pascal PRIVATE ot_pascal_core ot_pascal_sdl2)
 
 add_executable(oregontrail
     src/main.h

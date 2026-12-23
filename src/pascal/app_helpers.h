@@ -1,6 +1,6 @@
 #pragma once
 
-// Library/UI substitutes from the existing SDL app layer (src/uui.cpp) that
+// Library/UI substitutes from the existing app layer (src/uui.cpp) that
 // the translated Pascal units call.  These are not part of the Pascal unit
 // itself; they are the C++ replacement for the original library calls.
 

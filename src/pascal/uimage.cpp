@@ -1,12 +1,12 @@
 #include "uimage.h"
 
-#include <SDL.h>
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
 
 #include "lib/asset_loader.h"
+#include "lib/platform.h"
 #include "lib/globals.h"
 #include "lib/render.h"
 
@@ -16,7 +16,7 @@ namespace uimage
 namespace
 {
 
-// --- SDL/asset backend shims for the UPCX/UFont/BGI entry points --------
+// --- host asset/render backend shims for the UPCX/UFont/BGI entry points --
 
 // Resolve an archive name (e.g. "LOGO.256") to the loaded asset image.
 const IndexedImage* FindImage(const string& FileName)
@@ -25,7 +25,7 @@ const IndexedImage* FindImage(const string& FileName)
   return assets.image(FileName.toStd());
 }
 
-// Turbo Pascal command line.  The SDL build takes no DOS-style options; the
+// Turbo Pascal command line.  The host build takes no DOS-style options; the
 // driver selection below therefore always follows the configured flag.
 Integer ParamCount()
 {
@@ -38,7 +38,7 @@ string ParamStr(Integer Index)
   return string();
 }
 
-// The SDL backend always presents the VGA 320x200 mode.
+// The host backend always presents the VGA 320x200 mode.
 void DetectGraph(Integer& Driver, Integer& Mode)
 {
   Driver = 9;
@@ -215,7 +215,7 @@ void InitialiseGraphics()
   else
   {
     GraphicsColourFlag = 1;
-    // The driver-detection callback is unused by the SDL backend.
+    // The driver-detection callback is unused by the host backend.
     Driver = InstallUserDriver("VGA256", nullptr);
     Driver = 0;
   }
@@ -274,11 +274,11 @@ void RevealLogo(const std::vector<uint8_t>& Logo, const Palette* Pal, Integer X,
   render::clear(0);
   render::present();
 
-  const uint32_t Start = SDL_GetTicks();
+  const uint32_t Start = platform::ticks();
   int Shown = 0;
   while (!render::quit && Shown < H)
   {
-    uint32_t Elapsed = SDL_GetTicks() - Start;
+    uint32_t Elapsed = platform::ticks() - Start;
     int Rows = static_cast<int>((uint64_t)Elapsed * (uint64_t)H / 200);
     if (Rows > H)
       Rows = H;
@@ -289,24 +289,10 @@ void RevealLogo(const std::vector<uint8_t>& Logo, const Palette* Pal, Integer X,
       render::drawRawOpaque(Logo, W, Shown, X, Y);
       render::present();
     }
-    SDL_Event E;
-    while (SDL_PollEvent(&E))
-    {
-      if (E.type == SDL_WINDOWEVENT)
-      {
-        render::handleWindowEvent(E);
-        continue;
-      }
-      if (E.type == SDL_QUIT)
-      {
-        render::quit = true;
-        return;
-      }
-      if (E.type == SDL_KEYDOWN)
-        Shown = H;
-    }
+    if (render::pollKeyNonBlocking() != 0)
+      Shown = H;
     if (Shown < H)
-      SDL_Delay(4);
+      platform::delay(4);
   }
   if (render::quit)
     return;

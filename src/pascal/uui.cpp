@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "lib/asset_loader.h"
+#include "lib/platform.h"
 #include "lib/globals.h"
 #include "lib/render.h"
 #include "lib/save_format.h"
@@ -206,75 +207,75 @@ void FillPolyShape(int NumPoints, const Integer* Points, int Color)
   }
 }
 
-// Map an SDL keycode to the Turbo Pascal ReadKey sequence.  Extended keys
+// Map a platform key code to the Turbo Pascal ReadKey sequence.  Extended keys
 // return 0 first and leave the scan code for the next ReadKey call.
-int MapSDLKey(int K)
+int MapPlatformKey(int K)
 {
-  if (K == SDLK_ESCAPE)
+  if (K == platform::KeyEscape)
     return 27;
-  if (K == SDLK_RETURN || K == SDLK_KP_ENTER)
+  if (K == platform::KeyReturn)
     return 13;
-  if (K == SDLK_SPACE)
+  if (K == platform::KeySpace)
     return 32;
-  if (K == SDLK_BACKSPACE)
+  if (K == platform::KeyBackspace)
     return 8;
-  if (K == SDLK_TAB)
+  if (K == platform::KeyTab)
     return 9;
   switch (K)
   {
-    case SDLK_KP_0:
+    case platform::KeyKp0:
       return '0';
-    case SDLK_KP_1:
+    case platform::KeyKp1:
       return '1';
-    case SDLK_KP_2:
+    case platform::KeyKp2:
       return '2';
-    case SDLK_KP_3:
+    case platform::KeyKp3:
       return '3';
-    case SDLK_KP_4:
+    case platform::KeyKp4:
       return '4';
-    case SDLK_KP_5:
+    case platform::KeyKp5:
       return '5';
-    case SDLK_KP_6:
+    case platform::KeyKp6:
       return '6';
-    case SDLK_KP_7:
+    case platform::KeyKp7:
       return '7';
-    case SDLK_KP_8:
+    case platform::KeyKp8:
       return '8';
-    case SDLK_KP_9:
+    case platform::KeyKp9:
       return '9';
     default:
       break;
   }
   switch (K)
   {
-    case SDLK_UP:
+    case platform::KeyUp:
       gExtSecond = 0x48;
       return 0;
-    case SDLK_DOWN:
+    case platform::KeyDown:
       gExtSecond = 0x50;
       return 0;
-    case SDLK_LEFT:
+    case platform::KeyLeft:
       gExtSecond = 0x4B;
       return 0;
-    case SDLK_RIGHT:
+    case platform::KeyRight:
       gExtSecond = 0x4D;
       return 0;
-    case SDLK_HOME:
+    case platform::KeyHome:
       gExtSecond = 0x47;
       return 0;
-    case SDLK_END:
+    case platform::KeyEnd:
       gExtSecond = 0x4F;
       return 0;
-    case SDLK_PAGEUP:
+    case platform::KeyPageUp:
       gExtSecond = 0x49;
       return 0;
-    case SDLK_PAGEDOWN:
+    case platform::KeyPageDown:
       gExtSecond = 0x51;
       return 0;
-    case SDLK_INSERT:
+    case platform::KeyInsert:
       gExtSecond = 0x52;
       return 0;
-    case SDLK_DELETE:
+    case platform::KeyDelete:
       gExtSecond = 0x53;
       return 0;
     default:
@@ -295,7 +296,7 @@ bool KeyPressedRaw()
       GameQuitFlag = true;
     return false;
   }
-  gPendingKey = MapSDLKey(K);
+  gPendingKey = MapPlatformKey(K);
   gKeyBuffered = true;
   return true;
 }
@@ -324,12 +325,12 @@ int ReadKeyRaw()
       GameQuitFlag = true;
     if (GotText && !Text.empty())
       return static_cast<unsigned char>(Text[0]);
-    return MapSDLKey(K);
+    return MapPlatformKey(K);
   }
   int K = render::waitKey();
   if (render::quit)
     GameQuitFlag = true;
-  return MapSDLKey(K);
+  return MapPlatformKey(K);
 }
 
 void LoadFont(const string& FileName);
@@ -649,11 +650,11 @@ void ReadInput(int a, int b, const string& Choices, string& S)
     TextInputGuard()
     {
       gTextInputActive = true;
-      SDL_StartTextInput();
+      platform::startTextInput();
     }
     ~TextInputGuard()
     {
-      SDL_StopTextInput();
+      platform::stopTextInput();
       gTextInputActive = false;
     }
   } TextInput;
@@ -2293,7 +2294,7 @@ void InitializeProgram()
   InputResult = 4;
   SoundFlag = 1;
   GraphicsColourFlag = 1;
-  // UImage.InitialiseGraphics (the SDL host owns the display)
+  // UImage.InitialiseGraphics (the host backend owns the display)
   graph::ClearDevice();
   LoadFont("BIT8X8.GFT");
   R = SetFontColors(3, 0);

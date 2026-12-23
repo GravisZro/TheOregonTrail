@@ -13,10 +13,11 @@ names.  This is deliberately different from the older behavioural
 | `pascal.h` | Pascal scalar types (`Byte`, `Word`, `Integer`, `LongInt`, `Real`, ...), `String<N>` short strings, `Length`/`Copy`/`Pos`/`Val`/`Str` helpers |
 | `ds.h`, `ds.cpp` | The shared data segment (`DS:0x0000..0x3B9F`), initialised from the original v2.0 DATA image |
 | `upcx_globals.h` | Generated `G_XXXX` aliases for the `upcx.pas` initialised constant data |
-| `bridge.h`, `bridge.cpp` | Pascal-named library backends (`graph`, `crt`, `umem`) over the SDL/asset runtime |
+| `bridge.h`, `bridge.cpp` | Pascal-named library backends (`graph`, `crt`, `umem`) over the neutral `lib/` and `platform/` APIs |
 | `uimage.h`, `uimage.cpp` | Translated `UIMAGE` wrapper over the asset/render backend (library substitute) |
-| `lib/` | Self-contained copies of the reused SDL/asset/save/sound/Real48 backend (asset loader, assets data, save formats, renderer, OPL sound, helpers, minimal `Game`/PRNG) |
-| `main.cpp` | Entry point for the self-contained `oregontrail_pascal` executable |
+| `lib/` | Platform-neutral library code: asset loader/data, save formats, rendering API (`render.h`), sound API (`sound.h`), host API (`platform.h`), OPL emulator, helpers, Real48, minimal `Game`/PRNG |
+| `platform/sdl2/` | SDL2 implementation of the host/render/sound APIs: window, textures, input, joystick, audio, timers, entry point |
+| `platform/sdl2/main.cpp` | Entry point for the self-contained `oregontrail_pascal` executable |
 | `TRANSLATION.md` | The rules used for every unit translation |
 
 ## Units
@@ -37,9 +38,16 @@ names.  This is deliberately different from the older behavioural
 | `oregon.pas` | `oregon` | translated |
 
 This tree is self-contained: it includes only `src/pascal/` headers and the
-local `src/pascal/lib/` copies; it does not reference any `src/*.cpp` or
-`src/*.h` file.  `main.cpp` calls `pascal::ds::init()` and then
-`oregon::main()`.
+local `src/pascal/lib/` and `src/pascal/platform/` code; it does not reference
+any `src/*.cpp` or `src/*.h` file.  Game and library code depend only on the
+platform-neutral `lib/platform.h`, `lib/render.h`, and `lib/sound.h` APIs;
+SDL types and calls are confined to `platform/sdl2/`.
+
+CMake enforces this boundary:
+
+- `ot_pascal_core` — game + platform-neutral `lib/` code; no SDL include path
+- `ot_pascal_sdl2` — SDL2 backend (`platform/sdl2/`), the only target with SDL
+- `oregontrail_pascal` — links the core and the selected platform backend
 
 The old behavioural modules in `src/*.cpp` remain for the default SDL app and
 the parity tests.  Build the Pascal-mirroring executable with:
@@ -56,7 +64,7 @@ See `PORT_AUDIT.md` for the non-library port coverage audit and
 
 The statically linked library units (`UPCX`, `UFONT`, `UMEM`, `GRAPH`, `CRT`,
 `UIMAGE`) do not need to be literal translations.  Their C++ replacements are
-thin SDL/asset/render shims that expose the same Pascal procedure names
+thin host/asset/render shims that expose the same Pascal procedure names
 (`Graph.Line`, `UImage.DrawImage`, `UMem.SetInterruptVector`, ...).  Only the
 game units (`UUI`, `USETUP`, `UTRAVEL`, `URIVER`, `UARRIVAL`, `UHUNT`,
 `UOPTIONS`, `UMGMT`, `ULEARN`, `USAVE`, `OREGON`) mirror the Pascal structure,

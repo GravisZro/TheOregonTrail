@@ -2,7 +2,7 @@
 
 // Pascal-unit backends used by the translated game units.  These namespaces
 // expose the Turbo Pascal procedure names (UUI.PascalText, Graph.Line,
-// UImage.DrawImage, ...) over the SDL/asset backend.  The game units are
+// UImage.DrawImage, ...) over the host asset/render backend.  The game units are
 // translated one-for-one from pascal/v2.0/*.PAS and call these directly.
 
 #include "pascal.h"
