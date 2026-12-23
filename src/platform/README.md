@@ -75,9 +75,11 @@ cmake --build build --target all_backends      # every available backend
 | `sound.cpp` | WinMM `waveOut` playback thread feeding the OPL emulator |
 | `main.cpp` | `WinMain` entry point |
 
-It links only Windows system DLLs: `user32`, `gdi32`, `winmm`.  CMake sets
-`WIN32_EXECUTABLE` and, for MinGW, statically links the compiler runtime so
-the executable does not need MinGW DLLs beside it.
+It links only Windows system DLLs: `user32`, `gdi32`, `winmm`.  The
+graphics/input translation unit is compiled with `_WIN32_WINNT=0x0500`
+(Windows 2000) so only GDI/user32 APIs present on Windows 2000 are used.
+CMake sets `WIN32_EXECUTABLE` and, for MinGW, statically links the compiler
+runtime so the executable does not need MinGW DLLs beside it.
 
 Cross-compile from Linux:
 

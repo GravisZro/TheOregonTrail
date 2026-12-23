@@ -128,7 +128,8 @@ optional:
   automatically, and not part of the default build.
 - GLFW (`glfw3`), OpenGL, and ALSA (`alsa`) for the Linux GL backend.
 - Windows system libraries only (`user32`, `gdi32`, `winmm`) for the native
-  Windows backend; MinGW-w64 is supported for cross builds.
+  Windows backend; the backend targets the Windows 2000 API surface.
+  MinGW-w64 is supported for cross builds.
 
 Cross-build the Windows executable on Linux with:
 

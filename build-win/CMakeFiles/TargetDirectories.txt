@@ -1,0 +1,6 @@
+/home/gravis/project/oregontrail/build-win/CMakeFiles/ot_pascal_core.dir
+/home/gravis/project/oregontrail/build-win/CMakeFiles/ot_pascal_win32.dir
+/home/gravis/project/oregontrail/build-win/CMakeFiles/oregontrail.dir
+/home/gravis/project/oregontrail/build-win/CMakeFiles/all_backends.dir
+/home/gravis/project/oregontrail/build-win/CMakeFiles/edit_cache.dir
+/home/gravis/project/oregontrail/build-win/CMakeFiles/rebuild_cache.dir

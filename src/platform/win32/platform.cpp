@@ -31,8 +31,9 @@ void timerLoop()
 
 uint32_t ticks()
 {
-  static ULONGLONG start = GetTickCount64();
-  return (uint32_t)(GetTickCount64() - start);
+  // GetTickCount is available on Windows 2000; GetTickCount64 is Vista+.
+  static DWORD start = GetTickCount();
+  return (uint32_t)(GetTickCount() - start);
 }
 
 void delay(int ms)

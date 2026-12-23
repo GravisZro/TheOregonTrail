@@ -202,6 +202,9 @@ if(OT_BUILD_WIN32)
         src/lib/opl3
         src/platform/win32
     )
+    # Constrain the GDI/user32 declarations to the Windows 2000 API surface.
+    set_source_files_properties(src/platform/win32/render.cpp
+        PROPERTIES COMPILE_DEFINITIONS "_WIN32_WINNT=0x0500;WINVER=0x0500")
     target_link_libraries(ot_pascal_win32 PUBLIC user32 gdi32 winmm)
     ot_enable_lto(ot_pascal_win32)
 
