@@ -79,17 +79,15 @@ It links only Windows system DLLs: `user32`, `gdi32`, `winmm`.  CMake sets
 `WIN32_EXECUTABLE` and, for MinGW, statically links the compiler runtime so
 the executable does not need MinGW DLLs beside it.
 
-Cross-compile example:
+Cross-compile from Linux:
 
 ```sh
 cmake -S . -B build-win \
-  -DCMAKE_SYSTEM_NAME=Windows \
-  -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc \
-  -DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-g++ \
-  -DCMAKE_RC_COMPILER=x86_64-w64-mingw32-windres \
-  -DCMAKE_FIND_ROOT_PATH=/usr/x86_64-w64-mingw32
+  -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/mingw-w64-x86_64.cmake
 cmake --build build-win --target oregontrail
 ```
+
+The toolchain file is `cmake/toolchains/mingw-w64-x86_64.cmake`.
 
 ## Adding a backend
 

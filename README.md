@@ -129,6 +129,14 @@ optional:
 - GLFW (`glfw3`), OpenGL, and ALSA (`alsa`) for the Linux GL backend.
 - Windows system libraries only (`user32`, `gdi32`, `winmm`) for the native
   Windows backend; MinGW-w64 is supported for cross builds.
+
+Cross-build the Windows executable on Linux with:
+
+```sh
+cmake -S . -B build-win \
+  -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/mingw-w64-x86_64.cmake
+cmake --build build-win --target oregontrail
+```
   disable with `-DOT_BUILD_GL=OFF`.
 
 Link-time optimization is enabled by default for the static core, the
