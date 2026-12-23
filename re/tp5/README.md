@@ -119,6 +119,41 @@ matches=0010
 So the complete pre-image of `0x63C0` is `0x63BF1..0x63C00` (16 values).
 Inputs above `0xFFFF0` fail the linker's high-word check.
 
+### Exhaustive header-path search
+
+`re/tp5/header_bruteforce.asm` emulates the complete `e_minalloc` path for
+all 16-bit stack sizes and all 16-bit heap-minimum paragraph counts,
+including values the directive parser would reject:
+
+```text
+for stack = 0x0000..0xFFFF:
+    stack_paras = ((stack + 15) >> 4)      ; 16-bit truncating
+    delta       = stack_paras + 0x25EB - 0x2371
+    for heap = 0x0000..0xFFFF:
+        ax = heap + delta
+        if carry: ax = 0xFFFF
+        if ax == 0: report match
+```
+
+Build/run:
+
+```text
+nasm -f bin -o hdrbrute.com re/tp5/header_bruteforce.asm
+hdrbrute.com
+```
+
+Run under DOSBox with `core=dynamic` and `cycles=max`; exhaustive result:
+
+```text
+Scanning stack 0000..FFFF x heap-min 0000..FFFF
+matches=0000
+```
+
+So no 16-bit stack/heap-min combination produces `e_minalloc = 0`, valid or
+invalid.  This matches the backwards derivation: zero requires
+`heap-min + delta = 0` with CF clear, while the only wrap to zero sets the
+carry and is clamped to `0xFFFF`.
+
 ### Working backwards from a target of zero
 
 The store is:
