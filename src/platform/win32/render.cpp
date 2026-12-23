@@ -137,9 +137,13 @@ bool init(const Palette* p, const BitmapFont* f)
     return false;
   classRegistered = true;
 
+  DWORD style = (WS_OVERLAPPEDWINDOW & ~WS_MAXIMIZEBOX) | WS_VISIBLE;
+  RECT client = {0, 0, SCR_W * 3, SCR_H * 3};
+  AdjustWindowRect(&client, style, FALSE);
   win = CreateWindowExA(0, wc.lpszClassName, "The Oregon Trail",
-                        WS_OVERLAPPEDWINDOW | WS_VISIBLE,
-                        CW_USEDEFAULT, CW_USEDEFAULT, SCR_W * 3, SCR_H * 3,
+                        style,
+                        CW_USEDEFAULT, CW_USEDEFAULT,
+                        client.right - client.left, client.bottom - client.top,
                         nullptr, nullptr, wc.hInstance, nullptr);
   if (!win)
     return false;
@@ -1000,6 +1004,43 @@ bool init(const Palette* p, const BitmapFont* f)
         EndPaint(hwnd, &ps);
         return 0;
       }
+      case WM_SIZING:
+      {
+        RECT* r = (RECT*)lParam;
+        RECT wr, cr;
+        GetWindowRect(hwnd, &wr);
+        GetClientRect(hwnd, &cr);
+        const int ncx = (wr.right - wr.left) - (cr.right - cr.left);
+        const int ncy = (wr.bottom - wr.top) - (cr.bottom - cr.top);
+        int cw = (r->right - r->left) - ncx;
+        int ch = (r->bottom - r->top) - ncy;
+        if (cw < 1)
+          cw = 1;
+        if (ch < 1)
+          ch = 1;
+
+        if ((long long)cw * SCR_H > (long long)ch * SCR_W)
+        {
+          ch = (int)((long long)cw * SCR_H / SCR_W);
+          if (wParam == WMSZ_TOP || wParam == WMSZ_TOPLEFT || wParam == WMSZ_TOPRIGHT)
+            r->top = r->bottom - (ch + ncy);
+          else
+            r->bottom = r->top + (ch + ncy);
+        }
+        else
+        {
+          cw = (int)((long long)ch * SCR_W / SCR_H);
+          if (wParam == WMSZ_LEFT || wParam == WMSZ_TOPLEFT || wParam == WMSZ_BOTTOMLEFT)
+            r->left = r->right - (cw + ncx);
+          else
+            r->right = r->left + (cw + ncx);
+        }
+        return TRUE;
+      }
+      case WM_SIZE:
+        if (wParam != SIZE_MINIMIZED)
+          presentFrame();
+        return 0;
       case WM_KEYDOWN:
       case WM_SYSKEYDOWN:
       {

@@ -71,7 +71,7 @@ cmake --build build --target all_backends      # every available backend
 | File | Purpose |
 |---|---|
 | `platform.cpp` | `GetTickCount64`/`Sleep`, text-input no-op, threaded timer |
-| `render.cpp` | Win32 window, `WM_KEYDOWN`/`WM_CHAR` input, GDI `StretchDIBits`, WinMM joystick |
+| `render.cpp` | Win32 window, aspect-preserving resize, `WM_SIZE` redraw, `WM_KEYDOWN`/`WM_CHAR` input, GDI `StretchDIBits`, WinMM joystick |
 | `sound.cpp` | WinMM `waveOut` playback thread feeding the OPL emulator |
 | `main.cpp` | `WinMain` entry point |
 
