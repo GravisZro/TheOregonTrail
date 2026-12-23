@@ -51,7 +51,10 @@ CMake targets:
 - `oregontrail_sdl2` — executable linking `ot_pascal_core` + `ot_pascal_sdl2`
 
 The neutral core is identical for both backends; only the platform target
-and executable change.  LTO is enabled by default for the core, backend objects and executables (`-DOT_ENABLE_LTO=OFF` disables it).
+and executable change.  LTO is enabled by default for the core, backend
+objects and executables (`-DOT_ENABLE_LTO=OFF` disables it), and both
+executables are packed with UPX after linking (`-DOT_ENABLE_UPX=OFF`
+disables packing).
 
 Either backend can be disabled at configure time:
 

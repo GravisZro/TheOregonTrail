@@ -128,6 +128,9 @@ optional:
 
 Link-time optimization is enabled by default for the static core, the
 backend objects and executables (`-DOT_ENABLE_LTO=OFF` disables it).
+Executables are also packed with UPX as a post-link step
+(`-DOT_ENABLE_UPX=OFF` disables it); the default GL binary drops from
+about 1.1 MiB to about 412 KiB.
 Python 3 with `capstone` is only needed to regenerate the annotated `re/`
 disassembly; Python 3 with `unicorn` is only needed to re-run `tools/unpack_lzexe.py`.
 

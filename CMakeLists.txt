@@ -26,6 +26,27 @@ function(ot_enable_lto target)
     endif()
 endfunction()
 
+# UPX is applied as a post-link step so the shipped executables are packed.
+option(OT_ENABLE_UPX "Pack executables with UPX" ON)
+set(OT_UPX_AVAILABLE FALSE)
+if(OT_ENABLE_UPX)
+    find_program(UPX_EXECUTABLE upx)
+    if(UPX_EXECUTABLE)
+        set(OT_UPX_AVAILABLE TRUE)
+    else()
+        message(WARNING "UPX requested but not found; executables will not be packed")
+    endif()
+endif()
+
+function(ot_enable_upx target)
+    if(OT_UPX_AVAILABLE)
+        add_custom_command(TARGET ${target} POST_BUILD
+            COMMAND "${UPX_EXECUTABLE}" --best --lzma "$<TARGET_FILE:${target}>"
+            COMMENT "Packing ${target} with UPX"
+            VERBATIM)
+    endif()
+endfunction()
+
 # Platform-neutral Pascal-mirroring game and library code.
 add_library(ot_pascal_core STATIC
     src/pascal.h
@@ -121,6 +142,7 @@ if(SDL2_FOUND)
     target_link_libraries(oregontrail_sdl2 PRIVATE ot_pascal_core ot_pascal_sdl2)
     set_target_properties(oregontrail_sdl2 PROPERTIES EXCLUDE_FROM_ALL TRUE)
     ot_enable_lto(oregontrail_sdl2)
+    ot_enable_upx(oregontrail_sdl2)
     set(OT_SDL2_AVAILABLE TRUE)
 else()
     add_custom_target(oregontrail_sdl2
@@ -159,6 +181,7 @@ if(OT_BUILD_GL)
     add_executable(oregontrail src/platform/gl/main.cpp)
     target_link_libraries(oregontrail PRIVATE ot_pascal_core ot_pascal_gl)
     ot_enable_lto(oregontrail)
+    ot_enable_upx(oregontrail)
 endif()
 
 # CMake reserves the lowercase "all" target for the default build.  The

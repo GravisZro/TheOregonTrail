@@ -53,9 +53,10 @@ CMake enforces this boundary:
 - `oregontrail_sdl2` — links core + SDL2 backend (built on request; not
   part of the default build)
 
-`ot_pascal_core`, the backend object libraries and both
-executables use interprocedural optimization (LTO) when supported; disable
-it with `-DOT_ENABLE_LTO=OFF`.
+`ot_pascal_core`, the backend object libraries and both executables use
+interprocedural optimization (LTO) when supported; disable it with
+`-DOT_ENABLE_LTO=OFF`.  Both executables are packed with UPX after linking
+(`-DOT_ENABLE_UPX=OFF` disables packing).
 
 Build:
 
