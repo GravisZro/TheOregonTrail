@@ -1,696 +1,581 @@
 #include "uriver.h"
-#include "render.h"
-#include "helpers.h"
-#include "uarrival.h"
-#include "utravel.h"
-#include "uui.h"
-#include "ugdata.h"
-#include "game_data.h"
-// URIVER module: core logic (built into ot_core with OT_CORE_ONLY)
-// and UI methods (built into ot_app with OT_APP_ONLY).
-#ifndef OT_APP_ONLY
-// URIVER.PAS — river geometry, crossings (ford/caulk/ferry/guide) and wait.
 
-#  include <algorithm>
+#include "lib/globals.h"
+#include "lib/render.h"
 
-struct UgRiverInfo
+namespace uriver
 {
-  int depthBase;
-  int widthBase;
-  int riskBase;
-  int fordHazard;
-  int extraValue;
-};
 
-// URIVER.RiverInfo (DS:0x32 stride 10 bytes).
-static const UgRiverInfo kUgRiverInfo[4] = {
-  { 1,  600,  3, 0, 3  }, // Kansas River
-  { 1,  220,  2, 1, 2  }, // Big Blue River
-  { 20, 400,  5, 2, 12 }, // Green River
-  { 6,  1000, 7, 2, 9  }, // Snake River
-};
+// ---------------------------------------------------------------------------
+// String constants (URIVER.PAS implementation constants).
+// ---------------------------------------------------------------------------
+static const string CrossSuccess = "You made the crossing successfully.";
+static const string StuckMud = "You become stuck in the mud.  Lose 1 day.";
+static const string MuddyNoStuck = "It was a muddy crossing, but you did not get stuck.";
+static const string RoughNoOverturn = "It was a rough crossing, but you did not overturn.";
+static const string WagonTipped = "The wagon tipped over";
+static const string LostNothing = " but you did not lose anything.";
+static const string LoseSuffix = ".  You lose:";
+static const string SuppliesWet = "Your supplies got wet.  Lose 1 day.";
+static const string TooDeepToFord = "The river is too deep to ford.  You lose:";
+static const string TooShallow = "The river is too shallow";
+static const string ToFloatAcross = "to float across.";
+static const string NoTroubleFloat = "You had no trouble floating the wagon across.";
+static const string TippedFloat = "The wagon tipped over while floating.  You lose:";
+static const string FerryClosed = "The ferry is not operating today because the river is too shallow.";
+static const string FerryOffer1 =
+    "The ferry operator says that he will charge you $5.00 and that you will "
+    "have to wait ";
+static const string FerryDays = " days.  Are you ";
+static const string FerryWilling = "willing to do this? ";
+static const string YesAnswer = "Y";
+static const string FerryNoMoney = "You do not have enough money to pay for the ferry.";
+static const string NoAnswer = "N";
+static const string FerrySafe = "The ferry got your party and wagon safely across.";
+static const string FerryBrokeLoose = "The ferry broke loose from moorings.  You lose:";
+static const string SomeTrouble = "Some trouble in crossing but nothing was lost.";
+static const string GuideOffer1 =
+    "A Shoshoni guide says that he will take your wagon across the river in e"
+    "xchange for ";
+static const string GuideSets = " sets of clothing.\\";
+static const string GuideDontHave = "You don't have ";
+static const string GuideSetsEnd = " sets of clothing.";
+static const string GuideAccept = "Will you accept this\\offer? ";
+static const string GuideNoAnswer = "N";
+static const string GuideHelp = "The Shoshoni guide will help you ";
+static const string FordRiverText = "ford the river.";
+static const string FloatWagonText = "float your wagon across.";
+static const string CampNearRiver = "You camp near the river for a day.";
+static const string FordInfo =
+    "To ford a river means to pull your wagon across a shallow part of the ri"
+    "ver, with the oxen still attached.";
+static const string CaulkInfo =
+    "To caulk the wagon means to seal it so that no water can get in.  The wa"
+    "gon can then be floated across like a boat.";
+static const string FerryInfo =
+    "To use a ferry means to put your wagon on top of a flat boat that belong"
+    "s to someone else.  The owner of the ferry will take your wagon across t"
+    "he river.";
+static const string FloatImageFile = "float.pcc";
+static const string MustCross1 =
+    "You must cross the river in order to continue.  The river at this point "
+    "is currently ";
+static const string FeetAcross = " feet across, and ";
+static const string FeetDeep = " feet deep in the middle.";
+static const string WeatherLabel = "Weather: ";
+static const string RiverWidthLabel = "\\River width: ";
+static const string FeetSlash = " feet\\";
+static const string RiverDepthLabel = "River depth: ";
+static const string YouMayLabel = "You may:\\";
+static const string MenuOptionsStart = "1. attempt to ford the river\\2. caulk the wagon and float it across";
+static const string TakeFerry = "3. take a ferry across";
+static const string HireIndian = "3. hire an Indian to help";
+static const string WaitOption = ". wait to see if conditions improve";
+static const string InfoOption = ". get more information";
+static const string ChoicePrefix = "1-";
 
-int Game::riverWeatherIndex() const
+void RiverCrossing()
 {
-  switch (currentLandmark)
+  Byte Weather;             // bp-1
+  Integer RiverWidth;       // bp-4
+  Real RiverDepth;          // bp-0A
+  Real Danger;              // bp-10
+  String<10> DepthStr;      // bp-1C
+  String<10> WidthStr;      // bp-28
+  String<255> MessageText;  // bp-128
+  String<255> LossText;     // bp-228
+  Byte ChoiceChar;          // bp-229
+  Boolean CanTakeFerry;     // bp-22A
+  Boolean CanHireGuide;     // bp-22B
+  Boolean CrossingDone;     // bp-22C
+  Char CrossingMode;        // bp-22D
+
+  // 0x04420:0x0000 -- calculate the river's depth, width and danger.
+  auto UpdateRiverConditions = [&]()
   {
-    case 1:
-      return 0;
-    case 2:
-      return 1;
-    case 9:
-      return 2;
-    case 12:
-      return 3;
-    default:
-      return -1;
-  }
-}
-
-// URIVER.UpdateRiverConditions (0x04420:0x0000).
-void Game::updateRiverConditions()
-{
-  int wi = riverWeatherIndex();
-  if (wi < 0)
-    return;
-  const UgRiverInfo& info = kUgRiverInfo[wi];
-  Real48 rv = real48FromBytes(rawWeatherA);
-  Real48 depthR = Real48::add(Real48::fromInt(info.depthBase), Real48::mul(Real48::fromDouble(2.0), rv));
-  depthR = Real48::mul(depthR, Real48::fromDouble(10.0));
-  depthR = Real48::add(depthR, Real48::fromDouble(0.5));
-  riverDepth10 = depthR.toIntTrunc();
-  riverDepth = riverDepth10 / 10;
-  riverDepthReal = Real48::div(Real48::fromInt(riverDepth10), Real48::fromInt(10));
-
-  Real48 widthR = Real48::add(Real48::fromInt(info.widthBase), Real48::mul(Real48::fromDouble(15.0), rv));
-  riverWidth = widthR.toIntTrunc();
-
-  riverSpeedReal = Real48::add(Real48::fromInt(info.riskBase), rv);
-}
-
-void Game::resetRiver()
-{
-  riverCrossed = false;
-  riverHasFerry = (currentLandmark == 1 || currentLandmark == 9);
-  riverHasGuide = (currentLandmark == 12);
-  guideClothingCost = 2;
-  int wi = riverWeatherIndex();
-  if (wi >= 0)
-  {
-    updateRiverConditions();
-  }
-  else
-  {
-    riverWidth = 500;
-    riverDepth = 3;
-    riverDepth10 = 30;
-    riverDepthReal = Real48::fromInt(3);
-    riverSpeedReal = Real48::fromInt(1);
-  }
-}
-
-void Game::startRiverIfNeeded()
-{
-  if (currentLandmark == 1 || currentLandmark == 2 || currentLandmark == 9 || currentLandmark == 12)
-  {
-    if (riverCrossed)
-      resetRiver();
-  }
-}
-
-#endif // OT_APP_ONLY
-
-#ifndef OT_CORE_ONLY
-#  include "globals.h"
-
-static std::string riverDepthString(const Game& g)
-{
-  char buf[16];
-  std::snprintf(buf, sizeof(buf), "%d.%d", g.riverDepth10 / 10, g.riverDepth10 % 10);
-  return buf;
-}
-
-void riverIntro()
-{
-  // 0x04420:0x0000 intro page inside the river ornament frame.
-  render::clear(0);
-  ornamentFrame(22, 170);
-  centeredText(0, landmarkDisplayName(game.currentLandmark));
-  centeredText(9, dateString());
-  std::string desc = "You must cross the river in order to continue.  The river at this point is currently " +
-                     std::to_string(game.riverWidth) + " feet across, and " + riverDepthString(game) +
-                     " feet deep in the middle.";
-  render::pascalText(36, 80, otWrapText(desc, 228), 15);
-  waitSpacePrompt(true);
-}
-
-int riverMenu()
-{
-  // 0x04420:0x18bb menu screen (0x1e43 clears the inner content).
-  render::clear(0);
-  ornamentFrame(22, 170);
-  centeredText(0, landmarkDisplayName(game.currentLandmark));
-  centeredText(9, dateString());
-  clearInner(22, 170);
-  std::string status = "Weather: " + Game::weatherName(game.weather) +
-                       "\\River width: " + std::to_string(game.riverWidth) + " feet\\" +
-                       "River depth: " + riverDepthString(game) + " feet\\";
-  render::pascalText(4, 45, status, 15);
-  render::pascalText(4, 79, "You may:", 15);
-  std::vector<std::string> opts;
-  opts.push_back("1. attempt to ford the river");
-  opts.push_back("2. caulk the wagon and float it across");
-  if (game.riverHasFerry)
-    opts.push_back("3. take a ferry across");
-  if (game.riverHasGuide)
-    opts.push_back("3. hire an Indian to help");
-  int waitNum = 3 + (game.riverHasFerry ? 1 : 0) + (game.riverHasGuide ? 1 : 0);
-  opts.push_back(std::to_string(waitNum) + ". wait to see if conditions improve");
-  opts.push_back(std::to_string(waitNum + 1) + ". get more information");
-  for (size_t i = 0; i < opts.size(); ++i)
-    render::pascalText(4, 95 + 9 * (int)i, opts[i], 15);
-  promptAt(4, 152);
-  render::presentReveal();
-  std::string allowed;
-  int maxOpt = waitNum + 1;
-  for (int i = 1; i <= maxOpt; ++i)
-    allowed.push_back((char)('0' + i));
-  std::string in = readMenuInput(4 + 21 * 8, 152, allowed);
-  if (render::quit || in.empty())
-    return -1;
-  return in[0] - '1';
-}
-
-void showRiverInfo()
-{
-  // 0x04420:0x126f: three information pages inside the river ornament frame.
-  const char* pages[3] = {
-    "To ford a river means to pull your wagon across a shallow part of the river, with the oxen still attached.",
-    "To caulk the wagon means to seal it so that no water can get in.  The wagon can then be floated across like a "
-    "boat.",
-    "To use a ferry means to put your wagon on top of a flat boat that belongs to someone else.  The owner of the "
-    "ferry will take your wagon across the river."
+    RiverDepth = Trunc((RiverInfo[Weather].DepthBase + 2.0 * RiverVariation) * 10.0 + 0.5) / 10.0;
+    RiverWidth = static_cast<Integer>(Trunc(RiverInfo[Weather].WidthBase + 15.0 * RiverVariation));
+    Danger = RiverInfo[Weather].RiskBase + RiverVariation;
+    Str(RiverWidth, WidthStr);
+    Str(RiverDepth, DepthStr, 3, 1);
+    if (DepthStr[1] == ' ')
+      Delete(DepthStr, 1, 1);
   };
-  const int ys[3] = { 80, 80, 75 };
-  for (int i = 0; i < 3; ++i)
-  {
-    render::clear(0);
-    ornamentFrame(22, 170);
-    centeredText(0, landmarkDisplayName(game.currentLandmark));
-    centeredText(9, dateString());
-    clearInner(22, 170);
-    render::pascalText(36, ys[i], otWrapText(pages[i], 228), 15);
-    waitSpacePrompt(true);
-    if (render::quit)
-      return;
-  }
-}
 
-std::string riverLossSupplies(const Real48& th)
-{
-  return game.loseSupplies(th);
-}
-
-std::string riverLossOxen(const Real48& th)
-{
-  return game.loseOxen(th);
-}
-
-std::string riverLossDrown(Real48 th)
-{
-  return game.drownPeople(th);
-}
-
-void drawBevelBorder(int A, int B, int C, int D, int borderColor)
-{
-  for (int i = 0; i < 3; ++i)
+  // 0x04420:0x02be -- attempt to ford the river.
+  auto FordRiver = [&](Byte Factor)
   {
-    int xl = A + 3 - i, xr = C - 3 + i;
-    int yt = B + 1 + i, yb = D - 1 - i;
-    render::fillRect(xl, yt, xr - xl + 1, 1, borderColor);
-    render::fillRect(xl, yb, xr - xl + 1, 1, borderColor);
-    render::fillRect(A + 3 - i, B + 1 + i, 1, (D - 1 - i) - (B + 1 + i) + 1, borderColor);
-    render::fillRect(C - 3 + i, B + 1 + i, 1, (D - 1 - i) - (B + 1 + i) + 1, borderColor);
-  }
-  render::fillRect(A + 4, B + 1, 1, D - B - 1, borderColor);
-  render::fillRect(C - 4, B + 1, 1, D - B - 1, borderColor);
-}
-
-void showRiverCrossingAnimation(int method, const std::string& msg, const std::string& lossList, bool damage)
-{
-  (void)damage;
-  const int fillColor = 0x85;
-  const int lineColor = 0xC7;
-  render::clear(0);
-  drawBevelBorder(0x50, 0x19, 0xF0, 0x96, 3);
-  int x1 = 0x50, y1 = 0x19, x2 = 0xF0, y2 = 0x96;
-  x2 -= 5;
-  y2 -= 4;
-  render::fillRect(x1 + 5, y1 + 4, x2 - (x1 + 5) + 1, y2 - (y1 + 4) + 1, fillColor);
-  x1 = x2 - 0x68;
-  y1 = y2;
-  y2 = y2 - 0x34;
-  int curX = x1, curY = y2;
-  for (int i = 0; i <= 0x33; ++i)
-  {
-    curX += 2;
-    curY += 1;
-    render::line(curX, y1, x2, curY, lineColor);
-    render::pixel(curX - 1, y1, lineColor);
-  }
-  static const int kRect[4][4] = {
-    { 92, 4, 76, 42 },
-    { 168, 4, 56, 38 },
-    { 4, 5, 80, 51 },
-    { 8, 71, 64, 30 },
-  };
-  const int destX[3] = { 0x7E, 0x7E, 0x7C };
-  if (method >= 0 && method < 3)
-  {
-    if (auto* fl = assets.image("FLOAT"))
-      render::drawSprite(fl, kRect[method][0], kRect[method][1], kRect[method][2] + 1,
-                         kRect[method][3] + 1, destX[method], 0x6E - kRect[method][3], false);
-  }
-  render::animationDelay(1000);
-  for (int i = 0; i <= 0x33; ++i)
-  {
-    x1 += 2;
-    y2 += 1;
-    render::line(x1, y1, x2, y2, fillColor);
-    render::pixel(x1 - 1, y1, fillColor);
-    render::animationDelay(50);
-  }
-  int delayTime = (game.riverWidth - 0x96) * 4;
-  if (!lossList.empty())
-  {
-    if (delayTime > 0)
-      delayTime = game.rngInt(delayTime);
-    else
-      delayTime = 0;
-  }
-  render::animationDelay(delayTime);
-  if (lossList.empty())
-  {
-    x1 = 0x55;
-    y1 = 0x1D;
-    x2 = x1;
-    y2 = y1;
-    render::pixel(x1, y1, lineColor);
-    for (int i = 0; i <= 0x39; ++i)
+    CrossingMode = '\0';
+    CrossingDone = true;
+    MessageText = CrossSuccess;
+    if (RiverDepth >= 2.5)
+      goto DeepFord;
+    switch (RiverInfo[Weather].ForDHazard)
     {
-      x2 += 2;
-      y1 += 1;
-      render::pixel(x2 - 1, y2, lineColor);
-      render::line(x1, y1, x2, y2, lineColor);
+      case 0:
+        goto FordDone;
+      case 1:
+      {
+        if (game.rngReal().toDouble() < 0.4 / Factor)
+        {
+          MessageText = StuckMud;
+          uui::AddDay(0);
+        }
+        else
+          MessageText = MuddyNoStuck;
+        goto FordDone;
+      }
+      case 2:
+      {
+        MessageText = RoughNoOverturn;
+        if (game.rngReal().toDouble() < 0.16 / Factor)
+        {
+          MessageText = WagonTipped;
+          LossText = uui::LoseSupplies(game.rngReal().toDouble() * 0.3 + 0.1);
+          if (Length(LossText) == 0)
+            MessageText = MessageText + " but you did not lose anything.";
+          else
+            MessageText = MessageText + ".  You lose:";
+        }
+        goto FordDone;
+      }
+    }
+
+  DeepFord:
+    if (RiverDepth < 3.0)
+    {
+      MessageText = SuppliesWet;
+      uui::AddDay(0);
+    }
+    else
+    {
+      LossText = uui::LoseSupplies(RiverDepth / (Factor * 10)) +
+                 uui::LoseOxen((RiverDepth - 1.0) / (Factor * 10)) +
+                 uui::DrownPeople((RiverDepth - 2.5) / (Factor * 10));
+      if (Length(LossText) > 0)
+        MessageText = TooDeepToFord;
+    }
+  FordDone:;
+  };
+
+  // 0x04420:0x0695 -- caulk the wagon and float it across.
+  auto FloatRiver = [&](Byte Factor)
+  {
+    Real TipProbability;
+    if (RiverDepth < 1.5)
+    {
+      uui::HideCursor();
+      uui::CenteredText(TooShallow, 0xA0, 0x5A);
+      uui::CenteredText(ToFloatAcross, 0xA0, 0x63);
+      uui::WaitSpace();
+      return;
+    }
+
+    uui::AddDay(0);
+    CrossingMode = '\1';
+    CrossingDone = true;
+    MessageText = NoTroubleFloat;
+    if (RiverDepth > 2.5)
+      TipProbability = Danger / (Factor * 20);
+    else
+      TipProbability = 0.0;
+
+    if (game.rngReal().toDouble() < TipProbability)
+      LossText = uui::LoseSupplies((0.4 + Danger) / (Factor * 20)) +
+                 uui::DrownPeople((RiverDepth - 3.0) / (Factor * 15));
+
+    if (Length(LossText) > 0)
+      MessageText = TippedFloat;
+  };
+
+  // 0x04420:0x09ef -- take the ferry across.
+  auto FerryRiver = [&]()
+  {
+    Integer WaitDays;
+    Integer WaitIndex;
+    Real Risk;
+    if (RiverDepth < 2.5)
+    {
+      uui::HideCursor();
+      uui::PascalText(ScreenMargin, 0x50, uui::WrapText(0xC8, FerryClosed));
+      uui::WaitSpace();
+      return;
+    }
+
+    WaitDays = static_cast<Integer>(uui::RandomInt(5) + 2);
+    Str(WaitDays, Answer);
+    MessageText = uui::WrapText(0xEB, FerryOffer1 + Answer + FerryDays + FerryWilling);
+    uui::HideCursor();
+    uui::PascalText(ScreenMargin + 8, 0x4C, MessageText);
+    crt::GotoXY(0x0C, 0x0F);
+    uui::ReadLine(Answer);
+    if (QuitRequested != 0)
+      return;
+
+    if (Answer == YesAnswer)
+    {
+      if (Money < 5.0)
+      {
+        uui::HideCursor();
+        uui::PascalText(ScreenMargin, 0x46, uui::WrapText(0xDC, FerryNoMoney));
+        uui::WaitSpace();
+        return;
+      }
+    }
+    if (Answer == NoAnswer)
+      return;
+
+    CrossingDone = true;
+    CrossingMode = '\2';
+    Money = Money - 5.0;
+
+    WaitIndex = 0;
+    while ((WaitIndex < WaitDays) && (WaitAbortFlag == 0))
+    {
+      render::animationDelay(500);
+      uui::AddDay(0);
+      uui::ClearRegion(0, 9, 0x13F, 0x13);
+      uui::CenteredText(uui::GetDateString(), 0xA0, 9);
+      render::present();
+      WaitIndex = WaitIndex + 1;
+    }
+
+    UpdateRiverConditions();
+
+    Risk = 0.0;
+    if (Danger > 5.0)
+      Risk = 0.05;
+    if (Danger > 10.0)
+      Risk = 0.1;
+
+    if (game.rngReal().toDouble() >= Risk)
+      MessageText = FerrySafe;
+    else
+    {
+      LossText = uui::LoseSupplies(0.8) + uui::LoseOxen(0.5) + uui::DrownPeople(0.2);
+      if (Length(LossText) > 0)
+        MessageText = FerryBrokeLoose;
+      else
+        MessageText = SomeTrouble;
+    }
+  };
+
+  // 0x04420:0x0e2c -- hire a Shoshoni guide.
+  auto HireGuide = [&]()
+  {
+    Integer NeededClothes;
+    NeededClothes = static_cast<Integer>(uui::RandomInt(2) + 2);
+    Str(NeededClothes, Answer);
+    MessageText = uui::WrapText(0xEB, GuideOffer1 + Answer + GuideSets);
+    uui::HideCursor();
+    uui::PascalText(ScreenMargin + 4, 0x4A, MessageText);
+
+    if (ClothingCount < NeededClothes)
+    {
+      uui::PascalText(CursorX, CursorY, uui::WrapText(0xEB, GuideDontHave + Answer + GuideSetsEnd));
+      uui::WaitSpace();
+      return;
+    }
+
+    uui::PascalText(CursorX, CursorY, GuideAccept);
+    crt::GotoXY(0x0D, 0x11);
+    uui::ReadLine(Answer);
+    if (QuitRequested != 0)
+      return;
+    if (Answer == GuideNoAnswer)
+      return;
+
+    ClothingCount = static_cast<Byte>(ClothingCount - NeededClothes);
+    MessageText = GuideHelp;
+    if (RiverDepth < 2.5)
+      MessageText = MessageText + FordRiverText;
+    else
+      MessageText = MessageText + FloatWagonText;
+
+    uui::HideCursor();
+    uui::PascalText(ScreenMargin, 0x46, uui::WrapText(0xEB, MessageText));
+    uui::WaitSpace();
+    if (QuitRequested != 0)
+      return;
+
+    if (RiverDepth < 2.5)
+      FordRiver(5);
+    else
+      FloatRiver(5);
+  };
+
+  // 0x04420:0x1090 -- wait/camp near the river for a day.
+  auto WaitAtRiver = [&]()
+  {
+    uui::CenteredText(CampNearRiver, 0xA0, 0x64);
+    uui::WaitSpace();
+    uui::AddDay(0);
+    uui::ClearRegion(0, 9, 0x13F, 0x11);
+    uui::CenteredText(uui::GetDateString(), 0xA0, 9);
+    UpdateRiverConditions();
+  };
+
+  // 0x04420:0x126f -- ford, caulk and ferry information pages.
+  auto ShowRiverInformation = [&]()
+  {
+    uui::HideCursor();
+    uui::PascalText(ScreenMargin, 0x50, uui::WrapText(0xE4, FordInfo));
+    uui::WaitSpace();
+    if (QuitRequested != 0)
+      return;
+
+    uui::HideCursor();
+    uui::PascalText(ScreenMargin, 0x50, uui::WrapText(0xE4, CaulkInfo));
+    uui::WaitSpace();
+    if (QuitRequested != 0)
+      return;
+
+    uui::HideCursor();
+    uui::PascalText(ScreenMargin, 0x4B, uui::WrapText(0xE4, FerryInfo));
+    uui::WaitSpace();
+  };
+
+  // 0x04420:0x1321 -- draw the crossing animation and result text.
+  auto PlayCrossingAnimation = [&]()
+  {
+    Word LineCount;
+    Word X1, X2, Y1, Y2;
+    Word CurX, CurY;
+    Word I;
+    Word SpareWord;  // reserved local word in original frame
+    Word DelayTime;
+    Pointer AnimImage;
+    Word FillColor, LineColor;
+    (void)SpareWord;
+    if (GraphicsColourFlag != 0)
+    {
+      FillColor = 0x85;
+      LineColor = 0xC7;
+    }
+    else
+    {
+      FillColor = 1;
+      LineColor = 0;
+    }
+
+    uimage::LoadImage(FloatImageFile, AnimImage);
+    graph::ClearDevice();
+
+    X1 = 0x50;
+    Y1 = 0x19;
+    X2 = 0xF0;
+    Y2 = 0x96;
+    uui::DrawRiverShape(X1, Y1, X2, Y2, 3);
+    X2 = static_cast<Word>(X2 - 5);
+    Y2 = static_cast<Word>(Y2 - 4);
+    graph::SetFillStyle(1, FillColor);
+    graph::Bar(X1 + 5, Y1 + 4, X2, Y2);
+    X1 = static_cast<Word>(X2 - 0x68);
+    Y1 = Y2;
+    Y2 = static_cast<Word>(Y2 - 0x34);
+    graph::SetColor(LineColor);
+    CurX = X1;
+    CurY = Y2;
+    for (I = 0; I <= 0x33; ++I)
+    {
+      CurX = CurX + 2;
+      CurY = CurY + 1;
+      graph::Line(CurX, Y1, X2, CurY);
+      graph::PutPixel(CurX - 1, Y1, LineColor);
+    }
+
+    switch (CrossingMode)
+    {
+      case '\0':
+        uimage::DrawImage(AnimImage, AnimRects[0], 0x7E, 0x6E - AnimRects[0].D);
+        break;
+      case '\1':
+        uimage::DrawImage(AnimImage, AnimRects[1], 0x7E, 0x6E - AnimRects[1].D);
+        break;
+      case '\2':
+        uimage::DrawImage(AnimImage, AnimRects[2], 0x7C, 0x6E - AnimRects[2].D);
+        break;
+    }
+
+    render::animationDelay(1000);
+    graph::SetColor(FillColor);
+    for (I = 0; I <= 0x33; ++I)
+    {
+      X1 = X1 + 2;
+      Y2 = Y2 + 1;
+      graph::Line(X1, Y1, X2, Y2);
+      graph::PutPixel(X1 - 1, Y1, FillColor);
       render::animationDelay(50);
     }
-  }
-  if (!lossList.empty())
-  {
-    if (method == 1 || method == 2)
+
+    DelayTime = static_cast<Word>((RiverWidth - 0x96) * 4);
+    if (Length(LossText) > 0)
+      DelayTime = static_cast<Word>(uui::RandomInt(DelayTime));
+    render::animationDelay(DelayTime);
+
+    if (Length(LossText) == 0)
     {
-      render::fillRect(0x5A, 0x23, 0xE6 - 0x5A + 1, 0x8C - 0x23 + 1, fillColor);
-      if (auto* fl = assets.image("FLOAT"))
-        render::drawSprite(fl, kRect[3][0], kRect[3][1], kRect[3][2] + 1, kRect[3][3] + 1,
-                           0x7E, 0x6E - kRect[3][3], false);
-      lossAnimation();
+      X1 = 0x55;
+      Y1 = 0x1D;
+      X2 = X1;
+      Y2 = Y1;
+      graph::SetColor(LineColor);
+      graph::PutPixel(X1, Y1, LineColor);
+      for (I = 0; I <= 0x39; ++I)
+      {
+        X2 = X2 + 2;
+        Y1 = Y1 + 1;
+        graph::PutPixel(X2 - 1, Y2, LineColor);
+        graph::Line(X1, Y1, X2, Y2);
+        render::animationDelay(50);
+      }
     }
+
+    if (Length(LossText) > 0)
+    {
+      if ((CrossingMode == '\2') || (CrossingMode == '\1'))
+      {
+        graph::SetFillStyle(1, FillColor);
+        graph::Bar(0x5A, 0x23, 0xE6, 0x8C);
+        uimage::DrawImage(AnimImage, AnimRects[3], 0x7E, 0x6E - AnimRects[3].D);
+        uui::LossAnimation();
+      }
+      else
+      {
+        X1 = 0x6E;
+        Y1 = 0x5F;
+        X2 = 0xC8;
+        Y2 = 0x78;
+        for (I = 0; I <= 0x16; ++I)
+        {
+          Y1 = Y1 - 1;
+          Y2 = Y2 - 1;
+          graph::SetColor(FillColor);
+          graph::Line(X1, Y1, X2, Y2);
+          render::animationDelay(0x3C);
+        }
+      }
+    }
+
+    render::animationDelay(0x2BC);
+
+    MessageText = uui::WrapText(0xC8, MessageText);
+    LineCount = static_cast<Word>(uui::CountLines(MessageText) + 1);
+    if (Length(LossText) > 0)
+      LineCount = static_cast<Word>(LineCount + uui::CountLines(LossText));
+    uui::DrawResultPanel(0x32, static_cast<Word>(0x43 - LineCount), 0x10E,
+                         static_cast<Word>(LineCount * 8 + 0x4E));
+    uui::PascalText(CursorX, CursorY, MessageText);
+    if (Length(LossText) > 0)
+      uui::PascalText(static_cast<Word>(CursorX + 0x18), CursorY, LossText);
+    uui::WaitSpace();
+    uui::RestorePalette();
+    uimage::FreeImage(AnimImage);
+    if (QuitRequested != 0)
+      return;
+    render::animationDelay(0x384);
+  };
+
+  graph::ClearDevice();
+  uui::InitScreen(0x16, HeaderTop);
+  uui::CenteredText(uui::GetLocationName(static_cast<Byte>(CurrentLandmark)), 0xA0, 0);
+  uui::CenteredText(uui::GetDateString(), 0xA0, 9);
+
+  switch (CurrentLandmark)
+  {
+    case 1:
+      Weather = 0;
+      break;
+    case 2:
+      Weather = 1;
+      break;
+    case 9:
+      Weather = 2;
+      break;
+    case 12:
+      Weather = 3;
+      break;
+  }
+
+  CanTakeFerry = (Weather == 0) || (Weather == 2);
+  CanHireGuide = Weather == 3;
+
+  UpdateRiverConditions();
+
+  MessageText = MustCross1 + string(WidthStr) + FeetAcross + string(DepthStr) + FeetDeep;
+  uui::PascalText(ScreenMargin, 0x50, uui::WrapText(0xE4, MessageText));
+  uui::WaitSpace();
+  if (QuitRequested != 0)
+    return;
+
+  CrossingDone = false;
+  MessageText = "";
+  LossText = "";
+  DrownedCount = 0;
+
+  while (!CrossingDone)
+  {
+    uui::HideCursor();
+    uui::PascalText(4, 0x2D, string("Weather: ") + string(uui::WeatherName()) + "\\River width: " +
+                                      string(WidthStr) + " feet\\" + "River depth: " + string(DepthStr) +
+                                      " feet\\");
+    uui::PascalText(4, CursorY - 2, YouMayLabel);
+    uui::PascalText(4, CursorY - 2, MenuOptionsStart);
+    if (CanTakeFerry)
+      uui::PascalText(4, CursorY, TakeFerry);
+    if (CanHireGuide)
+      uui::PascalText(4, CursorY, HireIndian);
+    if (CanTakeFerry || CanHireGuide)
+      ChoiceChar = Ord('4');
     else
-    {
-      x1 = 0x6E;
-      y1 = 0x5F;
-      x2 = 0xC8;
-      y2 = 0x78;
-      for (int i = 0; i <= 0x16; ++i)
-      {
-        y1 -= 1;
-        y2 -= 1;
-        render::line(x1, y1, x2, y2, fillColor);
-        render::animationDelay(0x3C);
-      }
-    }
-  }
-  render::animationDelay(0x2BC);
-  std::string wrapped = otWrapText(msg, 200);
-  auto countLines = [](const std::string& t)
-  {
-    int n = 1;
-    for (char c : t)
-      if (c == '\\')
-        ++n;
-    if (!t.empty() && t.back() == '\\')
-      --n;
-    if (n < 1)
-      n = 1;
-    return n;
-  };
-  int lines = countLines(wrapped);
-  if (!lossList.empty())
-    lines += countLines(lossList);
-  int px1 = 50, py1 = 67 - lines, px2 = 270, py2 = 78 + 8 * lines;
-  render::popupOpen(px1, py1, px2, py2, 3);
-  int ex = 0, ey = 0;
-  int afterY = render::pascalTextEx(px1 + 13, py1 + 7, wrapped, 15, &ex, &ey);
-  if (!lossList.empty())
-    render::pascalText(px1 + 13 + 24, afterY, lossList, 15);
-  render::present();
-  waitSpacePrompt();
-  if (render::quit)
-  {
-    render::popupClose();
-    return;
-  }
-  render::popupClose();
-  render::present();
-  render::animationDelay(0x384);
-}
-
-void handleRiver()
-{
-  // 0x04420:0x0000 RiverCrossing.
-  game.drownedCount = 0;
-  game.startRiverIfNeeded();
-  riverIntro();
-  if (render::quit)
-    return;
-
-  std::string crossingMsg;
-  std::string crossingLoss;
-  int crossingMethod = -1;
-  bool crossingDamage = false;
-  bool crossingDone = false;
-
-  auto updateRiver = [&]()
-  {
-    game.updateRiverConditions();
-  };
-
-  auto ford = [&](int factor, std::string& msg, std::string& loss)
-  {
-    crossingMethod = 0;
-    crossingDone = true;
-    game.riverCrossed = true;
-    crossingDamage = false;
-    msg = "You made the crossing successfully.";
-    loss.clear();
-    Real48 depth = game.riverDepthReal;
-    auto cmp = [](const Real48& a, double b)
-    {
-      return Real48::compare(a, Real48::fromDouble(b));
-    };
-    if (cmp(depth, 2.5) >= 0)
-    {
-      if (cmp(depth, 3.0) < 0)
-      {
-        msg = "Your supplies got wet.  Lose 1 day.";
-        game.dailyUpdate(0);
-        showPendingMessages();
-      }
-      else
-      {
-        Real48 denom = Real48::fromInt(factor * 10);
-        std::string l1 = riverLossSupplies(Real48::div(depth, denom));
-        std::string l2 = riverLossOxen(Real48::div(Real48::sub(depth, Real48::fromInt(1)), denom));
-        std::string l3 = riverLossDrown(Real48::div(Real48::sub(depth, Real48::fromDouble(2.5)), denom));
-        loss = l1 + l2 + l3;
-        if (!loss.empty())
-        {
-          msg = "The river is too deep to ford.  You lose:";
-          crossingDamage = true;
-        }
-      }
+      ChoiceChar = Ord('3');
+    uui::PascalText(4, CursorY, string(Chr(ChoiceChar)) + WaitOption);
+    ChoiceChar = static_cast<Byte>(ChoiceChar + 1);
+    uui::PascalText(4, CursorY, string(Chr(ChoiceChar)) + InfoOption);
+    uui::PascalText(4, 0x98, LocationPrompt);
+    crt::GotoXY(0x16, 0x14);
+    uui::ReadChoice(1, 1, ChoicePrefix + Chr(ChoiceChar), Answer);
+    uui::HideCursor();
+    if (QuitRequested != 0)
       return;
-    }
-    int wi = (game.currentLandmark == 1)    ? 0
-             : (game.currentLandmark == 2)  ? 1
-             : (game.currentLandmark == 9)  ? 2
-             : (game.currentLandmark == 12) ? 3
-                                            : 0;
-    int hazard = wi == 1 ? 1 : (wi == 2 ? 2 : (wi == 3 ? 2 : 0));
-    if (hazard == 0)
-      return;
-    if (hazard == 1)
-    {
-      if (Real48::compare(game.rngReal(), Real48::div(Real48::fromDouble(0.4), Real48::fromInt(factor))) < 0)
-      {
-        msg = "You become stuck in the mud.  Lose 1 day.";
-        game.dailyUpdate(0);
-        showPendingMessages();
-      }
-      else
-      {
-        msg = "It was a muddy crossing, but you did not get stuck.";
-      }
-      return;
-    }
-    msg = "It was a rough crossing, but you did not overturn.";
-    if (Real48::compare(game.rngReal(), Real48::div(Real48::fromDouble(0.16), Real48::fromInt(factor))) < 0)
-    {
-      msg = "The wagon tipped over";
-      Real48 frac = Real48::add(Real48::mul(game.rngReal(), Real48::fromDouble(0.3)), Real48::fromDouble(0.1));
-      loss = riverLossSupplies(frac);
-      if (loss.empty())
-        msg += " but you did not lose anything.";
-      else
-        msg += ".  You lose:";
-    }
-  };
 
-  auto flt = [&](int factor, std::string& msg, std::string& loss)
-  {
-    Real48 depth = game.riverDepthReal;
-    auto cmp = [](const Real48& a, double b)
+    MenuChoice = static_cast<Word>(uui::ParseChoice(Answer));
+    switch (MenuChoice)
     {
-      return Real48::compare(a, Real48::fromDouble(b));
-    };
-    if (cmp(depth, 1.5) < 0)
-      return false;
-    game.dailyUpdate(0);
-    showPendingMessages();
-    crossingMethod = 1;
-    crossingDone = true;
-    game.riverCrossed = true;
-    crossingDamage = false;
-    msg = "You had no trouble floating the wagon across.";
-    loss.clear();
-    Real48 tip = Real48::zero();
-    if (cmp(depth, 2.5) > 0)
-    {
-      Real48 denom = Real48::fromInt(factor * 20);
-      tip = Real48::div(game.riverSpeedReal, denom);
-    }
-    if (Real48::compare(game.rngReal(), tip) < 0)
-    {
-      Real48 denom1 = Real48::fromInt(factor * 20);
-      Real48 denom2 = Real48::fromInt(factor * 15);
-      std::string l1 =
-          riverLossSupplies(Real48::div(Real48::add(Real48::fromDouble(0.4), game.riverSpeedReal), denom1));
-      std::string l2 = riverLossDrown(Real48::div(Real48::sub(depth, Real48::fromInt(3)), denom2));
-      loss = l1 + l2;
-    }
-    if (!loss.empty())
-      msg = "The wagon tipped over while floating.  You lose:";
-    return true;
-  };
-
-  while (!crossingDone && !game.gameOver && !render::quit)
-  {
-    int choice = riverMenu();
-    if (render::quit)
-      return;
-    if (choice < 0)
-      continue;
-    // 0x04420:0x18bb loop calls UUI.HideCursor after ReadChoice.
-    clearInner(22, 170);
-    int menu = choice + 1;
-    if (menu == 1)
-    {
-      ford(1, crossingMsg, crossingLoss);
-    }
-    else if (menu == 2)
-    {
-      if (Real48::compare(game.riverDepthReal, Real48::fromDouble(1.5)) < 0)
+      case 1:
+        FordRiver(1);
+        break;
+      case 2:
+        FloatRiver(1);
+        break;
+      case 3:
       {
-        clearInner(22, 170);
-        centeredText(90, "The river is too shallow", 15);
-        centeredText(99, "to float across.", 15);
-        render::present();
-        waitSpacePrompt();
-        if (render::quit)
-          return;
+        if (CanTakeFerry)
+          FerryRiver();
+        if (CanHireGuide)
+          HireGuide();
+        if ((!CanTakeFerry) && (!CanHireGuide))
+          WaitAtRiver();
+        break;
       }
-      else
-      {
-        flt(1, crossingMsg, crossingLoss);
-      }
-    }
-    else if (menu == 3 && game.riverHasFerry)
-    {
-      // 0x04420:0x09ef FerryRiver.
-      if (Real48::compare(game.riverDepthReal, Real48::fromDouble(2.5)) < 0)
-      {
-        clearInner(22, 170);
-        render::pascalText(36, 80,
-                           otWrapText("The ferry is not operating today because the river is too shallow.", 200), 15);
-        waitSpacePrompt();
-        if (render::quit)
-          return;
-        continue;
-      }
-      int days = game.rngInt(5) + 2;
-      std::string msg = "The ferry operator says that he will charge you $5.00 and that you will have to wait " +
-                        std::to_string(days) + " days.  Are you willing to do this? ";
-      clearInner(22, 170);
-      int ex = 0, ey = 0;
-      render::pascalTextEx(44, 76, otWrapText(msg, 235), 15, &ex, &ey);
-      render::present();
-      char ans = 0;
-      while (true)
-      {
-        std::string in = readMenuInput(ex, ey, "YESNOyesno", false, 3, 1);
-        if (render::quit || in.empty())
-          break;
-        char c = in[0];
-        if (c == 'Y' || c == 'y')
-        {
-          ans = 'Y';
-          break;
-        }
-        if (c == 'N' || c == 'n')
-        {
-          ans = 'N';
-          break;
-        }
-        render::fillRect(ex, ey, 3 * 8 + 9, 8, 0);
-        render::present();
-      }
-      if (render::quit)
-        return;
-      if (ans == 'N')
-        continue;
-      if (ans != 'Y')
-        continue;
-      if (game.cashCents < 500)
-      {
-        clearInner(22, 170);
-        render::pascalText(36, 70, otWrapText("You do not have enough money to pay for the ferry.", 220), 15);
-        waitSpacePrompt();
-        if (render::quit)
-          return;
-        continue;
-      }
-      crossingDone = true;
-      crossingMethod = 2;
-      game.cashCents -= 500;
-      for (int i = 0; i < days; ++i)
-      {
-        if (render::quit)
-          break;
-        render::animationDelay(500);
-        game.dailyUpdate(0);
-        showPendingMessages();
-        render::fillRect(0, 9, SCR_W, 11, 0);
-        centeredText(9, dateString());
-        render::present();
-      }
-      updateRiver();
-      Real48 risk = Real48::zero();
-      if (Real48::compare(game.riverSpeedReal, Real48::fromInt(5)) > 0)
-        risk = Real48::fromDouble(0.05);
-      if (Real48::compare(game.riverSpeedReal, Real48::fromInt(10)) > 0)
-        risk = Real48::fromDouble(0.1);
-      if (Real48::compare(game.rngReal(), risk) >= 0)
-      {
-        crossingMsg = "The ferry got your party and wagon safely across.";
-        crossingLoss.clear();
-      }
-      else
-      {
-        std::string l1 = riverLossSupplies(Real48::fromDouble(0.8));
-        std::string l2 = riverLossOxen(Real48::fromDouble(0.5));
-        std::string l3 = riverLossDrown(Real48::fromDouble(0.2));
-        crossingLoss = l1 + l2 + l3;
-        if (!crossingLoss.empty())
-          crossingMsg = "The ferry broke loose from moorings.  You lose:";
+      case 4:
+        if (CanTakeFerry || CanHireGuide)
+          WaitAtRiver();
         else
-          crossingMsg = "Some trouble in crossing but nothing was lost.";
-      }
-      game.riverCrossed = true;
-      break;
+          ShowRiverInformation();
+        break;
+      case 5:
+        ShowRiverInformation();
+        break;
     }
-    else if (menu == 3 && game.riverHasGuide)
-    {
-      // 0x04420:0x0e2c HireGuide.
-      int cost = game.rngInt(2) + 2;
-      clearInner(22, 170);
-      std::string msg = "A Shoshoni guide says that he will take your wagon across the river in exchange for " +
-                        std::to_string(cost) + " sets of clothing.\\";
-      int ex = 0, ey = 0;
-      int afterY = render::pascalTextEx(40, 74, otWrapText(msg, 235), 15, &ex, &ey);
-      if (game.clothing < cost)
-      {
-        std::string noMsg = "You don't have " + std::to_string(cost) + " sets of clothing.";
-        render::pascalText(40, afterY, otWrapText(noMsg, 235), 15);
-        render::present();
-        waitSpacePrompt();
-        if (render::quit)
-          return;
-        continue;
-      }
-      int ax = 0, ay = 0;
-      render::pascalTextEx(40, afterY, "Will you accept this\\offer? ", 15, &ax, &ay);
-      render::present();
-      bool accepted = false;
-      while (true)
-      {
-        std::string in = readMenuInput(ax, ay, "YESNOyesno", false, 3, 1);
-        if (render::quit || in.empty())
-          break;
-        char c = in[0];
-        if (c == 'Y' || c == 'y')
-        {
-          accepted = true;
-          break;
-        }
-        if (c == 'N' || c == 'n')
-          break;
-        render::fillRect(ax, ay, 3 * 8 + 9, 8, 0);
-        render::present();
-      }
-      if (render::quit)
-        return;
-      if (!accepted)
-        continue;
-      game.clothing -= cost;
-      bool shallow = Real48::compare(game.riverDepthReal, Real48::fromDouble(2.5)) < 0;
-      std::string help =
-          std::string("The Shoshoni guide will help you ") + (shallow ? "ford the river." : "float your wagon across.");
-      clearInner(22, 170);
-      render::pascalText(36, 70, otWrapText(help, 235), 15);
-      render::present();
-      waitSpacePrompt();
-      if (render::quit)
-        return;
-      if (shallow)
-        ford(5, crossingMsg, crossingLoss);
-      else
-        flt(5, crossingMsg, crossingLoss);
-      break;
-    }
-    else if (menu == riverMenuOptionsWaitIndex() + 1)
-    {
-      // 0x04420:0x1090 WaitAtRiver.
-      centeredText(100, "You camp near the river for a day.", 15);
-      render::present();
-      waitSpacePrompt();
-      if (render::quit)
-        return;
-      game.dailyUpdate(0);
-      showPendingMessages();
-      render::fillRect(0, 9, SCR_W, 9, 0);
-      centeredText(9, dateString());
-      updateRiver();
-      render::present();
-    }
-    else
-    {
-      showRiverInfo();
-    }
+
+    if (QuitRequested != 0)
+      return;
   }
-  if (game.riverCrossed && !render::quit && crossingMethod >= 0)
-  {
-    showRiverCrossingAnimation(crossingMethod, crossingMsg, crossingLoss, crossingDamage);
-  }
+
+  PlayCrossingAnimation();
+  TravelProgressFlag = 1;
+  TravelEventFlag = 0;
 }
 
-int riverMenuOptionsWaitIndex()
-{
-  int idx = 2;
-  if (game.riverHasFerry)
-    ++idx;
-  if (game.riverHasGuide)
-    ++idx;
-  return idx;
-}
-
-#endif // OT_CORE_ONLY
+} // namespace uriver

@@ -1,7 +1,7 @@
 # Non-library port audit
 
 Scope: every non-library Pascal module in `pascal/v2.0/` and its C++
-translation in `src/pascal/`.
+translation in `src/`.
 
 Tools:
 

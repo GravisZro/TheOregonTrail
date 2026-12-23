@@ -1,2394 +1,1356 @@
 #include "uarrival.h"
-#include "render.h"
-#include "helpers.h"
-#include <cstring>
-#include "ugdata.h"
-#include "uhunt.h"
-#include "utravel.h"
-#include "uui.h"
-#include "game_data.h"
-// UARRIVAL module: core logic (built into ot_core with OT_CORE_ONLY)
-// and UI methods (built into ot_app with OT_APP_ONLY).
-#ifndef OT_APP_ONLY
-#  include "uarrival.h"
-#  include "helpers.h"
 
-#  include <algorithm>
+#include <cstdlib>
+#include <fstream>
+#include <string>
+
+#include "lib/game.h"
+#include "lib/globals.h"
+#include "lib/pascal_file.h"
+#include "lib/render.h"
 
 namespace uarrival
 {
 
-  static const char* const kSingular[7] = { "ox", "set", "box", "wheel", "axle", "tongue", "pound" };
-  static const char* const kUnitSuffix[7] = { "en", "s", "es", "s", "s", "s", "s" };
-  static const char* const kWagonPartName[3] = { "wagon wheels", "wagon axles", "wagon tongues" };
-
-  // UARRIVAL.PAS: BasePrices: array[0..6] of Real.
-  static const double kBasePriceDollars[7] = { 20.0, 10.0, 2.0, 10.0, 10.0, 10.0, 0.2 };
-
-  static bool validItem(int item)
-  {
-    return item >= 0 && item <= 6;
-  }
-
-  static int inventoryItem(const Inventory& inv, int item)
-  {
-    switch (item)
-    {
-      case Oxen:
-        return inv.oxen;
-      case Clothing:
-        return inv.clothing;
-      case Ammunition:
-        return inv.bullets;
-      case Wheels:
-        return inv.wheels;
-      case Axles:
-        return inv.axles;
-      case Tongues:
-        return inv.tongues;
-      case Food:
-        return inv.food;
-      default:
-        return 0;
-    }
-  }
-
-  static void setInventoryItem(Inventory& inv, int item, int value)
-  {
-    switch (item)
-    {
-      case Oxen:
-        inv.oxen = value;
-        break;
-      case Clothing:
-        inv.clothing = value;
-        break;
-      case Ammunition:
-        inv.bullets = value;
-        break;
-      case Wheels:
-        inv.wheels = value;
-        break;
-      case Axles:
-        inv.axles = value;
-        break;
-      case Tongues:
-        inv.tongues = value;
-        break;
-      case Food:
-        inv.food = value;
-        break;
-      default:
-        break;
-    }
-  }
-
-  static bool exceedsReal(int have, int add, int limit)
-  {
-    Real48 sum = Real48::add(Real48::fromInt(have), Real48::fromInt(add));
-    return Real48::compare(sum, Real48::fromInt(limit)) > 0;
-  }
-
-  static std::string truncatePascal(const std::string& s, size_t maxLen)
-  {
-    return s.size() > maxLen ? s.substr(0, maxLen) : s;
-  }
-
-  // ---------------------------------------------------------------------------
-  // FortStore / ValidatePurchase
-  // ---------------------------------------------------------------------------
-
-  Real48 basePriceReal(int item)
-  {
-    if (!validItem(item))
-      return Real48::zero();
-    return Real48::fromDouble(kBasePriceDollars[item]);
-  }
-
-  Real48 priceMultiplierReal(int landmark)
-  {
-    // FortStore case CurrentLandmark of:
-    if (landmark >= 0 && landmark <= 2)
-      return Real48::fromDouble(1.0);
-    if (landmark >= 3 && landmark <= 4)
-      return Real48::fromDouble(1.25);
-    if (landmark >= 5 && landmark <= 7)
-      return Real48::fromDouble(1.5);
-    if (landmark >= 8 && landmark <= 10)
-      return Real48::fromDouble(1.75);
-    if (landmark >= 11 && landmark <= 12)
-      return Real48::fromDouble(2.0);
-    if (landmark == 13)
-      return Real48::fromDouble(2.25);
-    if (landmark >= 14 && landmark <= 17)
-      return Real48::fromDouble(2.5);
-    // The Pascal case has no else branch (PriceMult is uninitialized for an
-    // impossible landmark).  Keep the historical C++ fallback of 1.0.
-    return Real48::fromDouble(1.0);
-  }
-
-  Real48 priceReal(int item, int landmark)
-  {
-    if (!validItem(item))
-      return Real48::zero();
-    return Real48::mul(basePriceReal(item), priceMultiplierReal(landmark));
-  }
-
-  int multiplierPercent(int landmark)
-  {
-    if (landmark >= 0 && landmark <= 2)
-      return 100;
-    if (landmark >= 3 && landmark <= 4)
-      return 125;
-    if (landmark >= 5 && landmark <= 7)
-      return 150;
-    if (landmark >= 8 && landmark <= 10)
-      return 175;
-    if (landmark >= 11 && landmark <= 12)
-      return 200;
-    if (landmark == 13)
-      return 225;
-    if (landmark >= 14 && landmark <= 17)
-      return 250;
-    return 100;
-  }
-
-  int basePriceCents(int item)
-  {
-    if (!validItem(item))
-      return 0;
-    // BasePrices are dollars; convert to cents with the Real48 rules.
-    Real48 cents = Real48::mul(basePriceReal(item), Real48::fromInt(100));
-    return cents.toIntRound();
-  }
-
-  int priceCents(int item, int landmark)
-  {
-    if (!validItem(item))
-      return 0;
-    Real48 cents = Real48::mul(priceReal(item, landmark), Real48::fromInt(100));
-    return cents.toIntRound();
-  }
-
-  std::string priceText(int item, int landmark)
-  {
-    if (!validItem(item))
-      return "";
-    std::string amount = otFormatMoneyCents(priceCents(item, landmark), false);
-    if (!amount.empty() && amount[0] == '$')
-      amount.erase(0, 1);
-    if (amount.size() < 5)
-      amount = std::string(5 - amount.size(), ' ') + amount;
-    return amount + " per " + kSingular[item];
-  }
-
-  std::string quantityPrompt(int item)
-  {
-    if (!validItem(item))
-      return "";
-    return std::string("How many ") + kSingular[item] + kUnitSuffix[item] + "? ";
-  }
-
-  std::string validate(int item, int qty, const Inventory& inv, int cashCents, int landmark, bool quantityEntered)
-  {
-    if (!validItem(item))
-      return "";
-
-    // ValidatePurchase: Amount * Prices[ItemIndex] > Money
-    Real48 money = Real48::div(Real48::fromInt(cashCents), Real48::fromInt(100));
-    Real48 cost = Real48::mul(Real48::fromInt(qty), priceReal(item, landmark));
-    if (Real48::compare(cost, money) > 0)
-    {
-      return std::string("You cannot afford that") + (quantityEntered ? " many" : "") + ".";
-    }
-
-    // if ItemIndex = 0 then if Supplies[0] + Amount > 20.0
-    if (item == Oxen && exceedsReal(inv.oxen, qty, 20))
-    {
-      return "You may only take 20 oxen.";
-    }
-
-    // if ItemIndex = 6 then if Supplies[6] + Amount > 2000.0
-    if (item == Food && exceedsReal(inv.food, qty, 2000))
-    {
-      return "Your wagon may only carry 2000 pounds of food.";
-    }
-
-    // if (ItemIndex > 2) and (ItemIndex < 6) then
-    //   if Supplies[ItemIndex] + Amount > 3.0
-    if (item >= Wheels && item <= Tongues)
-    {
-      int stock = inventoryItem(inv, item);
-      if (exceedsReal(stock, qty, 3))
-      {
-        return std::string("Your wagon may only carry 3 ") + kWagonPartName[item - Wheels] + ".";
-      }
-    }
-    return "";
-  }
-
-  void applyPurchase(int item, int qty, Inventory& inv, int& cashCents, int landmark)
-  {
-    if (!validItem(item))
-      return;
-    if (item == Ammunition)
-    {
-      inv.bullets += qty * 20;
-    }
-    else
-    {
-      setInventoryItem(inv, item, inventoryItem(inv, item) + qty);
-    }
-    // Money := Money - Amount * Prices[ItemIndex]
-    cashCents -= qty * priceCents(item, landmark);
-  }
-
-
-} // namespace uarrival
-
-#  include "uarrival.h"
-#  include "game.h"
-#  include <algorithm>
-#  include <cmath>
-#  include <sstream>
-#  include <cstring>
-
-namespace raft
+namespace
 {
 
-  static const FloatRect kMainRects[14] = {
-    { 148, 85, 20, 1  },
-    { 140, 83, 32, 1  },
-    { 140, 81, 36, 1  },
-    { 140, 79, 40, 1  },
-    { 144, 77, 40, 1  },
-    { 148, 75, 36, 1  },
-    { 148, 73, 36, 1  },
-    { 148, 66, 32, 6  },
-    { 148, 64, 32, 1  },
-    { 152, 60, 24, 3  },
-    { 188, 59, 20, 9  },
-    { 188, 70, 20, 9  },
-    { 80,  68, 24, 23 },
-    { 108, 67, 28, 31 },
+// Pascal System.Random and the Turbo Pascal Graph memory routines used by
+// UARRIVAL.PAS but not exposed by bridge.h.
+double Random()
+{
+  return game.rngReal().toDouble();
+}
+
+// --- Graph (Turbo Pascal graphics memory routines) -----------------------
+int ImageSize(int X1, int Y1, int X2, int Y2)
+{
+  int W = X2 - X1 + 1;
+  int H = Y2 - Y1 + 1;
+  if (W < 0)
+    W = 0;
+  if (H < 0)
+    H = 0;
+  return 4 + W * H;
+}
+
+void GetMem(Pointer& P, long Size)
+{
+  P = std::malloc(Size > 0 ? static_cast<std::size_t>(Size) : 1);
+}
+
+void FreeMem(Pointer P, long Size)
+{
+  (void)Size;
+  std::free(P);
+}
+
+void GetImage(int X1, int Y1, int X2, int Y2, Pointer Dest)
+{
+  // Buffer layout: int16 width, int16 height, then width*height pixels.
+  uint8_t* P = static_cast<uint8_t*>(Dest);
+  if (!P)
+    return;
+  int W = X2 - X1 + 1;
+  int H = Y2 - Y1 + 1;
+  int16_t* Header = reinterpret_cast<int16_t*>(P);
+  Header[0] = static_cast<int16_t>(W);
+  Header[1] = static_cast<int16_t>(H);
+  uint8_t* Pixels = P + 4;
+  for (int Y = 0; Y < H; ++Y)
+    for (int X = 0; X < W; ++X)
+    {
+      int SX = X1 + X;
+      int SY = Y1 + Y;
+      Pixels[Y * W + X] = (SX >= 0 && SX < SCR_W && SY >= 0 && SY < SCR_H) ? render::fb[SY * SCR_W + SX] : 0;
+    }
+}
+
+void PutImage(int X, int Y, Pointer Source, int Op)
+{
+  (void)Op;
+  const uint8_t* P = static_cast<const uint8_t*>(Source);
+  if (!P)
+    return;
+  const int16_t* Header = reinterpret_cast<const int16_t*>(P);
+  int W = Header[0];
+  int H = Header[1];
+  const uint8_t* Pixels = P + 4;
+  for (int Row = 0; Row < H; ++Row)
+    for (int Col = 0; Col < W; ++Col)
+      render::pixel(X + Col, Y + Row, Pixels[Row * W + Col]);
+}
+
+void FillPoly(int Count, const Integer* Points)
+{
+  if (Count < 3)
+    return;
+  for (int I = 0; I < Count; ++I)
+  {
+    int J = (I + 1) % Count;
+    graph::Line(Points[I * 2], Points[I * 2 + 1], Points[J * 2], Points[J * 2 + 1]);
+  }
+}
+
+} // namespace
+
+// ---------------------------------------------------------------------------
+// ArrivalInOregon
+// ---------------------------------------------------------------------------
+void ArrivalInOregon()
+{
+  using namespace graph;
+  using namespace crt;
+
+  string ScoreLines;
+  string TmpStr;
+  Integer InsertIndex;
+  Integer SaveY;
+  Integer I, J;
+  Integer TotalScore;
+  Integer ScoreValues[8];
+  Byte Pad8[8];
+  TStr6Pack Strs;
+  Integer Rank;
+  (void)InsertIndex;
+  (void)Pad8;
+
+  auto ComputeScore = [&]()
+  {
+    Word K;
+    ScoreLines = "";
+    TotalScore = 0;
+    for (K = 0; K <= 7; ++K)
+    {
+      Str(static_cast<int>(ScoreValues[K]), TmpStr, 5);
+      ScoreLines = ScoreLines + TmpStr + S_Backslash;
+      TotalScore = TotalScore + ScoreValues[K];
+    }
+    uui::ClearRegion(0x104, 0x1E, 0x13F, SaveY + 8);
+    uui::PascalText(0x104, 0x24, ScoreLines);
+    Str(static_cast<int>(TotalScore), TmpStr, 5);
+    uui::PascalText(0xCE, SaveY, S_Total);
+    uui::PascalText(0x104, SaveY, TmpStr);
   };
-  static const FloatRect kSplashRects[5] = {
-    { 188, 83, 12, 5  },
-    { 188, 83, 16, 9  },
-    { 188, 83, 20, 13 },
-    { 188, 83, 20, 17 },
-    { 180, 83, 28, 22 },
-  };
-  static const int kXOffsets[10] = { 8, 0, 0, 0, 4, 8, 8, 8, 8, 12 };
-  static const int kYOffsets[10] = { 23, 21, 19, 17, 15, 13, 11, 9, 2, 0 };
 
-  static int halfTrunc(int v)
-  {
-    return v / 2;
-  }
-  // Round((v) * 0.5) as done by real multiply 0x80 then 0xb20.
-  static int roundHalfPos(int v)
-  {
-    return (v >= 0) ? ((v + 1) / 2) : -(((-v) + 1) / 2);
-  }
+  uui::DrawResultPanel(0x24, 0x41, 0x11C, 0x73);
+  uui::PascalText(CursorX, CursorY, S_Congrats);
+  uui::WaitSpace();
+  uui::RestorePalette();
+  if (QuitRequested != 0)
+    return;
+  ClearDevice();
+  ScoreLines = S_PointsTitle;
+  SaveY = static_cast<Integer>(Trunc(uui::StringWidth(ScoreLines) / 2.0));
+  SetFillStyle(1, 15);
+  Bar(0x9C - SaveY, 2, SaveY + 0xA4, 0xD);
+  uui::SetTextAttr(0, 3);
+  uui::PascalText(0xA0 - SaveY, 4, ScoreLines);
+  uui::SetTextAttr(3, 0);
 
-  static const char* kPluralLabels[7] = { "oxen",        "sets of clothing", "bullets",       "wagon wheels",
-                                          "wagon axles", "wagon tongues",    "pounds of food" };
-  static const char* kSingularLabels[7] = { "ox",         "set of clothing", "bullet",       "wagon wheel",
-                                            "wagon axle", "wagon tongue",    "pound of food" };
+  Str(static_cast<int>(uui::AliveCount()), Strs.PeopleStr, 5);
+  ScoreValues[0] = static_cast<Integer>(uui::AliveCount() * (500 - Trunc(Health / 35.0) * 100));
+  ScoreValues[1] = 50;
+  Str(static_cast<int>(Trunc(Oxen + 0.5)), Strs.OxenStr, 5);
+  ScoreValues[2] = static_cast<Integer>(Trunc(Oxen + 0.5) * 4);
+  Str(static_cast<int>(SpareWheel + SpareAxle + SpareTongue), Strs.PartsStr, 5);
+  ScoreValues[3] = static_cast<Integer>((SpareWheel + SpareAxle + SpareTongue) * 2);
+  Str(static_cast<int>(ClothingCount), Strs.ClothesStr, 5);
+  ScoreValues[4] = static_cast<Integer>(ClothingCount * 2);
+  Str(static_cast<int>(Bullets), Strs.BulletsStr, 5);
+  ScoreValues[5] = static_cast<Integer>(Trunc(Bullets / 50.0));
+  Str(static_cast<int>(Food), Strs.FoodStr, 5);
+  ScoreValues[6] = static_cast<Integer>(Trunc(Food / 25.0));
+  ScoreValues[7] = static_cast<Integer>(Trunc(Money / 5.0));
 
-  bool mainRect(int index, FloatRect& out)
-  {
-    if (index < 0 || index >= 14)
-      return false;
-    out = kMainRects[index];
-    return true;
-  }
-  bool splashRect(int index, FloatRect& out)
-  {
-    if (index < 0 || index >= 5)
-      return false;
-    out = kSplashRects[index];
-    return true;
-  }
-  bool waveOffset(int index, int& ox, int& oy)
-  {
-    if (index < 0 || index >= 10)
-      return false;
-    ox = kXOffsets[index];
-    oy = kYOffsets[index];
-    return true;
-  }
+  if (uui::AliveCount() > 1)
+    TmpStr = S_People;
+  else
+    TmpStr = S_Person;
+  ScoreLines = Strs.PeopleStr + TmpStr + S_In + uui::HealthName() + S_HealthWagon;
 
-  std::string resourceLossLine(int idx, int count)
-  {
-    // 0x10490:0x3244 / UUI.ResourceLossLine.  ResourceNames is indexed 0..6;
-    // singular labels are formed by the original Delete operations.
-    if (idx < 0 || idx > 6)
-      return "";
-    const char* label = (count == 1) ? kSingularLabels[idx] : kPluralLabels[idx];
-    return std::to_string(count) + " " + label;
-  }
+  if (Oxen > 1.0)
+    TmpStr = S_Oxen;
+  else
+    TmpStr = S_Ox;
+  ScoreLines = ScoreLines + Strs.OxenStr + TmpStr + S_Backslash;
 
-  bool collisionGeometry(const Obj& raftObj, const Obj& obst, int& outFront, int& outState)
-  {
-    outFront = 0;
-    outState = 0;
-    int u = obst.x + 0x13 - raftObj.x;
-    int v = raftObj.yb - obst.yb + 8;
-    if (u < 0 || u > 0x32)
-      return false;
-    if (v < 0 || v > 0x24)
-      return false;
-    outState = 1;
-    bool c1 = (v + 5) > halfTrunc(u - 0x13);
-    bool c2 = (2 * v + u) > 0x0b;
-    bool c3 = (v - 0x0b) < halfTrunc(u);
-    bool c4 = (v - 0x0a) < (0x10 - halfTrunc(u - 0x1b));
-    if (!(c1 && c2 && c3 && c4))
-      return false;
-    outState = 2;
-    // Compare Real(v) against Real(u)/2 (0x351b..0x3549).
-    if (2 * v <= u)
-      outFront = 1;
-    return true;
-  }
+  TmpStr = S_SparePart;
+  if (ScoreValues[3] != 2)
+    TmpStr = TmpStr + S_S;
+  ScoreLines = ScoreLines + Strs.PartsStr + TmpStr + S_Backslash;
 
-  void Simulation::emitFill(int x1, int y1, int x2, int y2, int color)
-  {
-    Op op;
-    op.type = Op::FillRect;
-    op.x1 = std::min(x1, x2);
-    op.x2 = std::max(x1, x2);
-    op.y1 = std::min(y1, y2);
-    op.y2 = std::max(y1, y2);
-    op.color = color;
-    m_ops.push_back(op);
-  }
-  void Simulation::emitLine(int x1, int y1, int x2, int y2, int color)
-  {
-    Op op;
-    op.type = Op::Line;
-    op.x1 = x1;
-    op.y1 = y1;
-    op.x2 = x2;
-    op.y2 = y2;
-    op.color = color;
-    m_ops.push_back(op);
-  }
-  void Simulation::emitSprite(const FloatRect& r, int dx, int dy, int keyColor, bool expand)
-  {
-    Op op;
-    op.type = Op::Sprite;
-    op.sx = r.x;
-    op.sy = r.y;
-    // 0x24d6:0x3ea passes destX+rect.w / destY+rect.h to the blit and treats
-    // the rectangle corners as inclusive, so directly-blitted wave sprites are
-    // one pixel wider and taller than the stored table extents.  The four
-    // pre-extracted special sprites keep the stored extents.
-    op.sw = r.w + (expand ? 1 : 0);
-    op.sh = r.h + 1;
-    op.dx = dx;
-    op.dy = dy;
-    op.keyColor = keyColor;
-    m_ops.push_back(op);
-  }
+  if (ScoreValues[4] != 2)
+    TmpStr = S_Sets;
+  else
+    TmpStr = S_Set;
+  ScoreLines = ScoreLines + Strs.ClothesStr + TmpStr + S_OfClothing;
 
-  void Simulation::start(Game& game, Rng rng, RngReal rngReal)
+  TmpStr = S_Bullet;
+  if (Strs.BulletsStr != S_FiveSpaces)
+    TmpStr = TmpStr + S_S;
+  ScoreLines = ScoreLines + Strs.BulletsStr + TmpStr + S_Backslash;
+
+  TmpStr = S_Pound;
+  if (Strs.FoodStr != S_FiveSpaces)
+    TmpStr = TmpStr + S_S;
+  ScoreLines = ScoreLines + Strs.FoodStr + TmpStr + S_OfFood;
+
+  ScoreLines = ScoreLines + S_SixSpaces + uui::FormatMoney(Money, false) + S_Cash;
+
+  uui::PascalText(0, 0x24, ScoreLines);
+  SaveY = CursorY;
+  ComputeScore();
+
+  if (Occupation > 1)
   {
-    m_game = &game;
-    m_rng = std::move(rng);
-    if (rngReal)
-      m_rngReal = std::move(rngReal);
-    else
-      m_rngReal = []()
-      {
-        return Real48::fromInt(1);
-      };
-    m_ops.clear();
-    m_keyQueue.clear();
-    m_pendingLines.clear();
-    for (int i = 0; i < 9; ++i)
-      m_objs[i] = Obj {};
-    m_aliveOrder.clear();
-    for (int i = 0; i < (int)game.party.size(); ++i)
-      if (game.party[i].alive)
-        m_aliveOrder.push_back(i);
-
-    // 0x412e color setup using VGA mode (DS:0x179a = 1).
-    m_vga = true;
-    m_bgColor = m_vga ? 0x85 : 1;
-    m_lineColor = m_vga ? 0xc7 : 0;
-
-    // 0x3b21 initialization.
-    emitFill(0, 0, 319, 199, m_bgColor);
-    // 0x7ce0:0x3c16/0x3c24 fill the two river-bank triangles with lineColor
-    // using the 3-point arrays at DS:0x5ee and DS:0x5e2.
-    for (int y = 0; y <= 95; ++y)
+    switch (Occupation)
     {
-      int xr = 190 - 2 * y;
-      if (xr < 0)
-        xr = 0;
-      emitFill(0, y, xr, y, m_lineColor);
-    }
-    for (int y = 89; y <= 199; ++y)
-    {
-      int xl = (y <= 198) ? (318 - 2 * (y - 89)) : 99;
-      emitFill(xl, y, 319, y, m_lineColor);
-    }
-    for (int i = 2; i <= 5; ++i)
-      m_objs[i] = Obj {};
-    m_rightBase = 0x64;
-    m_midB = 0x59;
-    m_midA = 0xbe;
-    m_leftBase = 0x5f;
-
-    // Raft (object 0).
-    m_objs[0].frame = 0;
-    m_objs[0].x = 0xbe;
-    m_objs[0].yb = 0x73;
-    m_objs[0].xr = 0xe1;
-    m_objs[0].yt = 0x59;
-
-    // Object 8 (trail / landing, frame 13).
-    m_objs[8].frame = 13;
-    m_objs[8].x = m_rightBase + 0x3e;
-    m_objs[8].yb = 0xc7;
-    m_objs[8].xr = m_objs[8].x + 0x21;
-    m_objs[8].yt = 0xc7 - 0x1f;
-    m_objs[8].active = 0;
-
-    // Object 7 (direction sign, frame 12).
-    m_objs[7].frame = 12;
-    m_objs[7].x = m_rightBase + 0x2e;
-    m_objs[7].yb = 0xc7;
-    m_objs[7].xr = m_objs[7].x + 0x19;
-    m_objs[7].yt = 0xc7 - 0x16;
-    m_objs[7].active = 0;
-
-    m_curSteer = 0;
-    m_targetSteer = -1;
-    m_f6 = -12;
-    m_f4 = 1;
-    m_fd = false;
-    m_fe = false;
-    m_landingFlag = false;
-    m_fb = m_fc = false;
-    m_done = m_landed = m_allDead = false;
-    m_lostCount = 0;
-
-    drawScene();
-  }
-
-  void Simulation::queueKey(int keyCode)
-  {
-    m_keyQueue.push_back(keyCode);
-  }
-
-  void Simulation::drawScene()
-  {
-    int lastX = 0, lastY = 0;
-    const Obj& raftObj = m_objs[0];
-    for (int i = 0; i <= 9; ++i)
-    {
-      FloatRect r = kMainRects[i];
-      int x = raftObj.x + kXOffsets[i] - 2;
-      int y = raftObj.yb - 0x1a + kYOffsets[i] - r.h;
-      emitSprite(r, x, y);
-      lastX = x;
-      lastY = y;
-    }
-    if (lastY < 0x32)
-    {
-      int count = 0x35 - lastY;
-      if (count >= 0)
-      {
-        for (int k = count;; --k)
-        {
-          int x1 = raftObj.x - 4;
-          int y1 = m_leftBase - halfTrunc(x1) - k;
-          int x2 = raftObj.xr;
-          int y2 = m_leftBase - halfTrunc(x2) - k - 1;
-          emitLine(x1, y1, x2, y2, m_lineColor);
-          if (k == 0)
-            break;
-        }
-      }
-      if (lastY < 0x26)
-      {
-        int cnt = roundHalfPos(0x26 - lastY);
-        if (m_vga)
-          ++lastY;
-        if (cnt >= 1)
-        {
-          FloatRect r;
-          int idx = std::max(0, std::min(4, cnt));
-          if (splashRect(idx, r))
-          {
-            for (int n = 0; n < cnt; ++n)
-              emitSprite(r, lastX, lastY);
-          }
-        }
-      }
-    }
-    if (raftObj.yb + 9 > 0x84)
-    {
-      int count = raftObj.yb + 9 - 0x84;
-      if (count >= 0)
-      {
-        for (int k = count;; --k)
-        {
-          int x1 = raftObj.x - 0x0c;
-          int y1 = k + 0xc7 - halfTrunc(x1 - m_rightBase);
-          int x2 = raftObj.xr + 8;
-          int y2 = k + 0xc7 - halfTrunc(x2 - m_rightBase);
-          emitLine(x1, y1, x2, y2, m_lineColor);
-          if (k == 0)
-            break;
-        }
-      }
-      int x1 = raftObj.x - 0x0a;
-      int y1 = 0xc7 - halfTrunc(raftObj.x - 0x0c - m_rightBase);
-      int x2 = raftObj.xr + 6;
-      int y2 = 0xc7 - halfTrunc(raftObj.xr + 8 - m_rightBase);
-      emitLine(x1, y1, x2, y2, m_lineColor);
-    }
-  }
-
-  void Simulation::moveRaft(int delta)
-  {
-    if (std::abs(delta) > 1)
-      delta = delta / 2; // C truncation toward zero
-    m_objs[0].yb += delta;
-    m_objs[0].yt += delta;
-    m_objs[0].x += 2 * delta;
-    m_objs[0].xr += 2 * delta;
-    if (delta != 0)
-    {
-      drawScene();
-    }
-    else
-    {
-      Op op;
-      op.type = Op::Delay;
-      op.ms = 6;
-      m_ops.push_back(op);
-    }
-  }
-
-  void Simulation::handleKey(int key)
-  {
-    if (key == 0)
-      return;
-    bool left = false, right = false;
-    // 0x3d89: left group 0xc8/0x38, 0xc7/0x37, 0xcb/0x34, 0x3c/0x2c
-    if (key == 0xc8 || key == 0x38 || key == 0xc7 || key == 0x37 || key == 0xcb || key == 0x34 || key == 0x3c ||
-        key == 0x2c)
-      left = true;
-    if (key == 0xd0 || key == 0x32 || key == 0xd1 || key == 0x33 || key == 0xcd || key == 0x36 || key == 0x3e ||
-        key == 0x2e)
-      right = true;
-    if (!left && !right)
-      return;
-    if (left)
-      --m_targetSteer;
-    else
-      ++m_targetSteer;
-    if (m_targetSteer < -1)
-      m_targetSteer = -1;
-    if (m_targetSteer > 1)
-      m_targetSteer = 1;
-    if (m_targetSteer != m_curSteer)
-      m_f6 = 0;
-  }
-
-  bool Simulation::rectsOverlap(const Obj& a, const Obj& b) const
-  {
-    // Original 0x7ce0:0x2a16 with Obj words [left,bottom,right,top].
-    if (b.x > a.xr)
-      return false;
-    if (b.yt > a.yb)
-      return false;
-    if (a.x > b.xr)
-      return false;
-    if (a.yt > b.yb)
-      return false;
-    return true;
-  }
-
-  void Simulation::removeObstacle(int idx)
-  {
-    Obj& o = m_objs[idx];
-    // 0x3554 clamps right/bottom before Bar(A, D, C, B) and then zeros the
-    // four rectangle fields in the order C, A, D, B.
-    int x2 = std::min(o.xr, 0x13f);
-    int yt = std::max(o.yt, 0);
-    emitFill(o.x, yt, x2, o.yb, m_bgColor);
-    o.xr = o.x = o.yb = o.yt = 0;
-  }
-
-  void Simulation::collision(int idx, int& outFront, int& outState) const
-  {
-    collisionGeometry(m_objs[0], m_objs[idx], outFront, outState);
-  }
-
-  void Simulation::updateObstacles()
-  {
-    int freeSlot = 0;
-    for (int i = 2; i <= 5; ++i)
-    {
-      if (m_objs[i].xr == 0)
-        freeSlot = i;
-    }
-    static const uint8_t kRaw004[6] = { 0x7c, 0x71, 0x3d, 0x0a, 0xd7, 0x23 };
-    Real48 gate = m_rngReal();
-    Real48 c04;
-    std::memcpy(c04.b, kRaw004, 6);
-    if (Real48::compare(gate, c04) < 0 && freeSlot > 0)
-    {
-      while (true)
-      {
-        int frame = m_rng(2) + 10;
-        int type = m_rng(2);
-        Obj& o = m_objs[freeSlot];
-        o.frame = frame;
-        if (type == 0)
-        {
-          o.x = 0;
-          o.xr = 0x14;
-          int y = m_rng(0xb4 - m_leftBase) + m_leftBase + 0x14;
-          o.yb = y;
-          o.yt = y - 0x13;
-        }
-        else if (type == 1)
-        {
-          o.x = m_rng(m_rightBase - 0x14);
-          o.xr = o.x + 0x14;
-          o.yb = 0xc7;
-          o.yt = 0xc7 - 0x13;
-        }
-        bool ok = true;
-        for (int j = 2; j <= 5; ++j)
-        {
-          if (j == freeSlot)
-            continue;
-          // Pascal calls RectIntersect() for every other slot; an empty
-          // slot (all four coordinates zero) cannot overlap a spawned
-          // obstacle because spawned obstacles have yt > 0.
-          if (rectsOverlap(o, m_objs[j]))
-          {
-            ok = false;
-            break;
-          }
-        }
-        if (ok)
-          break;
-      }
-    }
-    m_lostCount = 0; // DS:0x177a reset at 0x3781
-    for (int i = 2; i <= 5; ++i)
-    {
-      Obj& o = m_objs[i];
-      if (!(o.xr > 0))
-        continue;
-      o.x += 2;
-      o.xr += 2;
-      o.yb -= 1;
-      o.yt -= 1;
-      if (o.xr > 0x13f || o.yt < 0)
-      {
-        removeObstacle(i);
-        continue;
-      }
-      int outFront = 0, outState = 0;
-      collision(i, outFront, outState);
-      FloatRect r2;
-      int frame = (o.frame == 10) ? 10 : 11;
-      if (mainRect(frame, r2))
-        emitSprite(r2, o.x, o.yb - r2.h, -1, false);
-      if (outState > 0 && outFront == 0)
-        drawScene();
-      if (outState == 2)
-      {
-        Damage d = buildDamage(i);
-        Op op;
-        op.type = Op::DamageOp;
-        op.damage = d;
-        m_ops.push_back(op);
-        if (m_allDead || m_game->gameOver)
-          return;
-        removeObstacle(i);
-        drawScene();
-      }
-    }
-  }
-
-  void Simulation::updateSpecial(int idx)
-  {
-    Obj& o = m_objs[idx];
-    if (o.xr > 0x13d)
-    {
-      o.active = 0;
-      emitFill(o.x, o.yt, 0x13f, o.yb, m_lineColor);
-      return;
-    }
-    FloatRect r;
-    if (mainRect(o.frame, r))
-      emitSprite(r, o.x, o.yb - r.h, -1, false);
-    o.x += 2;
-    o.xr += 2;
-    o.yt -= 1;
-    o.yb -= 1;
-  }
-
-  void Simulation::updateSpecials()
-  {
-    Obj& sign = m_objs[7];
-    if (sign.active == 0)
-    {
-      Op op;
-      op.type = Op::Delay;
-      op.ms = 6;
-      m_ops.push_back(op);
-    }
-    else
-    {
-      updateSpecial(7);
-      if (sign.active == 0)
-      {
-        sign.x = m_rightBase + 0x2e;
-        sign.yb = 0xc7;
-        sign.xr = sign.x + 0x17; // 0x32fa reset uses 0x17 (setup used 0x19)
-        sign.yt = 0xc7 - 0x16;
-      }
-    }
-    // Original tests Obstacles[8].Active here (not a separate permanent
-    // flag); UpdateSpecial(8) clears Active when the trail scrolls past 0x13D.
-    if (m_objs[8].active != 0)
-    {
-      updateSpecial(8);
-    }
-    else
-    {
-      Op op;
-      op.type = Op::Delay;
-      op.ms = 6;
-      m_ops.push_back(op);
-    }
-  }
-
-  void Simulation::killAllParty()
-  {
-    for (int i = 0; i < (int)m_game->party.size(); ++i)
-    {
-      m_game->party[i].alive = false;
-      m_game->party[i].health = 0;
-      if (i < 5)
-      {
-        m_game->rawIllness[i] = 0xff;
-        m_game->rawIllnessDays[i] = 0;
-      }
-    }
-    m_allDead = true;
-  }
-
-  void Simulation::removePartySlot(int idx)
-  {
-    // UUI.RemovePartyMember: clamp Health to 105, swap the trailing active
-    // member into the vacated slot (name/status/days), and mark the trailing
-    // slot dead.  Keep raw illness arrays synchronized with party state.
-    {
-      Real48 hp = real48FromBytes(m_game->rawHealthPenalty);
-      Real48 lim = Real48::fromDouble(105.0);
-      if (Real48::compare(hp, lim) > 0)
-        real48ToBytes(lim, m_game->rawHealthPenalty);
-    }
-    if (idx == 0 && m_game->aliveCount() <= 1)
-    {
-      if (!m_game->party.empty())
-      {
-        m_game->party[0].alive = false;
-        m_game->party[0].health = 0;
-      }
-      m_game->rawIllness[0] = 0xff;
-      m_game->rawIllnessDays[0] = 0;
-      m_allDead = true;
-      m_game->gameOver = true;
-      m_game->won = false;
-      m_game->deathMessage = "Everyone in the party\\has died.";
-      return;
-    }
-    int last = -1;
-    for (int i = (int)m_game->party.size() - 1; i >= 0; --i)
-      if (m_game->party[i].alive)
-      {
-        last = i;
+      case 2:
+        ScoreLines = S_Carpenter;
+        TmpStr = S_Doubled;
         break;
-      }
-    if (last < 0)
+      case 3:
+        ScoreLines = S_Farmer;
+        TmpStr = S_Tripled;
+        break;
+    }
+    uui::PascalText(0x1E, SaveY + 0x1B,
+                    uui::WrapText(0x104, S_ForGoingAs + ScoreLines + S_Your + S_PointsAre + TmpStr + S_Period));
+    uui::WaitSpace();
+    if (QuitRequested != 0)
       return;
-    if (idx == 0)
-    {
-      m_allDead = true;
-    }
-    if (idx == last)
-    {
-      m_game->party[last].alive = false;
-      m_game->party[last].health = 0;
-      m_game->party[last].illnessDays = 0;
-      if (last < 5)
-      {
-        m_game->rawIllness[last] = 0xff;
-        m_game->rawIllnessDays[last] = 0;
-      }
-      return;
-    }
-    if (idx >= 0 && idx < 5 && last >= 0 && last < 5)
-    {
-      m_game->rawIllness[idx] = m_game->rawIllness[last];
-      m_game->rawIllnessDays[idx] = m_game->rawIllnessDays[last];
-      m_game->rawIllness[last] = 0xff;
-      m_game->rawIllnessDays[last] = 0;
-    }
-    Person moved = m_game->party[last];
-    moved.alive = true;
-    m_game->party[idx] = moved;
-    m_game->party[last].alive = false;
-    m_game->party[last].health = 0;
-    m_game->party[last].illnessDays = 0;
+    for (I = 0; I <= 7; ++I)
+      ScoreValues[I] = static_cast<Integer>(ScoreValues[I] * Occupation);
+    ComputeScore();
   }
 
-  void Simulation::drownParty(const Real48& threshold)
-  {
-    static const uint8_t zeroBytes[6] = { 0, 0, 0, 0, 0, 0 };
-    Real48 zero;
-    std::memcpy(zero.b, zeroBytes, 6);
-    int n = m_game->aliveCount();
-    if (n <= 0)
-      return;
-    int start = (n > 1) ? 1 : 0;
-    Real48 th = threshold;
-    for (int idx = n - 1; idx >= start; --idx)
-    {
-      // 0x10490:0x3325 compares random_real() against the loss probability
-      // for each party slot from the last active slot down to slot 1 (or
-      // slot 0 when only the leader remains).
-      Real48 rv = m_rngReal();
-      if (Real48::compare(rv, th) < 0)
-      {
-        std::string name;
-        if (idx >= 0 && idx < (int)m_game->party.size())
-          name = m_game->party[idx].name;
-        m_pendingLines.push_back(name + " (drowned)\\");
-        removePartySlot(idx);
-        ++m_lostCount;
-        // UUI.DrownPeople checks DrownedCount > 10 (0x10490:0x33dd),
-        // one beyond the >9 raft-destruction threshold.
-        if (m_lostCount > 10)
-        {
-          th = zero;
-        }
-      }
-    }
-  }
+  uui::WaitSpace();
+  if (QuitRequested != 0)
+    return;
 
-  void Simulation::loseOxen(const Real48& threshold)
-  {
-    // 0x10490:0x3426: Oxen := Trunc(OxenCount + 0.5); roll once per ox;
-    // OxenCount := Oxen - Lost (clamped at zero).  Game keeps the fractional
-    // original oxen value as oxen - (oxenHalfWounded ? 0.5 : 0).
-    Real48 ox = Real48::fromInt(m_game->oxen);
-    Real48 half = Real48::fromDouble(0.5);
-    if (m_game->oxenHalfWounded)
-      ox = Real48::sub(ox, half);
-    int n = Real48::add(ox, half).toIntTrunc();
-    int lost = 0;
-    if (n > 0)
-    {
-      for (int i = 1; i <= n; ++i)
+  Rank = 0;
+  for (I = 1; I <= 10; ++I)
+    if (Rank == 0)
+      if (HighScores[I].Score < TotalScore)
       {
-        Real48 rv = m_rngReal();
-        if (Real48::compare(rv, threshold) < 0)
-          ++lost;
+        for (J = 10; J >= I + 1; --J)
+          HighScores[J] = HighScores[J - 1];
+        HighScores[I] = EmptyScore;
+        Rank = I;
       }
-    }
-    if (lost == 0)
-    {
-      // no line
-    }
-    else if (lost == 1)
-    {
-      m_pendingLines.push_back("1 ox\\");
-    }
-    else if (lost >= 2 && lost <= 20)
-    {
-      m_pendingLines.push_back(std::to_string(lost) + " oxen\\");
-    }
-    if (lost > 0)
-      ++m_lostCount;
-    int remain = n - lost;
-    if (remain < 0)
-      remain = 0;
-    m_game->oxen = remain;
-    m_game->oxenHalfWounded = false;
-  }
 
-  void Simulation::loseSupplies(const Real48& threshold)
+  ClearDevice();
+  uui::CenteredText(S_TopTen, 0xA0, 0xA);
+  uui::DrawTopTenTable(S_Empty, HighScores, Rank);
+  if (Rank > 0)
   {
-    // 0x10490:0x358f: LoadResourceRecord / loop items 1..6 (clothing..food)
-    // with short-circuit (R[I] > 0) and Random < P, then StoreResourceRecord.
-    // Oxen (item 0) are not touched by LoseSupplies.
-    int rec[7] = { 0, m_game->clothing, m_game->bullets, m_game->wheels, m_game->axles, m_game->tongues, m_game->food };
-    for (int idx = 1; idx <= 6; ++idx)
+    uui::PascalText(0x18, 0xA0, S_TypeName);
+    do
     {
-      if (!(rec[idx] > 0))
-        continue;
-      Real48 rv = m_rngReal();
-      if (Real48::compare(rv, threshold) < 0)
+      PrevCursorX = 8;
+      PrevCursorY = static_cast<Integer>(Rank * 8 + 0x30);
+      uui::ReadChoice(1, 15, S_NameChars, Answer);
+      if (QuitRequested != 0)
+        return;
+      HighScores[Rank].Name = Answer;
+      HighScores[Rank].Score = TotalScore;
+      uui::ClearRegion(0, 0x14, 0x13F, 0xC7);
+      uui::DrawTopTenTable(S_Empty, HighScores, Rank);
+      GotoXY(4, 0x15);
+      uui::PascalText(0x20, 0xA8, S_MakeChanges);
+      uui::ReadLine(Answer);
+      if (QuitRequested != 0)
+        return;
+      if (Answer == S_Y)
       {
-        int lost = m_rng(rec[idx]) + 1;
-        rec[idx] -= lost;
-        m_pendingLines.push_back(resourceLossLine(idx, lost) + "\\");
-        ++m_lostCount;
+        HighScores[Rank].Name = "";
+        HighScores[Rank].Score = 0x7FFF;
+        uui::ClearRegion(0, 0x14, 0x13F, 0xC7);
+        uui::DrawTopTenTable(S_Empty, HighScores, Rank);
       }
-    }
-    m_game->clothing = std::max(0, rec[1]);
-    m_game->bullets = std::max(0, rec[2]);
-    m_game->wheels = std::max(0, rec[3]);
-    m_game->axles = std::max(0, rec[4]);
-    m_game->tongues = std::max(0, rec[5]);
-    m_game->food = std::max(0, rec[6]);
+    } while (Answer != S_N);
+    uui::WriteHighScores();
   }
-
-  Damage Simulation::buildDamage(int code)
+  else
   {
-    Damage d;
-    d.code = code;
-    m_pendingLines.clear();
-    auto rb = [](uint8_t a, uint8_t b, uint8_t c, uint8_t d0, uint8_t e, uint8_t f)
+    uui::SetTextMode(1);
+    Str(static_cast<int>(TotalScore), TmpStr);
+    uui::PascalText(0x18, 0xA0,
+                    uui::WrapText(0x10E, S_Accumulated + TmpStr + S_PointsTwo + S_NotEnough));
+    uui::WaitSpace();
+  }
+  uui::SetTextMode(1);
+}
+
+// ---------------------------------------------------------------------------
+// HandleDeath
+// ---------------------------------------------------------------------------
+void HandleDeath()
+{
+  using namespace graph;
+  using namespace crt;
+
+  TTombstone Tomb;
+
+  auto PressSpaceBar = [&]()
+  {
+    Pointer Bitmap;
+    Word Size;
+    Size = static_cast<Word>(ImageSize(1, 0xBE, 0x13E, 0xC7));
+    GetMem(Bitmap, Size);
+    GetImage(1, 0xBE, 0x13E, 0xC7, Bitmap); // Pascal: Bitmap^
+    uui::ClearRegion(1, 0xBE, 0x13E, 0xC6);
+    GotoXY(1, 0x19);
+    uui::PascalTextXY(0x37, 0xC0, S_PressSpace);
+    uui::PlayMusicAndWait(KeyWaitText, S_CrSpace, KeyResult);
+    if (KeyResult == 0)
+      uui::WaitSpace();
+    PutImage(1, 0xBE, Bitmap, 0); // Pascal: Bitmap^
+    FreeMem(Bitmap, Size);
+  };
+
+  Tomb.F0 = static_cast<Byte>(CurrentLandmark & 0xFF);
+  Tomb.F1 = DeathPlaceByte;
+  Tomb.F2 = DeathDateByte;
+  Tomb.Name = LeaderName;
+  Tomb.Epitaph = "";
+  ClearDevice();
+  uui::DrawTombstone(Tomb);
+  PressSpaceBar();
+  if (QuitRequested != 0)
+    return;
+  uui::ClearRegion(0, 0xAA, 0x13F, 0xC7);
+  uui::PascalText(0, 0xAF, S_EpitaphQ);
+  GotoXY(0xD, 0x18);
+  uui::ReadLine(Answer);
+  if (QuitRequested != 0)
+    return;
+  if (Answer == S_Y)
+  {
+    do
     {
-      Real48 r;
-      r.b[0] = a;
-      r.b[1] = b;
-      r.b[2] = c;
-      r.b[3] = d0;
-      r.b[4] = e;
-      r.b[5] = f;
-      return r;
-    };
-    // 0x7ce0:0x2f03 calls 0x10490:0x2f2d for every outcome except missed
-    // landing (crash animation/sound, or a 500 ms pause when sound is off).
-    if (code != 8)
-    {
-      if (!m_game->soundOn)
-      {
-        Op delay;
-        delay.type = Op::Delay;
-        delay.ms = 500;
-        m_ops.push_back(delay);
-      }
+      uui::ClearRegion(0, 0xAA, 0x13F, 0xC7);
+      uui::PascalText(0, 0xAD, S_TombstoneQ);
+      GotoXY(1, 0x19);
+      uui::ReadChoice(0, 39, S_TombChars, Answer);
+      if (QuitRequested != 0)
+        return;
+      Tomb.Epitaph = Answer;
+      if (Answer == "")
+        Answer = S_N;
       else
       {
-        // 0x10490:0x2f2d plays three crash-sound bursts through
-        // 0x10490:0x1161.  Each burst makes 4 random_int calls per outer
-        // loop iteration (n = |freq2 - freq1|); those calls advance the
-        // shared game PRNG even though only sound timing is affected.
-        auto burst = [&](int outer, int n)
-        {
-          for (int i = 0; i <= outer; ++i)
-            for (int j = 0; j < 4; ++j)
-              (void)m_rng(n);
-        };
-        burst(0x2bc, 0x898 - 0xc8);
-        burst(0x7d0, 0x2710 - 0x7d0);
-        burst(0x3e8, 0x4e20 - 0xbb8);
-        Op b1;
-        b1.type = Op::Beep;
-        b1.freq = 700;
-        b1.ms = 60;
-        m_ops.push_back(b1);
-        Op b2;
-        b2.type = Op::Beep;
-        b2.freq = 4000;
-        b2.ms = 60;
-        m_ops.push_back(b2);
-        Op b3;
-        b3.type = Op::Beep;
-        b3.freq = 8000;
-        b3.ms = 60;
-        m_ops.push_back(b3);
+        uui::DrawTombstone(Tomb);
+        uui::ClearRegion(0, 0xAA, 0x13F, 0xC7);
+        uui::PascalText(0, 0xAF, S_Changes);
+        GotoXY(0xA, 0x18);
+        uui::ReadLine(Answer);
+        if (QuitRequested != 0)
+          return;
       }
-    }
-    if (code >= 2 && code <= 5)
-    {
-      // 0.6 / 0.6 / 0.7 Real48 thresholds.
-      drownParty(rb(0x80, 0x9a, 0x99, 0x99, 0x99, 0x19));
-      loseOxen(rb(0x80, 0x9a, 0x99, 0x99, 0x99, 0x19));
-      loseSupplies(rb(0x80, 0x33, 0x33, 0x33, 0x33, 0x33));
-    }
-    else if (code == 9)
-    {
-      // 0.15 / 0.30 / 0.5 from 0x2fbb..0x2fee.
-      drownParty(rb(0x7e, 0x9a, 0x99, 0x99, 0x99, 0x19));
-      loseOxen(rb(0x7f, 0x9a, 0x99, 0x99, 0x99, 0x19));
-      loseSupplies(rb(0x80, 0x00, 0x00, 0x00, 0x00, 0x00));
-    }
-    else if (code == 8)
-    {
-      loseSupplies(rb(0x80, 0x00, 0x00, 0x00, 0x00, 0x00));
-    }
+    } while (Answer != S_N);
+  }
+  uui::ReadWriteTombstone(Tomb, true);
+  uui::ClearRegion(0, 0xAC, 0x13F, 0xC7);
+  uui::CenteredText(S_AllPeople, 0xA0, 0xAC);
+  uui::CenteredText(S_PartyDied, 0xA0, 0xB5);
+  PressSpaceBar();
+}
 
-    std::string intro;
-    if (code >= 2 && code <= 5)
-      intro = "The raft has hit a rock.";
-    else if (code == 9)
-      intro = "The raft has hit the shore.";
-    else if (code == 8)
-      intro = "The raft has missed the landing.";
+// ---------------------------------------------------------------------------
+// TradeWithEmigrant
+// ---------------------------------------------------------------------------
+void TradeWithEmigrant()
+{
+  using namespace graph;
+  using namespace crt;
 
-    d.lossLines = m_pendingLines;
-    for (const auto& ln : d.lossLines)
-      d.lossList += ln;
+  TResourceRecord Supplies;
+  String<7> Pad10;
+  String<6> SexStr;
+  Integer RType, GType;
+  Integer Factor;
+  Integer HaveCount;
+  Integer Want, Give;
+  Integer Pad2;
+  Real PriceR, PriceG;
+  Real Ratio;
+  Boolean AcceptFlag;
+  Byte Pad1;
+  string MessageText;
+  Boolean SpecialFlag;
+  Byte Pad1b;
+  Pointer ImageData;
+  (void)Pad10;
+  (void)Pad2;
+  (void)Pad1;
+  (void)Pad1b;
 
-    if (m_lostCount > 9)
-    {
-      d.destroyed = true;
-      d.allDead = true;
-      d.mainText = intro + "  The raft is destroyed; everything has been lost.";
-      d.lossLines.clear();
-      d.lossList = "\\"; // 0x2e9c single separator byte
-      killAllParty();
-      m_allDead = true;
-      m_game->gameOver = true;
-      m_game->won = false;
-      m_game->deathMessage = "Everyone in the party\\has died.";
-    }
-    else
-    {
-      if (code == 8 && d.lossList.empty())
-      {
-        d.lossList = "\\";
-        d.lossLines.push_back("");
-      }
-      if (!d.lossList.empty())
-        d.mainText = intro + "  You have lost:\\";
-      else
-        d.mainText = intro;
-      d.allDead = m_allDead;
-      if (m_allDead)
-      {
-        m_game->gameOver = true;
-        m_game->won = false;
-        m_game->deathMessage = "Everyone in the party\\has died.";
-      }
-    }
-    return d;
+  uui::LoadResourceRecord(Supplies);
+  ClearDevice();
+  uimage::LoadImage(S_SuppliesPcc, ImageData);
+  uimage::DrawImage(ImageData, TradeRect1, 0x0A, 0x26);
+  uimage::DrawImage(ImageData, TradeRect2, 0x18, 0x56);
+  uimage::DrawImage(ImageData, TradeRect3, 0x64, 0x60);
+  uimage::DrawImage(ImageData, TradeRect4, 0xC8, 0x5E);
+  uimage::FreeImage(ImageData);
+  uui::ShowSupplies(ShowSuppliesFlag);
+  uui::AddDay(0);
+  if ((AbortFlag != 0) || (QuitRequested != 0))
+    return;
+
+  RType = uui::RandomInt(7);
+  GType = uui::RandomInt(7);
+  if (GType == RType)
+    GType = (RType + 1) % 7;
+
+  if (RType == 2)
+    Factor = 0x14;
+  else
+    Factor = 1;
+  PriceR = BasePrices[RType] / Factor;
+
+  if (GType == 2)
+    Factor = 0x14;
+  else
+    Factor = 1;
+  PriceG = BasePrices[GType] / Factor;
+
+  Ratio = Random() * 1.2 + 1.0;
+  Ratio = PriceR / (PriceG * Ratio);
+
+  HaveCount = Trunc(Supplies[RType] + 0.5);
+  if (Ratio < 1.0)
+  {
+    Want = Trunc(1.0 / Ratio);
+    Give = 1;
+  }
+  else
+  {
+    Want = 1;
+    Give = Trunc(Ratio);
+  }
+  if (((RType == 6) && (GType == 2)) || ((RType == 2) && (GType == 6)))
+  {
+    Want = Want * 0x32;
+    Give = Give * 0x32;
   }
 
-  void Simulation::frameStep()
+  AcceptFlag = ((GType > 2) && (GType < 6) && (Give + Supplies[GType] > 3.0)) ||
+               ((GType == 6) && (Give + Supplies[6] > 2000.0)) ||
+               ((GType == 0) && (Give + Supplies[0] > 20.0));
+  if (AcceptFlag || (Random() > 0.95))
   {
-    if (m_done || m_allDead)
-      return;
-    int key = 0;
-    if (!m_keyQueue.empty())
-    {
-      key = m_keyQueue.front();
-      m_keyQueue.erase(m_keyQueue.begin());
-    }
-    handleKey(key);
+    uui::CenteredText(S_NoWant, 0xA0, 0xA0);
+    uui::CenteredText(S_TradeToday, 0xA0, 0xA9);
+    uui::WaitSpace();
+    return;
+  }
 
-    if ((m_f6 & 1) != 0 || m_f6 > 6)
+  MessageText = S_Meet + uui::ResourceLossLine(RType, Want) + S_DotTwo;
+  if (HaveCount < Want)
+  {
+    MessageText = MessageText + S_DontHave;
+    uui::PascalText(0x0E, 0x9B, uui::WrapText(0x114, MessageText));
+    uui::WaitSpace();
+    return;
+  }
+
+  if (Random() > 0.67)
+    SexStr = S_She;
+  else
+    SexStr = S_He;
+  MessageText = MessageText + SexStr + S_WillTrade + uui::ResourceLossLine(GType, Give) + S_Dot;
+  uui::PascalText(0x0E, 0x9B, uui::WrapText(0x112, MessageText));
+  uui::PascalText(0x0E, 0xC0, S_Willing);
+  GotoXY(0x1C, 0x19);
+  uui::ReadLine(Answer);
+  if (QuitRequested != 0)
+    return;
+  if (Answer != S_Y)
+    return;
+
+  SpecialFlag = ((Pos(S_Wh, EventItem) > 0) && (GType == 3)) ||
+                ((Pos(S_Ax, EventItem) > 0) && (GType == 4)) ||
+                ((Pos(S_To, EventItem) > 0) && (GType == 5));
+
+  Supplies[GType] = Give + Supplies[GType] - (SpecialFlag ? 1 : 0);
+  Supplies[RType] = HaveCount - Want;
+  uui::StoreResourceRecord(Supplies);
+  if (EventFlag != 0)
+    if (((Pos(S_OxItem, EventItem) > 0) && (GType == 0)) || SpecialFlag)
     {
-      int delta = m_curSteer + m_targetSteer;
-      moveRaft(delta);
-      m_fb = (m_objs[0].yb > 0x82);
-      m_fc = (m_objs[0].yt + 0x0e < 0x32);
-      if (m_fc || (m_fb && !m_fe))
+      EventFlag = 0;
+      EventItem = "";
+    }
+  uui::ShowSupplies(ShowSuppliesFlag);
+  Delay(1000);
+}
+
+// ---------------------------------------------------------------------------
+// TalkToPeople
+// ---------------------------------------------------------------------------
+void TalkToPeople()
+{
+  using namespace graph;
+  using namespace crt;
+
+  struct TDialogRec
+  {
+    String<29> Speaker;
+    String<255> Message;
+  };
+
+  TDialogRec DialogBuf;
+  FileOf<TDialogRec> DlgFile;
+  Integer DialogIndex;
+  Integer WrapWidth;
+  Word IOResultCode;
+
+  if (QuitRequested != 0)
+    return;
+  Assign(DlgFile, S_DialogsRec);
+  do
+  {
+    IOResultCode = static_cast<Word>(Reset(DlgFile) ? 1 : 3);
+  } while (!((IOResultCode == 1) || (IOResultCode == 3)));
+  if (IOResultCode == 3)
+    return;
+
+  DialogIndex = static_cast<Integer>(CurrentLandmark * 3 + TalkCounter);
+  TalkCounter = (TalkCounter + 1) % 3;
+  Seek(DlgFile, DialogIndex);
+  Read(DlgFile, DialogBuf);
+  Close(DlgFile);
+
+  ClearDevice();
+  uui::InitScreen(ScreenZero, HeaderTop);
+  WrapWidth = 0x140 - 2 * ScreenMargin;
+  uui::PascalText(ScreenMargin, 0x2D,
+                  uui::WrapText(WrapWidth, DialogBuf.Speaker + S_TellsYou) + S_Backslash);
+  uui::PascalText(CursorX, CursorY,
+                  uui::WrapText(WrapWidth, S_Quote + DialogBuf.Message + S_Quote));
+  uui::WaitSpace();
+}
+
+// ---------------------------------------------------------------------------
+// FortStore
+// ---------------------------------------------------------------------------
+void FortStore()
+{
+  using namespace graph;
+  using namespace crt;
+
+  TResourceRecord Supplies;
+  Real Prices[7];
+  Integer LoopI;
+  Integer SavedX, SavedY;
+  String<6> SuffixStr;
+  Real PriceMult;
+  Integer ItemIndex;
+  Integer Amount;
+  Integer Pad2;
+  (void)Pad2;
+
+  auto ValidatePurchase = [&]() -> Boolean
+  {
+    Boolean Result;
+    Result = false;
+    if (Amount * Prices[ItemIndex] > Money)
+    {
+      uui::ClearRegion(0, SavedY, 0x13F, 0xC7);
+      uui::PascalText(0, SavedY, S_CannotAfford + SuffixStr + S_Period);
+      uui::WaitSpace();
+      return Result;
+    }
+    if (ItemIndex == 0)
+      if (Supplies[0] + Amount > 20.0)
       {
-        Damage d = buildDamage(9);
-        Op op;
-        op.type = Op::DamageOp;
-        op.damage = d;
-        m_ops.push_back(op);
-        m_curSteer = -m_curSteer;
-        if (m_fb)
-          m_targetSteer = -1;
+        uui::ClearRegion(0, SavedY, 0x13F, 0xC7);
+        uui::PascalText(0, SavedY, S_MaxOxen);
+        uui::WaitSpace();
+        return Result;
+      }
+    if (ItemIndex == 6)
+      if (Supplies[6] + Amount > 2000.0)
+      {
+        uui::ClearRegion(0, SavedY, 0x13F, 0xC7);
+        uui::PascalText(0, SavedY, uui::WrapText(0x10E, S_MaxFood));
+        uui::WaitSpace();
+        return Result;
+      }
+    if ((ItemIndex > 2) && (ItemIndex < 6))
+      if (Supplies[ItemIndex] + Amount > 3.0)
+      {
+        uui::ClearRegion(0, SavedY, 0x13F, 0xC7);
+        Answer = uui::ResourceLossLine(ItemIndex, 3);
+        Delete(Answer, 1, 2);
+        uui::PascalText(0, SavedY, uui::WrapText(0x10E, S_MaxParts + Answer + S_Period));
+        uui::WaitSpace();
+        return Result;
+      }
+    Result = true;
+    return Result;
+  };
+
+  uui::LoadResourceRecord(Supplies);
+  if (CurrentLandmark >= 0 && CurrentLandmark <= 2)
+    PriceMult = 1.0;
+  else if (CurrentLandmark >= 3 && CurrentLandmark <= 4)
+    PriceMult = 1.25;
+  else if (CurrentLandmark >= 5 && CurrentLandmark <= 7)
+    PriceMult = 1.5;
+  else if (CurrentLandmark >= 8 && CurrentLandmark <= 10)
+    PriceMult = 1.75;
+  else if (CurrentLandmark >= 11 && CurrentLandmark <= 12)
+    PriceMult = 2.0;
+  else if (CurrentLandmark == 13)
+    PriceMult = 2.25;
+  else if (CurrentLandmark >= 14 && CurrentLandmark <= 17)
+    PriceMult = 2.5;
+  else
+    PriceMult = 1.0;
+
+  ClearDevice();
+  SetFillStyle(1, 3);
+  Bar(0x56, 0, 0xEA, 0x17);
+  FortFlag = 0;
+  uui::SetTextAttr(0, 3);
+  uui::CenteredText(uui::GetLocationName(static_cast<Integer>(CurrentLandmark & 0xFF)), 0xA0, 3);
+  uui::CenteredText(uui::GetDateString(), 0xA0, 0xC);
+  uui::SetTextAttr(3, 0);
+  FortFlag = 3;
+  uui::PascalText(0, 0x26, S_YouMayBuy);
+  uui::PascalText(CursorX + 0x14, CursorY, S_OxenLine);
+  SavedX = PrevCursorX;
+  SavedY = PrevCursorY;
+  uui::PascalText(CursorX, CursorY, S_Menu2);
+  CursorX = SavedX;
+  CursorY = SavedY;
+
+  for (LoopI = 0; LoopI <= 6; ++LoopI)
+  {
+    Prices[LoopI] = BasePrices[LoopI] * PriceMult;
+    Str(Prices[LoopI], SuffixStr, 5, 2);
+    uui::PascalText(CursorX, CursorY, SuffixStr + S_Per + ItemNames[LoopI]);
+  }
+
+  while (true)
+  {
+    uui::ClearRegion(0, 0x85, 0x13F, 0xC7);
+    uui::PascalText(0, 0x87, S_YouHave + uui::FormatMoney(Money, false) + S_ToSpend);
+    GotoXY(0x0F, 0x13);
+    uui::ReadChoice(1, 1, S_Choices18, Answer);
+    if (QuitRequested != 0)
+      return;
+    if (Answer == S_Choice8)
+    {
+      uui::StoreResourceRecord(Supplies);
+      return;
+    }
+    ItemIndex = uui::ParseChoice(Answer) - 1;
+    Amount = 1;
+    SuffixStr = "";
+    SavedX = CursorX;
+    SavedY = CursorY + 7;
+    if (ValidatePurchase())
+    {
+      uui::PascalText(0, SavedY, S_HowMany + ItemNames[ItemIndex] + ItemSuffix[ItemIndex] + S_QSpace);
+      GotoXY((PrevCursorX + 4) / 8 + 1, 0x15);
+      if (ItemIndex == 6)
+        Amount = 4;
+      else
+        Amount = 3;
+      uui::ReadChoice(1, Amount, S_Digits, Answer);
+      if (QuitRequested != 0)
+        return;
+      Amount = uui::ParseChoice(Answer);
+      SuffixStr = S_Many;
+      SavedX = 0;
+      if (ValidatePurchase())
+      {
+        if (ItemIndex == 2)
+          Supplies[2] = Supplies[2] + Amount * 20;
         else
-          m_targetSteer = 1;
-      }
-      if (m_fb && m_fe)
-      {
-        m_fd = true;
-        m_landed = true;
+          Supplies[ItemIndex] = Supplies[ItemIndex] + Amount;
+        Money = Money - Amount * Prices[ItemIndex];
       }
     }
-
-    updateObstacles();
-    if (m_allDead || m_game->gameOver)
-    {
-      m_done = true;
+    if (QuitRequested != 0)
       return;
-    }
-    if (m_game->gameOver)
-    {
-      m_done = true;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// ChangePace
+// ---------------------------------------------------------------------------
+void ChangePace()
+{
+  using namespace graph;
+  using namespace crt;
+
+  Integer Choice;
+
+  do
+  {
+    ClearDevice();
+    uui::InitScreen(ScreenZero, HeaderTop);
+    uui::CenteredText(S_ChangePace, 0xA0, 0x1B);
+    uui::CenteredText(S_Currently + uui::PaceName() + S_QuoteClose, 0xA0, 0x24);
+    uui::PascalText(ScreenMargin, 0x37, S_PaceMenu);
+    uui::PascalText(PrevCursorX, PrevCursorY, S_PaceFind);
+    uui::PascalText(ScreenMargin, CursorY, LocationPrompt);
+    GotoXY(0x1A, 0x12);
+    uui::ReadChoice(0, 1, S_Choices14, Answer);
+    ClearDevice();
+    if (QuitRequested != 0)
       return;
-    }
-    updateSpecials();
-
-    if (m_f6 == 6)
-      m_curSteer = m_targetSteer;
-
-    if (m_f4 % 600 == 0)
-      m_objs[7].active = 1;
-    if (m_f4 == 0x7d0)
-    {
-      m_landingFlag = true;
-      m_objs[8].active = 1;
-    }
-    if (m_f4 == 0x7df)
-      m_fe = true;
-    if (m_f4 == 0x834)
-    {
-      Damage d = buildDamage(8);
-      Op op;
-      op.type = Op::DamageOp;
-      op.damage = d;
-      m_ops.push_back(op);
-      m_fd = true;
-      if (m_allDead)
-        m_done = true;
-    }
-
-    ++m_f6;
-    ++m_f4;
-    if (m_fd)
-      m_done = true;
-    if (m_allDead)
-      m_done = true;
-  }
-
-} // namespace raft
-
-// UARRIVAL.PAS — arrival score, death handling and Top Ten helpers.
-
-#  include <algorithm>
-#  include <cstring>
-#  include <sstream>
-
-int Game::computeScore() const
-{
-  // ArrivalInOregon.ComputeScore / ScoreValues[0..7].
-  int partySize = aliveCount();
-  int healthIdx = healthIndex();
-  int score = partySize * (500 - healthIdx * 100);
-  score += 50; // wagon
-  int oxenRounded = Real48::add(oxenValue(), ug_c_half()).toIntTrunc();
-  score += oxenRounded * 4;
-  score += spareParts() * 2;
-  score += clothing * 2;
-  score += Real48::div(Real48::fromInt(bullets), Real48::fromInt(50)).toIntTrunc();
-  score += Real48::div(Real48::fromInt(food), Real48::fromInt(25)).toIntTrunc();
-  Real48 money = Real48::fromDouble(cashCents / 100.0);
-  score += Real48::div(money, ug_c_5()).toIntTrunc();
-  // Pascal multiplies each ScoreValue by 1-based Occupation.
-  return score * occupationMultiplier();
-}
-
-std::string Game::ratingForScore(int score) const
-{
-  // Exact thresholds from 0x10490:0x2b22..0x2bc0.
-  if (score < 0)
-    return "";
-  if (score <= 2999)
-    return "Greenhorn";
-  if (score <= 5999)
-    return "Adventurer";
-  if (score <= 30000)
-    return "Trail guide";
-  return "";
-}
-
-void Game::killPerson(int index, const std::string& cause)
-{
-  if (index < 0 || index >= (int)party.size())
-    return;
-  if (!party[index].alive)
-    return;
-  party[index].alive = false;
-  party[index].health = 0;
-  party[index].illnessDays = 0;
-  if (index < 5)
-  {
-    rawIllness[index] = 0xff;
-    rawIllnessDays[index] = 0;
-  }
-  addMessage(party[index].name + " has " + cause + ".");
-  checkDeath();
-}
-
-void Game::checkDeath()
-{
-  if (aliveCount() == 0 && !party.empty() && !gameOver)
-  {
-    gameOver = true;
-    won = false;
-    deathMessage = "All of the people in your party have died.";
-  }
-}
-
-void Game::resetTopTen(const std::vector<HighScore>& defaults)
-{
-  highScores = defaults;
-  std::sort(highScores.begin(), highScores.end(),
-            [](const HighScore& a, const HighScore& b)
-            {
-              return a.score > b.score;
-            });
-  if (highScores.size() > 10)
-    highScores.resize(10);
-}
-
-bool Game::qualifiesForTopTen(int score) const
-{
-  if (highScores.size() < 10)
-    return true;
-  return score > highScores.back().score;
-}
-
-void Game::insertHighScore(const std::string& name, int score)
-{
-  if (score < 0)
-    score = 0;
-  HighScore h;
-  h.name = name.substr(0, 15);
-  h.score = (uint16_t)std::min(score, 65535);
-  auto it = highScores.begin();
-  while (it != highScores.end() && it->score >= h.score)
-    ++it;
-  highScores.insert(it, h);
-  if (highScores.size() > 10)
-    highScores.resize(10);
-}
-
-#endif // OT_APP_ONLY
-
-#ifndef OT_CORE_ONLY
-#  include "globals.h"
-
-void openFortStore()
-{
-  const int landmark = game.currentLandmark;
-  const int kWhite = 3;
-  const int kBlack = 0;
-  fortstore::Inventory inv;
-  inv.oxen = game.oxen;
-  inv.clothing = game.clothing;
-  inv.bullets = game.bullets;
-  inv.wheels = game.wheels;
-  inv.axles = game.axles;
-  inv.tongues = game.tongues;
-  inv.food = game.food;
-  int cash = game.cashCents;
-
-  // 0x7ce0:0x1d55..0x1e87: header, centered location/date, menu and
-  // price list; the bottom prompt is cleared/reprinted after purchases.
-  render::clear(0);
-  render::fillRect(86, 0, 234 - 86 + 1, 23 - 0 + 1, kWhite);
-
-  std::string title = kLandmarks[std::max(0, std::min(17, landmark))].name;
-  if (title.size() >= 4 && title.compare(0, 4, "the ") == 0)
-    title.erase(0, 4);
-  if (title.size() > 27)
-    title.resize(27);
-  render::pascalText(160 - (int)title.size() * 4, 3, title, kBlack, kWhite);
-  std::string date = dateString();
-  render::pascalText(160 - (int)date.size() * 4, 12, date, kBlack, kWhite);
-
-  int y = render::pascalText(0, 38, "You may buy:\\", kWhite, kBlack);
-  int itemY = render::pascalText(20, y, "1. Oxen           ", kWhite, kBlack);
-  render::pascalText(20, itemY,
-                     "2. Clothing\\3. Ammunition\\4. Wagon wheels\\5. Wagon axles\\"
-                     "6. Wagon tongues\\7. Food\\8. Leave store",
-                     kWhite, kBlack);
-  for (int i = 0; i < 7; ++i)
-  {
-    render::pascalText(164, y + i * 9, fortstore::priceText(i, landmark), kWhite, kBlack);
-  }
-
-  auto showError = [&](const std::string& msg, bool wrap)
-  {
-    render::beginTransition();
-    render::fillRect(0, 160, SCR_W, SCR_H - 160, kBlack);
-    if (wrap)
-      render::pascalText(0, 160, otWrapText(msg, 270), kWhite, kBlack);
-    else
-      render::pascalText(0, 160, msg, kWhite, kBlack);
-    waitSpacePrompt(true);
-  };
-  auto validateAndReport = [&](int item, int qty, bool quantityEntered) -> bool
-  {
-    std::string err = fortstore::validate(item, qty, inv, cash, landmark, quantityEntered);
-    if (err.empty())
-      return true;
-    bool wrap = (item == fortstore::Food) || (item >= fortstore::Wheels && item <= fortstore::Tongues);
-    showError(err, wrap);
-    return false;
-  };
-
-  bool firstPrompt = true;
-  while (!render::quit)
-  {
-    // 0x7ce0:0x1f8f clears only the lower prompt area (y133..199).
-    render::fillRect(0, 133, SCR_W, SCR_H - 133, kBlack);
-    std::string prompt = "You have " + money(cash) + " to spend.\\Which number? ";
-    int ex = 0, ey = 0;
-    render::pascalTextEx(0, 135, prompt, kWhite, &ex, &ey);
-    if (firstPrompt)
-    {
-      render::presentReveal();
-      firstPrompt = false;
-    }
-    else
-      render::present();
-    std::string in = readMenuInput(ex, ey, "12345678", false, 1, 1);
-    if (render::quit)
+    if (Answer == "")
       return;
-    if (in.empty())
-      continue;
-    if (in[0] == '8')
+    Choice = uui::ParseChoice(Answer);
+    switch (Choice)
     {
-      game.oxen = inv.oxen;
-      game.clothing = inv.clothing;
-      game.bullets = inv.bullets;
-      game.wheels = inv.wheels;
-      game.axles = inv.axles;
-      game.tongues = inv.tongues;
-      game.food = inv.food;
-      game.cashCents = cash;
-      return;
-    }
-    int item = in[0] - '1';
-    // 0x7ce0:0x2056 pre-validates quantity 1 with no error suffix.
-    if (!validateAndReport(item, 1, false))
-    {
-      if (render::quit)
-        return;
-      continue;
-    }
-    std::string qprompt = fortstore::quantityPrompt(item);
-    int qex = 0, qey = 0;
-    render::pascalTextEx(0, 160, qprompt, kWhite, &qex, &qey);
-    render::present();
-    int maxLen = (item == fortstore::Food) ? 4 : 3;
-    std::string qin = readMenuInput(qex, qey, "0123456789", false, maxLen, 1);
-    if (render::quit)
-      return;
-    int qty = qin.empty() ? 0 : std::atoi(qin.c_str());
-    if (!validateAndReport(item, qty, true))
-    {
-      if (render::quit)
-        return;
-      continue;
-    }
-    fortstore::applyPurchase(item, qty, inv, cash, landmark);
-  }
-}
-
-std::string tradeItemName(int item, int qty)
-{
-  static const char* names[7] = { "oxen",        "sets of clothing", "bullets",       "wagon wheels",
-                                  "wagon axles", "wagon tongues",    "pounds of food" };
-  std::string n = names[std::max(0, std::min(6, item))];
-  if (qty == 1)
-  {
-    if (item == 0)
-      n = "ox";
-    else if (item == 1)
-      n = "set of clothing";
-    else
-    {
-      size_t p = n.find('s');
-      if (p != std::string::npos)
-        n.erase(p, 1);
-    }
-  }
-  return n;
-}
-
-std::string tradeItemPhrase(int item, int qty)
-{
-  return std::to_string(qty) + " " + tradeItemName(item, qty);
-}
-
-bool doTrade()
-{
-  // Exact port of 0x7ce0:0x11c3.
-  using R = Real48;
-  auto fromBytes = [](const uint8_t* b)
-  {
-    return real48FromBytes(b);
-  };
-  static const uint8_t raw20[6] = { 0x85, 0, 0, 0, 0, 0x20 };
-  static const uint8_t raw10[6] = { 0x84, 0, 0, 0, 0, 0x20 };
-  static const uint8_t raw2[6] = { 0x82, 0, 0, 0, 0, 0x00 };
-  static const uint8_t raw02[6] = { 0x7e, 0xcd, 0xcc, 0xcc, 0xcc, 0x4c };
-  static const uint8_t raw1[6] = { 0x81, 0, 0, 0, 0, 0 };
-  static const uint8_t raw05[6] = { 0x80, 0, 0, 0, 0, 0 };
-  static const uint8_t raw12[6] = { 0x81, 0x9a, 0x99, 0x99, 0x99, 0x19 };
-  static const uint8_t raw95[6] = { 0x80, 0x33, 0x33, 0x33, 0x33, 0x73 };
-  static const uint8_t raw67[6] = { 0x80, 0x52, 0xb8, 0x1e, 0x85, 0x2b };
-  static const uint8_t raw3[6] = { 0x82, 0, 0, 0, 0, 0x40 };
-  static const uint8_t raw2000[6] = { 0x8b, 0, 0, 0, 0, 0x7a };
-  R table[7] = { fromBytes(raw20), fromBytes(raw10), fromBytes(raw2), fromBytes(raw10),
-                 fromBytes(raw10), fromBytes(raw10), fromBytes(raw02) };
-  int inv[7] = { game.oxen, game.clothing, game.bullets, game.wheels, game.axles, game.tongues, game.food };
-  R x[7];
-  for (int i = 0; i < 7; ++i)
-    x[i] = R::fromInt(inv[i]);
-
-  auto drawTradeScreen = [&]()
-  {
-    render::clear(0);
-    if (auto* sup = assets.image("SUPPLIES"))
-    {
-      render::drawSprite(sup, 0, 0, 54, 33, 10, 38, true);
-      render::drawSprite(sup, 59, 0, 46, 45, 24, 86, true);
-      render::drawSprite(sup, 109, 0, 72, 50, 100, 96, true);
-      render::drawSprite(sup, 67, 51, 80, 42, 200, 94, true);
-      // 0x14c60:0x3ea's inclusive crop at this call leaves the
-      // topmost rifle pixel (source 135,52) transparent.
-      render::pixel(268, 95, 0);
-    }
-    drawSuppliesTextBlock(false);
-  };
-  auto noTrade = [&]()
-  {
-    render::beginTransition();
-    centeredText(160, "No one wants to", 15);
-    centeredText(169, "trade with you today.", 15);
-    waitSpacePrompt(true);
-  };
-
-  drawTradeScreen();
-  // 0x7ce0:0x1272 calls 0x10490:0x3be4(0): advances date/health for the
-  // spent day (and consumes one PRNG step).
-  game.dailyUpdate(0);
-  showPendingMessages();
-  if (render::quit || game.gameOver)
-    return false;
-  render::presentReveal();
-
-  int needItem = game.rngInt(7);
-  int offerItem = game.rngInt(7);
-  if (offerItem == needItem)
-    offerItem = (needItem + 1) % 7;
-  auto unitFactor = [&](int item) -> R
-  {
-    return item == 2 ? fromBytes(raw20) : fromBytes(raw1);
-  };
-  // 0x7ce0:0x12b6..1334: price table value divided by 20 for bullets
-  // (table stores $2 per box of 20, not per bullet).
-  auto itemValue = [&](int item) -> R
-  {
-    return R::div(table[item], unitFactor(item));
-  };
-  R needValue = itemValue(needItem);
-  R offerValue = itemValue(offerItem);
-  R factor = R::add(R::mul(game.rngReal(), fromBytes(raw12)), fromBytes(raw1));
-  R ratio = R::div(needValue, R::mul(offerValue, factor));
-  int wanted = 1, offered = 1;
-  if (R::compare(ratio, fromBytes(raw1)) >= 0)
-  {
-    wanted = 1;
-    offered = ratio.toIntTrunc();
-  }
-  else
-  {
-    wanted = R::div(fromBytes(raw1), ratio).toIntTrunc();
-    offered = 1;
-  }
-  if ((needItem == 6 && offerItem == 2) || (needItem == 2 && offerItem == 6))
-  {
-    wanted *= 50;
-    offered *= 50;
-  }
-  bool invalid = false;
-  if (offerItem >= 3 && offerItem <= 5)
-  {
-    R cap = fromBytes(raw3);
-    if (R::compare(R::add(x[offerItem], R::fromInt(offered)), cap) > 0)
-      invalid = true;
-  }
-  else if (offerItem == 6)
-  {
-    R cap = fromBytes(raw2000);
-    if (R::compare(R::add(x[offerItem], R::fromInt(offered)), cap) > 0)
-      invalid = true;
-  }
-  else if (offerItem == 0)
-  {
-    if (R::compare(R::add(x[offerItem], R::fromInt(offered)), fromBytes(raw20)) > 0)
-      invalid = true;
-  }
-  if (invalid)
-  {
-    noTrade();
-    return false;
-  }
-  if (R::compare(game.rngReal(), fromBytes(raw95)) > 0)
-  {
-    noTrade();
-    return false;
-  }
-  // 0x7ce0:0x152a..1673: if the party does not have the requested
-  // amount, print the first sentence plus "You don't have this." and
-  // wait SPACE instead of offering the trade.  Otherwise wrap the two
-  // sentences separately (276px then 274px) at the saved cursor.
-  int haveNeed = R::add(x[needItem], fromBytes(raw05)).toIntTrunc();
-  std::string part1 = "You meet another emigrant who wants " + tradeItemPhrase(needItem, wanted) + ".  ";
-  if (haveNeed < wanted)
-  {
-    part1 += "You don't have this.";
-    render::beginTransition();
-    render::pascalText(14, 155, otWrapText(part1, 276), 15);
-    waitSpacePrompt(true);
-    return false;
-  }
-  bool he = R::compare(game.rngReal(), fromBytes(raw67)) <= 0;
-  std::string msg =
-      part1 + std::string(he ? "He" : "She") + " will trade you " + tradeItemPhrase(offerItem, offered) + ".";
-  // 0x7ce0:0x1664 wraps the complete offer sentence at 274 px.
-  render::pascalText(14, 155, otWrapText(msg, 274), 15);
-  render::pascalText(14, 192, "Are you willing to trade? ", 15);
-  render::present();
-  if (readYesNo(14 + 26 * 8, 192) != 'Y')
-    return false;
-  // Apply trade to supplies (inventory snapshot arithmetic).  The
-  // broken-wagon missing-part special case consumes one of the received
-  // spare parts (UARRIVAL.TradeWithEmigrant SpecialFlag).
-  bool eventActive = game.noOxenFlag || eventTradeStop;
-  std::string ev = game.missingPart;
-  bool specialFlag = ((ev.find("wh") != std::string::npos) && (offerItem == 3)) ||
-                     ((ev.find("ax") != std::string::npos) && (offerItem == 4)) ||
-                     ((ev.find("to") != std::string::npos) && (offerItem == 5));
-  bool special = specialFlag;
-  x[offerItem] = R::add(x[offerItem], R::fromInt(offered));
-  if (special)
-    x[offerItem] = R::sub(x[offerItem], R::fromInt(1));
-  x[needItem] = R::sub(x[needItem], R::fromInt(wanted));
-  int out[7];
-  for (int i = 0; i < 7; ++i)
-    out[i] = std::max(0, x[i].toIntRound());
-  game.oxen = out[0];
-  if (needItem == 0)
-    game.oxenHalfWounded = false;
-  game.clothing = out[1];
-  game.bullets = out[2];
-  game.wheels = out[3];
-  game.axles = out[4];
-  game.tongues = out[5];
-  game.food = out[6];
-  if (eventActive)
-  {
-    if (((ev.find("ox") != std::string::npos) && (offerItem == 0)) || special)
-    {
-      eventTradeStop = false;
-      game.noOxenFlag = false;
-      game.missingPart.clear();
-    }
-  }
-  drawSuppliesTextBlock(false);
-  render::present();
-  if (!render::headless)
-    SDL_Delay(1000);
-  return true;
-}
-
-void talkToPeople()
-{
-  if (assets.dialogues().empty())
-    return;
-  // Exact 0x7ce0:0x17eb selection: index = currentLandmark*3 +
-  // DS:0x1740; advance DS:0x1740 = (old+1) % 3.
-  int idx = game.currentLandmark * 3 + talkCycle;
-  talkCycle = (talkCycle + 1) % 3;
-  if (idx < 0 || idx >= (int)assets.dialogues().size())
-    idx = 0;
-  const auto& d = assets.dialogues()[idx];
-  // Exact 0x7ce0:0x17eb dialogue screen: 1df2(0,170) ornament frame,
-  // wrapped " speaker tells you: " at (36,45), then wrapped text at the
-  // saved cursor, SPACE wait.
-  render::clear(0);
-  ornamentFrame(0, 170);
-  std::string header = d.speaker + " tells you:";
-  std::string wrappedHeader = otWrapText(header, 248) + "\\";
-  int ex = 0, ey = 0;
-  int bodyY = render::pascalTextEx(36, 45, wrappedHeader, 15, &ex, &ey);
-  // Original body starts on the line after the trailing backslash line.
-  std::string wrappedBody = otWrapText("\"" + d.text + "\"", 248);
-  render::pascalText(36, bodyY, wrappedBody, 15);
-  waitSpacePrompt(true);
-}
-
-void changePace()
-{
-  // Exact port of 0x7ce0:0x24bf.
-  const std::string paceStr = "The pace at which you travel\\can change.  Your choices are:\\\\"
-                              "  1. a steady pace\\  2. a strenuous pace\\  3. a grueling pace\\  4. ";
-  const std::string dynStr = "find out what these\\different paces mean\\";
-  while (true)
-  {
-    render::clear(0);
-    ornamentFrame(0, 170);
-    centeredText(27, "Change pace");
-    centeredText(36, "(currently \"" + Game::paceName(game.pace) + "\")");
-    int ex = 0, ey = 0;
-    int storedY = render::pascalTextEx(36, 55, paceStr, 15, &ex, &ey);
-    storedY = render::pascalTextEx(ex, ey, dynStr, 15, &ex, &ey);
-    promptAt(36, storedY);
-    render::presentReveal();
-    std::string in = readMenuInput(204, storedY, "1234", false, 1, 0);
-    if (render::quit || in.empty())
-    {
-      render::clear(0);
-      return;
-    }
-    {
-      int c = in[0] - '0';
-      if (c <= 3)
+      case 1:
+        Pace = 0;
+        break;
+      case 2:
+        Pace = 1;
+        break;
+      case 3:
+        Pace = 2;
+        break;
+      case 4:
       {
-        game.pace = c - 1;
-        render::clear(0);
-        return;
-      }
-      // 0x7ce0:0x25d7..2693 exact pace-help layout.
-      render::clear(0);
-      // setcolor(1); line(10,18)-(56,18) in cyan.
-      render::fillRect(10, 18, 56 - 10 + 1, 1, 1);
-      const char* paras[3] = {
-        "steady - You travel about 8 hours a day, taking frequent rests.  You take care not to get too tired.",
-        "strenuous - You travel about 12 hours a day, starting just after sunrise and stopping shortly before sunset.  "
-        "You stop to rest only when necessary.  You finish each day feeling very tired.",
-        "grueling - You travel about 16 hours a day, starting before sunrise and continuing until dark.  You almost "
-        "never stop to rest.  You do not get enough sleep at night.  You finish each day feeling absolutely exhausted, "
-        "and your health suffers."
-      };
-      int ex2 = 0, ey2 = 0;
-      // First two source strings carry a trailing '\' newline.
-      int y = render::pascalTextEx(10, 10, otWrapText(paras[0], 300) + "\\", 15, &ex2, &ey2);
-      render::fillRect(10, y + 8, 80 - 10 + 1, 1, 1);
-      y = render::pascalTextEx(10, y, otWrapText(paras[1], 300) + "\\", 15, &ex2, &ey2);
-      render::fillRect(10, y + 8, 68 - 10 + 1, 1, 1);
-      render::pascalText(10, y, otWrapText(paras[2], 300), 15);
-      waitSpacePrompt(true);
-      if (render::quit)
-        return;
-      // 0x7ce0:0x26a1 loops back to the pace menu after option 4.
-      continue;
-    }
-  }
-}
-
-void changeRations()
-{
-  // Exact port of 0x7ce0:0x27cf.
-  const std::string head = "The amount of food the people in\\your party eat each day can\\"
-                           "change.  These amounts are:\\\\  1. ";
-  const std::string s1 = "filling - meals are large and\\generous.\\";
-  const std::string s2 = "meager - meals are small, but\\adequate.\\";
-  const std::string s3 = "bare bones - meals are very\\small; everyone stays hungry.\\";
-  while (true)
-  {
-    render::clear(0);
-    ornamentFrame(0, 182);
-    centeredText(24, "Change food rations");
-    centeredText(33, "(currently \"" + Game::rationName(game.rations) + "\")");
-    int ex = 0, ey = 0;
-    int storedY = render::pascalTextEx(36, 51, head, 15, &ex, &ey);
-    int descX = ex;
-    storedY = render::pascalTextEx(descX, ey, s1, 15, &ex, &ey);
-    storedY = render::pascalTextEx(36, storedY, "  2. ", 15, &ex, &ey);
-    storedY = render::pascalTextEx(descX, ey, s2, 15, &ex, &ey);
-    storedY = render::pascalTextEx(36, storedY, "  3. ", 15, &ex, &ey);
-    storedY = render::pascalTextEx(descX, ey, s3, 15, &ex, &ey);
-    promptAt(36, storedY);
-    render::presentReveal();
-    std::string in = readMenuInput(204, storedY, "123", false, 1, 0);
-    render::clear(0);
-    if (render::quit || in.empty())
-      return;
-    game.rations = in[0] - '1';
-    return;
-  }
-}
-
-void restPrompt()
-{
-  // 0x7ce0:0x2950: 1e64 popup(55,64,264,93) over the current travel
-  // screen (without a full redraw, preserving the typed choice),
-  // prompt at the saved text cursor, 1-digit 0-9 input, calendar update
-  // redrawing the date strip, then 1ee3 restores the popup background.
-  render::popupOpen(55, 64, 264, 93, 3);
-  // 1e64 leaves the text cursor at (x1+13, y1+7) = (68,71).
-  int ex = 0, ey = 0;
-  render::pascalTextEx(68, 71, "How many days would you\\like to rest? ", 15, &ex, &ey);
-  render::present();
-  std::string in = readMenuInput(68 + 14 * 8, 71 + 9, "0123456789");
-  if (render::quit)
-  {
-    render::popupClose();
-    return;
-  }
-  if (!in.empty())
-  {
-    int days = in[0] - '0';
-    for (int i = 0; i < days; ++i)
-    {
-      if (render::quit || game.gameOver)
-        break;
-      // 0x7ce0:0x29d3 / UARRIVAL.RestPrompt: Delay(700), AddDay(0),
-      // clear date strip (0,9)-(319,19), redraw centered date.
-      render::delay(700);
-      game.dailyUpdate(0);
-      showPendingMessages();
-      if (render::quit || game.gameOver)
-        break;
-      render::resetClip();
-      render::fillRect(0, 9, SCR_W, 11, 0);
-      centeredText(9, dateString());
-      render::present();
-    }
-  }
-  render::popupClose();
-  render::present();
-}
-
-int dallesMenu()
-{
-  // Exact port of 0x320:0x2ff5.
-  const std::string sDalles = "The trail divides here.\\You may:\\\\\\  1. float down the Columbia River\\\\"
-                              "  2. take the Barlow Toll Road\\\\\\What is your choice? ";
-  render::clear(0);
-  ornamentFrame(20, 170);
-  clearInner(20, 170);
-  int ex = 0, ey = 0;
-  render::pascalTextEx(26, 55, sDalles, 15, &ex, &ey);
-  render::presentReveal();
-  std::string in = readMenuInput(26 + 21 * 8, ey, "12");
-  if (render::quit || in.empty())
-    return -1;
-  return in[0] - '1';
-}
-
-bool barlowPrompt()
-{
-  // 0x320:0x30e2: ornament frame, inner clear, exact Barlow question at
-  // X=26,Y=78, inline Y/N input at the saved cursor.
-  render::clear(0);
-  ornamentFrame(20, 170);
-  clearInner(20, 170);
-  // 0x320:0x309f: cost = trunc(oxen * 0.5) * 0.5 + 5.0 dollars.
-  int costCents = game.oxen * 50 + 500;
-  std::string msg = "You must pay " + money(costCents) + " to travel the\\Barlow road.  Are you willing to do\\this?\\";
-  int ex = 0, ey = 0;
-  int finalY = render::pascalTextEx(26, 78, msg, 15, &ex, &ey);
-  render::presentReveal();
-  char ans = readYesNo(ex, ey);
-  if (render::quit)
-    return false;
-  if (ans != 'Y')
-    return false;
-  if (game.cashCents < costCents)
-  {
-    render::beginTransition();
-    render::pascalText(26, finalY, "You do not have enough cash.", 15);
-    waitSpacePrompt(true);
-    return false;
-  }
-  return true;
-}
-
-void showRaftDamage(const raft::Damage& d)
-{
-  // 0x7ce0:0x30e7..0x31e9: wrap the main message to 240 px, append the
-  // loss list ('\\'-separated), count newlines for the popup height.
-  std::string wrapped = otWrapText(d.mainText, 240);
-  std::string combined = wrapped + d.lossList;
-  int lineCount = 0;
-  for (char c : combined)
-    if (c == '\\')
-      ++lineCount;
-  if (lineCount == 0)
-    lineCount = 1;
-  int y2 = 0x3d + 9 * lineCount;
-  render::popupOpen(30, 50, 290, y2, 3);
-  int ex = 0, ey = 57;
-  render::pascalTextEx(43, 57, wrapped, 15, &ex, &ey);
-  if (!d.lossList.empty())
-    render::pascalText(67, ey, d.lossList, 15);
-  render::present();
-  waitSpacePrompt();
-  if (render::quit)
-  {
-    render::popupClose();
-    return;
-  }
-  render::popupClose();
-  render::present();
-  render::delay(500);
-  if (d.allDead)
-  {
-    render::popupOpen(62, 80, 258, 109, 3);
-    render::pascalText(75, 87, "Everyone in the party\\has died.", 15);
-    render::present();
-    waitSpacePrompt();
-    if (render::quit)
-    {
-      render::popupClose();
-      return;
-    }
-    render::popupClose();
-    render::present();
-    render::delay(500);
-  }
-}
-
-void applyRaftOps(const std::vector<raft::Op>& ops)
-{
-  for (const auto& op : ops)
-  {
-    switch (op.type)
-    {
-      case raft::Op::FillRect:
-        render::fillRect(op.x1, op.y1, op.x2 - op.x1 + 1, op.y2 - op.y1 + 1, op.color);
-        break;
-      case raft::Op::Line:
-        render::line(op.x1, op.y1, op.x2, op.y2, op.color);
-        break;
-      case raft::Op::Sprite:
-        if (auto* img = assets.image("FLOAT"))
-          render::drawSpriteKey(img, op.sx, op.sy, op.sw, op.sh, op.dx, op.dy, op.keyColor);
-        break;
-      case raft::Op::Delay:
-        render::delay(op.ms);
-        break;
-      case raft::Op::Beep:
-        if (game.soundOn)
-          sound.playTone(op.freq, op.ms);
-        break;
-      case raft::Op::DamageOp:
-        showRaftDamage(op.damage);
-        break;
-    }
-  }
-}
-
-void showRaftInstructions()
-{
-  auto restoreP16 = [&](int x1, int y1, int x2, int y2)
-  {
-    if (auto* img = assets.image("P16"))
-    {
-      int w = x2 - x1 + 1, h = y2 - y1 + 1;
-      render::drawSprite(img, x1, y1, w, h, x1, y1, false);
-    }
-  };
-  // 0x412e: save/clear (38,49)-(282,82), draw 3-line instructions, wait.
-  render::beginTransition();
-  render::fillRect(38, 49, 282 - 38 + 1, 82 - 49 + 1, 0);
-  render::pascalText(44, 53,
-                     "Use the arrow keys to guide\\your raft through the rushing\\waters of the Columbia River.", 15);
-  waitSpacePrompt(true);
-  if (render::quit)
-    return;
-  restoreP16(38, 49, 282, 82);
-  render::present();
-  render::delay(300);
-  // Second overlay: clear (34,49)-(284,92), wrap 240 px at (40,53), wait.
-  render::beginTransition();
-  render::fillRect(34, 49, 284 - 34 + 1, 92 - 49 + 1, 0);
-  std::string s2 =
-      otWrapText("After passing the third direction sign, land your raft at the trail to the Willamette Valley.", 240);
-  render::pascalText(40, 53, s2, 15);
-  waitSpacePrompt(true);
-  if (render::quit)
-    return;
-  restoreP16(34, 49, 284, 92);
-  render::present();
-  render::delay(600);
-}
-
-void handleDalles()
-{
-  int c;
-  while (true)
-  {
-    c = dallesMenu();
-    if (render::quit || c < 0)
-      return;
-    if (c == 1)
-    {
-      int costCents = game.oxen * 50 + 500;
-      if (barlowPrompt())
-      {
-        if (render::quit)
+        SetColor(1);
+        Line(0x0A, 0x12, 0x38, 0x12);
+        uui::PascalText(0x0A, 0x0A, uui::WrapText(0x12C, S_Steady));
+        Line(0x0A, CursorY + 8, 0x50, CursorY + 8);
+        uui::PascalText(0x0A, CursorY, uui::WrapText(0x12C, S_Strenuous));
+        Line(0x0A, CursorY + 8, 0x44, CursorY + 8);
+        uui::PascalText(0x0A, CursorY, uui::WrapText(0x12C, S_Grueling));
+        uui::WaitSpace();
+        ClearDevice();
+        if (QuitRequested != 0)
           return;
-        game.cashCents -= costCents;
-        game.chooseBranch(2);
-        return;
+        break;
       }
-      if (render::quit)
-        return;
-      // Decline / unaffordable Barlow re-prompts the Dalles menu.
-      continue;
     }
-    break;
-  }
+  } while (Choice >= 4);
+}
+
+// ---------------------------------------------------------------------------
+// ChangeFoodRations
+// ---------------------------------------------------------------------------
+void ChangeFoodRations()
+{
+  using namespace graph;
+  using namespace crt;
+
+  Word SavedX;
+
+  ClearDevice();
+  uui::InitScreen(ScreenZero, 0xB6);
+  uui::CenteredText(S_ChangeRations, 0xA0, 0x18);
+  uui::CenteredText(S_Currently + uui::RationName() + S_QuoteClose, 0xA0, 0x21);
+  uui::PascalText(ScreenMargin, 0x33, S_RationMenu);
+  SavedX = static_cast<Word>(PrevCursorX);
+  uui::PascalText(SavedX, PrevCursorY, S_Filling);
+  uui::PascalText(ScreenMargin, CursorY, S_TwoDot);
+  uui::PascalText(SavedX, PrevCursorY, S_Meager);
+  uui::PascalText(ScreenMargin, CursorY, S_ThreeDot);
+  uui::PascalText(SavedX, PrevCursorY, S_BareBones);
+  uui::PascalText(ScreenMargin, CursorY, LocationPrompt);
+  GotoXY(0x1A, 0x16);
+  uui::ReadChoice(0, 1, S_Choices13, Answer);
+  ClearDevice();
+  if ((QuitRequested != 0) || (Answer == ""))
+    return;
+  MenuChoice = static_cast<Word>(uui::ParseChoice(Answer));
+  switch (MenuChoice)
   {
-    // 0x320:0x36c6..0x36fa: show P16.PCC, then play the raft game.
-    render::clear(0);
-    if (auto* p16 = assets.image("P16"))
-      render::drawImage(p16, 0, 0);
-    render::presentReveal();
-    showRaftInstructions();
-    if (render::quit)
-      return;
-
-    // Flush key presses left over from instructions.
-    SDL_Event ev;
-    while (SDL_PollEvent(&ev))
-    {
-      if (ev.type == SDL_QUIT)
-      {
-        render::quit = true;
-        return;
-      }
-      if (ev.type == SDL_WINDOWEVENT)
-        render::handleWindowEvent(ev);
-    }
-
-    raft::Simulation sim;
-    sim.start(
-        game,
-        [](int n)
-        {
-          return game.rngInt(n);
-        },
-        []()
-        {
-          return game.rngReal();
-        });
-    applyRaftOps(sim.takeOps());
-    render::present();
-    if (render::replayRaft)
-    {
-      auto captureRaftFrame = [&]()
-      {
-        if (render::replayRaftCaptures.count(sim.frameNumber()))
-          render::replayFrames.emplace_back(render::fb, render::fb + SCR_W * SCR_H);
-      };
-      captureRaftFrame();
-      while (!sim.finished() && !render::quit)
-      {
-        auto kit = render::replayRaftKeys.find(sim.frameNumber());
-        if (kit != render::replayRaftKeys.end())
-          sim.queueKey(kit->second);
-        sim.frameStep();
-        auto ops = sim.takeOps();
-        if (!ops.empty())
-        {
-          applyRaftOps(ops);
-          render::present();
-        }
-        if (render::quit)
-          break;
-        // An all-dead/destroyed outcome aborts the original raft
-        // loop before the next 0x3e82 frame-header capture.
-        if (!sim.allDead() && !game.gameOver)
-          captureRaftFrame();
-      }
-    }
-    else
-    {
-      auto pump = [&]()
-      {
-        SDL_Event e;
-        while (SDL_PollEvent(&e))
-        {
-          if (e.type == SDL_QUIT)
-          {
-            render::quit = true;
-            break;
-          }
-          if (e.type == SDL_WINDOWEVENT)
-          {
-            render::handleWindowEvent(e);
-            continue;
-          }
-          if (e.type == SDL_KEYDOWN)
-          {
-            int code = mapHuntingKey(e.key.keysym.sym);
-            if (code)
-              sim.queueKey(code);
-          }
-        }
-        int joy = render::joystickPollKey(joystickOn);
-        if (joy)
-          sim.queueKey(joy);
-      };
-      uint64_t nextTick = SDL_GetTicks() + 55;
-      while (!sim.finished() && !render::quit)
-      {
-        pump();
-        if (render::quit)
-          break;
-        sim.frameStep();
-        auto ops = sim.takeOps();
-        if (!ops.empty())
-        {
-          applyRaftOps(ops);
-          render::present();
-        }
-        if (sim.finished() || render::quit)
-          break;
-        while (!render::quit && SDL_GetTicks() < nextTick)
-        {
-          pump();
-          SDL_Delay(1);
-        }
-        nextTick += 55;
-        if (SDL_GetTicks() > nextTick + 110)
-          nextTick = SDL_GetTicks() + 55;
-      }
-    }
-    if (render::quit)
-      return;
-    if (render::replayRaft && render::replayRaftStopAtEnd)
-    {
-      render::quit = true;
-      return;
-    }
-    if (sim.allDead() || game.gameOver)
-      return;
-    // 0x412e end: 1000 ms pause, clear, distance remaining=0 and
-    // arrival flag set for landmark 17 (Willamette Valley).
-    render::delay(1000);
-    render::clear(0);
-    render::present();
-    game.nextLandmark = 17;
-    game.currentLandmark = 17;
-    game.distanceRemaining = 0;
-    game.arrivedAtLandmark = false;
-    game.reachedOregon = true;
-    game.won = game.aliveCount() > 0;
-    game.branchChoice = -1;
+    case 1:
+      Rations = 0;
+      break;
+    case 2:
+      Rations = 1;
+      break;
+    case 3:
+      Rations = 2;
+      break;
   }
 }
 
-void handleVictory()
+// ---------------------------------------------------------------------------
+// RestPrompt
+// ---------------------------------------------------------------------------
+void RestPrompt()
 {
-  // 0x7ce0:0x39a opening popup: 1e64(36,65,284,115), congrats message,
-  // SPACE wait, then 1ee3 restore.
-  render::popupOpen(36, 65, 284, 115, 3);
-  render::pascalText(
-      49, 72, "Congratulations!  You have\\made it to Oregon!  Let's\\see how many points you have\\received.", 15);
-  waitSpacePrompt();
-  render::popupClose();
-  if (render::quit)
-    return;
+  using namespace crt;
 
-  // Points breakdown screen (0x7ce0:0x3e4..0xb99).
-  // Values are drawn unmultiplied first; non-banker occupations get
-  // an explanation prompt, then the values/total are multiplied and
-  // redrawn before the second SPACE prompt.
-  int vals[8];
+  Integer Days, I;
+
+  uui::DrawResultPanel(0x37, 0x40, 0x108, 0x5D);
+  uui::PascalText(CursorX, CursorY, S_RestQ);
+  GotoXY(0x17, 0x0B);
+  uui::ReadChoice(1, 1, S_Digits, Answer);
+  Days = uui::ParseChoice(Answer);
+  I = 0;
+  while ((I < Days) && (AbortFlag == 0))
   {
-    vals[0] = game.aliveCount() * (500 - 100 * game.healthIndex());
-    vals[1] = 50;
-    vals[2] = game.oxen * 4;
-    vals[3] = game.spareParts() * 2;
-    vals[4] = game.clothing * 2;
-    vals[5] = game.bullets / 50;
-    vals[6] = game.food / 25;
-    vals[7] = (game.cashCents / 100) / 5;
+    Delay(0x2BC);
+    uui::AddDay(0);
+    uui::ClearRegion(0, 9, 0x13F, 0x13);
+    uui::CenteredText(uui::GetDateString(), 0xA0, 9);
+    I = I + 1;
   }
-  int score = 0;
-  for (int i = 0; i < 8; ++i)
-    score += vals[i];
-  auto fmt5 = [](int v)
+  uui::RestorePalette();
+}
+
+// ---------------------------------------------------------------------------
+// HandleDalles
+// ---------------------------------------------------------------------------
+void HandleDalles()
+{
+  using namespace graph;
+  using namespace crt;
+
+  constexpr Integer MAX_RECT = 18;
+  using TImagePtr = Pointer;
+
+  Char Ch;
+  TObstacle Obstacles[9];
+  Integer RightBase, MidB, MidA, LeftBase;
+  Integer Speed, Direction;
+  Byte Pad130[130];
+  Integer FrameCounter, Timer;
+  Integer OutF8, OutFA;
+  Byte FlagFB, FlagFC, FlagFD, FlagFE;
+  Pointer FloatImage;
+  LongInt SizeSaved;
+  LongInt Size1, Size2, Size3;
+  Pointer SavedImage;
+  Pointer Frame1, Frame2, Frame3, Frame4;
+  Word FillColor, LineColor;
+  (void)MAX_RECT;
+  (void)Ch;
+  (void)Pad130;
+
+  auto RectIntersect = [&](TObstacle& R1, TObstacle& R2) -> Boolean
   {
-    char b[32];
-    std::snprintf(b, sizeof(b), "%5d", v);
-    return std::string(b);
+    Boolean Hit;
+    Boolean Result;
+    Hit = (R1.A > R2.C) || (R1.D > R2.B) || (R2.A > R1.C) || (R2.D > R1.B);
+    Result = !Hit;
+    return Result;
   };
-  const std::string title = "Points for arriving in Oregon";
-  int half = (int)title.size() * 8 / 2;
-  render::clear(0);
-  int bx1 = 156 - half, bx2 = 164 + half;
-  render::fillRect(bx1, 2, bx2 - bx1 + 1, 12, 15);
-  render::text(160 - half, 4, title, 0, 15);
-  int alive = game.aliveCount();
-  std::vector<std::string> body;
-  body.push_back(fmt5(alive) + (alive > 1 ? " people" : " person") + " in " + game.healthName() + " health");
-  body.push_back("    1 wagon");
-  body.push_back(fmt5(game.oxen) + (game.oxen > 1 ? " oxen" : " ox"));
-  body.push_back(fmt5(game.spareParts()) + " spare wagon part" + (game.spareParts() == 1 ? "" : "s"));
-  body.push_back(fmt5(game.clothing) + (game.clothing == 1 ? " set" : " sets") + " of clothing");
-  body.push_back(fmt5(game.bullets) + " bullet" + (game.bullets == 1 ? "" : "s"));
-  body.push_back(fmt5(game.food) + " pound" + (game.food == 1 ? "" : "s") + " of food");
-  body.push_back(std::string(6, ' ') + money(game.cashCents) + " cash");
-  for (int i = 0; i < 8; ++i)
-  {
-    render::text(0, 36 + i * 9, body[i], 15, 0);
-    render::text(260, 36 + i * 9, fmt5(vals[i]), 15, 0);
-  }
-  render::text(206, 117, "Total:", 15, 0);
-  render::text(260, 117, fmt5(score), 15, 0);
-  if (game.occupation != Occupation::Banker)
-  {
-    int mult = game.occupationMultiplier();
-    const char* who = game.occupation == Occupation::Carpenter ? "carpenter" : "farmer";
-    const char* how = mult == 2 ? "doubled" : "tripled";
-    std::string phrase = std::string("For going as a ") + who + ", your points are " + how + ".";
-    render::pascalText(30, 144, otWrapText(phrase, 260), 15, 0);
-    waitSpacePrompt(true);
-    if (render::quit)
-      return;
-    score = 0;
-    for (int i = 0; i < 8; ++i)
-    {
-      vals[i] *= mult;
-      score += vals[i];
-    }
-    // 0x7ce0:0xadc function 9 redraws right-hand values + total.
-    render::beginTransition();
-    render::fillRect(260, 30, SCR_W - 260, 116 - 30 + 1, 0);
-    for (int i = 0; i < 8; ++i)
-      render::text(260, 36 + i * 9, fmt5(vals[i]), 15, 0);
-    render::text(260, 117, fmt5(score), 15, 0);
-    waitSpacePrompt(true);
-    if (render::quit)
-      return;
-  }
-  else
-  {
-    waitSpacePrompt(true);
-    if (render::quit)
-      return;
-  }
-  // 0x7ce0:0xaef..0xb9e: find insertion rank (1-based) in the
-  // current top-ten table.  Equal scores stay above the new entry.
-  int rank = 0;
-  for (int i = 1; i <= 10; ++i)
-  {
-    int existing = (i - 1 < (int)game.highScores.size()) ? (int)game.highScores[i - 1].score : 0;
-    if (existing < score)
-    {
-      rank = i;
-      break;
-    }
-  }
-  if (rank > 0)
-  {
-    // Shift records down and insert the blank 0x7fff record.
-    while ((int)game.highScores.size() < 10)
-      game.highScores.push_back({ "", 0x7fff });
-    for (int j = 9; j > rank - 1; --j)
-      game.highScores[j] = game.highScores[j - 1];
-    game.highScores[rank - 1] = { "", 0x7fff };
 
-    auto drawTopTen = [&]()
+  auto DrawScene = [&]()
+  {
+    Integer Count, I, X, Y;
+    TObstacle* P;
+    (void)P;
+    // with Obstacles[0] do
+    for (I = 0; I <= 9; ++I)
     {
-      render::text(160 - 9 * 8, 10, "The Oregon Top Ten", 15, 0);
-      render::pascalText(0, 31, "  Name            Points    Rating", 15, 0);
-      int firstY = 58 - rank - 1;
-      for (int i = 0; i < 10; ++i)
+      X = Obstacles[0].A + WaveX[I] - 2;
+      Y = Obstacles[0].B - 0x1A + WaveY[I] - AnimRects[I].D;
+      uimage::DrawImage(FloatImage, AnimRects[I], X, Y);
+    }
+    if (Y < 0x32)
+    {
+      SetColor(LineColor);
+      for (I = 0x35 - Y; I >= 0; --I)
+        Line(Obstacles[0].A - 4, LeftBase - Trunc((Obstacles[0].A - 4) * 0.5) - I, Obstacles[0].C,
+             LeftBase - Trunc(Obstacles[0].C * 0.5) - I - 1);
+      if (Y < 0x26)
       {
-        int y = firstY + i * 9;
-        if (i < (int)game.highScores.size())
-        {
-          const auto& h = game.highScores[i];
-          if (!h.name.empty())
-            render::text(8, y, h.name, 15, 0);
-          int sc = (int)h.score;
-          if (sc >= 0 && sc < 0x7fff)
-          {
-            char sb[32];
-            std::snprintf(sb, sizeof(sb), "%5d", sc);
-            std::string line = sb;
-            std::string rating = game.ratingForScore(sc);
-            if (!rating.empty())
-              line += "   " + rating;
-            render::text(144, y, line, 15, 0);
-          }
-        }
+        Count = static_cast<Integer>(Round((0x26 - Y) * 0.5));
+        if (GraphicsColourFlag != 0)
+          Y = Y + 1;
+        for (I = Count; I >= 1; --I)
+          uimage::DrawImage(FloatImage, AnimRectsTail[Count], X, Y);
+      }
+    }
+    if (Obstacles[0].B + 9 > 0x84)
+    {
+      SetColor(LineColor);
+      for (I = Obstacles[0].B + 9 - 0x84; I >= 0; --I)
+        Line(Obstacles[0].A - 0xC, I + 0xC7 - Trunc((Obstacles[0].A - 0xC - RightBase) * 0.5),
+             Obstacles[0].C + 8, I + 0xC7 - Trunc((Obstacles[0].C + 8 - RightBase) * 0.5));
+      // Pascal's for-loop leaves I = 0 for the following Line.
+      I = 0;
+      Line(Obstacles[0].A - 0xA, I + 0xC7 - Trunc((Obstacles[0].A - 0xC - RightBase) * 0.5),
+           Obstacles[0].C + 6, I + 0xC7 - Trunc((Obstacles[0].C + 8 - RightBase) * 0.5));
+    }
+  };
+
+  auto MoveRaft = [&](Integer Delta)
+  {
+    if (Abs(Delta) > 1)
+      Delta = Trunc(Delta / 2.0);
+    // with Obstacles[0] do
+    Obstacles[0].B = Obstacles[0].B + Delta;
+    Obstacles[0].D = Obstacles[0].D + Delta;
+    Obstacles[0].A = Obstacles[0].A + Delta * 2;
+    Obstacles[0].C = Obstacles[0].C + Delta * 2;
+    if (Delta != 0)
+      DrawScene();
+    else
+      Delay(6);
+  };
+
+  auto BuildDamage = [&](Integer SlotIndex)
+  {
+    Integer Pad2;
+    Integer LineCount;
+    string MessageText;
+    string LossText;
+    (void)Pad2;
+    if (SlotIndex != 8)
+      uui::LossAnimation();
+    if ((SlotIndex >= 2) && (SlotIndex <= 5))
+    {
+      MessageText = S_Rock;
+      LossText = uui::DrownPeople(0.6) + uui::LoseOxen(0.6) + uui::LoseSupplies(0.7);
+    }
+    if (SlotIndex == 9)
+    {
+      MessageText = S_Shore;
+      LossText = uui::DrownPeople(0.15) + uui::LoseOxen(0.3) + uui::LoseSupplies(0.5);
+    }
+    if (SlotIndex == 8)
+    {
+      MessageText = S_Missed;
+      LossText = uui::LoseSupplies(0.5);
+      if (Length(LossText) == 0)
+        LossText = S_Backslash;
+    }
+    if (DrownedCount > 9)
+    {
+      MessageText = MessageText + S_Destroyed;
+      LossText = S_Backslash;
+      AbortFlag = 1;
+    }
+    else if (Length(LossText) > 0)
+      MessageText = MessageText + S_YouLost;
+
+    MessageText = uui::WrapText(0xF0, MessageText);
+    LineCount = uui::CountLines(MessageText + LossText);
+    if (LineCount == 0)
+      LineCount = 1;
+    uui::DrawResultPanel(0x1E, 0x32, 0x122, LineCount * 9 + 0x3D);
+    uui::PascalText(CursorX, CursorY, MessageText);
+    uui::PascalText(CursorX + 0x18, PrevCursorY, LossText);
+    uui::WaitSpace();
+    uui::RestorePalette();
+    if (QuitRequested != 0)
+      return;
+    Delay(0x1F4);
+    if (AbortFlag != 0)
+    {
+      uui::DrawResultPanel(0x3E, 0x50, 0x102, 0x6D);
+      uui::PascalText(CursorX, CursorY, S_EveryoneDied);
+      uui::WaitSpace();
+      uui::RestorePalette();
+      if (QuitRequested != 0)
+        return;
+      Delay(0x1F4);
+    }
+  };
+
+  auto UpdateSpecials = [&]()
+  {
+    auto UpdateSpecial = [&](Integer Index)
+    {
+      Pointer Image;
+      if (Index == 8)
+        Image = Frame4;
+      else
+        Image = Frame3;
+      // with Obstacles[Index] do
+      if (Obstacles[Index].C > 0x13D)
+      {
+        Obstacles[Index].Active = 0;
+        SetFillStyle(1, LineColor);
+        Bar(Obstacles[Index].A, Obstacles[Index].D, 0x13F, Obstacles[Index].B);
+      }
+      else
+      {
+        PutImage(Obstacles[Index].A, Obstacles[Index].B - AnimRects[Obstacles[Index].Kind].D, Image, 0);
+        Obstacles[Index].A = Obstacles[Index].A + 2;
+        Obstacles[Index].C = Obstacles[Index].C + 2;
+        Obstacles[Index].D = Obstacles[Index].D - 1;
+        Obstacles[Index].B = Obstacles[Index].B - 1;
       }
     };
 
-    const int fieldY = rank * 8 + 48;
-    std::string name;
-    auto readVictoryName = [&]() -> bool
+    // with Obstacles[7] do
+    if (Obstacles[7].Active == 0)
+      Delay(6);
+    else
     {
-      if (!readTextFieldAt(8, fieldY, 15, validNameChar, name))
-        return false;
-      if (blankName(name))
-        name = game.leaderName.empty() ? "Traveler" : game.leaderName;
-      game.highScores[rank - 1].name = name.substr(0, 15);
-      game.highScores[rank - 1].score = (uint16_t)score;
-      return true;
+      UpdateSpecial(7);
+      if (Obstacles[7].Active == 0)
+      {
+        Obstacles[7].A = RightBase + 0x2E;
+        Obstacles[7].B = 0xC7;
+        Obstacles[7].C = Obstacles[7].A + 0x17;
+        Obstacles[7].D = Obstacles[7].B - 0x16;
+      }
+    }
+    if (Obstacles[8].Active != 0)
+      UpdateSpecial(8);
+    else
+      Delay(6);
+  };
+
+  auto UpdateObstacles = [&]()
+  {
+    Integer I, J, EmptySlot;
+    Boolean Ok;
+    Pointer Image;
+
+    auto CollisionGeometry = [&](Integer Index, Integer& HitType, Integer& HitFlag)
+    {
+      Integer RelX, RelY;
+      Boolean Cond1, Cond2, Cond3, Cond4;
+      HitType = 0;
+      HitFlag = 0;
+      RelX = Obstacles[Index].A + 0x13 - Obstacles[0].A;
+      RelY = Obstacles[0].B - Obstacles[Index].B + 8;
+      if ((RelX < 0) || (RelX > 0x32) || (RelY < 0) || (RelY > 0x24))
+        return;
+      HitType = 1;
+      Cond1 = RelY + 5 > Trunc((RelX - 0x13) / 2.0);
+      Cond2 = RelY * 2 + RelX > 0xB;
+      Cond3 = RelY - 0xB < Trunc(RelX / 2.0);
+      Cond4 = RelY - 0xA < 0x10 - Trunc((RelX - 0x1B) / 2.0);
+      if (!(Cond1 && Cond2 && Cond3 && Cond4))
+        return;
+      HitType = 2;
+      if (RelY <= RelX / 2.0)
+        HitFlag = 1;
     };
-    render::clear(0);
-    drawTopTen();
-    render::pascalText(
-        24, 160, "Congratulations!  Type your\\name as you would like to see\\it on the Oregon Top Ten list.", 15, 0);
-    render::presentReveal();
-    // ArrivalInOregon repeat loop: on Y it clears the list region, redraws the
-    // table, and loops straight back to name input (no regenerated prompt).
+
+    auto RemoveObstacle = [&](Integer Index)
+    {
+      // with Obstacles[Index] do
+      SetFillStyle(1, FillColor);
+      if (Obstacles[Index].C > 0x13F)
+        Obstacles[Index].C = 0x13F;
+      if (Obstacles[Index].D < 0)
+        Obstacles[Index].D = 0;
+      Bar(Obstacles[Index].A, Obstacles[Index].D, Obstacles[Index].C, Obstacles[Index].B);
+      Obstacles[Index].C = 0;
+      Obstacles[Index].A = 0;
+      Obstacles[Index].D = 0;
+      Obstacles[Index].B = 0;
+    };
+
+    EmptySlot = 0;
+    for (I = 2; I <= 5; ++I)
+      if (Obstacles[I].C == 0)
+        EmptySlot = I;
+    if ((Random() < 0.04) && (EmptySlot > 0))
+    {
+      // with Obstacles[EmptySlot] do
+      do
+      {
+        Ok = true;
+        Obstacles[EmptySlot].Kind = uui::RandomInt(2) + 10;
+        I = uui::RandomInt(2);
+        switch (I)
+        {
+          case 0:
+            Obstacles[EmptySlot].A = 0;
+            Obstacles[EmptySlot].C = 0x14;
+            Obstacles[EmptySlot].B = uui::RandomInt(0xB4 - LeftBase) + LeftBase + 0x14;
+            Obstacles[EmptySlot].D = Obstacles[EmptySlot].B - 0x13;
+            break;
+          case 1:
+            Obstacles[EmptySlot].A = uui::RandomInt(RightBase - 0x14);
+            Obstacles[EmptySlot].C = Obstacles[EmptySlot].A + 0x14;
+            Obstacles[EmptySlot].B = 0xC7;
+            Obstacles[EmptySlot].D = Obstacles[EmptySlot].B - 0x13;
+            break;
+        }
+        for (J = 2; J <= 5; ++J)
+          if (J != EmptySlot)
+            if (RectIntersect(Obstacles[EmptySlot], Obstacles[J]))
+              Ok = false;
+      } while (!Ok);
+    }
+    DrownedCount = 0;
+    for (I = 2; I <= 5; ++I)
+    {
+      if (Obstacles[I].C > 0)
+      {
+        // with Obstacles[I] do
+        Obstacles[I].A = Obstacles[I].A + 2;
+        Obstacles[I].C = Obstacles[I].C + 2;
+        Obstacles[I].D = Obstacles[I].D - 1;
+        Obstacles[I].B = Obstacles[I].B - 1;
+        if ((Obstacles[I].C > 0x13F) || (Obstacles[I].D < 0))
+          RemoveObstacle(I);
+        else
+        {
+          CollisionGeometry(I, OutF8, OutFA);
+          if (Obstacles[I].Kind == 10)
+            Image = Frame1;
+          else
+            Image = Frame2;
+          PutImage(Obstacles[I].A, Obstacles[I].B - AnimRects[Obstacles[I].Kind].D, Image, 0);
+          if (OutF8 > 0)
+            if (OutFA == 0)
+              DrawScene();
+          if (OutF8 == 2)
+          {
+            BuildDamage(I);
+            if ((AbortFlag != 0) || (QuitRequested != 0))
+              return;
+            RemoveObstacle(I);
+            DrawScene();
+          }
+        }
+      }
+    }
+  };
+
+  auto CaptureFrames = [&](Boolean Save)
+  {
+    if (Save == true)
+    {
+      Size1 = ImageSize(AnimRects[11].A, AnimRects[11].B, AnimRects[11].A + AnimRects[11].C,
+                        AnimRects[11].B + AnimRects[11].D);
+      GetMem(Frame1, Size1);
+      GetMem(Frame2, Size1);
+      Size2 = ImageSize(AnimRects[12].A, AnimRects[12].B, AnimRects[12].A + AnimRects[12].C,
+                        AnimRects[12].B + AnimRects[12].D);
+      GetMem(Frame3, Size2);
+      Size3 = ImageSize(AnimRects[13].A, AnimRects[13].B, AnimRects[13].A + AnimRects[13].C,
+                        AnimRects[13].B + AnimRects[13].D);
+      GetMem(Frame4, Size3);
+
+      uimage::DrawImage(FloatImage, AnimRects[10], 0, 0);
+      GetImage(0, 0, AnimRects[10].C - 1, AnimRects[10].D, Frame1);
+      uimage::DrawImage(FloatImage, AnimRects[11], 0, 0);
+      GetImage(0, 0, AnimRects[11].C - 1, AnimRects[11].D, Frame2);
+      uimage::DrawImage(FloatImage, AnimRects[12], 0, 0);
+      GetImage(0, 0, AnimRects[12].C - 1, AnimRects[12].D, Frame3);
+      uimage::DrawImage(FloatImage, AnimRects[13], 0, 0);
+      GetImage(0, 0, AnimRects[13].C - 1, AnimRects[13].D, Frame4);
+    }
+    else
+    {
+      FreeMem(Frame4, Size3);
+      FreeMem(Frame3, Size2);
+      FreeMem(Frame2, Size1);
+      FreeMem(Frame1, Size1);
+    }
+  };
+
+  auto InitSimulation = [&]()
+  {
+    Integer I;
+    Char Ch;
+    (void)Ch;
+    SetFillStyle(1, FillColor);
+    Bar(0, 0, 0x13F, 0xC7);
+    for (I = 2; I <= 5; ++I)
+    {
+      Obstacles[I].D = 0;
+      Obstacles[I].B = 0;
+      Obstacles[I].A = 0;
+      Obstacles[I].C = 0;
+      Obstacles[I].Kind = 0;
+      Obstacles[I].Active = 0;
+    }
+    RightBase = 0x64;
+    MidB = 0x59;
+    MidA = 0xBE;
+    LeftBase = 0x5F;
+    SetFillStyle(1, LineColor);
+    SetColor(LineColor);
+    FillPoly(3, PatternA);
+    FillPoly(3, PatternB);
+    while (KeyPressed())
+      Ch = ReadKey();
+    Speed = 0;
+    Direction = -1;
+    // with Obstacles[0] do
+    Obstacles[0].Kind = 0;
+    Obstacles[0].A = 0xBE;
+    Obstacles[0].B = 0x73;
+    Obstacles[0].C = Obstacles[0].A + 0x23;
+    Obstacles[0].D = Obstacles[0].B - 0x1A;
+    // with Obstacles[8] do
+    Obstacles[8].Kind = 0xD;
+    Obstacles[8].A = RightBase + 0x3E;
+    Obstacles[8].B = 0xC7;
+    Obstacles[8].C = Obstacles[8].A + 0x21;
+    Obstacles[8].D = Obstacles[8].B - 0x1F;
+    Obstacles[8].Active = 0;
+    // with Obstacles[7] do
+    Obstacles[7].Kind = 0xC;
+    Obstacles[7].A = RightBase + 0x2E;
+    Obstacles[7].B = 0xC7;
+    Obstacles[7].C = Obstacles[7].A + 0x19;
+    Obstacles[7].D = Obstacles[7].B - 0x16;
+    Obstacles[7].Active = 0;
+    DrawScene();
+    Timer = -12;
+    FrameCounter = 1;
+    FlagFD = 0;
+    FlagFE = 0;
+    TickCount = 0;
+  };
+
+  auto HandleKey = [&]()
+  {
+    Char Key;
+    Integer PadKey;
+    Integer OldSpeed;
+    (void)PadKey;
+    OldSpeed = Speed;
+    uui::GetKey(Key);
+    if (QuitRequested != 0)
+      return;
+    switch (static_cast<unsigned char>(Key))
+    {
+      case 0xC8:
+      case 0x38:
+      case 0xC7:
+      case 0x37:
+      case 0xCB:
+      case 0x34:
+      case 0x3C:
+      case 0x2C:
+        Direction = Direction - 1;
+        if (Direction < -1)
+          Direction = -1;
+        if (Direction != Speed)
+          Timer = 0;
+        break;
+      case 0xD0:
+      case 0x32:
+      case 0xD1:
+      case 0x33:
+      case 0xCD:
+      case 0x36:
+      case 0x3E:
+      case 0x2E:
+        Direction = Direction + 1;
+        if (Direction > 1)
+          Direction = 1;
+        if (Direction != Speed)
+          Timer = 0;
+        break;
+    }
+    (void)OldSpeed;
+  };
+
+  auto FrameStep = [&]()
+  {
     while (true)
     {
-      if (!readVictoryName() || render::quit)
+      if (QuitRequested != 0)
         return;
-      render::fillRect(0, 20, SCR_W, 180, 0);
-      drawTopTen();
-      render::pascalText(32, 168, "Would you like to make any\\   changes? ", 15, 0);
-      render::present();
-      while (true)
+      if (AbortFlag != 0)
+        return;
+      if (FlagFD != 0)
+        return;
+      HandleKey();
+      if (QuitRequested != 0)
+        return;
+      if (Odd(Timer) || (Timer > 6))
       {
-        std::string ans = readMenuInput(128, 177, "YESNOyesno", false, 3, 1);
-        if (render::quit || ans.empty())
-          return;
-        char c = ans[0];
-        if (c == 'Y' || c == 'y')
+        MoveRaft(Speed + Direction);
+        FlagFB = static_cast<Byte>(Obstacles[0].B > 0x82);
+        FlagFC = static_cast<Byte>(Obstacles[0].D + 0xE < 0x32);
+        if ((FlagFC != 0) || ((FlagFB != 0) && (FlagFE == 0)))
         {
-          game.highScores[rank - 1] = { "", 0x7fff };
-          render::fillRect(0, 20, SCR_W, 180, 0);
-          drawTopTen();
-          break;
+          BuildDamage(9);
+          Speed = -Speed;
+          if (FlagFB != 0)
+            Direction = -1;
+          else
+            Direction = 1;
         }
-        if (c == 'N' || c == 'n')
-        {
-          persistHighScores();
-          return;
-        }
+        if ((FlagFB != 0) && (FlagFE != 0))
+          FlagFD = 1;
       }
+      UpdateObstacles();
+      if ((AbortFlag != 0) || (QuitRequested != 0))
+        return;
+      UpdateSpecials();
+      if (Timer == 6)
+        Speed = Direction;
+      if (FrameCounter % 0x258 == 0)
+        Obstacles[7].Active = 1;
+      if (FrameCounter == 0x7D0)
+        Obstacles[8].Active = 1;
+      if (FrameCounter == 0x7DF)
+        FlagFE = 1;
+      if (FrameCounter == 0x834)
+      {
+        BuildDamage(8);
+        FlagFD = 1;
+      }
+      render::present();
+      do
+      {
+      } while (TickCount < 1);
+      TickCount = 0;
+      Timer = Timer + 1;
+      FrameCounter = FrameCounter + 1;
     }
+  };
+
+  if (GraphicsColourFlag != 0)
+  {
+    FillColor = 0x85;
+    LineColor = 0xC7;
   }
   else
   {
-    // 0x7ce0:0xb9e: show empty-rank table then the qualification
-    // message at (24,160) wrapped to 270 px, followed by WaitSpace.
-    render::clear(0);
-    render::text(160 - 9 * 8, 10, "The Oregon Top Ten", 15, 0);
-    render::pascalText(0, 31, "  Name            Points    Rating", 15, 0);
-    int firstY = 58 - 1;
-    for (int i = 0; i < 10 && i < (int)game.highScores.size(); ++i)
-    {
-      int y = firstY + i * 9;
-      if (!game.highScores[i].name.empty())
-        render::text(8, y, game.highScores[i].name, 15, 0);
-      int sc = (int)game.highScores[i].score;
-      if (sc >= 0 && sc < 0x7fff)
-      {
-        char sb[32];
-        std::snprintf(sb, sizeof(sb), "%5d", sc);
-        std::string line = sb;
-        std::string rating = game.ratingForScore(sc);
-        if (!rating.empty())
-          line += "   " + rating;
-        render::text(144, y, line, 15, 0);
-      }
-    }
-    std::string msg = "You have accumulated " + std::to_string(score) +
-                      " points.  This is not enough to qualify for the Oregon Top Ten.";
-    render::pascalText(24, 160, otWrapText(msg, 270), 15, 0);
-    waitSpacePrompt(true);
+    FillColor = 1;
+    LineColor = 0;
   }
+  SizeSaved = ImageSize(0x26, 0x31, 0x11A, 0x52);
+  GetMem(SavedImage, SizeSaved);
+  GetImage(0x26, 0x31, 0x11A, 0x52, SavedImage);
+  uui::ClearRegion(0x26, 0x31, 0x11A, 0x52);
+  uui::PascalText(0x2C, 0x35, S_RaftInstr1);
+  uui::WaitSpace();
+  if (QuitRequested != 0)
+    return;
+  FreeMem(SavedImage, SizeSaved);
+  Delay(0x12C);
+  SizeSaved = ImageSize(0x22, 0x31, 0x11C, 0x5C);
+  GetMem(SavedImage, SizeSaved);
+  GetImage(0x22, 0x31, 0x11C, 0x5C, SavedImage);
+  uui::ClearRegion(0x22, 0x31, 0x11C, 0x5C);
+  uui::PascalText(0x28, 0x35, uui::WrapText(0xF0, S_RaftInstr2));
+  uui::WaitSpace();
+  if (QuitRequested != 0)
+    return;
+  FreeMem(SavedImage, SizeSaved);
+  Delay(0x258);
+  uimage::LoadImage(S_FloatPcc, FloatImage);
+  CaptureFrames(true);
+  InitSimulation();
+  umem::SetInterruptVector(0x1C, uui::TimerVector);
+  FrameStep();
+  umem::SetInterruptVector(0x1C, uui::OldTimerVector);
+  CaptureFrames(false);
+  uimage::FreeImage(FloatImage);
+  if ((AbortFlag != 0) || (QuitRequested != 0))
+    return;
+  Delay(0x3E8);
+  ClearDevice();
+  DeathDateByte = 0;
+  TravelFlag1 = 1;
 }
 
-bool validEpitaphChar(char c)
-{
-  unsigned char u = (unsigned char)c;
-  if ((u >= '0' && u <= '9') || (u >= 'A' && u <= 'Z') || (u >= 'a' && u <= 'z') || c == ' ' || c == ',' || c == '!' ||
-      c == '?' || c == '$' || c == '@' || c == '#' || c == '%' || c == '^' || c == '&' || c == '*' || c == '(' ||
-      c == ')' || c == '"' || c == '\'' || c == '.' || c == '-')
-    return true;
-  return false;
-}
-
-void handleDeath()
-{
-  // 0x7ce0:0xf37 death / epitaph / tombstone flow.
-  std::string name = !game.leaderName.empty() ? game.leaderName : (game.party.empty() ? "Traveler" : game.party[0].name);
-  savefmt::TombstoneRecord rec = savefmt::makeTombstoneRecord(game, name, "");
-  int slot = game.currentLandmark < 8 ? 0 : 1;
-  // Initial tombstone display with no epitaph, then 0xdb9 SPACE wait.
-  renderTombstone(rec);
-  render::presentReveal();
-  waitSpacePromptDeath();
-  if (render::quit)
-    return;
-  // Clear bottom strip (0,170)-(319,199) and ask about epitaph.
-  render::fillRect(0, 170, SCR_W, 30, 0);
-  int ex = 0, ey = 0;
-  render::pascalTextEx(0, 175, "Would you like to write\\an epitaph? ", 15, &ex, &ey);
-  render::present();
-  char ans = readYesNo(ex, ey);
-  if (!ans)
-    return;
-  if (ans == 'N')
-  {
-    tombRecords[slot] = rec;
-    savefmt::writeTombstoneRecords(tombRecords, "TOMB.REC");
-    syncTombstonesFromRecords();
-    render::fillRect(0, 172, SCR_W, SCR_H - 172, 0);
-    centeredText(172, "All of the people", 15);
-    centeredText(181, "in your party have died.", 15);
-    render::present();
-    waitSpacePromptDeath();
-    return;
-  }
-  std::string epi;
-  while (true)
-  {
-    // 0x7ce0:0xfe3: clear bottom strip and ask for the epitaph text.
-    render::fillRect(0, 170, SCR_W, 30, 0);
-    int pex = 0, pey = 0;
-    render::pascalTextEx(0, 173, "What would you like on the\\tombstone?\\", 15, &pex, &pey);
-    render::present();
-    std::string e;
-    if (!readTextFieldAt(pex, pey, 39, validEpitaphChar, e))
-      return;
-    epi = e;
-    int nl = std::min<int>(10, (int)name.size());
-    rec[3] = (uint8_t)nl;
-    if (nl)
-      std::memcpy(rec.data() + 4, name.data(), nl);
-    int el = std::min<int>(40, (int)epi.size());
-    rec[14] = (uint8_t)el;
-    if (el)
-      std::memcpy(rec.data() + 15, epi.data(), el);
-    if (epi.empty())
-      break;
-    renderTombstone(rec);
-    render::fillRect(0, 170, SCR_W, 30, 0);
-    int cex = 0, cey = 0;
-    render::pascalTextEx(0, 175, "Would you like to make\\changes? ", 15, &cex, &cey);
-    render::present();
-    char ch = readYesNo(cex, cey);
-    if (!ch)
-      return;
-    if (ch == 'N')
-      break;
-  }
-  tombRecords[slot] = rec;
-  savefmt::writeTombstoneRecords(tombRecords, "TOMB.REC");
-  syncTombstonesFromRecords();
-  render::fillRect(0, 172, SCR_W, SCR_H - 172, 0);
-  centeredText(172, "All of the people", 15);
-  centeredText(181, "in your party have died.", 15);
-  render::present();
-  waitSpacePromptDeath();
-}
-
-#endif // OT_CORE_ONLY
+} // namespace uarrival

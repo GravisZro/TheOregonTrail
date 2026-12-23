@@ -1,1331 +1,2340 @@
 #include "uui.h"
-#include "render.h"
-#include "helpers.h"
-#include "ugdata.h"
+#include "uimage.h"
+
+#include <algorithm>
+#include <array>
 #include <cmath>
-#include "game_data.h"
-// UUI module: core logic (built into ot_core with OT_CORE_ONLY)
-// and UI methods (built into ot_app with OT_APP_ONLY).
-#ifndef OT_APP_ONLY
-// UUI.PAS — shared runtime helpers: original PRNG, AddDay/daily update,
-// health/name lookups, party removal/selection, and resource loss helpers.
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <cctype>
+#include <string>
+#include <vector>
 
-#  include <algorithm>
-#  include <cmath>
-#  include <cstring>
-#  include <sstream>
+#include "lib/asset_loader.h"
+#include "lib/platform.h"
+#include "lib/globals.h"
+#include "lib/render.h"
+#include "lib/save_format.h"
+
+namespace uui
+{
 
 // ---------------------------------------------------------------------------
-// Original PRNG runtime helpers (0x20a40:0xb89 / 0xb3a / 0xb50)
+// Implementation-section state
 // ---------------------------------------------------------------------------
-uint32_t ot_seed_advance(uint32_t s)
+namespace
 {
-  uint16_t low = (uint16_t)(s & 0xffff);
-  uint16_t high = (uint16_t)(s >> 16);
-  uint32_t prod = (uint32_t)low * 0x8405u;
-  uint16_t ax = (uint16_t)(prod & 0xffff);
-  uint16_t dx = (uint16_t)(prod >> 16);
-  uint16_t cx = (uint16_t)(low << 3);
-  cx = (uint16_t)(cx + ((cx & 0xff) << 8));
-  dx = (uint16_t)(dx + cx);
-  dx = (uint16_t)(dx + high);
-  uint16_t bx = (uint16_t)(high << 2);
-  dx = (uint16_t)(dx + bx);
-  auto addDhBl = [](uint16_t d, uint16_t b) -> uint16_t
-  {
-    uint16_t dh = (uint16_t)(((d >> 8) + (b & 0xff)) & 0xff);
-    return (uint16_t)((d & 0x00ff) | (dh << 8));
-  };
-  dx = addDhBl(dx, bx);
-  bx = (uint16_t)(bx << 5);
-  dx = addDhBl(dx, bx);
-  ax = (uint16_t)(ax + 1);
-  if (ax == 0)
-    dx = (uint16_t)(dx + 1);
-  return (uint32_t)ax | ((uint32_t)dx << 16);
+
+int gTextForeground = 15;
+int gTextBackground = 0;
+int gPendingKey = 0;
+bool gKeyBuffered = false;
+bool gTextInputActive = false;
+int gExtSecond = 0;
+int gExitCode = 0;
+
+// 0x10490:0x10D3 TimerISR
+void TimerISR()
+{
+  TimerCounter = static_cast<LongInt>(TimerCounter + 1);
 }
 
-int ot_random_int(uint32_t& seed, int n)
+Word StrLen(const string& S)
 {
-  if (n <= 0)
-    return 0;
-  seed = ot_seed_advance(seed);
-  uint16_t rem = (uint16_t)((seed >> 16) % (uint32_t)(uint16_t)n);
-  if (rem > 0x7fff)
-    rem = (uint16_t)(rem - 0x8000);
-  return (int)rem;
+  return Length(S);
 }
 
-Real48 ot_random_real(uint32_t& seed)
+int PosChar(Char C, const char* Set)
 {
-  seed = ot_seed_advance(seed);
-  uint16_t bx = (uint16_t)(seed & 0xffff);
-  uint16_t dx = (uint16_t)(seed >> 16);
-  uint8_t al = 0x80;
-  int loops = 0x20;
-  while ((dx & 0x8000) == 0 && loops > 0)
-  {
-    uint16_t carry = bx >> 15;
-    bx = (uint16_t)(bx << 1);
-    dx = (uint16_t)((dx << 1) | carry);
-    --al;
-    --loops;
-  }
-  if (loops == 0)
-    al = 0;
-  uint8_t dh = (uint8_t)((dx >> 8) & 0x7f);
-  Real48 r;
-  r.b[0] = al;
-  r.b[1] = 0;
-  r.b[2] = (uint8_t)(bx & 0xff);
-  r.b[3] = (uint8_t)(bx >> 8);
-  r.b[4] = (uint8_t)(dx & 0xff);
-  r.b[5] = dh;
-  return r;
+  return Pos(string(C), string(Set));
 }
 
-int Game::rngInt(int n)
+void ValInt(const string& S, Integer& Out, Integer& Code)
 {
-  if (n <= 0)
-    return 0;
-  return ot_random_int(seed, n);
+  int O = 0;
+  int C = 0;
+  Val(S, O, C);
+  Out = static_cast<Integer>(O);
+  Code = static_cast<Integer>(C);
 }
 
-Real48 Game::rngReal()
+Real RandomReal()
 {
-  return ot_random_real(seed);
+  return game.rngReal().toDouble();
 }
 
-// ---------------------------------------------------------------------------
-// Name / health helpers
-// ---------------------------------------------------------------------------
-int Game::aliveCount() const
+// UFont.SetFontColors over the UFONT-compatible render state.
+Word SetFontColors(Word A, Word B)
 {
-  int c = 0;
-  for (const auto& p : party)
-    if (p.alive)
-      ++c;
-  return c;
+  gTextForeground = A;
+  gTextBackground = B;
+  render::fontSetColors(A, B);
+  return 0;
 }
 
-int Game::overallHealth() const
+// UImage primitives over the asset store.  bridge.h no longer exposes the
+// uimage namespace, so the few UUI callers go through these local helpers.
+const IndexedImage* ImageFromName(const string& Name)
 {
-  int sum = 0, n = 0;
-  for (const auto& p : party)
-    if (p.alive)
-    {
-      sum += p.health;
-      ++n;
-    }
-  if (n == 0)
-    return 0;
-  int v = sum / n;
-  return std::max(0, std::min(3, v));
+  // The asset store accepts the original Pascal file name (e.g. "P16.PCC").
+  return assets.image(Name.toStd());
 }
 
-int Game::healthIndex() const
+void DrawImage(Pointer Image, const TFrameRect& Rect, int X, int Y)
 {
-  // Original 0x10490:0x2db7 divides Health by Real48 35.0.
-  Real48 hp = real48FromBytes(rawHealthPenalty);
-  int idx = Real48::div(hp, ug_c_35()).toIntTrunc();
-  if (idx < 0)
-    idx = 0;
-  if (idx > 3)
-    idx = 3;
-  return idx;
-}
-
-std::string Game::healthName() const
-{
-  return kUgHealthNames[healthIndex()];
-}
-
-std::string Game::weatherName(int w)
-{
-  if (w < 0 || w > 9)
-    w = 3;
-  return kUgWeatherNames[w];
-}
-
-std::string Game::paceName(int p)
-{
-  return kUgPaceNames[std::max(0, std::min(2, p))];
-}
-
-std::string Game::rationName(int r)
-{
-  return kUgRationNames[std::max(0, std::min(2, r))];
-}
-
-std::string Game::monthName(int m)
-{
-  if (m < 0 || m > 11)
-    m = 0;
-  return kMonthNames[m];
-}
-
-// ---------------------------------------------------------------------------
-// Party / resource helpers
-// ---------------------------------------------------------------------------
-Real48 Game::oxenValue() const
-{
-  Real48 v = Real48::fromInt(oxen);
-  if (oxenHalfWounded)
-    v = Real48::sub(v, ug_c_half());
-  return v;
-}
-
-void Game::setOxenValue(double v)
-{
-  if (v < 0.0)
-    v = 0.0;
-  long long whole = (long long)v;
-  double frac = v - (double)whole;
-  if (frac > 0.25)
-  {
-    oxen = (int)whole + 1;
-    oxenHalfWounded = true;
-  }
-  else
-  {
-    oxen = (int)(v + 0.5);
-    oxenHalfWounded = false;
-  }
-}
-
-int Game::selectRandomPerson()
-{
-  int count = aliveCount();
-  if (count <= 0)
-    return 0;
-  int r = rngInt(count);
-  do
-  {
-    if (r < count - 1)
-      ++r;
-    else
-      r = 0;
-  }
-  while (!(r >= 0 && r < (int)party.size() && party[r].alive));
-  if (r == 0 && count > 1)
-    return 1;
-  return r;
-}
-
-void Game::removePartyMember(int index)
-{
-  if (index < 0 || party.empty())
+  const IndexedImage* Img = static_cast<const IndexedImage*>(Image);
+  if (!Img)
     return;
-  if (index == 0)
-  {
-    // UUI.RemovePartyMember: leader loss sets PartyAbort and returns without
-    // swapping or mutating party slots; the travel loop then handles death.
-    partyAbort = true;
-    gameOver = true;
-    won = false;
-    return;
-  }
-  int last = -1;
-  for (int i = (int)party.size() - 1; i >= 0; --i)
-    if (party[i].alive)
-    {
-      last = i;
-      break;
-    }
-  if (index >= (int)party.size() || last < 0)
-    return;
-  // Real48 Health is clamped to 105.0 by UUI.RemovePartyMember.
-  {
-    Real48 hp = real48FromBytes(rawHealthPenalty);
-    Real48 lim = ug_r6(0x87, 0x00, 0x00, 0x00, 0x00, 0x52); // 105.0
-    if (Real48::compare(hp, lim) > 0)
-      real48ToBytes(lim, rawHealthPenalty);
-  }
-  if (index < 5 && last < 5)
-  {
-    rawIllness[index] = rawIllness[last];
-    rawIllness[last] = 0xff;
-    rawIllnessDays[index] = rawIllnessDays[last];
-    rawIllnessDays[last] = 0;
-  }
-  Person drowned = party[index];
-  party[index] = party[last];
-  party[last] = drowned;
-  party[last].alive = false;
-  party[last].health = 0;
-  party[last].illnessDays = 0;
+  render::drawSprite(Img, Rect.A, Rect.B, Rect.C, Rect.D, X, Y, false);
 }
 
-std::string Game::randomIllness()
+void LoadImage(const string& FileName, Pointer& Image)
 {
-  weather172b = 0x14;      // HealthAdj := 20
-  int ill = rngInt(6) + 3; // 3..8
-  int person = selectRandomPerson();
-  std::string msg = (person < (int)party.size() ? party[person].name : std::string());
-  msg += " has ";
-  if (person < 5 && rawIllness[person] > 0)
-  {
-    msg += "died.";
-    removePartyMember(person);
-  }
-  else
-  {
-    msg += std::string(kUgIllnessNames[std::max(0, std::min(5, ill - 3))]) + ".";
-    if (person < 5)
-    {
-      rawIllness[person] = (uint8_t)ill;
-      rawIllnessDays[person] = 10;
-    }
-    if (person < (int)party.size())
-      party[person].illnessDays = 10;
-  }
-  addMessage(msg);
-  return msg;
+  Image = const_cast<IndexedImage*>(ImageFromName(FileName));
 }
 
-// UUI.ResourceLossLine / SupplyText.
-std::string uuiSupplyText(int index, int count)
+void LoadAndShowImage(const string& FileName, int X, int Y)
 {
-  std::string s = kUgResourceNames[std::max(0, std::min(6, index))];
-  if (count == 1)
+  // Delegate to UImage so standalone resources such as LOGO.256 are handled.
+  uimage::LoadAndShowImage(FileName, static_cast<Integer>(X), static_cast<Integer>(Y));
+}
+
+// The original ImageSize / GetImage / PutImage primitives.  The image is
+// stored with a four-byte width/height header because the Pascal caller only
+// keeps the total size in SavedImageSize.
+Word ImageSize(Word X1, Word Y1, Word X2, Word Y2)
+{
+  return static_cast<Word>((X2 - X1 + 1) * (Y2 - Y1 + 1) + 4);
+}
+
+Pointer GetImageRegion(int X1, int Y1, int X2, int Y2, Word& Size)
+{
+  int W = X2 - X1 + 1;
+  int H = Y2 - Y1 + 1;
+  if (W <= 0 || H <= 0)
   {
-    if (index == 0)
+    Size = 0;
+    return nullptr;
+  }
+  Size = static_cast<Word>(W * H + 4);
+  Byte* Img = static_cast<Byte*>(std::malloc(Size));
+  if (!Img)
+    return nullptr;
+  Img[0] = static_cast<Byte>(W & 0xff);
+  Img[1] = static_cast<Byte>((W >> 8) & 0xff);
+  Img[2] = static_cast<Byte>(H & 0xff);
+  Img[3] = static_cast<Byte>((H >> 8) & 0xff);
+  for (int Y = 0; Y < H; ++Y)
+  {
+    if (render::cgaMode)
     {
-      if (s.size() >= 4)
-        s.erase(2, 2); // Delete(S, 3, 2): oxen -> ox
-    }
-    else if (index == 1)
-    {
-      if (s.size() >= 4)
-        s.erase(3, 1); // Delete(S, 4, 1)
+      for (int X = 0; X < W; ++X)
+        Img[4 + Y * W + X] = render::cgaFb[static_cast<size_t>(Y1 + Y) * 640 + (X1 + X)];
     }
     else
     {
-      size_t p = s.find('s');
-      if (p != std::string::npos)
-        s.erase(p, 1);
+      std::memcpy(Img + 4 + Y * W, render::fb + static_cast<size_t>(Y1 + Y) * SCR_W + X1, W);
     }
   }
-  return std::to_string(count) + " " + s;
+  return Img;
 }
 
-std::string Game::loseSupplies(const Real48& pIn)
+void PutImageRegion(int X, int Y, Pointer Image)
 {
-  Real48 p = pIn;
-  std::string s;
-  int r[7];
-  r[0] = 0;
-  r[1] = clothing;
-  r[2] = bullets;
-  r[3] = wheels;
-  r[4] = axles;
-  r[5] = tongues;
-  r[6] = food;
-  for (int i = 1; i <= 6; ++i)
+  const Byte* Img = static_cast<const Byte*>(Image);
+  if (!Img)
+    return;
+  int W = Img[0] | (Img[1] << 8);
+  int H = Img[2] | (Img[3] << 8);
+  for (int Row = 0; Row < H; ++Row)
   {
-    if (r[i] > 0 && Real48::compare(rngReal(), p) < 0)
+    if (render::cgaMode)
     {
-      int n = rngInt(r[i]) + 1;
-      r[i] -= n;
-      s += uuiSupplyText(i, n) + "\\";
-      ++drownedCount;
+      for (int Col = 0; Col < W; ++Col)
+        render::cgaFb[static_cast<size_t>(Y + Row) * 640 + (X + Col)] = Img[4 + Row * W + Col];
+    }
+    else
+    {
+      std::memcpy(render::fb + static_cast<size_t>(Y + Row) * SCR_W + X, Img + 4 + Row * W, W);
     }
   }
-  clothing = std::max(0, r[1]);
-  bullets = std::max(0, r[2]);
-  wheels = std::max(0, r[3]);
-  axles = std::max(0, r[4]);
-  tongues = std::max(0, r[5]);
-  food = std::max(0, r[6]);
-  return s;
 }
 
-std::string Game::loseOxen(const Real48& p)
+// BGI PieSlice / FillPoly are not in bridge.h; these two helpers use the
+// underlying render primitives (the translated DrawTombstone calls them with
+// the same coordinates and colours as the Pascal source).
+void PieSliceShape(int X, int Y, int StartAngle, int EndAngle, int Radius, int Color)
 {
-  std::string s;
-  int n = (int)Real48::add(oxenValue(), ug_c_half()).toIntTrunc();
-  int lost = 0;
-  if (n > 0)
+  for (int A = StartAngle; A <= EndAngle; ++A)
   {
-    for (int i = 1; i <= n; ++i)
-    {
-      if (Real48::compare(rngReal(), p) < 0)
-        ++lost;
-    }
+    double Rad = A * 3.14159265358979323846 / 180.0;
+    int PX = X + static_cast<int>(std::cos(Rad) * Radius);
+    int PY = Y - static_cast<int>(std::sin(Rad) * Radius);
+    render::line(X, Y, PX, PY, Color);
   }
-  if (lost == 0)
-    s = "";
-  else if (lost == 1)
-    s = "1 ox\\";
-  else if (lost >= 2 && lost <= 20)
-    s = std::to_string(lost) + " oxen\\";
-  if (lost > 0)
-    ++drownedCount;
-  int remain = n - lost;
-  if (remain < 0)
-    remain = 0;
-  oxen = remain;
-  oxenHalfWounded = false;
-  return s;
 }
 
-std::string Game::drownPeople(const Real48& pIn)
+void FillPolyShape(int NumPoints, const Integer* Points, int Color)
 {
-  Real48 p = pIn;
-  std::string s;
-  int alive = aliveCount();
-  int first = (alive > 1) ? 1 : 0;
-  int i = alive - 1;
-  while (i >= first)
+  if (NumPoints < 3)
+    return;
+  int MinY = Points[1], MaxY = Points[1];
+  for (int I = 0; I < NumPoints; ++I)
   {
-    if (Real48::compare(rngReal(), p) < 0)
+    MinY = std::min(MinY, static_cast<int>(Points[I * 2 + 1]));
+    MaxY = std::max(MaxY, static_cast<int>(Points[I * 2 + 1]));
+  }
+  for (int Y = MinY; Y <= MaxY; ++Y)
+  {
+    int Left = 0x7fff, Right = -0x7fff;
+    for (int I = 0; I < NumPoints; ++I)
     {
-      if (i >= 0 && i < (int)party.size())
-        s += party[i].name + " (drowned)\\";
-      removePartyMember(i);
-      ++drownedCount;
-      if (drownedCount > 10)
-        p = Real48::zero();
+      int J = (I + 1) % NumPoints;
+      int Y1 = Points[I * 2 + 1];
+      int Y2 = Points[J * 2 + 1];
+      if ((Y1 <= Y && Y2 > Y) || (Y2 <= Y && Y1 > Y))
+      {
+        int X1 = Points[I * 2];
+        int X2 = Points[J * 2];
+        int X = X1 + (Y - Y1) * (X2 - X1) / (Y2 - Y1);
+        Left = std::min(Left, X);
+        Right = std::max(Right, X);
+      }
     }
-    if (i == first)
+    if (Left <= Right)
+      render::fillRect(Left, Y, Right - Left + 1, 1, Color);
+  }
+}
+
+// Map a platform key code to the Turbo Pascal ReadKey sequence.  Extended keys
+// return 0 first and leave the scan code for the next ReadKey call.
+int MapPlatformKey(int K)
+{
+  if (K == platform::KeyEscape)
+    return 27;
+  if (K == platform::KeyReturn)
+    return 13;
+  if (K == platform::KeySpace)
+    return 32;
+  if (K == platform::KeyBackspace)
+    return 8;
+  if (K == platform::KeyTab)
+    return 9;
+  switch (K)
+  {
+    case platform::KeyKp0:
+      return '0';
+    case platform::KeyKp1:
+      return '1';
+    case platform::KeyKp2:
+      return '2';
+    case platform::KeyKp3:
+      return '3';
+    case platform::KeyKp4:
+      return '4';
+    case platform::KeyKp5:
+      return '5';
+    case platform::KeyKp6:
+      return '6';
+    case platform::KeyKp7:
+      return '7';
+    case platform::KeyKp8:
+      return '8';
+    case platform::KeyKp9:
+      return '9';
+    default:
       break;
-    --i;
   }
-  return s;
+  switch (K)
+  {
+    case platform::KeyUp:
+      gExtSecond = 0x48;
+      return 0;
+    case platform::KeyDown:
+      gExtSecond = 0x50;
+      return 0;
+    case platform::KeyLeft:
+      gExtSecond = 0x4B;
+      return 0;
+    case platform::KeyRight:
+      gExtSecond = 0x4D;
+      return 0;
+    case platform::KeyHome:
+      gExtSecond = 0x47;
+      return 0;
+    case platform::KeyEnd:
+      gExtSecond = 0x4F;
+      return 0;
+    case platform::KeyPageUp:
+      gExtSecond = 0x49;
+      return 0;
+    case platform::KeyPageDown:
+      gExtSecond = 0x51;
+      return 0;
+    case platform::KeyInsert:
+      gExtSecond = 0x52;
+      return 0;
+    case platform::KeyDelete:
+      gExtSecond = 0x53;
+      return 0;
+    default:
+      break;
+  }
+  return K & 0xff;
 }
 
-// ---------------------------------------------------------------------------
-// UUI.AddDay (0x10490:0x3be4) — calendar, weather, health, food, river state.
-// Flag is 1 for a travel day and 0 for rest/event days.
-// ---------------------------------------------------------------------------
-void Game::dailyUpdate(int flag)
+bool KeyPressedRaw()
 {
-  // Date advance using the fixed Pascal DaysInMonth table.
-  ++day;
-  int m1 = month + 1;
-  if (day > daysInMonth(month, year))
-  {
-    day = 1;
-    ++m1;
-    if (m1 == 13)
-    {
-      m1 = 1;
-      ++year;
-    }
-  }
-  month = m1 - 1;
-
-  Real48 hp = real48FromBytes(rawHealthPenalty);
-  const Real48 zero = Real48::zero();
-  if (Real48::compare(hp, ug_c_139()) > 0)
-    hp = ug_c_139();
-
-  weather172a = 0;
-  for (int i = 0; i < 5; ++i)
-  {
-    if (rawIllness[i] > 0 && rawIllness[i] < 0xff)
-    {
-      rawIllnessDays[i] = (uint8_t)(rawIllnessDays[i] - 1);
-      ++weather172a;
-      if (rawIllnessDays[i] < 1)
-        rawIllness[i] = 0;
-    }
-  }
-
-  if (Real48::compare(rngReal(), ug_c_half()) < 0)
-  {
-    int temp = ug_climateByte(weatherZone * 24 + (2 * m1 - 1)) - 50;
-    weather1730 = rngInt(41) + temp;
-    int evenVal = ug_climateByte(weatherZone * 24 + 2 * m1) - 30;
-    Real48 tempTh = Real48::mul(Real48::fromInt(evenVal), ug_c_0_003());
-    weather1732 = (Real48::compare(rngReal(), tempTh) < 0) ? 1 : 0;
-    Real48 q = Real48::div(Real48::fromInt(weather1730 + 10), ug_c_20());
-    int idx = q.toIntTrunc();
-    weather172e = idx;
-    weather1730 = idx;
-  }
-
-  weatherAdjustA = zero;
-  weatherAdjustB = zero;
-  if (weather1732 == 1)
-  {
-    int flagB = (Real48::compare(rngReal(), ug_c_0_3()) < 0) ? 1 : 0;
-    weather172e = 6 + flagB * 2;
-    weatherAdjustA = Real48::add(Real48::mul(Real48::fromInt(flagB), ug_c_0_6()), ug_c_0_2());
-    if (weather1730 < 2)
-    {
-      ++weather172e;
-      weatherAdjustB = Real48::mul(weatherAdjustA, ug_c_8());
-      weatherAdjustA = zero;
-    }
-  }
-
-  int tempFactor = (weather1730 < 3) ? (2 - weather1730) : (weather1730 - 3);
-  int alive = aliveCount();
-  Real48 clothingPer =
-      (alive > 0) ? Real48::div(Real48::fromInt(clothing), Real48::fromInt(alive)) : Real48::fromInt(clothing);
-  // Emulated 0x10490:0x3e02..0x3e45 computes (5 - 2*WeatherValue) -
-  // Clothing/Alive (the reconstructed Pascal expression has operands in the
-  // opposite order, but the original binary and playthrough parity use this).
-  Real48 rpart = Real48::sub(Real48::fromInt(5 - weather1730 - weather1730), clothingPer);
-  if (Real48::compare(rpart, zero) < 0)
-    rpart = zero;
-  bool rpartGtHalf = Real48::compare(rpart, ug_c_half()) > 0;
-
-  Real48 rfood = (food > 0) ? Real48::fromInt(rations * 2) : ug_c_8();
-  int healthFactor = ((weather172e > 7) ? 1 : 0) + ((weather172e > 5) ? 1 : 0) + 2 * (pace + 1) * flag;
-
-  Real48 trend = real48FromBytes(rawHealthAccum);
-  if (rpartGtHalf || food == 0)
-    trend = Real48::add(trend, ug_c_0_8());
-  else
-    trend = Real48::mul(trend, ug_c_half());
-  real48ToBytes(trend, rawHealthAccum);
-
-  hp = Real48::mul(hp, ug_c_0_9());
-  hp = Real48::add(hp, Real48::fromInt(tempFactor));
-  hp = Real48::add(hp, rpart);
-  hp = Real48::add(hp, rfood);
-  hp = Real48::add(hp, Real48::fromInt(healthFactor));
-  hp = Real48::add(hp, trend);
-  hp = Real48::add(hp, Real48::fromInt(weather172a)); // SickCount
-  hp = Real48::add(hp, Real48::fromInt(weather172b)); // HealthAdj/TrailDelay
-
-  int needed = (3 - rations) * aliveCount();
-  if (food > needed)
-    food -= needed;
-  else
-    food = 0;
-
-  if (Real48::compare(hp, ug_c_139()) > 0)
-  {
-    int aliveBefore = aliveCount();
-    randomIllness();
-    if (aliveCount() < aliveBefore && Real48::compare(hp, Real48::fromInt(105)) > 0)
-      hp = Real48::fromInt(105);
-  }
-
-  Real48 wa = real48FromBytes(rawWeatherA);
-  wa = Real48::add(Real48::mul(wa, ug_c_0_9()), weatherAdjustA);
-  real48ToBytes(wa, rawWeatherA);
-
-  Real48 wb = real48FromBytes(rawWeatherB);
-  wb = Real48::add(Real48::mul(wb, ug_c_0_97()), weatherAdjustB);
-  real48ToBytes(wb, rawWeatherB);
-
-  if (Real48::compare(wb, zero) > 0)
-  {
-    if (weather1730 > 2 || weather172e == 8)
-    {
-      wa = Real48::add(wa, ug_c_half());
-      real48ToBytes(wa, rawWeatherA);
-      if (Real48::compare(wb, ug_c_5()) > 0)
-        wb = Real48::sub(wb, ug_c_5());
-      else
-        wb = zero;
-      real48ToBytes(wb, rawWeatherB);
-    }
-  }
-
-  if (Real48::compare(hp, ug_c_139()) > 0)
-    hp = ug_c_139();
-  real48ToBytes(hp, rawHealthPenalty);
-  weather172b = 0;
-  weather = std::max(0, std::min(9, weather172e));
-
-  for (int i = 0; i < 5 && i < (int)party.size(); ++i)
-  {
-    party[i].alive = rawIllness[i] != 0xff;
-    party[i].illnessDays = rawIllnessDays[i];
-  }
-  checkDeath();
-}
-
-#endif // OT_APP_ONLY
-
-#ifndef OT_CORE_ONLY
-#  include "globals.h"
-
-namespace {
-
-// Wait for durMs while polling SDL events; returns a stop key, -1 on quit, or 0.
-int musicWait(int durMs, bool& toggleSound)
-{
-  Uint32 start = SDL_GetTicks();
-  while ((int)(SDL_GetTicks() - start) < durMs)
+  if (gKeyBuffered)
+    return true;
+  render::present();
+  int K = render::pollKeyNonBlocking();
+  if (K == 0)
   {
     if (render::quit)
-      return -1;
-    int k = render::pollKeyNonBlocking();
-    if (k == 0)
-    {
-      SDL_Delay(5);
-      continue;
-    }
-    if (k == SDLK_SPACE || k == SDLK_RETURN || k == SDLK_KP_ENTER)
-      return k;
-    if (k == SDLK_s && (SDL_GetModState() & KMOD_CTRL))
-      toggleSound = true;
-    SDL_Delay(1);
+      GameQuitFlag = true;
+    return false;
   }
-  return 0;
+  gPendingKey = MapPlatformKey(K);
+  gKeyBuffered = true;
+  return true;
+}
+
+int ReadKeyRaw()
+{
+  if (gExtSecond != 0)
+  {
+    int C = gExtSecond;
+    gExtSecond = 0;
+    return C;
+  }
+  if (gKeyBuffered)
+  {
+    int K = gPendingKey;
+    gKeyBuffered = false;
+    return K;
+  }
+  render::present();
+  if (gTextInputActive)
+  {
+    bool GotText = false;
+    std::string Text;
+    int K = render::waitKey(&GotText, &Text);
+    if (render::quit)
+      GameQuitFlag = true;
+    if (GotText && !Text.empty())
+      return static_cast<unsigned char>(Text[0]);
+    return MapPlatformKey(K);
+  }
+  int K = render::waitKey();
+  if (render::quit)
+    GameQuitFlag = true;
+  return MapPlatformKey(K);
+}
+
+void LoadFont(const string& FileName);
+void UnloadFont();
+
+} // namespace
+
+// ---------------------------------------------------------------------------
+// 0x10490:0x0000 QuitProgram
+// ---------------------------------------------------------------------------
+void QuitProgram()
+{
+  Answer = "0";
+  GameQuitFlag = true;
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: RandomInt
+// ---------------------------------------------------------------------------
+int RandomInt(Word n)
+{
+  Word R = static_cast<Word>(game.rngInt(static_cast<int>(n)));
+  if (R > 0x7FFF)
+    R = static_cast<Word>(R - 0x7FFF - 1);
+  return R;
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: PollKeys
+// ---------------------------------------------------------------------------
+void PollKeys(Char& Key1, Char& Key2)
+{
+  Byte B1, B2;
+  if (KeyPressedRaw())
+  {
+    B1 = static_cast<Byte>(ReadKeyRaw());
+    if (B1 == 0)
+      B2 = static_cast<Byte>(ReadKeyRaw());
+    else
+      B2 = 0;
+  }
+  else
+  {
+    B1 = 0;
+    B2 = 0;
+  }
+  Key1 = Chr(B1);
+  Key2 = Chr(B2);
+  if (Key1 == static_cast<Char>(27))
+    EscCount = static_cast<Word>(EscCount + 1);
+  else if (Ord(Key1) + Ord(Key2) > 0)
+    EscCount = 0;
+  if (EscCount == 2)
+    QuitProgram();
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: PlayMusicAndWait
+// ---------------------------------------------------------------------------
+void PlayMusicAndWait(const string& Tune, const string& Keys, Char& Ch)
+{
+  Byte EscPress;
+  Char KeyBuf1, KeyBuf2;
+  Char RKey;
+  Integer Octave, Tempo, DelayUnit, DefLen, NoteMode;
+  Integer PadInt;
+  Integer NoteLen, PosI;
+  Char C;
+  Integer Dots;
+  Char LastDigit;
+  Integer Code;
+  Real CalcReal;
+  Char TChar;
+  String<3> S3;
+  Byte Staccato;
+  (void)PadInt;
+
+  // 0x10490: AdjustNote
+  auto AdjustNote = [&]()
+  {
+    Char C2;
+    C2 = Tune[PosI];
+    if (C2 == '-')
+    {
+      PosI = PosI + 1;
+      if ((NoteMode > 0) && (NoteMode != 5))
+        NoteMode = NoteMode - 1;
+    }
+    if ((C2 == '#') || (C2 == '+'))
+    {
+      PosI = PosI + 1;
+      if ((NoteMode < 11) && (NoteMode != 4))
+        NoteMode = NoteMode + 1;
+    }
+  };
+
+  // 0x10490: ParseLength
+  auto ParseLength = [&]()
+  {
+    Char C2;
+    String<3> S;
+    NoteLen = DefLen;
+    Dots = 0;
+    C2 = Tune[PosI];
+    if (PosChar(C2, "1234567890") > 0)
+    {
+      S = "";
+      while (PosChar(C2, "1234567890") > 0)
+      {
+        S = S + C2;
+        PosI = PosI + 1;
+        C2 = Tune[PosI];
+      }
+      ValInt(S, NoteLen, Code);
+      if (NoteLen > 0x40)
+        NoteLen = 0x40;
+    }
+    while (C2 == '.')
+    {
+      Dots = Dots + 1;
+      PosI = PosI + 1;
+      C2 = Tune[PosI];
+    }
+  };
+
+  // 0x10490: PlayNote
+  auto PlayNote = [&]()
+  {
+    Integer I;
+    Integer Dur;
+    Integer Freq;
+    Dur = Round(DelayUnit / static_cast<Real>(NoteLen));
+    for (I = 1; I <= Dots; ++I)
+      Dur = Round(Dur * 1.5);
+    if (Staccato != 0)
+      Dur = Round(Dur / 2.0);
+    if (NoteMode <= 11)
+    {
+      Freq = NoteFreq[NoteMode];
+      for (I = 7; I >= Octave; --I)
+        Freq = Round(Freq / 2.0);
+      if (SoundFlag != 0)
+        crt::Sound(Freq);
+    }
+    else
+      crt::NoSound();
+    crt::Delay(Dur);
+    crt::NoSound();
+    if (Staccato != 0)
+      crt::Delay(Dur);
+  };
+
+  // 0x10490: DoNote
+  auto DoNote = [&]()
+  {
+    PosI = PosI + 1;
+    AdjustNote();
+    ParseLength();
+    PlayNote();
+  };
+
+  Octave = 4;
+  Tempo = 120;
+  Staccato = 0;
+  CalcReal = 60000.0 / Tempo * 4.0;
+  DelayUnit = Round(CalcReal);
+  DefLen = 4;
+  Ch = static_cast<Char>(0);
+  PosI = 1;
+  EscPress = 0;
+  while (KeyPressedRaw())
+    RKey = Chr(ReadKeyRaw());
+  for (;;)
+  {
+    if (Length(Tune) < PosI)
+      break; // goto MusicDone
+    PollKeys(KeyBuf1, KeyBuf2);
+    if (KeyBuf1 > static_cast<Char>(0))
+    {
+      RKey = KeyBuf1;
+      if (RKey == static_cast<Char>(27))
+        EscPress = static_cast<Byte>(EscPress + 1);
+      else
+        EscPress = 0;
+      if (EscPress == 2)
+      {
+        QuitProgram();
+        break; // goto MusicDone
+      }
+      if (RKey == static_cast<Char>(19))
+        SoundFlag = Ord(SoundFlag == 0);
+      if (Pos(string(RKey), Keys) > 0)
+      {
+        Ch = RKey;
+        crt::NoSound();
+        break; // goto MusicDone
+      }
+    }
+    C = Tune[PosI];
+    switch (C)
+    {
+      case 'c':
+      case 'C':
+        NoteMode = 0;
+        DoNote();
+        break;
+      case 'd':
+      case 'D':
+        NoteMode = 2;
+        DoNote();
+        break;
+      case 'e':
+      case 'E':
+        NoteMode = 4;
+        DoNote();
+        break;
+      case 'f':
+      case 'F':
+        NoteMode = 5;
+        DoNote();
+        break;
+      case 'g':
+      case 'G':
+        NoteMode = 7;
+        DoNote();
+        break;
+      case 'a':
+      case 'A':
+        NoteMode = 9;
+        DoNote();
+        break;
+      case 'b':
+      case 'B':
+        NoteMode = 11;
+        DoNote();
+        break;
+      case 'o':
+      case 'O':
+        PosI = PosI + 1;
+        while (PosChar(Tune[PosI], "0123456789") > 0)
+        {
+          LastDigit = Tune[PosI];
+          PosI = PosI + 1;
+        }
+        ValInt(string(LastDigit), Octave, Code);
+        if (Octave > 7)
+          Octave = 7;
+        break;
+      case '>':
+        if (Octave < 11)
+          Octave = Octave + 1;
+        PosI = PosI + 1;
+        break;
+      case '<':
+        if (Octave > 0)
+          Octave = Octave - 1;
+        PosI = PosI + 1;
+        break;
+      case 'l':
+      case 'L':
+        PosI = PosI + 1;
+        ParseLength();
+        DefLen = NoteLen;
+        break;
+      case 'p':
+      case 'P':
+        NoteMode = 12;
+        PosI = PosI + 1;
+        ParseLength();
+        PlayNote();
+        break;
+      case 't':
+      case 'T':
+        PosI = PosI + 1;
+        TChar = Tune[PosI];
+        if (PosChar(TChar, "1234567890") > 0)
+        {
+          S3 = "";
+          while (PosChar(TChar, "1234567890") > 0)
+          {
+            S3 = S3 + TChar;
+            PosI = PosI + 1;
+            TChar = Tune[PosI];
+          }
+          ValInt(S3, Tempo, Code);
+          if ((Tempo > 0xFF) || (Tempo < 0))
+            Tempo = 0xFF;
+          else if (Tempo < 0x20)
+            Tempo = 0x20;
+        }
+        CalcReal = 60000.0 / Tempo * 4.0;
+        DelayUnit = Round(CalcReal);
+        break;
+      case 's':
+      case 'S':
+        PosI = PosI + 1;
+        if (Staccato == 1)
+          Staccato = 0;
+        else
+          Staccato = 1;
+        break;
+      default:
+        PosI = PosI + 1;
+        break;
+    }
+  }
+  // MusicDone:
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: ReadInput
+// ---------------------------------------------------------------------------
+void ReadInput(int a, int b, const string& Choices, string& S)
+{
+  struct TextInputGuard
+  {
+    TextInputGuard()
+    {
+      gTextInputActive = true;
+      platform::startTextInput();
+    }
+    ~TextInputGuard()
+    {
+      platform::stopTextInput();
+      gTextInputActive = false;
+    }
+  } TextInput;
+
+  string Valid;
+  Byte Key;
+  Byte PrevKey;
+  Byte NoEcho;
+  Char Ch;
+  (void)Ch;
+
+  // 0x10490: ExpandChoices
+  auto ExpandChoices = [&]()
+  {
+    Integer I, J;
+    Valid = "";
+    for (I = 1; I <= static_cast<Integer>(StrLen(Choices)); ++I)
+    {
+      if ((Choices[I] == '-') && (I < static_cast<Integer>(StrLen(Choices))))
+      {
+        for (J = Ord(Choices[I - 1]); J <= Ord(Choices[I + 1]); ++J)
+          Valid = Valid + Chr(J);
+        I = I + 1;
+      }
+      else
+        Valid = Valid + Choices[I];
+    }
+  };
+
+  // 0x10490: MatchKey
+  auto MatchKey = [&](Char C) -> Boolean
+  {
+    Boolean Found;
+    Integer I, Len;
+    Boolean MatchKeyResult;
+    I = 1;
+    Found = false;
+    Len = StrLen(Valid);
+    while ((I <= Len) && (!Found))
+    {
+      if (Valid[I] == C)
+        Found = true;
+      I = I + 1;
+    }
+    MatchKeyResult = Found;
+    return MatchKeyResult;
+  };
+
+  // 0x10490: RedrawPrompt
+  auto RedrawPrompt = [&]()
+  {
+    Word R;
+    R = SetFontColors(0, 0);
+    (void)R;
+    SetTextPos(static_cast<Word>(TextCursorX - 8), TextCursorY);
+    DrawFontText("_");
+    R = SetFontColors(3, 0);
+    (void)R;
+    SetTextPos(SaveX, SaveY);
+    DrawFontText(S);
+    SetTextPos(TextCursorX, TextCursorY);
+    DrawFontText("_");
+  };
+
+  // 0x10490: AcceptKey
+  auto AcceptKey = [&]() -> Boolean
+  {
+    Boolean AcceptKeyResult;
+    if (NoEcho != 0)
+      AcceptKeyResult = MatchKey(Chr(Key)) && (static_cast<Integer>(b) >= static_cast<Integer>(StrLen(S))) &&
+                        (static_cast<Integer>(a) <= static_cast<Integer>(StrLen(S)));
+    else
+      AcceptKeyResult = (Key == 13) && (static_cast<Integer>(b) >= static_cast<Integer>(StrLen(S))) &&
+                        (static_cast<Integer>(a) <= static_cast<Integer>(StrLen(S)));
+    return AcceptKeyResult;
+  };
+
+  ExpandChoices();
+  SetTextPos(SaveX, SaveY);
+  if (render::quit)
+  {
+    GameQuitFlag = true;
+    S = "";
+    InputResult = 0;
+    return;
+  }
+  NoEcho = Ord(b == 0);
+  if (NoEcho == 0)
+    DrawFontText("_");
+  S = "";
+  PrevKey = 0;
+NextInput:
+  if (render::quit)
+  {
+    GameQuitFlag = true;
+    S = "";
+    InputResult = 0;
+    return;
+  }
+  Key = static_cast<Byte>(ReadKeyRaw());
+  if (Chr(Key) == Chr(SoundKey))
+  {
+    InputResult = 4;
+    goto InputDone;
+  }
+  if (MatchKey(Chr(Key)) && (static_cast<Integer>(StrLen(S)) < static_cast<Integer>(b)))
+    S = S + Chr(Key);
+  else if (Key == 8)
+  {
+    if (Length(S) != 0)
+      S = Copy(S, 1, static_cast<Integer>(StrLen(S)) - 1);
+  }
+  if (NoEcho == 0)
+    RedrawPrompt();
+  if ((Key == 27) && (PrevKey == 27))
+  {
+    QuitProgram();
+    goto InputDone;
+  }
+  PrevKey = Key;
+  if (!AcceptKey())
+    goto NextInput;
+  if (NoEcho == 0)
+    PascalText(SaveX, SaveY, S + " ");
+  else
+    S[1] = Chr(Key);
+  InputResult = 0;
+InputDone:;
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: ReadChoice
+// ---------------------------------------------------------------------------
+void ReadChoice(int a, int b, const string& Choices, string& S)
+{
+  Boolean Special;
+  EscCount = 0;
+  do
+  {
+    ReadInput(a, b, Choices, S);
+    Special = (SoundKey == 19) && (InputResult == 4);
+    if (Special)
+      SoundFlag = Ord(SoundFlag == 0);
+  } while (!((!Special) || GameQuitFlag));
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: StringWidth
+// ---------------------------------------------------------------------------
+Integer StringWidth(string& S)
+{
+  return static_cast<Integer>(Length(S) * 8);
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: GetTextPos / SetTextPos
+// ---------------------------------------------------------------------------
+void GetTextPos(Word& X, Word& Y)
+{
+  X = TextCursorX;
+  Y = TextCursorY;
+}
+
+void SetTextPos(Word X, Word Y)
+{
+  TextCursorX = X;
+  TextCursorY = Y;
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: SetTextMode / SetTextAttr
+// ---------------------------------------------------------------------------
+void SetTextMode(int Mode)
+{
+  Word R;
+  R = static_cast<Word>(Mode);
+  (void)R;
+}
+
+void SetTextAttr(Word A, Word B)
+{
+  Word R;
+  R = SetFontColors(A, B);
+  (void)R;
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: DrawFontText
+// ---------------------------------------------------------------------------
+void DrawFontText(const string& S)
+{
+  Word R;
+  R = 0;
+  (void)R;
+  render::text(TextCursorX, TextCursorY, S.toStd(), gTextForeground, gTextBackground);
+  TextCursorX = static_cast<Word>(TextCursorX + StrLen(S) * 8);
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: LoadFont / UnloadFont (implementation section)
+// ---------------------------------------------------------------------------
+namespace
+{
+
+void LoadFont(const string& FileName)
+{
+  Word R;
+  (void)FileName;
+  FontHandle = 1;
+  if (FontHandle < 1)
+    std::exit(0xCB);
+  R = static_cast<Word>(FontHandle);
+  (void)R;
+  R = SetFontColors(3, 0);
+  (void)R;
+}
+
+void UnloadFont()
+{
+  Word R;
+  R = 0;
+  FontHandle = 0;
+  if (R != 0)
+    DrawFontText("Problem unloading font.");
 }
 
 } // namespace
 
-void lossAnimation()
+// ---------------------------------------------------------------------------
+// 0x10490: PlayTone / PlayRandomTone
+// ---------------------------------------------------------------------------
+void PlayTone(Integer StartFreq, Integer EndFreq, Integer Duration, Boolean KeepSound)
 {
-  if (game.soundOn)
+  Integer Step;
+  Real Ratio;
+  Integer DelayTime, Diff, Count;
+
+  Diff = Abs(EndFreq - StartFreq);
+  if (Duration != 0)
+    Ratio = Abs(static_cast<Real>(Diff) / Duration);
+  else
+    Ratio = 0.0;
+  Step = 1;
+  DelayTime = Duration;
+  if (Abs(Ratio) == 0.0)
   {
-    if (!render::headless)
-    {
-      sound.playTone(120, 30);
-      sound.playTone(160, 50);
-      sound.playTone(85, 70);
-    }
-    static const int kBaseTop[3][2] = { { 20, 220 }, { 200, 2200 }, { 3000, 20000 } };
-    static const int kCount[3] = { 700, 2000, 1000 };
-    for (int seg = 0; seg < 3; ++seg)
-    {
-      int diff = std::abs(kBaseTop[seg][1] - kBaseTop[seg][0]);
-      for (int i = 0; i <= kCount[seg]; ++i)
-      {
-        for (int j = 0; j < 4; ++j)
-          (void)game.rngInt(diff);
-      }
-    }
+    Step = 1;
+    DelayTime = Duration;
   }
-  else if (!render::headless)
+  if ((Abs(Ratio) < 1.0) && (Ratio != 0.0))
   {
-    SDL_Delay(500);
+    Step = 1;
+    DelayTime = Round(static_cast<Real>(Duration) / Diff);
   }
+  if (Abs(Ratio) > 1.0)
+  {
+    Step = Round(Ratio);
+    DelayTime = 1;
+  }
+  if (StartFreq < EndFreq)
+  {
+    Count = 0;
+    do
+    {
+      Count = Count + 1;
+      if (SoundFlag != 0)
+        crt::Sound(StartFreq);
+      crt::Delay(DelayTime);
+      StartFreq = static_cast<Integer>(StartFreq + Step);
+    } while (!((Count * DelayTime >= Duration) || (StartFreq >= EndFreq)));
+  }
+  else
+  {
+    Count = 0;
+    do
+    {
+      Count = Count + 1;
+      if (SoundFlag != 0)
+        crt::Sound(StartFreq);
+      crt::Delay(DelayTime);
+      StartFreq = static_cast<Integer>(StartFreq - Step);
+    } while (!((Count * DelayTime >= Duration) || (StartFreq <= EndFreq)));
+  }
+  if (!KeepSound)
+    crt::NoSound();
 }
 
-int playMusicAndWait(const std::string& tune)
+void PlayRandomTone(Integer Base, Integer Top, Integer Count)
 {
-  static const int kNoteFreq[12] = { 2093, 2218, 2349, 2489, 2637, 2794,
-                                     2960, 3136, 3322, 3520, 3729, 3951 };
-
-  int octave = 4;
-  int tempo = 120;
-  int staccato = 0;
-  int noteMode = 0;
-  int noteLen = 4;
-  int defLen = 4;
-  int dots = 0;
-  size_t pos = 0;
-  int delayUnit = (int)std::lround(60000.0 / tempo * 4.0);
-
-  auto at = [&](size_t p) -> char { return p < tune.size() ? tune[p] : '\0'; };
-  auto isDigit = [](char c) -> bool { return c >= '0' && c <= '9'; };
-
-  auto parseLength = [&]()
+  Integer Diff, I, Freq, J;
+  Diff = Abs(Top - Base);
+  I = 0;
+  while (I <= Count)
   {
-    noteLen = defLen;
-    dots = 0;
-    char c = at(pos);
-    if (isDigit(c))
+    I = I + 1;
+    for (J = 1; J <= 4; ++J)
     {
-      int val = 0;
-      while (isDigit(at(pos)))
-      {
-        val = val * 10 + (at(pos) - '0');
-        ++pos;
-      }
-      noteLen = val > 0x40 ? 0x40 : val;
+      Freq = static_cast<Integer>(Base + game.rngInt(Diff));
+      if (SoundFlag != 0)
+        crt::Sound(Freq);
     }
-    // The original ParseLength falls through to dot parsing even when no
-    // leading digits were present.
-    while (at(pos) == '.')
-    {
-      ++dots;
-      ++pos;
-    }
-  };
+  }
+  crt::NoSound();
+}
 
-  auto runNote = [&]() -> int
+// ---------------------------------------------------------------------------
+// 0x10490: GetJoystickPosition / DetectJoystick
+// ---------------------------------------------------------------------------
+void GetJoystickPosition(Byte Channel, Integer& A, Integer& B, Byte& B1, Byte& B2)
+{
+  Byte M1, M2, X1, X2;
+  int IX = 0, IY = 0, IB1 = 0, IB2 = 0;
+  A = 0;
+  B = 0;
+  if (Channel == 1)
   {
-    int dur = (int)std::lround((double)delayUnit / noteLen);
-    for (int i = 0; i < dots; ++i)
-      dur = (int)std::lround(dur * 1.5);
-    if (staccato)
-      dur = (int)std::lround(dur / 2.0);
-    if (noteMode <= 11)
+    M1 = 1;
+    M2 = 2;
+    X1 = 0x10;
+    X2 = 0x20;
+  }
+  else
+  {
+    M1 = 4;
+    M2 = 8;
+    X1 = 0x40;
+    X2 = 0x80;
+  }
+  (void)M1;
+  (void)M2;
+  (void)X1;
+  (void)X2;
+  render::joystickGetPosition(Channel, IX, IY, IB1, IB2);
+  A = static_cast<Integer>(IX);
+  B = static_cast<Integer>(IY);
+  B1 = static_cast<Byte>(IB1);
+  B2 = static_cast<Byte>(IB2);
+}
+
+Boolean DetectJoystick()
+{
+  Integer I;
+  Integer A, B;
+  Byte B1, B2;
+  Boolean DetectJoystickResult;
+  DetectJoystickResult = true;
+  for (I = 1; I <= 100; ++I)
+  {
+    GetJoystickPosition(1, A, B, B1, B2);
+    if ((B1 != 0) || (B2 != 0))
+      DetectJoystickResult = false;
+  }
+  return DetectJoystickResult;
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: FatalDiskError / HandleDiskError
+// ---------------------------------------------------------------------------
+void FatalDiskError(Byte Code)
+{
+  Char Ch;
+  string Tmp;
+  string S;
+  DrawResultPanel(0x2E, 0x50, 0x112, 0x85);
+  switch (Code)
+  {
+    case 5:
+      PascalText(0x3A, 0x5A, "   File access denied.");
+      break;
+    case 0x96:
+      PascalText(0x3A, 0x5A, "   Please remove write\\protection from the disk.");
+      break;
+    case 0x98:
+      PascalText(0x3A, 0x5A, " Please insert the disk.");
+      break;
+    default:
+      Str(Code, Tmp);
+      S = "    Disk error: " + Tmp;
+      PascalText(0x3A, 0x5A, S);
+      break;
+  }
+  PascalText(0x3A, 0x78, "Press any key to continue.");
+  Ch = static_cast<Char>(ReadKeyRaw());
+  (void)Ch;
+  RestorePalette();
+}
+
+Word HandleDiskError()
+{
+  Integer Code, Retry;
+  Word HandleDiskErrorResult;
+  HandleDiskErrorResult = 1;
+  Code = 0; // IOResult is not exposed by the C++ file layer.
+  if (Code == 0)
+    return HandleDiskErrorResult;
+  Retry = 0;
+  HandleDiskErrorResult = 2;
+  if (Code == 5)
+  {
+    FatalDiskError(5);
+    HandleDiskErrorResult = 3;
+  }
+  else if (Code == 0xA2)
+  {
+    crt::Delay(100);
+    Retry = Retry + 1;
+    if (Retry >= 5)
     {
-      // PlayNote 0x10490:0413..0458 halves the base frequency once per
-      // octave step from 7 downto Octave (including Octave itself).
-      int freq = kNoteFreq[noteMode];
-      for (int i = 7; i >= octave; --i)
-        freq = (int)std::lround((double)freq / 2.0);
-      sound.noteOn(freq);
+      FatalDiskError(0xA2);
+      HandleDiskErrorResult = 3;
     }
+  }
+  else
+    FatalDiskError(static_cast<Byte>(Code));
+  return HandleDiskErrorResult;
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: PascalTextXY / PascalText
+// ---------------------------------------------------------------------------
+void PascalTextXY(int X, int Y, const string& S, int Color)
+{
+  (void)Color;
+  SetTextPos(static_cast<Word>(X), static_cast<Word>(Y));
+  DrawFontText(S);
+}
+
+void PascalText(int X, int Y, const string& Sin, int Color)
+{
+  string S = Sin;
+  string Tmp;
+  Integer P;
+  (void)Color;
+  SetTextPos(static_cast<Word>(X), static_cast<Word>(Y));
+  do
+  {
+    P = Pos("\\", S);
+    if (P == 0)
+      DrawFontText(S);
     else
-      sound.noteOff();
-    bool toggle = false;
-    int r = musicWait(dur, toggle);
-    sound.noteOff();
-    if (toggle)
     {
-      game.soundOn = !game.soundOn;
-      sound.setEnabled(game.soundOn);
-    }
-    if (r != 0)
-      return r;
-    if (staccato)
-      render::delay(dur);
-    return 0;
-  };
-
-  auto doNote = [&]() -> int
-  {
-    ++pos;
-    char c = at(pos);
-    // AdjustNote checks the original character for both branches; a '-'
-    // does not cause a following '#' to be consumed as a sharp.
-    if (c == '-')
-    {
-      ++pos;
-      if (noteMode > 0 && noteMode != 5)
-        --noteMode;
-    }
-    if (c == '#' || c == '+')
-    {
-      ++pos;
-      if (noteMode < 11 && noteMode != 4)
-        ++noteMode;
-    }
-    parseLength();
-    return runNote();
-  };
-
-  while (pos < tune.size() && !render::quit)
-  {
-    if (render::quit)
-      return -1;
-    char c = at(pos);
-    int res = 0;
-    switch (c)
-    {
-      case 'c':
-      case 'C':
-        noteMode = 0;
-        res = doNote();
-        break;
-      case 'd':
-      case 'D':
-        noteMode = 2;
-        res = doNote();
-        break;
-      case 'e':
-      case 'E':
-        noteMode = 4;
-        res = doNote();
-        break;
-      case 'f':
-      case 'F':
-        noteMode = 5;
-        res = doNote();
-        break;
-      case 'g':
-      case 'G':
-        noteMode = 7;
-        res = doNote();
-        break;
-      case 'a':
-      case 'A':
-        noteMode = 9;
-        res = doNote();
-        break;
-      case 'b':
-      case 'B':
-        noteMode = 11;
-        res = doNote();
-        break;
-      case 'o':
-      case 'O':
+      if (P > 1)
       {
-        ++pos;
-        int last = 0;
-        while (isDigit(at(pos)))
-        {
-          last = at(pos) - '0';
-          ++pos;
-        }
-        octave = last > 7 ? 7 : last;
-        break;
+        Tmp = Copy(S, 1, P - 1);
+        DrawFontText(Tmp);
       }
-      case '>':
-        if (octave < 11)
-          ++octave;
-        ++pos;
-        break;
-      case '<':
-        if (octave > 0)
-          --octave;
-        ++pos;
-        break;
-      case 'l':
-      case 'L':
-        ++pos;
-        parseLength();
-        defLen = noteLen;
-        break;
-      case 'p':
-      case 'P':
-        noteMode = 12;
-        ++pos;
-        parseLength();
-        res = runNote();
-        break;
-      case 't':
-      case 'T':
-      {
-        ++pos;
-        char t = at(pos);
-        if (isDigit(t))
-        {
-          int val = 0;
-          while (isDigit(at(pos)))
-          {
-            val = val * 10 + (at(pos) - '0');
-            ++pos;
-          }
-          if (val > 0xff)
-            val = 0xff;
-          else if (val < 0x20)
-            val = 0x20;
-          tempo = val;
-        }
-        delayUnit = (int)std::lround(60000.0 / tempo * 4.0);
-        break;
-      }
-      case 's':
-      case 'S':
-        ++pos;
-        staccato = staccato ? 0 : 1;
-        break;
-      default:
-        ++pos;
-        break;
+      Delete(S, 1, P);
     }
-    if (res != 0)
-      return res;
-  }
-  sound.noteOff();
-  return render::quit ? -1 : 0;
+    Y = Y + 9;
+    GetTextPos(SaveX, SaveY);
+    SetTextPos(static_cast<Word>(X), static_cast<Word>(Y));
+  } while (P != 0);
+  CursorX = static_cast<Word>(X);
+  CursorY = static_cast<Word>(Y);
 }
 
-void persistHighScores()
+// ---------------------------------------------------------------------------
+// 0x10490: ClearRegion
+// ---------------------------------------------------------------------------
+void ClearRegion(int X1, int Y1, int X2, int Y2)
 {
-  savefmt::writeHighScores(game.highScores, "HISCORES.REC");
-}
-
-void syncTombstonesFromRecords()
-{
-  game.tombstones.clear();
-  for (auto& r : tombRecords)
-  {
-    if (r[0] == 0 && r[1] == 0 && r[2] == 0 && r[3] == 0 && r[14] == 0)
-      continue;
-    Tombstone t;
-    savefmt::decodeTombstoneRecord(r, t);
-    game.tombstones.push_back(t);
-  }
-}
-
-void storeTombstone(int slot, const std::string& name, const std::string& epitaph)
-{
-  if (slot < 0 || slot > 1)
-    slot = 0;
-  tombRecords[slot] = savefmt::makeTombstoneRecord(game, name, epitaph);
-  savefmt::writeTombstoneRecords(tombRecords, "TOMB.REC");
-  syncTombstonesFromRecords();
-}
-
-void ornamentStrip(int y)
-{
-  if (auto* banner = assets.image("BANNER"))
-    render::drawSprite(banner, 0, 36, 306, 19, 8, y, true);
-}
-
-void ornamentFrame(int topY, int bottomY)
-{
-  ornamentStrip(topY);
-  ornamentStrip(bottomY);
-}
-
-void clearInner(int topY, int bottomY)
-{
-  int y1 = topY + 19;
-  if (bottomY >= y1)
-    render::fillRect(0, y1, SCR_W, bottomY - y1 + 1, 0);
-}
-
-void centeredText(int y, const std::string& t, int color)
-{
-  render::text(160 - (int)t.size() * 4, y, t, color);
-}
-
-bool landmarkHasStore(int idx)
-{
-  return idx == 0 || idx == 3 || idx == 5 || idx == 8 || idx == 11 || idx == 13 || idx == 15;
-}
-
-std::string landmarkDisplayName(int idx)
-{
-  std::string title = kLandmarks[std::max(0, std::min(17, idx))].name;
-  if (title.size() >= 4 && title.compare(0, 4, "the ") == 0)
-    title.erase(0, 4);
-  if (title.size() > 27)
-    title.resize(27);
-  return title;
-}
-
-std::string dateString()
-{
-  return game.monthName(game.month) + " " + std::to_string(game.day) + ", " + std::to_string(game.year);
-}
-
-void promptAt(int x, int y)
-{
-  render::pascalText(x, y, "What is your choice? ", 15);
-  render::pascalText(x + 21 * 8, y, "_", 15);
-}
-
-void waitSpacePrompt(bool reveal)
-{
-  // 0x10490:0x15a0 saves/clears viewport (1,190)-(318,198), prints the
-  // prompt at (55,191) through 0x1521, waits SPACE/ENTER, restores.
-  const char* kPrompt = "Press SPACE BAR to continue";
-  const int x1 = 1, y1 = 190, x2 = 318, y2 = 198;
-  const int w = x2 - x1 + 1, h = y2 - y1 + 1;
+  if (X2 < X1 || Y2 < Y1)
+    return;
   if (render::cgaMode)
   {
-    std::vector<uint8_t> saved((size_t)w * h, 0);
-    for (int y = 0; y < h; ++y)
-      for (int x = 0; x < w; ++x)
-        saved[(size_t)y * w + x] = render::cgaFb[(size_t)(y1 + y) * 640 + (x1 + x)];
-    for (int y = 0; y < h; ++y)
-      for (int x = 0; x < w; ++x)
-        render::cgaFb[(size_t)(y1 + y) * 640 + (x1 + x)] = 0;
-    render::cgaText(55, 191, kPrompt, 15);
-    if (reveal)
-      render::presentReveal();
-    else
-      render::present();
-    while (true)
-    {
-      int k = render::waitKey();
-      if (render::quit)
-        return;
-      if (k == SDLK_SPACE || k == SDLK_RETURN)
-        break;
-    }
-    for (int y = 0; y < h; ++y)
-      for (int x = 0; x < w; ++x)
-        render::cgaFb[(size_t)(y1 + y) * 640 + (x1 + x)] = saved[(size_t)y * w + x];
-    render::present();
+    for (int Y = Y1; Y <= Y2; ++Y)
+      for (int X = X1; X <= X2; ++X)
+        render::cgaFb[static_cast<size_t>(Y) * 640 + X] = 0;
     return;
   }
-  std::vector<uint8_t> saved((size_t)w * h, 0);
-  for (int y = 0; y < h; ++y)
-    for (int x = 0; x < w; ++x)
-      saved[(size_t)y * w + x] = render::fb[(size_t)(y1 + y) * SCR_W + (x1 + x)];
-  render::fillRect(x1, y1, w, h, 0);
-  render::text(55, 191, kPrompt, 15);
-  if (reveal)
-    render::presentReveal();
+  render::fillRect(X1, Y1, X2 - X1 + 1, Y2 - Y1 + 1, 0);
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: WaitSpace / GetKey
+// ---------------------------------------------------------------------------
+void WaitSpace()
+{
+  Pointer Img;
+  string S;
+  Word Size;
+  Word Code;
+
+  Size = ImageSize(1, 190, 318, 199);
+  Img = GetImageRegion(1, 190, 318, 199, Size);
+  ClearRegion(1, 190, 318, 198);
+  crt::GotoXY(1, 0x19);
+  PascalTextXY(0x37, 0xBF, PressSpace);
+  ReadChoice(0, 0, string(" ") + Chr(13), S);
+  PutImageRegion(1, 190, Img);
+  std::free(Img);
+  Code = 0;
+  (void)Code;
+}
+
+void GetKey(Char& Key)
+{
+  Integer X, Y;
+  Byte B1, B2;
+  X = 0;
+  Y = 0;
+  B1 = 0;
+  B2 = 0;
+  Key = static_cast<Char>(0);
+  if (JoystickSaved == 0)
+  {
+    GetJoystickPosition(1, X, Y, B1, B2);
+    if (JoyXMin <= JoyXMax)
+    {
+      if (X <= JoyXMin)
+        X = 0;
+      else if (X < JoyXMax)
+        X = 1;
+      else
+        X = 2;
+    }
+    else
+    {
+      if (X >= JoyXMin)
+        X = 0;
+      else if (X > JoyXMax)
+        X = 1;
+      else
+        X = 2;
+    }
+    if (JoyYMin <= JoyYMax)
+    {
+      if (Y <= JoyYMin)
+        Y = 0;
+      else if (Y < JoyYMax)
+        Y = 1;
+      else
+        Y = 2;
+    }
+    else
+    {
+      if (Y >= JoyYMin)
+        Y = 0;
+      else if (Y > JoyYMax)
+        Y = 1;
+      else
+        Y = 2;
+    }
+  }
+  if ((JoystickCalibrated != 0) && (JoystickSaved == 0) && (X < 200) && (Y < 200))
+  {
+    if ((X != LastJoyX) || (Y != LastJoyY))
+      Key = Chr(0x37 - Y * 3 + X);
+    LastJoyX = X;
+    LastJoyY = Y;
+    if ((B2 != 0) && (LastButton2 == 0))
+      Key = static_cast<Char>(13);
+    LastButton2 = B2;
+    if ((B1 != 0) && (LastButton1 == 0))
+      Key = static_cast<Char>(' ');
+    LastButton1 = B1;
+  }
+  PollKeys(KeyOne, KeyTwo);
+  if (GameQuitFlag)
+    return;
+  if (KeyOne > static_cast<Char>(0))
+    Key = KeyOne;
+  if (KeyTwo > static_cast<Char>(0))
+    Key = Chr(Ord(KeyTwo) + 0x80);
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: ParseChoice
+// ---------------------------------------------------------------------------
+Integer ParseChoice(const string& S)
+{
+  Word N;
+  Integer NI;
+  Integer Code;
+  ValInt(S, NI, Code);
+  N = static_cast<Word>(NI);
+  (void)Code;
+  return static_cast<Integer>(N);
+}
+
+void ParseChoice(const string& S, int& Choice)
+{
+  int Code = 0;
+  Val(S, Choice, Code);
+  if (Code != 0)
+    Choice = 0;
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: WrapText
+// ---------------------------------------------------------------------------
+string WrapText(int W, const string& Sin)
+{
+  string S = Sin;
+  string WordPart, Line, Candidate, Out;
+  Integer LastW, P;
+
+  Out = "";
+WrapOuter:
+  if (StringWidth(S) <= W)
+    goto WrapDone;
+  while (S[1] == ' ')
+    Delete(S, 1, 1);
+  Line = "";
+WrapInner:
+  P = Pos(" ", S);
+  if ((P == 0) || ((W / 8 + 1) < P))
+  {
+    P = W / 9;
+    Insert(string(" "), S, P);
+  }
+  WordPart = Copy(S, 1, P - 1);
+  Candidate = Line + ' ' + WordPart;
+  LastW = StringWidth(Candidate);
+  if (LastW <= W)
+  {
+    Delete(S, 1, P);
+    if (Length(Line) > 0)
+      Line = Line + ' ';
+    Line = Line + WordPart;
+  }
+  if (LastW <= W)
+    goto WrapInner;
+  Out = Out + Line + '\\';
+  goto WrapOuter;
+WrapDone:
+  return Out + S;
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: CenteredText
+// ---------------------------------------------------------------------------
+void CenteredText(const string& S, int X, int Y)
+{
+  string Tmp = S;
+  SetTextPos(static_cast<Word>(X - Trunc(StringWidth(Tmp) / 2)), static_cast<Word>(Y));
+  DrawFontText(S);
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: ReadLine
+// ---------------------------------------------------------------------------
+void ReadLine(string& S)
+{
+  Word X, Y;
+  X = SaveX;
+  Y = SaveY;
+  do
+  {
+    SaveX = X;
+    SaveY = Y;
+    SetTextPos(X, Y);
+    DrawFontText("   ");
+    ReadInput(1, 3, "YESNOyesno", S);
+    if (GameQuitFlag)
+      return;
+  } while (!((S[1] == 'Y') || (S[1] == 'y') || (S[1] == 'N') || (S[1] == 'n')));
+  S = UpCase(S[1]);
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: DrawRiverShape / CountLines
+// ---------------------------------------------------------------------------
+void DrawRiverShape(Word X1, Word Y1, Word X2, Word Y2, Word Color)
+{
+  Word I;
+  graph::SetColor(Color);
+  for (I = 0; I <= 2; ++I)
+  {
+    graph::Line(X1 + 3 - I, Y1 + 1 + I, X1 + 3 - I, Y2 - 1 - I);
+    graph::Line(X1 + 3 - I, Y2 - 1 - I, X2 - 3 + I, Y2 - 1 - I);
+    graph::Line(X2 - 3 + I, Y2 - 1 - I, X2 - 3 + I, Y1 + 1 + I);
+    graph::Line(X2 - 3 + I, Y1 + 1 + I, X1 + 3 - I, Y1 + 1 + I);
+  }
+  graph::Line(X1 + 4, Y1 + 1, X1 + 4, Y2 - 1);
+  graph::Line(X2 - 4, Y1 + 1, X2 - 4, Y2 - 1);
+  CursorX = static_cast<Word>(X1 + 0xD);
+  CursorY = static_cast<Word>(Y1 + 7);
+}
+
+Word CountLines(const string& S)
+{
+  Integer I, Count;
+  Count = 0;
+  for (I = 1; I <= Length(S); ++I)
+    if (S[I] == '\\')
+      Count = Count + 1;
+  return static_cast<Word>(Count);
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: InitScreen / HideCursor
+// ---------------------------------------------------------------------------
+void InitScreen(Word A, Word B)
+{
+  TextTop = static_cast<Word>(A + 0x13);
+  TextBottom = B;
+  DrawImage(BannerImage, DrawRectRec, 8, A);
+  DrawImage(BannerImage, DrawRectRec, 8, B);
+}
+
+void HideCursor()
+{
+  ClearRegion(0, TextTop, 0x13F, TextBottom);
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: DrawResultPanel / RestorePalette
+// ---------------------------------------------------------------------------
+void DrawResultPanel(Word X1, Word Y1, Word X2, Word Y2)
+{
+  SavedImageSize = ImageSize(X1, Y1, X2, Y2);
+  SavedImage = GetImageRegion(X1, Y1, X2, Y2, SavedImageSize);
+  ClearRegion(X1, Y1, X2, Y2);
+  DrawRiverShape(X1, Y1, X2, Y2, 3);
+  PanelX = X1;
+  PanelY = Y1;
+  PanelActive = PanelDefaultOn;
+}
+
+void RestorePalette()
+{
+  PutImageRegion(PanelX, PanelY, SavedImage);
+  std::free(SavedImage);
+  SavedImage = nullptr;
+  PanelActive = PanelDefaultOff;
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: GetLocationName
+// ---------------------------------------------------------------------------
+TStr27 GetLocationName(Byte Index)
+{
+  String<27> Tmp;
+  Tmp = LocationNames[Index];
+  if (Tmp[1] == 't')
+    Delete(Tmp, 1, 4);
+  return Tmp;
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: ReadGameRecords / WriteGameRecords
+// ---------------------------------------------------------------------------
+void ReadGameRecords(TSaveArray& Recs)
+{
+  Word Code;
+  Word I;
+  Code = HandleDiskError();
+  if (Code != 3)
+  {
+    std::vector<savefmt::GameRecord> FileRecs = savefmt::readGameRecords("games.rec");
+    for (I = 0; I <= 39; ++I)
+    {
+      if (I < FileRecs.size())
+        std::memcpy(&Recs[I], FileRecs[I].data(), sizeof(TSaveRecord));
+      else
+        std::memset(&Recs[I], 0, sizeof(TSaveRecord));
+    }
+  }
   else
-    render::present();
-  while (true)
-  {
-    int k = render::waitKey();
-    if (render::quit)
-      return;
-    // Original 15a0 d95 allow-list is " \r": SPACE or ENTER.
-    if (k == SDLK_SPACE || k == SDLK_RETURN)
-      break;
-  }
-  for (int y = 0; y < h; ++y)
-    for (int x = 0; x < w; ++x)
-      render::fb[(size_t)(y1 + y) * SCR_W + (x1 + x)] = saved[(size_t)y * w + x];
-  render::present();
+    Recs[0].Valid = 0;
 }
 
-void waitSpacePromptDeath()
+void WriteGameRecords(TSaveArray Recs)
 {
-  const char* kPrompt = "Press SPACE BAR to continue";
-  const int x1 = 1, y1 = 190, x2 = 318, y2 = 198;
-  const int w = x2 - x1 + 1, h = y2 - y1 + 1;
-  std::vector<uint8_t> saved((size_t)w * h, 0);
-  for (int y = 0; y < h; ++y)
-    for (int x = 0; x < w; ++x)
-      saved[(size_t)y * w + x] = render::fb[(size_t)(y1 + y) * SCR_W + (x1 + x)];
-  render::fillRect(x1, y1, w, h, 0);
-  int oldX1 = render::clipX1, oldY1 = render::clipY1, oldX2 = render::clipX2, oldY2 = render::clipY2;
-  render::setClip(0, 190, SCR_W - 1, 198);
-  render::text(55, 192, kPrompt, 15, 0);
-  render::clipX1 = oldX1;
-  render::clipY1 = oldY1;
-  render::clipX2 = oldX2;
-  render::clipY2 = oldY2;
-  render::present();
-  while (true)
+  Word Code;
+  Word I;
+  Code = HandleDiskError();
+  if (Code != 3)
   {
-    int k = render::waitKey();
-    if (render::quit)
-      return;
-    if (k == SDLK_SPACE || k == SDLK_RETURN)
-      break;
+    std::vector<savefmt::GameRecord> FileRecs(40);
+    for (I = 0; I <= 39; ++I)
+      std::memcpy(FileRecs[I].data(), &Recs[I], sizeof(TSaveRecord));
+    savefmt::writeGameRecords(FileRecs, "games.rec");
   }
-  for (int y = 0; y < h; ++y)
-    for (int x = 0; x < w; ++x)
-      render::fb[(size_t)(y1 + y) * SCR_W + (x1 + x)] = saved[(size_t)y * w + x];
-  render::present();
 }
 
-std::string readMenuInput(int cursorX, int cursorY, const std::string& allowed, bool spaceLeaves, int maxLen,
-                          int minLen)
+// ---------------------------------------------------------------------------
+// 0x10490: SelectSavedGame
+// ---------------------------------------------------------------------------
+void SelectSavedGame(TStr6 Prefix, Integer& Slot)
 {
-  std::string s;
-  auto drawField = [&]()
-  {
-    render::fillRect(cursorX, cursorY, maxLen * 8 + 9, 8, 0);
-    render::text(cursorX, cursorY, s + "_", 15);
-    render::present();
-  };
-  drawField();
-  while (true)
-  {
-    if (render::quit)
-      return "";
-    int k = render::waitKey();
-    if (render::quit)
-      return "";
-    if (k == SDLK_BACKSPACE)
+  Integer Last, I, Row, StartIdx, EndIdx;
+  Char Ch;
+  String<6> RangeStr;
+  String<27> Lines[40];
+  String<27> Locs[40];
+  Byte Pad[128];
+  TSaveRecord TempRec;
+  TSaveArray Recs;
+
+  (void)Row;
+  (void)Ch;
+  (void)Pad;
+  Last = 0;
+  ReadGameRecords(Recs);
+  for (I = 0; I <= 39; ++I)
+    if (Recs[I].Valid > 0)
     {
-      if (!s.empty())
-        s.pop_back();
-      drawField();
-      continue;
+      Last = I;
+      Str(I + 1, Lines[I], 2);
+      TempRec = Recs[I];
+      Lines[I] = Lines[I] + ". " + TempRec.Leader;
+      Locs[I] = GetLocationName(TempRec.Location);
     }
-    if (k == SDLK_ESCAPE)
-      return "";
-    if (k == SDLK_RETURN)
+  graph::ClearDevice();
+  CenteredText(Prefix + "Saved Games", 0xA0, 0);
+  PascalText(0x24, 0x12, "Leader");
+  graph::SetColor(1);
+  graph::Line(0x24, 0x1C, SaveX, 0x1C);
+  PascalText(0x82, 0x12, "Current location");
+  graph::Line(0x82, 0x1C, SaveX, 0x1C);
+  if (Last >= 9)
+    RangeStr = "90";
+  else
+    Str(Last + 1, RangeStr);
+  RangeStr = "1-" + RangeStr;
+  StartIdx = 0;
+  while (StartIdx <= Last)
+  {
+    ClearRegion(0, 0x23, 0x13F, 0xC7);
+    CursorX = 8;
+    CursorY = 0x23;
+    if (StartIdx + 11 < Last)
+      EndIdx = StartIdx + 11;
+    else
+      EndIdx = Last;
+    for (I = StartIdx; I <= EndIdx; ++I)
+      PascalText(CursorX, CursorY, Lines[I]);
+    CursorX = 0x82;
+    CursorY = 0x23;
+    for (I = StartIdx; I <= EndIdx; ++I)
+      PascalText(CursorX, CursorY, Locs[I]);
+    StartIdx = EndIdx + 1;
+    if (EndIdx != Last)
+      WaitSpace();
+    if (GameQuitFlag)
+      return;
+  }
+  do
+  {
+    PascalText(8, 0xA8, "Which game? ");
+    ClearRegion(SaveX, SaveY, SaveX + 0x10, SaveY + 8);
+    ReadChoice(1, 2, RangeStr, Answer);
+    if (GameQuitFlag)
+      return;
+  } while (!(((ParseChoice(Answer) - 1) <= Last) && ((ParseChoice(Answer) - 1) >= 0)));
+  Slot = ParseChoice(Answer) - 1;
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: ReadHighScores / WriteHighScores
+// ---------------------------------------------------------------------------
+void ReadHighScores()
+{
+  Integer I;
+  Word Code;
+  std::vector<HighScore> Defaults;
+  for (I = 1; I <= 10; ++I)
+  {
+    HighScore H;
+    H.name = DefaultHighScores[I].Name.toStd();
+    H.score = static_cast<uint16_t>(DefaultHighScores[I].Score);
+    Defaults.push_back(H);
+  }
+  Code = HandleDiskError();
+  if (Code == 1)
+  {
+    std::vector<HighScore> Recs = savefmt::readHighScores(Defaults, "hiscores.rec");
+    for (I = 1; I <= 10; ++I)
     {
-      if ((int)s.size() >= minLen && (int)s.size() <= maxLen)
+      if (static_cast<size_t>(I - 1) < Recs.size())
       {
-        // Original line input removes the trailing cursor cell
-        // when Enter commits (leaving the typed text visible).
-        render::fillRect(cursorX + (int)s.size() * 8, cursorY, 8, 8, 0);
-        render::present();
-        return s;
+        HighScores[I].Name = Recs[I - 1].name;
+        HighScores[I].Score = static_cast<Integer>(Recs[I - 1].score);
       }
-      continue;
     }
-    if (spaceLeaves && k == SDLK_SPACE)
-      return " ";
-    // SDL reports the numeric keypad as SDLK_KP_0..SDLK_KP_9 rather
-    // than ASCII digits; map them to ordinary choice characters.
-    switch (k)
+  }
+  else
+    HighScores = DefaultHighScores;
+}
+
+void WriteHighScores()
+{
+  Integer I;
+  Word Code;
+  if (GameQuitFlag)
+    return;
+  Code = HandleDiskError();
+  if (Code == 1)
+  {
+    std::vector<HighScore> Recs;
+    for (I = 1; I <= 10; ++I)
     {
-      case SDLK_KP_0:
-        k = '0';
+      HighScore H;
+      H.name = HighScores[I].Name.toStd();
+      H.score = static_cast<uint16_t>(HighScores[I].Score);
+      Recs.push_back(H);
+    }
+    savefmt::writeHighScores(Recs, "hiscores.rec");
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: ReadWriteTombstone
+// ---------------------------------------------------------------------------
+void ReadWriteTombstone(TTombstone& Rec, Boolean WriteFlag)
+{
+  Word Idx;
+  Word I;
+  TTombstone Data[2];
+  Word Code;
+
+  if (CurrentLandmark < 8)
+    Idx = 0;
+  else
+    Idx = 1;
+  if (GameQuitFlag)
+    return;
+  Code = HandleDiskError();
+  if (Code == 1)
+  {
+    std::array<savefmt::TombstoneRecord, 2> FileRecs = savefmt::readTombstoneRecords("TOMB.REC");
+    for (I = 0; I <= 1; ++I)
+      std::memcpy(&Data[I], FileRecs[I].data(), sizeof(TTombstone));
+  }
+  else
+  {
+    for (I = 0; I <= 1; ++I)
+    {
+      Data[I].F0 = 0;
+      Data[I].F1 = 0;
+      Data[I].F2 = 0;
+      Data[I].Name = "";
+      Data[I].Epitaph = "";
+    }
+  }
+  if (!WriteFlag)
+    Rec = Data[Idx];
+  else
+  {
+    Data[Idx] = Rec;
+    std::array<savefmt::TombstoneRecord, 2> FileRecs;
+    for (I = 0; I <= 1; ++I)
+      std::memcpy(FileRecs[I].data(), &Data[I], sizeof(TTombstone));
+    savefmt::writeTombstoneRecords(FileRecs, "TOMB.REC");
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: DrawTombstone
+// ---------------------------------------------------------------------------
+void DrawTombstone(TTombstone Rec)
+{
+  String<42> Line1, Line2, Line3;
+  Integer P;
+  Word Pad;
+  Word FontResult, FillColor, LineColor;
+  (void)Pad;
+
+  if (GraphicsColourFlag != 0)
+  {
+    FillColor = 0x6A;
+    LineColor = 0x15;
+  }
+  else
+  {
+    FillColor = 1;
+    LineColor = 2;
+  }
+  Line2 = "";
+  Line3 = "";
+  Line1 = WrapText(0x8C, Rec.Epitaph);
+  P = Pos("\\", Line1);
+  if (P > 0)
+  {
+    Line2 = Copy(Line1, P + 1, 40);
+    Line1 = Copy(Line1, 1, P - 1);
+    P = Pos("\\", Line2);
+    if (P > 0)
+    {
+      Line3 = Copy(Line2, P + 1, 40);
+      Line2 = Copy(Line2, 1, P - 1);
+    }
+  }
+  else
+  {
+    Line2 = Line1;
+    Line1 = "";
+  }
+  graph::ClearDevice();
+  graph::SetFillStyle(1, FillColor);
+  graph::Bar(0, 0x62, 0x13F, 0xBD);
+  graph::SetFillStyle(1, 15);
+  graph::Bar(0x64, 0x64, 0x118, 0xA5);
+  graph::SetFillStyle(1, LineColor);
+  graph::SetColor(LineColor);
+  PieSliceShape(0xB8, 0x64, 0x5A, 0xB4, 0x5A, LineColor);
+  FillPolyShape(4, TombstonePoly, LineColor);
+  graph::SetFillStyle(1, 15);
+  graph::SetColor(15);
+  PieSliceShape(0xBE, 0x64, 0, 0xB4, 0x5A, 15);
+  graph::Line(0x64, 0x64, 0x64, 0xA5);
+  FontResult = SetFontColors(0, 3);
+  (void)FontResult;
+  CenteredText("Here lies", 0xBC, 0x46);
+  CenteredText(Rec.Name, 0xBC, 0x51);
+  CenteredText(Line1, 0xBC, 0x69);
+  CenteredText(Line2, 0xBC, 0x72);
+  CenteredText(Line3, 0xBC, 0x7B);
+  FontResult = SetFontColors(3, 0);
+  (void)FontResult;
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: DrawTopTenTable
+// ---------------------------------------------------------------------------
+void DrawTopTenTable(const string& Title, TScoreTable& Table, Word Count)
+{
+  TScoreTable& Scores = Table;
+  Word I;
+  Integer Score;
+  Word Y;
+
+  CenteredText(Title, 0xA0, 8);
+  PascalText(0, 0x1F, "  Name            Points    Rating\\\\");
+  Y = static_cast<Word>(CursorY - Count - 1);
+  CursorY = Y;
+  for (I = 1; I <= 10; ++I)
+    PascalText(8, CursorY, Scores[I].Name);
+  CursorY = Y;
+  for (I = 1; I <= 10; ++I)
+  {
+    Score = Scores[I].Score;
+    if (Score < 0x7FFF)
+      Str(Score, Answer, 5);
+    else
+      Answer = "";
+    if ((Score >= 0) && (Score <= 0xBB7))
+      Answer = Answer + "   Greenhorn";
+    else if ((Score >= 0xBB8) && (Score <= 0x176F))
+      Answer = Answer + "   Adventurer";
+    else if ((Score >= 0x1770) && (Score <= 0x7530))
+      Answer = Answer + "   Trail guide";
+    PascalText(0x90, CursorY, Answer);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: DrawMainMenu
+// ---------------------------------------------------------------------------
+void DrawMainMenu()
+{
+  graph::ClearDevice();
+  DrawImage(BannerImage, BannerRectRec, 8, 0);
+  InitScreen(0x1E, 0xA5);
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: GetDateString / FormatMoney
+// ---------------------------------------------------------------------------
+TStr18 GetDateString()
+{
+  String<10> MonthStr, DayStr, YearStr;
+  MonthStr = MonthNames[Month];
+  Str(Day, DayStr);
+  Str(Year, YearStr);
+  return MonthStr + " " + DayStr + ", " + YearStr;
+}
+
+TStr8 FormatMoney(Real Amount, Boolean Pad)
+{
+  TStr8 S;
+  Str(Amount, S, 8, 2);
+  while (S[1] == ' ')
+    Delete(S, 1, 1);
+  S = string('$') + S;
+  while ((Length(S) < 8) && (Pad == true))
+    S = ' ' + S;
+  return S;
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: WeatherName / HealthName / PaceName / RationName
+// ---------------------------------------------------------------------------
+TStr10 WeatherName()
+{
+  return WeatherNames[WeatherIndex];
+}
+
+TStr10 HealthName()
+{
+  return HealthNames[Trunc(Health / 35.0)];
+}
+
+TStr10 PaceName()
+{
+  return PaceNames[Pace];
+}
+
+TStr10 RationName()
+{
+  return RationNames[Rations];
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: AliveCount / GetTemperature / TempChangeProb
+// ---------------------------------------------------------------------------
+Byte AliveCount()
+{
+  Byte I, C;
+  C = 0;
+  for (I = 0; I <= 4; ++I)
+    if (PartyStatus[I] < 0xFF)
+      C = C + 1;
+  return C;
+}
+
+Integer GetTemperature()
+{
+  return static_cast<Integer>(TempTable(ClimateZone, Month * 2 - 1) - 50);
+}
+
+Real TempChangeProb()
+{
+  return (TempTable(ClimateZone, Month * 2) - 30) * 0.003;
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: LossAnimation
+// ---------------------------------------------------------------------------
+void LossAnimation()
+{
+  if (SoundFlag != 0)
+  {
+    PlayTone(20, 220, 30, false);
+    crt::Delay(30);
+    PlayTone(300, 20, 50, false);
+    crt::Delay(30);
+    PlayTone(150, 20, 70, false);
+    PlayRandomTone(200, 2200, 700);
+    PlayRandomTone(2000, 10000, 2000);
+    PlayRandomTone(3000, 20000, 1000);
+  }
+  else
+    crt::Delay(500);
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: RemovePartyMember
+// ---------------------------------------------------------------------------
+void RemovePartyMember(Byte Index)
+{
+  Byte Last;
+  String<10> Tmp;
+
+  if (Index == 0)
+  {
+    PartyAbort = 1;
+    return;
+  }
+  if (Health > 105.0)
+    Health = 105.0;
+  Last = static_cast<Byte>(AliveCount() - 1);
+  PartyStatus[Index] = PartyStatus[Last];
+  PartyStatus[Last] = 0xFF;
+  PartyDays[Index] = PartyDays[Last];
+  Tmp = PartyNames[Index];
+  PartyNames[Index] = PartyNames[Last];
+  PartyNames[Last] = Tmp;
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: LoadResourceRecord / StoreResourceRecord
+// ---------------------------------------------------------------------------
+void LoadResourceRecord(TResourceRecord& R)
+{
+  R[0] = OxenCount;
+  R[1] = ClothingCount;
+  R[2] = Bullets;
+  R[3] = WagonWheels;
+  R[4] = WagonAxles;
+  R[5] = WagonTongues;
+  R[6] = FoodPounds;
+}
+
+void StoreResourceRecord(TResourceRecord& R)
+{
+  OxenCount = R[0];
+  ClothingCount = static_cast<Byte>(Round(R[1]));
+  Bullets = static_cast<Integer>(Round(R[2]));
+  WagonWheels = static_cast<Byte>(Round(R[3]));
+  WagonAxles = static_cast<Byte>(Round(R[4]));
+  WagonTongues = static_cast<Byte>(Round(R[5]));
+  FoodPounds = static_cast<Integer>(Round(R[6]));
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: ResourceLossLine
+// ---------------------------------------------------------------------------
+TStr27 ResourceLossLine(Word Index, Integer Count)
+{
+  String<27> S;
+  String<10> Num;
+
+  S = ResourceNames[Index];
+  if (Count == 1)
+  {
+    switch (Index)
+    {
+      case 0:
+        Delete(S, 3, 2);
         break;
-      case SDLK_KP_1:
-        k = '1';
-        break;
-      case SDLK_KP_2:
-        k = '2';
-        break;
-      case SDLK_KP_3:
-        k = '3';
-        break;
-      case SDLK_KP_4:
-        k = '4';
-        break;
-      case SDLK_KP_5:
-        k = '5';
-        break;
-      case SDLK_KP_6:
-        k = '6';
-        break;
-      case SDLK_KP_7:
-        k = '7';
-        break;
-      case SDLK_KP_8:
-        k = '8';
-        break;
-      case SDLK_KP_9:
-        k = '9';
+      case 1:
+        Delete(S, 4, 1);
         break;
       default:
+        Delete(S, Pos("s", S), 1);
         break;
     }
-    if (k >= 32 && k < 127)
+  }
+  Str(Count, Num);
+  return Num + " " + S;
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: DrownPeople
+// ---------------------------------------------------------------------------
+string DrownPeople(Real P)
+{
+  string S;
+  Integer Alive, First, I;
+
+  S = "";
+  Alive = AliveCount();
+  if (Alive > 1)
+    First = 1;
+  else
+    First = 0;
+  for (I = Alive - 1; I >= First; --I)
+  {
+    if (RandomReal() < P)
     {
-      char c = (char)k;
-      if (allowed.find(c) != std::string::npos && (int)s.size() < maxLen)
-      {
-        s.push_back(c);
-        drawField();
-      }
+      S = S + PartyNames[I] + " (drowned)\\";
+      RemovePartyMember(static_cast<Byte>(I));
+      DrownedCount = static_cast<Integer>(DrownedCount + 1);
+      if (DrownedCount > 10)
+        P = 0.0;
     }
   }
+  return S;
 }
 
-char readYesNo(int x, int y)
+// ---------------------------------------------------------------------------
+// 0x10490: LoseOxen
+// ---------------------------------------------------------------------------
+string LoseOxen(Real P)
 {
-  while (true)
+  Integer Oxen, I, Lost;
+  string S;
+
+  Oxen = Trunc(OxenCount + 0.5);
+  Lost = 0;
+  if (Oxen > 0)
+    for (I = 1; I <= Oxen; ++I)
+      if (RandomReal() < P)
+        Lost = Lost + 1;
+  Str(Lost, Answer);
+  S = "";
+  switch (Lost)
   {
-    std::string ans = readMenuInput(x, y, "YESNOyesno", false, 3, 1);
-    if (render::quit || ans.empty())
-      return 0;
-    char c = ans[0];
-    if (c == 'Y' || c == 'y')
-      return 'Y';
-    if (c == 'N' || c == 'n')
-      return 'N';
-    render::fillRect(x, y, 3 * 8 + 9, 8, 0);
-    render::present();
+    case 0:
+      S = "";
+      break;
+    case 1:
+      S = Answer + " ox\\";
+      break;
+    default:
+      if ((Lost >= 2) && (Lost <= 20))
+        S = Answer + " oxen\\";
+      break;
   }
+  if (Lost > 0)
+    DrownedCount = static_cast<Integer>(DrownedCount + 1);
+  OxenCount = Oxen - Lost;
+  if (OxenCount < 0.0)
+    OxenCount = 0.0;
+  return S;
 }
 
-bool validNameChar(char c)
+// ---------------------------------------------------------------------------
+// 0x10490: LoseSupplies
+// ---------------------------------------------------------------------------
+string LoseSupplies(Real P)
 {
-  unsigned char u = (unsigned char)c;
-  return (u >= 'A' && u <= 'Z') || (u >= 'a' && u <= 'z') || c == ' ' || c == '\'' || c == '.' || c == '-';
-}
+  string S;
+  TResourceRecord R;
+  Word I;
+  Integer N;
 
-bool blankName(const std::string& s)
-{
-  for (char c : s)
-    if (c != ' ')
-      return false;
-  return true;
-}
-
-std::string money(int cents)
-{
-  return otFormatMoneyCents(cents, false);
-}
-
-std::string storeMoney(int cents, bool padded)
-{
-  return otFormatMoneyCents(cents, padded);
-}
-
-void renderTombstone(const savefmt::TombstoneRecord& tr)
-{
-  static const int16_t kWhiteL[141] = { 180, 172, 167, 163, 160, 157, 154, 151, 149, 147, 145, 143, 141, 139, 138, 136,
-                                        134, 133, 132, 130, 129, 128, 127, 125, 124, 123, 122, 121, 120, 119, 118, 117,
-                                        117, 116, 115, 114, 113, 113, 112, 111, 111, 110, 109, 109, 108, 108, 107, 107,
-                                        106, 106, 105, 105, 105, 104, 104, 103, 103, 103, 103, 102, 102, 102, 102, 101,
-                                        101, 101, 101, 101, 101, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100,
-                                        100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100,
-                                        100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100,
-                                        100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100,
-                                        100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100 };
-  static const int16_t kWhiteR[141] = { 200, 208, 213, 217, 220, 223, 226, 229, 231, 233, 235, 237, 239, 241, 242, 244,
-                                        246, 247, 248, 250, 251, 252, 253, 255, 256, 257, 258, 259, 260, 261, 262, 263,
-                                        263, 264, 265, 266, 267, 267, 268, 269, 269, 270, 271, 271, 272, 272, 273, 273,
-                                        274, 274, 275, 275, 275, 276, 276, 277, 277, 277, 277, 278, 278, 278, 278, 279,
-                                        279, 279, 279, 279, 279, 280, 280, 280, 280, 280, 280, 280, 280, 280, 280, 280,
-                                        280, 280, 280, 280, 280, 280, 280, 280, 280, 280, 280, 280, 280, 280, 280, 280,
-                                        280, 280, 280, 280, 280, 280, 280, 280, 280, 280, 280, 280, 280, 280, 280, 280,
-                                        280, 280, 280, 280, 280, 280, 280, 280, 280, 280, 280, 280, 280, 280, 280, 280,
-                                        280, 280, 280, 280, 280, 280, 280, 280, 280, 280, 280, 280, 280 };
-  static const int16_t kGrayL[141] = { 174, 166, 161, 157, 154, 151, 148, 145, 143, 141, 139, 137, 135, 133, 132, 130,
-                                       128, 127, 126, 124, 123, 122, 121, 119, 118, 117, 116, 115, 114, 113, 112, 111,
-                                       111, 110, 109, 108, 107, 107, 106, 105, 105, 104, 103, 103, 102, 102, 101, 101,
-                                       100, 100, 99,  99,  99,  98,  98,  97,  97,  97,  97,  96,  96,  96,  96,  95,
-                                       95,  95,  95,  95,  95,  94,  94,  94,  94,  94,  94,  94,  94,  94,  94,  94,
-                                       94,  94,  94,  94,  94,  94,  94,  94,  94,  94,  94,  94,  94,  94,  94,  94,
-                                       94,  94,  94,  94,  94,  94,  94,  94,  94,  94,  94,  94,  94,  94,  94,  94,
-                                       94,  94,  94,  94,  94,  94,  94,  94,  94,  94,  94,  94,  94,  94,  94,  94,
-                                       94,  94,  94,  94,  94,  94,  94,  95,  96,  97,  97,  98,  99 };
-  static const int16_t kGrayR[141] = { 179, 171, 166, 162, 159, 156, 153, 150, 148, 146, 144, 142, 140, 138, 137, 135,
-                                       133, 132, 131, 129, 128, 127, 126, 124, 123, 122, 121, 120, 119, 118, 117, 116,
-                                       116, 115, 114, 113, 112, 112, 111, 110, 110, 109, 108, 108, 107, 107, 106, 106,
-                                       105, 105, 104, 104, 104, 103, 103, 102, 102, 102, 102, 101, 101, 101, 101, 100,
-                                       100, 100, 100, 100, 100, 99,  99,  99,  99,  99,  99,  99,  99,  99,  99,  99,
-                                       99,  99,  99,  99,  99,  99,  99,  99,  99,  99,  99,  99,  99,  99,  99,  99,
-                                       99,  99,  99,  99,  99,  99,  99,  99,  99,  99,  99,  99,  99,  99,  99,  99,
-                                       99,  99,  99,  99,  99,  99,  99,  99,  99,  99,  99,  99,  99,  99,  99,  99,
-                                       99,  99,  99,  99,  99,  99,  99,  99,  99,  99,  99,  99,  99 };
-  render::clear(0);
-  render::fillRect(0, 98, SCR_W, 189 - 98 + 1, 106);
-  for (int i = 0; i < 141; ++i)
+  S = "";
+  LoadResourceRecord(R);
+  for (I = 1; I <= 6; ++I)
   {
-    int y = 24 + i;
-    if (kGrayL[i] >= 0)
-      render::fillRect(kGrayL[i], y, kGrayR[i] - kGrayL[i] + 1, 1, 21);
-    render::fillRect(kWhiteL[i], y, kWhiteR[i] - kWhiteL[i] + 1, 1, 15);
-  }
-  render::fillRect(100, 165, 280 - 100 + 1, 1, 15);
-  auto centeredAt188 = [&](int y, const std::string& t, int color)
-  {
-    int x = 188 - (int)t.size() * 4;
-    render::text(x, y, t, color, -1);
-  };
-  centeredAt188(70, "Here lies", 0);
-  std::string name;
-  int nl = std::min<int>(10, tr[3]);
-  name.assign((const char*)tr.data() + 4, nl);
-  centeredAt188(81, name, 0);
-  int el = std::min<int>(40, tr[14]);
-  std::string epi((const char*)tr.data() + 15, el);
-  if (!epi.empty())
-  {
-    std::string wrapped = otWrapText(epi, 140);
-    std::vector<std::string> lines;
-    if (wrapped.find('\\') == std::string::npos)
+    if ((R[I] > 0.0) && (RandomReal() < P))
     {
-      // 0x10490:289b: a single unwrapped line is copied into the
-      // second slot, leaving the first epitaph line blank.
-      lines.push_back("");
-      lines.push_back(wrapped);
+      N = RandomInt(static_cast<Word>(Trunc(R[I]))) + 1;
+      R[I] = R[I] - N;
+      S = S + ResourceLossLine(I, N) + '\\';
+      DrownedCount = static_cast<Integer>(DrownedCount + 1);
     }
+  }
+  StoreResourceRecord(R);
+  return S;
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: WaitEnter
+// ---------------------------------------------------------------------------
+void WaitEnter()
+{
+  Pointer Img;
+  string S;
+  Word Size;
+
+  Size = ImageSize(1, 0xBE, 0x13E, 0xC6);
+  Img = GetImageRegion(1, 0xBE, 0x13E, 0xC6, Size);
+  ClearRegion(1, 0xBE, 0x13E, 0xC6);
+  crt::GotoXY(1, 0x19);
+  PascalTextXY(0x37, 0xC0, PressSpace);
+  ReadChoice(0, 0, string(" ") + Chr(13), S);
+  EnterFlag = Ord(S[1] == static_cast<Char>(13));
+  PutImageRegion(1, 0xBE, Img);
+  std::free(Img);
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: ShowSupplies
+// ---------------------------------------------------------------------------
+void ShowSupplies(Byte MoneyFlag)
+{
+  TResourceRecord R;
+  Word X, Y, I;
+  TStr8 S;
+
+  LoadResourceRecord(R);
+  CenteredText("Your Supplies", 0xA0, 10);
+  PascalText(0x5A, 0x1E, "oxen             ");
+  X = static_cast<Word>(SaveX - 4);
+  Y = SaveY;
+  ClearRegion(X, Y, 0x13F, Y + 0x41);
+  for (I = 1; I <= 6; ++I)
+    PascalText(CursorX, CursorY, ResourceNames[I]);
+  if (MoneyFlag != 0)
+    PascalText(CursorX, CursorY, "money left");
+  CursorX = X;
+  CursorY = Y;
+  for (I = 0; I <= 6; ++I)
+  {
+    Str(Trunc(R[I] + 0.5), S, 4);
+    PascalText(CursorX, CursorY, S);
+  }
+  if (MoneyFlag != 0)
+    PascalText(CursorX - 10, CursorY, FormatMoney(Money, true));
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: DrawMessagePanel
+// ---------------------------------------------------------------------------
+void DrawMessagePanel(const string& S, Word Offset)
+{
+  Integer W;
+  string Tmp = S;
+  W = StringWidth(Tmp) + 0x1E;
+  DrawResultPanel(static_cast<Word>(160 - Trunc(W / 2)), static_cast<Word>(Offset + 0x47),
+                  static_cast<Word>(160 + Trunc(W / 2)), static_cast<Word>(Offset + 0x5A));
+  CenteredText(S, 0xA0, CursorY);
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: SelectRandomPerson
+// ---------------------------------------------------------------------------
+void SelectRandomPerson(Byte& Index)
+{
+  Byte R, Count;
+  Count = AliveCount();
+  R = static_cast<Byte>(RandomInt(Count));
+  do
+  {
+    if (R < Count - 1)
+      R = R + 1;
     else
-    {
-      auto split = otPascalLines(wrapped, 0, 0, nullptr, nullptr, nullptr);
-      for (auto& ln : split)
-        lines.push_back(ln.text);
-    }
-    for (size_t i = 0; i < lines.size() && i < 3; ++i)
-      centeredAt188(105 + (int)i * 9, lines[i], 0);
-  }
+      R = 0;
+  } while (!(PartyStatus[R] < 0xFF));
+  if ((R == 0) && (Count > 1))
+    Index = 1;
+  else
+    Index = R;
 }
 
-int savedGamesSelect(const std::vector<savefmt::GameRecord>& recs, const std::string& headingPrefix)
+// ---------------------------------------------------------------------------
+// 0x10490: RandomIllness
+// ---------------------------------------------------------------------------
+void RandomIllness()
 {
-  // 0x10490:0x2110 -- SelectSavedGame: numbered GAMES.REC slot list.
-  std::array<std::string, savefmt::kGameSlots> lines {};
-  std::array<std::string, savefmt::kGameSlots> locs {};
-  int last = 0;
-  for (int i = 0; i < savefmt::kGameSlots; ++i)
+  Byte Person;
+  string S;
+  Byte Ill;
+  Byte OldActive;
+  Word OldX, OldY, OldSize;
+  Pointer OldPtr;
+
+  HealthAdj = 0x14;
+  Ill = static_cast<Byte>(RandomInt(6) + 3);
+  SelectRandomPerson(Person);
+  S = PartyNames[Person] + " has ";
+  if (PartyStatus[Person] > 0)
   {
-    if (recs[i][0] == 0)
-      continue;
-    last = i;
-    char num[8];
-    std::snprintf(num, sizeof(num), "%2d", i + 1);
-    lines[i] = std::string(num) + ". ";
-    Game tmp;
-    tmp.decodeSaveRecord(recs[i].data());
-    lines[i] += tmp.leaderName;
-    std::string loc = tmp.currentLandmarkName();
-    if (loc.size() >= 4 && loc.compare(0, 4, "the ") == 0)
-      loc.erase(0, 4);
-    locs[i] = loc.substr(0, 27);
+    S = S + "died.";
+    RemovePartyMember(Person);
   }
-  render::clear(0);
-  centeredText(0, headingPrefix + "Saved Games", 15);
-  render::text(36, 18, "Leader", 15);
-  render::fillRect(36, 28, 8 * 6 + 1, 1, 1);
-  render::text(130, 18, "Current location", 15);
-  render::fillRect(130, 28, 8 * 16 + 1, 1, 1);
-  std::string rangeStr;
-  if (last >= 9)
-    rangeStr = "0123456789";
   else
   {
-    rangeStr = "123456789";
-    rangeStr = rangeStr.substr(0, last + 1);
+    S = S + IllnessNames[Ill] + ".";
+    PartyStatus[Person] = Ill;
+    PartyDays[Person] = 10;
   }
-  int startIdx = 0;
-  while (startIdx <= last)
+  OldActive = PanelActive;
+  if (OldActive != 0)
   {
-    if (startIdx > 0)
-      render::beginTransition();
-    render::fillRect(0, 35, SCR_W, SCR_H - 35, 0);
-    int endIdx = (startIdx + 11 < last) ? startIdx + 11 : last;
-    int cy = 35;
-    for (int i = startIdx; i <= endIdx; ++i)
-    {
-      render::text(8, cy, lines[i], 15);
-      cy += 9;
-    }
-    cy = 35;
-    for (int i = startIdx; i <= endIdx; ++i)
-    {
-      render::text(130, cy, locs[i], 15);
-      cy += 9;
-    }
-    render::presentReveal();
-    startIdx = endIdx + 1;
-    if (endIdx != last)
-    {
-      waitSpacePrompt();
-      if (render::quit)
-        return -1;
-    }
+    OldX = PanelX;
+    OldY = PanelY;
+    OldSize = SavedImageSize;
+    OldPtr = SavedImage;
   }
-  while (true)
+  DrawMessagePanel(S, 0x13);
+  WaitEnter();
+  RestorePalette();
+  if (OldActive != 0)
   {
-    render::pascalText(8, 168, "Which game? ", 15);
-    render::present();
-    std::string in = readMenuInput(104, 168, rangeStr, false, 2, 1);
-    if (render::quit || in.empty())
-      return -1;
-    int n = std::atoi(in.c_str());
-    int slot = n - 1;
-    if (slot < 0 || slot > last)
-      continue;
-    return slot;
+    PanelX = OldX;
+    PanelY = OldY;
+    SavedImageSize = OldSize;
+    SavedImage = OldPtr;
+    PanelActive = 1;
   }
 }
 
-bool readTextFieldAt(int x, int y, int maxLen, bool (*valid)(char), std::string& out)
+// ---------------------------------------------------------------------------
+// 0x10490: AddDay
+// ---------------------------------------------------------------------------
+void AddDay(ShortInt Flag)
 {
-  std::string s;
-  render::flushInputEvents();
-  SDL_StartTextInput();
-  while (true)
+  Word I;
+  Integer FlagB;
+  Integer HealthFactor;
+  Integer TempFactor;
+  Real RPart, RFood, RBase;
+
+  auto NeededFood = [&]() -> Integer
+  {
+    return (3 - Rations) * AliveCount();
+  };
+
+  Day = static_cast<Byte>(Day + 1);
+  if (Day > DaysInMonth[Month])
+  {
+    Day = 1;
+    Month = static_cast<Byte>(Month + 1);
+    if (Month == 13)
+    {
+      Month = 1;
+      Year = static_cast<Integer>(Year + 1);
+    }
+  }
+  if (Health > 139.0)
+    Health = 139.0;
+  SickCount = 0;
+  for (I = 0; I <= 4; ++I)
+    if ((PartyStatus[I] > 0) && (PartyStatus[I] < 0xFF))
+    {
+      PartyDays[I] = static_cast<Byte>(PartyDays[I] - 1);
+      SickCount = static_cast<Byte>(SickCount + 1);
+      if (PartyDays[I] < 1)
+        PartyStatus[I] = 0;
+    }
+  if (RandomReal() < 0.5)
+  {
+    WeatherValue = static_cast<Integer>(GetTemperature() + RandomInt(41));
+    WeatherChanged = Ord(RandomReal() < TempChangeProb());
+    WeatherIndex = Trunc((WeatherValue + 10) / 20.0);
+    WeatherValue = WeatherIndex;
+  }
+  WeatherFactor1 = 0.0;
+  WeatherFactor2 = 0.0;
+  if (WeatherChanged == 1)
+  {
+    FlagB = Ord(RandomReal() < 0.3);
+    WeatherIndex = static_cast<Integer>(6 + FlagB * 2);
+    WeatherFactor1 = FlagB * 0.6 + 0.2;
+    if (WeatherValue < 2)
+    {
+      WeatherIndex = static_cast<Integer>(WeatherIndex + 1);
+      WeatherFactor2 = 8.0 * WeatherFactor1;
+      WeatherFactor1 = 0.0;
+    }
+  }
+  if (WeatherValue < 3)
+    TempFactor = 2 - WeatherValue;
+  else
+    TempFactor = WeatherValue - 3;
+  RPart = (5 - WeatherValue - WeatherValue) - ClothingCount / static_cast<Real>(AliveCount());
+  if (RPart < 0.0)
+    RPart = 0.0;
+  I = Ord(RPart > 0.5);
+  if (FoodPounds > 0)
+    RFood = Rations * 2;
+  else
+    RFood = 8.0;
+  HealthFactor = 2 * (Pace + 1) * Flag + Ord(WeatherIndex > 5) + Ord(WeatherIndex > 7);
+  RBase = HealthTrend * 0.5;
+  if ((RPart > 0.5) || (FoodPounds == 0))
+    RBase = HealthTrend + 0.8;
+  HealthTrend = RBase;
+  Health = 0.9 * Health + TempFactor + RPart + RFood + HealthFactor + HealthTrend + SickCount + HealthAdj;
+  if (FoodPounds > NeededFood())
+    FoodPounds = static_cast<Integer>(FoodPounds - NeededFood());
+  else
+    FoodPounds = 0;
+  if (Health > 139.0)
+    RandomIllness();
+  RiverVariation = 0.9 * RiverVariation + WeatherFactor1;
+  RiverLevel = 0.97 * RiverLevel + WeatherFactor2;
+  if (RiverLevel > 0.0)
+    if ((WeatherValue > 2) || (WeatherIndex == 8))
+    {
+      RiverVariation = RiverVariation + 0.5;
+      if (RiverLevel > 5.0)
+        RiverLevel = RiverLevel - 5.0;
+      else
+        RiverLevel = 0.0;
+    }
+  if (Health > 139.0)
+    Health = 139.0;
+  HealthAdj = 0;
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: ShowLogo
+// ---------------------------------------------------------------------------
+void ShowLogo()
+{
+  LongInt EndPtr;
+  TimerCounter = 0;
+  render::present();
+  umem::SetInterruptVector(0x1C, TimerVector);
+  EndPtr = static_cast<LongInt>(TimerCounter + 100);
+  do
   {
     if (render::quit)
+      return;
+  } while (!(KeyPressedRaw() || (TimerCounter >= EndPtr)));
+  umem::SetInterruptVector(0x1C, OldTimerVector);
+}
+
+// ---------------------------------------------------------------------------
+// 0x10490: ShutdownProgram
+// ---------------------------------------------------------------------------
+void ShutdownProgram()
+{
+  SavedExitProc = nullptr;
+  render::shutdown();
+  BannerImage = nullptr;
+  UnloadFont();
+  if (gExitCode != 0)
+  {
+    switch (gExitCode)
     {
-      SDL_StopTextInput();
-      return false;
-    }
-    render::fillRect(x, y, maxLen * 8 + 9, 8, 0);
-    render::text(x, y, s + "_", 15);
-    render::present();
-    bool gotText = true;
-    std::string add;
-    int k = render::waitKey(&gotText, &add);
-    if (render::quit)
-    {
-      SDL_StopTextInput();
-      return false;
-    }
-    if (!gotText)
-    {
-      if (k == SDLK_BACKSPACE)
-      {
-        if (!s.empty())
-          s.pop_back();
-      }
-      else if (k == SDLK_RETURN)
-      {
-        SDL_StopTextInput();
-        out = s;
-        return true;
-      }
-      else if (k == SDLK_ESCAPE)
-      {
-        SDL_StopTextInput();
-        out.clear();
-        return true;
-      }
-    }
-    else
-    {
-      for (char c : add)
-        if (valid(c) && (int)s.size() < maxLen)
-          s.push_back(c);
+      case 1:
+        std::printf("No graphics hardware was detected.\n");
+        std::printf("Your computer must have at least CGA\n");
+        std::printf("graphics capability to run Oregon Trail.\n");
+        break;
+      case 2:
+        std::printf("Unable to find necessary files.\n");
+        std::printf("Please start the program from the\n");
+        std::printf("Oregon Trail directory.\n");
+        break;
+      case 0xCB:
+        std::printf("Not enough memory.\n");
+        break;
+      default:
+        std::printf("Error: %d\n", gExitCode);
+        std::printf("Please report this error to MECC.\n");
+        break;
     }
   }
 }
 
-#endif // OT_CORE_ONLY
+// ---------------------------------------------------------------------------
+// 0x10490: InitializeProgram
+// ---------------------------------------------------------------------------
+void InitializeProgram()
+{
+  LongInt Mem;
+  Word R;
+  Word PadW;
+  Char Ch;
+  string PadS;
+  String<79> Path;
+  (void)PadW;
+  (void)PadS;
+  (void)Ch;
+
+  // 0x10490: ReadJoyCalFile
+  auto ReadJoyCalFile = [&]()
+  {
+    TJoyCalRecord Data;
+    std::array<uint8_t, 9> Raw = savefmt::readJoycal("JOYCAL.REC");
+    std::memcpy(&Data, Raw.data(), 9);
+    JoyXMin = Data.XMin;
+    JoyXMax = Data.XMax;
+    JoyYMin = Data.YMin;
+    JoyYMax = Data.YMax;
+    JoystickSaved = Data.Flag;
+  };
+
+  Mem = 0x7FFFFFFF;
+  if (Mem < 0x88B8)
+  {
+    std::printf("Your computer must have at least 512K memory to run Oregon Trail.\n");
+    std::exit(0);
+  }
+  SavedExitProc = nullptr;
+  // ExitProc := @ShutdownProgram;  (the C++ host owns process teardown)
+  SoundKey = 0x13;
+  InputResult = 4;
+  SoundFlag = 1;
+  GraphicsColourFlag = 1;
+  // UImage.InitialiseGraphics (the host backend owns the display)
+  graph::ClearDevice();
+  LoadFont("BIT8X8.GFT");
+  R = SetFontColors(3, 0);
+  (void)R;
+  if (GraphicsColourFlag != 0)
+  {
+    // SetRGBPalette(0, 0, 0, 0);
+    R = 0;
+    (void)R;
+    LoadAndShowImage("LOGO.256", 0, 0);
+    Path = "OTMCGA.PCL"; // UMem.ResolveFilePath('OTMCGA.PCL', '')
+    while (Length(Path) == 0)
+    {
+      DrawResultPanel(0x2E, 0x50, 0x112, 0x8F);
+      PascalText(0x3A, 0x5A, " Please insert The Oregon\\      Trail Disk 2.\\\\\\Press any key to continue.");
+      Ch = static_cast<Char>(ReadKeyRaw());
+      RestorePalette();
+      Path = "OTMCGA.PCL";
+    }
+  }
+  else
+  {
+    render::clear(0); // SetBkColor(0)
+    R = 0;
+    (void)R;
+    LoadAndShowImage("LOGO.004", 0, 0);
+  }
+  LoadImage("banner.pcc", BannerImage);
+  PanelActive = PanelDefaultOff;
+  ReadHighScores();
+  SettingsName = "global.pit";
+  JoyXMin = 6;
+  JoyXMax = 15;
+  JoyYMin = 6;
+  JoyYMax = 15;
+  // ParamStr(1) <> 'nojoy' -- the C++ host supplies no Pascal argv here.
+  ReadJoyCalFile();
+  JoystickCalibrated = Ord(DetectJoystick());
+  OldTimerVector = nullptr; // UMem.GetInterruptVector($1C, OldTimerVector)
+  TimerVector = reinterpret_cast<Pointer>(&TimerISR);
+}
+
+} // namespace uui

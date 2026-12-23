@@ -1,65 +1,73 @@
 #include "usave.h"
-#include "render.h"
-#include <cstring>
-#include "uui.h"
-#include "globals.h"
 
-void saveGame()
+namespace usave
 {
-  // 0x0cdb0:0x00DF -- save-game flow with GAMES.REC 40x143 record slots.
-  render::clear(0);
-  centeredText(0, "Leaving the Oregon Trail", 15);
-  ornamentFrame(20, 170);
-  render::pascalText(14, 96, "Do you want to save your game? ", 15);
-  render::presentReveal();
-  char ans = readYesNo(14 + 31 * 8, 96);
-  if (render::quit)
+
+// 0x0CDB0:0x00DF
+void SaveGame()
+{
+  using namespace graph;
+  using namespace crt;
+
+  Integer Index;             // bp-2
+  Integer Slot;              // bp-4
+  Byte Unused[168];          // reserved original locals
+  uui::TSaveArray Records;   // array data at bp-0x1704
+  (void)Unused;
+
+  QuitRequested = 0;
+  ClearDevice();
+  uui::CenteredText(LeavingTitle, 0xA0, 0);
+  uui::InitScreen(0x14, HeaderTop);
+  uui::PascalText(0x0E, 0x60, SaveQuestion);
+  GotoXY(0x22, 0x0D);
+  uui::ReadLine(Answer);
+  if (QuitRequested != 0)
     return;
-  if (ans == 'N')
+  if (Answer == NoAnswer)
     return;
-  if (ans != 'Y')
-    return;
-  auto recs = savefmt::readGameRecords("GAMES.REC");
-  int slot = -1;
-  for (int i = 0; i < savefmt::kGameSlots; ++i)
-    if (savefmt::gameRecordEmpty(recs[i]))
-    {
-      slot = i;
-      break;
-    }
-  if (slot < 0)
+
+  uui::ReadGameRecords(Records);
+  uui::HideCursor();
+
+  Slot = -1;
+  Index = 0;
+  while ((Slot == -1) && (Index < 40))
   {
-    // NoSpaceWarning (Pascal pascal text at (ScreenMargin-4,$43) = (32,67)).
-    render::beginTransition();
-    render::pascalText(32, 67,
-                       "There is not enough space on the\\disk to save your game, unless\\"
-                       "another game is erased first.\\\\Do you want to erase another\\game? ",
-                       15);
-    render::presentReveal();
-    char eraseAns = readYesNo(80, 112);
-    if (render::quit)
-      return;
-    if (eraseAns == 'N')
-      return;
-    if (eraseAns != 'Y')
-      return;
-    int eraseIdx = savedGamesSelect(recs, "Erase ");
-    if (eraseIdx < 0 || render::quit)
-      return;
-    recs = savefmt::readGameRecords("GAMES.REC");
-    if (eraseIdx < savefmt::kGameSlots - 1)
-    {
-      for (int i = eraseIdx; i < savefmt::kGameSlots - 1; ++i)
-        recs[i] = recs[i + 1];
-    }
-    slot = savefmt::kGameSlots - 1;
+    if (Records[Index].Valid == 0)
+      Slot = Index;
+    Index = Index + 1;
   }
-  uint8_t rec[143];
-  game.encodeSaveRecord(rec);
-  std::memcpy(recs[slot].data(), rec, 143);
-  savefmt::writeGameRecords(recs, "GAMES.REC");
-  render::clear(0);
-  ornamentFrame(20, 170);
-  centeredText(90, "Your game has been saved.", 15);
-  waitSpacePrompt(true);
+
+  if (Slot == -1)
+  {
+    uui::HideCursor();
+    uui::PascalText(ScreenMargin - 4, 0x43, NoSpaceWarning);
+    GotoXY(0x0B, 0x0F);
+    uui::ReadLine(Answer);
+    if (QuitRequested != 0)
+      return;
+    if (Answer == NoAnswer)
+      return;
+    uui::SelectSavedGame(ErasePrefix, Slot);
+    if (QuitRequested != 0)
+      return;
+    uui::ReadGameRecords(Records);
+    if (Slot < 39)
+      for (Index = Slot; Index <= 38; ++Index)
+        Records[Index] = Records[Index + 1];
+    Slot = 39;
+  }
+
+  Records[Slot] = CurrentSaveRecord;
+  uui::WriteGameRecords(Records);
+  if (QuitRequested != 0)
+    return;
+
+  ClearDevice();
+  uui::InitScreen(0x14, HeaderTop);
+  uui::CenteredText(GameSaved, 0xA0, 0x5A);
+  uui::WaitSpace();
 }
+
+} // namespace usave

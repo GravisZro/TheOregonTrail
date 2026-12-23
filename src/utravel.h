@@ -1,36 +1,243 @@
 #pragma once
-#include "game_data.h"
-#include <string>
 
-int currentStatusBandColor();
-void drawTravelStatus();
-void redrawTravelStatusLower();
-void updateTravelStatusValuesOnly();
-void drawTravelAnimation(int moved);
-void drawTravelScreen();
-void drawSuppliesTextBlock(bool includeMoney = true);
-void showSupplies();
-void showMap();
-void showTrailStart();
-void milesPastLandmarkMessage();
-bool arrivalPrompt(const LandmarkDef& lm);
-int branchMenu(const LandmarkDef& lm);
-void drawEnterPromptBar();
-void eventPopupMessage(const std::string& msg, int yOffset = 0);
-void showPendingMessages();
-void waitEventPrompt();
-void eventLoseDays(const std::string& msg, int maxDays);
-std::string eventItemName(int idx, int amt);
-int pickEventPartyMember();
-void eventSetIllness(int idx, int kind, int days);
-void eventKillPartyMember(int idx);
-void drawEventsCrop(int which, int dx, int dy);
-void eventFlashPopup(const std::string& msg);
-void handleBrokenWagonEvent();
-void processDailyEvents();
-void setupLandmarkState();
-void recordMapVisit();
-bool runContinueSegment();
-bool dispatchTravelMenuChoice(int k, bool& arrived);
-void mustTradePrompt();
-void travelLoop(bool initialFromStart = true);
+// Direct C++ translation of pascal/v2.0/UTRAVEL.PAS (image 0x00320).
+// The unit is a namespace, the records and globals keep their Pascal names,
+// and the nested procedures are lambdas capturing the same locals.
+
+#include "bridge.h"
+#include "uui.h"
+
+namespace utravel
+{
+using namespace pascal;
+using uui::WinFlag;
+using uui::WeatherIndex;
+using uui::VisitedLandmarks;
+using uui::VisitedCount;
+using uui::TotalMiles;
+using uui::Tombstone;
+using uui::SoundFlag;
+using uui::QuitRequested;
+using uui::PartyNames;
+using uui::Pace;
+using uui::OldTimerVector;
+using uui::NextLandmark;
+using uui::Month;
+using uui::Money;
+using uui::MilesSinceLandmark;
+using uui::MenuChoice;
+using uui::MapShownFlag;
+using uui::Health;
+using uui::GraphicsColourFlag;
+using uui::FirstMenuFlag;
+using uui::EventThreshold;
+using uui::DistanceToNext;
+using uui::DialogStopped;
+using uui::CursorY;
+using uui::CursorX;
+using uui::CurrentLandmark;
+using uui::AtLandmarkFlag;
+using uui::Answer;
+
+using TClipRect = TFrameRect;
+
+// Turbo Pascal places the fields back-to-back here (37 bytes: 18 * 37 = 666,
+// the size of the UPCX.G_0896 block).
+#pragma pack(push, 1)
+struct TLandmark
+{
+  String<27> Name;
+  Byte Field0;
+  Byte NextLandmark[2]; // Pascal array[1..2]
+  Byte Distance[2];     // Pascal array[1..2]
+  Word MapX;
+  Word MapY;
+};
+#pragma pack(pop)
+
+using TResourceRecord = uui::TResourceRecord;
+using TSupplyRecord = TResourceRecord;
+
+struct TSceneEntry
+{
+  Byte A, B;
+};
+
+using FillPatternType = Byte[8];
+
+using TTombstone = uui::TTombstone;
+
+// --- UPCX constant aliases ----------------------------------------------
+inline TClipRect (&SceneRects)[17] = reinterpret_cast<TClipRect(&)[17]>(upcx::G_0DD0[0]);
+inline TClipRect (&AllRects)[4] = reinterpret_cast<TClipRect(&)[4]>(upcx::G_0DB0[0]);
+inline TClipRect (&SmallRects)[11] = reinterpret_cast<TClipRect(&)[11]>(upcx::G_0E58[0]);
+inline Integer& BaseWord0 = reinterpret_cast<Integer&>(upcx::G_0000[0]);
+inline Integer& BaseWord2 = reinterpret_cast<Integer&>(upcx::G_0002[0]);
+inline Integer& BaseWord4 = reinterpret_cast<Integer&>(upcx::G_0004[0]);
+inline FillPatternType& FillPatternData = reinterpret_cast<FillPatternType&>(upcx::G_0006[0]);
+inline TSceneEntry (&SceneTable)[18] = reinterpret_cast<TSceneEntry(&)[18]>(upcx::G_000C[0]);
+inline Byte& ShowSuppliesFlag = upcx::G_0030[0];
+inline Byte& GameTick662 = upcx::G_0662[0];
+inline Byte& GameTick663 = upcx::G_0663[0];
+inline Word& SecondMargin = reinterpret_cast<Word&>(upcx::G_069C[0]);
+inline Word& HeaderTop = reinterpret_cast<Word&>(upcx::G_069E[0]);
+inline Word& ScreenMargin = reinterpret_cast<Word&>(upcx::G_06A0[0]);
+inline TLandmark (&Landmarks)[18] = reinterpret_cast<TLandmark(&)[18]>(upcx::G_0896[0]);
+inline string& LocationPrompt = reinterpret_cast<string&>(upcx::G_0684[0]);
+inline string& PressSpacePrompt = reinterpret_cast<string&>(upcx::G_0664[0]);
+
+// --- Shared game state --------------------------------------------------
+  inline Pointer& NewTimerVector = uui::TimerVector;
+  inline Pointer& TimerState = *reinterpret_cast<Pointer*>(const_cast<LongInt*>(&uui::TimerCounter));
+  inline Byte& BetweenLandmarks = uui::SetupStarted;
+  inline Byte& DisplayModeFlag = uui::PanelActive;
+  inline Integer& EditCursorX = reinterpret_cast<Integer&>(uui::SaveX);
+inline Integer EditCursorY;
+  inline Byte& AbortFlag = uui::PartyAbort;
+  inline Real& Oxen = uui::OxenCount;
+  inline Integer& Food = uui::FoodPounds;
+inline Byte Clothing;
+inline Word Bullets;
+  inline Byte& SpareWheels = uui::WagonWheels;
+  inline Byte& SpareAxles = uui::WagonAxles;
+  inline Byte& SpareTongues = uui::WagonTongues;
+  inline Byte (&PartyIllness)[5] = uui::PartyStatus;
+  inline Byte (&PartyIllnessDays)[5] = uui::PartyDays;
+  inline Real& WeatherFactor = uui::RiverVariation;
+  inline Real& ConditionFactor = uui::RiverLevel;
+  inline Byte& IllnessCount = uui::SickCount;
+  inline Byte& TrailDelay = uui::HealthAdj;
+  inline Byte& TerrainZone = uui::ClimateZone;
+  inline Integer& WeatherSeverity = uui::WeatherValue;
+  inline Integer& EventRandom = uui::TalkCounter;
+  inline Byte& NoOxenFlag = uui::EventFlag;
+  inline String<10>& MissingPart = uui::EventItem;
+  inline Char& SongKey = uui::KeyResult;
+  inline Char& KeyChar = uui::KeyOne;
+  inline Char& KeyScan = uui::KeyTwo;
+  inline string& CurrentArchiveName = uui::ArchiveFileName;
+
+// --- Constants ----------------------------------------------------------
+inline const string FortText = "Fort";
+inline const string YouAreNowAt = "You are now at ";
+inline const string LookAroundText = ".  Would you like to look around? ";
+inline const string YesAnswer = "Y";
+inline const string NoAnswer = "N";
+inline const string JustText = "just";
+inline const string MilesText = " miles";
+inline const string MileText = " mile";
+inline const string YourPartyNow = "Your party is now ";
+inline const string PastText = " past ";
+inline const string NextLandmarkIs = ".  The next landmark is ";
+inline const string CommaSpace = ", ";
+inline const string AwayText = " away.";
+inline const string PressEnterPrompt = "Press ENTER to size up the situation";
+inline const string DateLabel = "Date:";
+inline const string WeatherLabel = "Weather:";
+inline const string HealthLabel = "Health:";
+inline const string FoodLabel = "Food:";
+inline const string NextLandmarkLabel = "Next landmark:";
+inline const string MilesTraveledLabel = "Miles traveled:";
+inline const string PoundsText = " pounds";
+inline const string LoseText = ".  Lose ";
+inline const string DayText = " day";
+inline const string DaysText = "s.";
+inline const string DotText = ".";
+inline const string EventsPcc = "events.pcc";
+inline const string SnowBoundText = "Snow bound";
+inline const string SnakebiteSuffix = " has a snakebite.";
+inline const string GravesitePrompt = "You pass a gravesite.  Would you\\like to look closer? ";
+inline const string IndiansFoodText = "Indians help find food.";
+inline const string RoughTrailText = "Rough trail";
+inline const string ImpassableTrailText = "Impassable trail";
+inline const string LoseTrailText = "Lose trail";
+inline const string WrongTrailText = "Wrong trail";
+inline const string FireInWagonText = "A fire in the wagon results\\in the loss of:";
+inline const string ThreeSpacesBreak = "\\   ";
+inline const string OxWandersText = "Ox wanders off";
+inline const string IsLostText = " is lost";
+inline const string OneOfTheOxen = "One of the oxen ";
+inline const string HasDiedText = "has died.";
+inline const string IsInjuredText = "is injured.";
+inline const string AnOxText = "an ox";
+inline const string WheelText = "wheel";
+inline const string AxleText = "axle";
+inline const string TongueText = "tongue";
+inline const string BrokenWagonText = "Broken wagon ";
+inline const string WouldYouText = ".  Would you";
+inline const string TryRepairText = " like to try to repair it? ";
+inline const string RepairedText = "You were able to repair the wagon ";
+inline const string WereUnableText = "were unable to";
+inline const string DidNotText = "did not";
+inline const string YouText = "You ";
+inline const string RepairBrokenWagonText = " repair the broken wagon ";
+inline const string MustReplaceText = ".  You must replace it with a spare part.";
+inline const string AWheelText = "a wheel";
+inline const string AnAxleText = "an axle";
+inline const string ATongueText = "a tongue";
+inline const string SinceNoSpareText = "Since you don't have a spare ";
+inline const string MustTradeForOneText = ", you must trade for one.";
+inline const string HasBrokenText = " has a broken ";
+inline const string ArmText = "arm.";
+inline const string LegText = "leg.";
+inline const string HeavyFogText = "Heavy fog";
+inline const string HailStormText = "Hail storm";
+inline const string SevereText = "Severe ";
+inline const string BlizzardText = "blizzard";
+inline const string ThunderstormText = "thunderstorm";
+inline const string FindWildFruitText = "Find wild fruit.";
+inline const string AbandonedWagonText = "You find an abandoned wagon";
+inline const string ItIsEmptyText = ",\\but it is empty.";
+inline const string WithFollowingText = "\\with the following:";
+inline const string ThiefText = "A thief comes during the night\\and steals ";
+inline const string BadWaterText = "Bad Water";
+inline const string VeryLittleWaterText = "Very little water";
+inline const string InadequateGrassText = "Inadequate grass";
+inline const string MapFileName = "MAP.PCX";
+inline const string SongFileName = "songs.txt";
+inline const string TrailDividesText = "The trail divides here.  You may:\\\\ 1. head for ";
+inline const string HeadForText = "\\ 2. head for ";
+inline const string SeeMapText = "\\ 3. see the map\\\\";
+inline const string Choices123 = "1-3";
+inline const string DallesText =
+    "The trail divides here.\\You may:\\\\\\  1. float down the Columbia River\\\\"
+    "  2. take the Barlow Toll Road\\\\\\";
+inline const string Choices12 = "1-2";
+inline const string Choice1 = "1";
+inline const string BarlowPayPrefix = "You must pay ";
+inline const string BarlowPaySuffix = " to travel the\\Barlow road.  Are you willing to do\\this?\\";
+inline const string NotEnoughCashText = "You do not have enough cash.";
+inline const string NoOxenJourneyText =
+    "You are unable to continue your journey.  You have no oxen to pull your wagon.";
+inline const string RiverText = "River";
+inline const string P16File = "P16.PCC";
+inline const string FromText = "From ";
+inline const string ItIsText = " it is ";
+inline const string MilesToText = " miles to ";
+inline const string RiverDot = ".";
+inline const string SuppliesFile = "supplies.pcc";
+inline const string MustTradePrefix = "You must trade for ";
+inline const string MustTradeSuffix = "\\to be able to continue.";
+inline const string TravelWeatherLabel = "Weather: ";
+inline const string TravelHealthLabel = "\\Health: ";
+inline const string TravelPaceLabel = "\\Pace: ";
+inline const string TravelRationsLabel = "\\Rations: ";
+inline const string YouMayText = "You may:\\";
+inline const string TravelMenuItems =
+    "1. Continue on trail\\2. Check supplies\\3. Look at map\\4. Change pace\\5. Change food rations"
+    "\\6. Stop to rest\\7. Attempt to trade";
+inline const string Choices18 = "1-8";
+inline const string TalkToPeopleText = "8. Talk to people";
+inline const string BuySuppliesText = "9. Buy supplies";
+inline const string Choices19 = "1-9";
+inline const string HuntForFoodText = "8. Hunt for food";
+inline const string TravelOxFile = "travelox.pcc";
+inline const string SceneryFile = "scenery.pcc";
+inline const string CrSpaceKeys = "\r ";
+inline const string SpaceCrKeys = " \r";
+inline const string PressSpaceText = "Press SPACE BAR to continue";
+inline const string LocationPromptText = "What is your choice? ";
+
+void TravelTheTrail();
+
+} // namespace utravel

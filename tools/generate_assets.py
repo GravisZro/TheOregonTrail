@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Convert every resource file in original/v2.0/ into C arrays in src/assets_data.{h,cpp}."""
+"""Convert every resource file in original/v2.0/ into C arrays in src/lib/assets_data.{h,cpp}."""
 import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "original", "v2.0")
-OUT_H = os.path.join(ROOT, "src", "assets_data.h")
-OUT_CPP = os.path.join(ROOT, "src", "assets_data.cpp")
+OUT_H = os.path.join(ROOT, "src", "lib", "assets_data.h")
+OUT_CPP = os.path.join(ROOT, "src", "lib", "assets_data.cpp")
 FILES = [
     ("bit8x8_gft", "BIT8X8.GFT"),
     ("cga_bgi", "CGA.BGI"),

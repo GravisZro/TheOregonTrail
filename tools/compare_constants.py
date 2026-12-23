@@ -124,8 +124,8 @@ def pascal_constants():
 
 def cpp_constants():
     out = {}
-    files = sorted(list((ROOT / "src" / "pascal").glob("*.h")) +
-                   list((ROOT / "src" / "pascal").glob("*.cpp")))
+    files = sorted(list((ROOT / "src").glob("*.h")) +
+                   list((ROOT / "src").glob("*.cpp")))
     for p in files:
         text = p.read_text(encoding="latin1")
         for m in re.finditer(

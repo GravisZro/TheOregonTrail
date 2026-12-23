@@ -1,6 +1,6 @@
 # Platform backends
 
-`src/pascal/lib/` is platform-neutral.  Game units and shared library code
+`src/lib/` is platform-neutral.  Game units and shared library code
 must depend only on the neutral APIs there:
 
 - `lib/platform.h` — timing, text input, periodic timer, neutral key codes
@@ -8,7 +8,7 @@ must depend only on the neutral APIs there:
 - `lib/sound.h` — OPL sound API
 
 Everything that needs an operating-system or windowing library lives under
-`src/pascal/platform/<name>/`.  A backend implements those APIs and provides
+`src/platform/<name>/`.  A backend implements those APIs and provides
 the process entry point.
 
 ## sdl2

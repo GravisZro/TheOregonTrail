@@ -1,3 +1,3 @@
-[submodule "src/pascal/platform/miniaudio"]
-	path = src/pascal/platform/miniaudio
+[submodule "src/platform/miniaudio"]
+	path = src/platform/miniaudio
 	url = git@github.com:mackron/miniaudio.git

@@ -173,7 +173,7 @@ def main():
             key = matches[0]
         cpp_name = PAIRS[key]
         pas = ROOT / "pascal" / "v2.0" / key
-        cpp = ROOT / "src" / "pascal" / cpp_name
+        cpp = ROOT / "src" / cpp_name
         hdr = cpp.with_suffix(".h")
         cpp_paths = ([hdr] if hdr.exists() else []) + ([cpp] if cpp.exists() else [])
         if not pas.exists() or not cpp_paths:

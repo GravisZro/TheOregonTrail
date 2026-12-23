@@ -1,12 +1,12 @@
 /* Small C wrapper around the Nuked OPL3 core used by DOSBox Staging's OPL2
-   emulation (vendored in src/nuked/opl3.c, src/nuked/opl3.h and src/nuked/wf_rom.h).  We
+   emulation (vendored in src/lib/opl3/opl3.c, src/lib/opl3/opl3.h and src/lib/opl3/wf_rom.h).  We
    configure it in DOSBox's OplMode::Opl2 configuration and preserve the
    buffered register write behaviour used by Opl::WriteReg. */
 #include "opl_emu.h"
 
 extern "C"
 {
-#include "nuked/opl3.h"
+#include "opl3/opl3.h"
 }
 #include <cstdint>
 #include <initializer_list>

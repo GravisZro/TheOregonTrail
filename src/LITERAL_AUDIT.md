@@ -24,16 +24,16 @@ rendered text had the wrong number of line breaks:
 
 | Location | Constant | Difference |
 |---|---|---|
-| `src/pascal/uhunt.cpp` | `ShowHuntingInstructions` text | C++ had 4 backslashes after `walking`; Pascal has 3 |
-| `src/pascal/utravel.h` | `DallesText` | C++ had 1 backslash after `Columbia River`; Pascal has 2 |
-| `src/pascal/usetup.cpp` | `OccupationMenuText` | missing backslash after `Boston` |
-| `src/pascal/usetup.cpp` | `BankerDescription` | missing backslash after `supplies` |
-| `src/pascal/usetup.cpp` | `OccupationPointsText` | missing backslash after `the` |
-| `src/pascal/usetup.cpp` | `MonthIntroText` | missing backslash after `which` |
-| `src/pascal/usetup.cpp` | `MonthAdviceText` | missing backslashes after `too` and `time,` |
-| `src/pascal/usetup.cpp` | `ClothingPromptText` | missing backslash after `of` |
-| `src/pascal/usetup.cpp` | `FoodPromptText` | missing backslash after `have` |
-| `src/pascal/uoptions.h` | `ComputerWill` | C++ had 1 backslash; Pascal has 2 |
+| `src/uhunt.cpp` | `ShowHuntingInstructions` text | C++ had 4 backslashes after `walking`; Pascal has 3 |
+| `src/utravel.h` | `DallesText` | C++ had 1 backslash after `Columbia River`; Pascal has 2 |
+| `src/usetup.cpp` | `OccupationMenuText` | missing backslash after `Boston` |
+| `src/usetup.cpp` | `BankerDescription` | missing backslash after `supplies` |
+| `src/usetup.cpp` | `OccupationPointsText` | missing backslash after `the` |
+| `src/usetup.cpp` | `MonthIntroText` | missing backslash after `which` |
+| `src/usetup.cpp` | `MonthAdviceText` | missing backslashes after `too` and `time,` |
+| `src/usetup.cpp` | `ClothingPromptText` | missing backslash after `of` |
+| `src/usetup.cpp` | `FoodPromptText` | missing backslash after `have` |
+| `src/uoptions.h` | `ComputerWill` | C++ had 1 backslash; Pascal has 2 |
 
 After the fixes `tools/compare_constants.py` reports:
 

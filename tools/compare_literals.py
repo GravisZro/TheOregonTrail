@@ -9,12 +9,12 @@ in each routine should match after normalisation:
   * strings    -> decoded bytes            (#13 == '\\r' == static_cast<Char>(13))
 
 Usage:
-    python3 tools/compare_literals.py pascal/v2.0/uhunt.pas src/pascal/uhunt.cpp
+    python3 tools/compare_literals.py pascal/v2.0/uhunt.pas src/uhunt.cpp
     python3 tools/compare_literals.py --dump pascal/v2.0/uhunt.pas
-    python3 tools/compare_literals.py --dump src/pascal/uhunt.cpp
+    python3 tools/compare_literals.py --dump src/uhunt.cpp
     python3 tools/compare_literals.py --pairs
     python3 tools/compare_literals.py --routine CheckCollision \
-        pascal/v2.0/uhunt.pas src/pascal/uhunt.cpp
+        pascal/v2.0/uhunt.pas src/uhunt.cpp
 
 By default the whole-file multiset is compared per routine and array/string
 type bounds are ignored.  Known sources of harmless differences:
@@ -557,7 +557,7 @@ def compare_all(show_raw=True):
     total = 0
     for pas_name, cpp_name in PAIRS.items():
         pas = ROOT / "pascal" / "v2.0" / pas_name
-        cpp = ROOT / "src" / "pascal" / cpp_name
+        cpp = ROOT / "src" / cpp_name
         hdr = cpp.with_suffix(".h")
         cpp_paths = ([hdr] if hdr.exists() else []) + ([cpp] if cpp.exists() else [])
         if not pas.exists() or not cpp_paths:

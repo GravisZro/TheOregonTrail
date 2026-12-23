@@ -196,7 +196,7 @@ Record layout:
   - `+0x21` `uint16 map_x` (accessed as word at `0x8b7`)
   - `+0x23` `uint16 map_y` (accessed as word at `0x8b9`)
 
-Extracted values (`src/game_data.h`):
+Extracted values (`src/lib/game_data.h`):
 
 | # | Name | next | alt | dist | alt dist | map x,y |
 |---|---|---|---|---|---|---|
@@ -231,7 +231,7 @@ Extracted values (`src/game_data.h`):
 ## 4. Resource files
 
 All resources in `original/v2.0/` are embedded byte-for-byte as C arrays in
-`src/assets_data.cpp` (`tools/generate_assets.py`):
+`src/lib/assets_data.cpp` (`tools/generate_assets.py`):
 
 - `OTMCGA.PCL` (321139 bytes): Genus `pcxLib` archive, 28 PCX images.
 - `OTCGA.PCL` (189831 bytes): CGA version, 27 PCX images (embedded, decoder

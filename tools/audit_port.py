@@ -21,7 +21,7 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "src" / "pascal"
+SRC = ROOT / "src"
 PAS = ROOT / "pascal" / "v2.0"
 
 UNITS = {

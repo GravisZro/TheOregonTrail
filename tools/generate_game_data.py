@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Extract immutable gameplay tables (landmarks, date names, animal table) from
-the unpacked original image into src/game_data.h."""
+the unpacked original image into src/lib/game_data.h."""
 import os, struct
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -19,7 +19,7 @@ for i in range(18):
 def cs(s):
     return '"' + s.replace('\\', '\\\\').replace('"', '\\"') + '"'
 
-with open(os.path.join(ROOT, "src", "game_data.h"), "w") as out:
+with open(os.path.join(ROOT, "src", "lib", "game_data.h"), "w") as out:
     out.write("#pragma once\n#include <cstdint>\n#include <cstddef>\n\n")
     out.write("// Extracted from re/oregon_unpacked.bin, DS:0x896 (landmark records, stride 0x25).\n")
     out.write("struct LandmarkDef {\n")
@@ -51,4 +51,4 @@ with open(os.path.join(ROOT, "src", "game_data.h"), "w") as out:
         a, b = struct.unpack_from("<hh", blob, 0x354 + i * 4)
         out.write(f"    {{{a}, {b}}},\n")
     out.write("};\n")
-print("wrote src/game_data.h")
+print("wrote src/lib/game_data.h")

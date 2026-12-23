@@ -1,283 +1,226 @@
 #pragma once
-#include <array>
-#include <cstdint>
-#include <functional>
-#include <string>
-#include <vector>
 
-#include "real48.h"
+// Direct C++ translation of pascal/v2.0/UARRIVAL.PAS (image 0x07ce0).
+// The unit is a namespace, the records and globals keep their Pascal names,
+// and the nested procedures are lambdas capturing the same locals.
 
-// Pure C++ reconstruction of the trading-post store and the related
-// pricing/validation logic in pascal/v2.0/UARRIVAL.PAS (0x07ce0) and
-// pascal/v2.0/USETUP.PAS (0x0d080).
+#include "bridge.h"
+#include "uimage.h"
+#include "uui.h"
+
 namespace uarrival
 {
+using namespace pascal;
+using uui::TalkCounter;
+using uui::Rations;
+using uui::QuitRequested;
+using uui::Pace;
+using uui::Money;
+using uui::MenuChoice;
+using uui::KeyResult;
+using uui::HighScores;
+using uui::Health;
+using uui::GraphicsColourFlag;
+using uui::FortFlag;
+using uui::EventItem;
+using uui::EventFlag;
+using uui::DrownedCount;
+using uui::CursorY;
+using uui::CursorX;
+using uui::CurrentLandmark;
+using uui::ClothingCount;
+using uui::Bullets;
+using uui::Answer;
 
-  struct Inventory
-  {
-    int oxen = 0;
-    int clothing = 0;
-    int bullets = 0;
-    int wheels = 0;
-    int axles = 0;
-    int tongues = 0;
-    int food = 0;
-  };
+// --- Record / type declarations -----------------------------------------
+// TClipRect is UImage.TClipRect; the shared record is TFrameRect (A/B/C/D).
+using TClipRect = uimage::TClipRect;
+using TScoreRecord = uui::TScoreRecord;
+using TScoreTable = uui::TScoreTable;
+using TTombstone = uui::TTombstone;
+using TResourceRecord = uui::TResourceRecord;
 
-  enum Item
-  {
-    Oxen = 0,
-    Clothing = 1,
-    Ammunition = 2,
-    Wheels = 3,
-    Axles = 4,
-    Tongues = 5,
-    Food = 6
-  };
+struct TObstacle
+{
+  Integer A, B, C, D;
+  Integer Kind;
+  Byte Active;
+};
 
-  // ---------------------------------------------------------------------------
-  // UARRIVAL.PAS: FortStore / ValidatePurchase (0x07ce0:0x19cf / 0x1d3c)
-  // ---------------------------------------------------------------------------
+struct TStr6Pack
+{
+  String<6> PeopleStr, OxenStr, PartsStr, ClothesStr, BulletsStr, FoodStr;
+};
 
-  // BasePrices: array[0..6] of Real = (20.0, 10.0, 2.0, 10.0, 10.0, 10.0, 0.2)
-  // and the per-landmark PriceMult case statement in FortStore.
-  Real48 basePriceReal(int item); // dollars
-  Real48 priceMultiplierReal(int landmark);
-  Real48 priceReal(int item, int landmark); // dollars, BasePrices * PriceMult
+// --- String constants ----------------------------------------------------
+inline constexpr const char* S_Congrats =
+    "Congratulations!  You have\\made it to Oregon!  Let's\\see how many points you have\\received.";
+inline constexpr const char* S_PointsTitle = "Points for arriving in Oregon";
+inline constexpr const char* S_People = " people";
+inline constexpr const char* S_Person = " person";
+inline constexpr const char* S_In = " in ";
+inline constexpr const char* S_HealthWagon = " health\\    1 wagon\\";
+inline constexpr const char* S_Oxen = " oxen";
+inline constexpr const char* S_Ox = " ox";
+inline constexpr const char* S_Backslash = "\\";
+inline constexpr const char* S_SparePart = " spare wagon part";
+inline constexpr const char* S_S = "s";
+inline constexpr const char* S_Sets = " sets";
+inline constexpr const char* S_Set = " set";
+inline constexpr const char* S_OfClothing = " of clothing\\";
+inline constexpr const char* S_Bullet = " bullet";
+inline constexpr const char* S_FiveSpaces = "    1";
+inline constexpr const char* S_Pound = " pound";
+inline constexpr const char* S_OfFood = " of food\\";
+inline constexpr const char* S_SixSpaces = "      ";
+inline constexpr const char* S_Cash = " cash\\";
+inline constexpr const char* S_Carpenter = "carpenter";
+inline constexpr const char* S_Doubled = "doubled";
+inline constexpr const char* S_Farmer = "farmer";
+inline constexpr const char* S_Tripled = "tripled";
+inline constexpr const char* S_ForGoingAs = "For going as a ";
+inline constexpr const char* S_Your = ", your ";
+inline constexpr const char* S_PointsAre = " points are ";
+inline constexpr const char* S_Period = ".";
+inline constexpr const char* S_TopTen = "The Oregon Top Ten";
+inline constexpr const char* S_Empty = "";
+inline constexpr const char* S_TypeName =
+    "Congratulations!  Type your\\name as you would like to see\\it on the Oregon Top Ten list.";
+inline constexpr const char* S_NameChars = "A-Za-z '.-";
+inline constexpr const char* S_MakeChanges = "Would you like to make any\\   changes? ";
+inline constexpr const char* S_Y = "Y";
+inline constexpr const char* S_N = "N";
+inline constexpr const char* S_Accumulated = "You have accumulated ";
+inline constexpr const char* S_PointsTwo = " points.  ";
+inline constexpr const char* S_NotEnough = "This is not enough to qualify for the Oregon Top Ten.";
+inline constexpr const char* S_Total = "Total:";
+inline constexpr const char* S_PressSpace = "Press SPACE BAR to continue";
+inline constexpr const char* S_CrSpace = "\r ";
+inline constexpr const char* S_EpitaphQ = "Would you like to write\\an epitaph? ";
+inline constexpr const char* S_TombstoneQ = "What would you like on the\\tombstone?\\";
+inline constexpr const char* S_TombChars = "0-9A-Za-z ,!?$@#%^&*()\"'.-";
+inline constexpr const char* S_Changes = "Would you like to make\\changes? ";
+inline constexpr const char* S_AllPeople = "All of the people";
+inline constexpr const char* S_PartyDied = "in your party have died.";
+inline constexpr const char* S_SuppliesPcc = "supplies.pcc";
+inline constexpr const char* S_NoWant = "No one wants to";
+inline constexpr const char* S_TradeToday = "trade with you today.";
+inline constexpr const char* S_Meet = "You meet another emigrant who wants ";
+inline constexpr const char* S_DotTwo = ".  ";
+inline constexpr const char* S_DontHave = "You don't have this.";
+inline constexpr const char* S_She = "She";
+inline constexpr const char* S_He = "He";
+inline constexpr const char* S_WillTrade = " will trade you ";
+inline constexpr const char* S_Dot = ".";
+inline constexpr const char* S_Willing = "Are you willing to trade? ";
+inline constexpr const char* S_Wh = "wh";
+inline constexpr const char* S_Ax = "ax";
+inline constexpr const char* S_To = "to";
+inline constexpr const char* S_OxItem = "ox";
+inline constexpr const char* S_DialogsRec = "DIALOGS.REC";
+inline constexpr const char* S_TellsYou = " tells you:";
+inline constexpr const char* S_Quote = "\"";
+inline constexpr const char* S_Per = " per ";
+inline constexpr const char* S_CannotAfford = "You cannot afford that";
+inline constexpr const char* S_MaxOxen = "You may only take 20 oxen.";
+inline constexpr const char* S_MaxFood = "Your wagon may only carry 2000 pounds of food.";
+inline constexpr const char* S_MaxParts = "Your wagon may only carry 3 ";
+inline constexpr const char* S_YouMayBuy = "You may buy:\\";
+inline constexpr const char* S_OxenLine = "1. Oxen           ";
+inline constexpr const char* S_Menu2 =
+    "2. Clothing\\3. Ammunition\\4. Wagon wheels\\5. Wagon axles\\6. Wagon tongues\\7. Food\\8. Leave store";
+inline constexpr const char* S_YouHave = "You have ";
+inline constexpr const char* S_ToSpend = " to spend.\\Which number? ";
+inline constexpr const char* S_Choices18 = "1-8";
+inline constexpr const char* S_Choice8 = "8";
+inline constexpr const char* S_HowMany = "How many ";
+inline constexpr const char* S_QSpace = "? ";
+inline constexpr const char* S_Digits = "0-9";
+inline constexpr const char* S_Many = " many";
+inline constexpr const char* S_ChangePace = "Change pace";
+inline constexpr const char* S_Currently = "(currently \"";
+inline constexpr const char* S_QuoteClose = "\")";
+inline constexpr const char* S_PaceMenu =
+    "The pace at which you travel\\can change.  Your choices are:\\\\  1. a steady pace\\  2. a strenuous pace\\  "
+    "3. a grueling pace\\  4. ";
+inline constexpr const char* S_PaceFind = "find out what these\\different paces mean\\";
+inline constexpr const char* S_Choices14 = "1-4";
+inline constexpr const char* S_Steady =
+    "steady - You travel about 8 hours a day, taking frequent rests.  You take care not to get too tired.\\";
+inline constexpr const char* S_Strenuous =
+    "strenuous - You travel about 12 hours a day, starting just after sunrise and stopping shortly before sunset.  "
+    "You stop to rest only when necessary.  You finish each day feeling very tired.\\";
+inline constexpr const char* S_Grueling =
+    "grueling - You travel about 16 hours a day, starting before sunrise and continuing until dark.  You almost "
+    "never stop to rest.  You do not get enough sleep at night.  You finish each day feeling absolutely exhausted, "
+    "and your health suffers.";
+inline constexpr const char* S_ChangeRations = "Change food rations";
+inline constexpr const char* S_RationMenu =
+    "The amount of food the people in\\your party eat each day can\\change.  These amounts are:\\\\  1. ";
+inline constexpr const char* S_Filling = "filling - meals are large and\\generous.\\";
+inline constexpr const char* S_TwoDot = "  2. ";
+inline constexpr const char* S_Meager = "meager - meals are small, but\\adequate.\\";
+inline constexpr const char* S_ThreeDot = "  3. ";
+inline constexpr const char* S_BareBones = "bare bones - meals are very\\small; everyone stays hungry.\\";
+inline constexpr const char* S_Choices13 = "1-3";
+inline constexpr const char* S_RestQ = "How many days would you\\like to rest? ";
+inline constexpr const char* S_Rock = "The raft has hit a rock.";
+inline constexpr const char* S_Shore = "The raft has hit the shore.";
+inline constexpr const char* S_Missed = "The raft has missed the landing.";
+inline constexpr const char* S_Destroyed = "  The raft is destroyed; everything has been lost.";
+inline constexpr const char* S_YouLost = "  You have lost:\\";
+inline constexpr const char* S_EveryoneDied = "Everyone in the party\\has died.";
+inline constexpr const char* S_RaftInstr1 =
+    "Use the arrow keys to guide\\your raft through the rushing\\waters of the Columbia River.";
+inline constexpr const char* S_RaftInstr2 =
+    "After passing the third direction sign, land your raft at the trail to the Willamette Valley.";
+inline constexpr const char* S_FloatPcc = "float.pcc";
 
-  // Fort price multiplier by current landmark index: 1.00, 1.25, 1.50, 1.75,
-  // 2.00, 2.25, 2.50 for landmarks 0..2, 3..4, 5..7, 8..10, 11..12, 13, 14..17.
-  int multiplierPercent(int landmark);
+// --- Absolute DS aliases (exact offsets from UARRIVAL.PAS) ---------------
+inline TClipRect (&AnimRects)[14] = reinterpret_cast<TClipRect(&)[14]>(upcx::G_0522[0]);
+inline TClipRect (&AnimRectsTail)[5] = reinterpret_cast<TClipRect(&)[5]>(upcx::G_0592[0]);
+inline Integer (&WaveX)[10] = reinterpret_cast<Integer(&)[10]>(upcx::G_05BA[0]);
+inline Integer (&WaveY)[10] = reinterpret_cast<Integer(&)[10]>(upcx::G_05CE[0]);
+inline Integer (&PatternA)[6] = reinterpret_cast<Integer(&)[6]>(upcx::G_05EE[0]);
+inline Integer (&PatternB)[6] = reinterpret_cast<Integer(&)[6]>(upcx::G_05E2[0]);
+inline TClipRect& TradeRect1 = reinterpret_cast<TClipRect&>(upcx::G_0DD0[0]);
+inline TClipRect& TradeRect2 = reinterpret_cast<TClipRect&>(upcx::G_0DC8[0]);
+inline TClipRect& TradeRect3 = reinterpret_cast<TClipRect&>(upcx::G_0DB0[0]);
+inline TClipRect& TradeRect4 = reinterpret_cast<TClipRect&>(upcx::G_0DC0[0]);
+inline String<6> (&ItemNames)[7] = reinterpret_cast<String<6>(&)[7]>(upcx::G_04DA[0]);
+inline String<2> (&ItemSuffix)[7] = reinterpret_cast<String<2>(&)[7]>(upcx::G_050C[0]);
+inline Real (&BasePrices)[7] = reinterpret_cast<Real(&)[7]>(upcx::G_06A2[0]);
+inline TScoreRecord& EmptyScore = reinterpret_cast<TScoreRecord&>(upcx::G_03C6[0]);
+inline Byte& ShowSuppliesFlag = upcx::G_04D8[0];
+inline string& LocationPrompt = reinterpret_cast<string&>(upcx::G_0684[0]);
+inline Word& ScreenZero = reinterpret_cast<Word&>(upcx::G_069C[0]);
+inline Word& HeaderTop = reinterpret_cast<Word&>(upcx::G_069E[0]);
+inline Word& ScreenMargin = reinterpret_cast<Word&>(upcx::G_06A0[0]);
+  inline volatile LongInt& TickCount = uui::TimerCounter;
+  inline Integer& PrevCursorX = reinterpret_cast<Integer&>(uui::SaveX);
+  inline Integer& PrevCursorY = reinterpret_cast<Integer&>(uui::SaveY);
+  inline Byte& AbortFlag = uui::PartyAbort;
+  inline Byte& Occupation = reinterpret_cast<Byte&>(uui::CurrentSaveRecord);
+  inline String<10>& LeaderName = uui::PartyNames[0];
+  inline Real& Oxen = uui::OxenCount;
+  inline Integer& Food = uui::FoodPounds;
+  inline Byte& SpareWheel = uui::WagonWheels;
+  inline Byte& SpareAxle = uui::WagonAxles;
+  inline Byte& SpareTongue = uui::WagonTongues;
+  inline Byte& DeathDateByte = uui::DistanceToNext;
+  inline Byte& DeathPlaceByte = uui::NextLandmark;
+  inline Byte& TravelFlag1 = uui::MapShownFlag;
+inline string& KeyWaitText = reinterpret_cast<string&>(upcx::G_03D8[0]);
 
-  // Base prices from DS:0x6a2 in cents: $20/ox, $10/set, $2/box,
-  // $10/wheel, $10/axle, $10/tongue, $0.20/lb.
-  int basePriceCents(int item);
-  int priceCents(int item, int landmark);
-
-  // Price column text built by FortStore's Str(Prices[LoopI]:5:2) +
-  // " per " + ItemNames[LoopI].
-  std::string priceText(int item, int landmark);
-
-  // S_HowMany + ItemNames[ItemIndex] + ItemSuffix[ItemIndex] + S_QSpace.
-  std::string quantityPrompt(int item);
-
-  // ValidatePurchase in FortStore.  Returns empty when the purchase is allowed,
-  // otherwise the exact error text before UI wrapping:
-  //   Amount * Prices[ItemIndex] > Money -> "You cannot afford that" +
-  //                                         (quantityEntered ? " many" : "") + "."
-  //   Supplies[0] + Amount > 20          -> "You may only take 20 oxen."
-  //   Supplies[6] + Amount > 2000        -> "Your wagon may only carry 2000 pounds of food."
-  //   Supplies[3..5] + Amount > 3        -> "Your wagon may only carry 3 wagon <parts>."
-  // The checks are performed in that exact order.
-  std::string validate(int item, int qty, const Inventory& inv, int cashCents, int landmark, bool quantityEntered);
-
-  // Apply a validated purchase: ammo adds qty * 20; other items add qty; cash
-  // decreases by qty * Prices[item].
-  void applyPurchase(int item, int qty, Inventory& inv, int& cashCents, int landmark);
+// --- Interface procedures ------------------------------------------------
+void ArrivalInOregon();
+void HandleDeath();
+void TradeWithEmigrant();
+void TalkToPeople();
+void FortStore();
+void ChangePace();
+void ChangeFoodRations();
+void RestPrompt();
+void HandleDalles();
 
 } // namespace uarrival
-
-// ---------------------------------------------------------------------------
-// UARRIVAL.HandleDalles raft simulation (original 0x7CE0:0x2A83..0x412E)
-// ---------------------------------------------------------------------------
-
-struct Game;
-
-namespace raft
-{
-
-  struct FloatRect
-  {
-    int x = 0, y = 0, w = 0, h = 0;
-  };
-
-  // Tables from FLOAT.PCC / DS:0x522 and DS:0x592.
-  bool mainRect(int index, FloatRect& out);     // 0..13 (0..9 raft/waves, 10..11 obstacles, 12..13 signs/trail)
-  bool splashRect(int index, FloatRect& out);   // 0..4
-  bool waveOffset(int index, int& ox, int& oy); // 0..9, DS:0x5ba/0x5ce
-
-  struct Obj
-  {
-    int x = 0;          // left
-    int yb = 0;         // bottom (larger y)
-    int xr = 0;         // right
-    int yt = 0;         // top (smaller y)
-    int frame = 0;      // +8, Kind in the original
-    uint8_t active = 0; // +10
-  };
-
-  struct Damage
-  {
-    int code = 0;
-    std::string mainText;
-    std::vector<std::string> lossLines;
-    // Concatenated loss lines using the original '\\' line separator. The
-    // original also uses the single byte "\\" for empty / destroyed lists.
-    std::string lossList;
-    bool allDead = false;
-    bool destroyed = false;
-  };
-
-  // 0x10490:0x3244 resource label formatting (idx 0..6; "N label" without '\\').
-  std::string resourceLossLine(int idx, int count);
-
-  struct Op
-  {
-    enum Type
-    {
-      FillRect,
-      Line,
-      Sprite,
-      Delay,
-      DamageOp,
-      Beep
-    };
-    Type type = FillRect;
-    int x1 = 0, y1 = 0, x2 = 0, y2 = 0;
-    int color = 0;
-    int sx = 0, sy = 0, sw = 0, sh = 0;
-    int dx = 0, dy = 0;
-    int keyColor = -1;
-    int ms = 0;
-    int freq = 0;
-    Damage damage;
-  };
-
-  // Faithful C++ port of HandleDalles (image module 0x7ce0:0x2a83..0x412e) and
-  // its nested procedures: RectIntersect, DrawScene, MoveRaft, BuildDamage,
-  // UpdateSpecials/UpdateSpecial, UpdateObstacles/CollisionGeometry/
-  // RemoveObstacle, InitSimulation, HandleKey and FrameStep.
-  class Simulation
-  {
-  public:
-    using Rng = std::function<int(int)>;
-    using RngReal = std::function<Real48()>;
-
-    void start(Game& game, Rng rng, RngReal rngReal = {});
-    void queueKey(int keyCode);
-    void frameStep();
-
-    bool finished() const
-    {
-      return m_done || m_allDead;
-    }
-    bool allDead() const
-    {
-      return m_allDead;
-    }
-    bool landed() const
-    {
-      return m_landed;
-    }
-    int frameNumber() const
-    {
-      return m_f4;
-    }
-    int lostCount() const
-    {
-      return m_lostCount;
-    }
-    int currentSteer() const
-    {
-      return m_curSteer;
-    }
-    int targetSteer() const
-    {
-      return m_targetSteer;
-    }
-    int steeringTimer() const
-    {
-      return m_f6;
-    }
-    const Obj& object(int index) const
-    {
-      return m_objs[index];
-    }
-
-    std::vector<Op> takeOps()
-    {
-      return std::move(m_ops);
-    }
-    // Test helper: apply a raft damage outcome with lost counter reset.
-    Damage debugDamage(int code)
-    {
-      m_lostCount = 0;
-      return buildDamage(code);
-    }
-
-  private:
-    void emitFill(int x1, int y1, int x2, int y2, int color);
-    void emitLine(int x1, int y1, int x2, int y2, int color);
-    void emitSprite(const FloatRect& r, int dx, int dy, int keyColor = -1, bool expand = true);
-    void drawScene();
-    void moveRaft(int delta);
-    bool rectsOverlap(const Obj& a, const Obj& b) const;
-    void removeObstacle(int idx);
-    void updateObstacles();
-    void collision(int idx, int& outFront, int& outState) const;
-    void updateSpecial(int idx);
-    void updateSpecials();
-    void handleKey(int key);
-    Damage buildDamage(int code);
-    void drownParty(const Real48& threshold);
-    void loseOxen(const Real48& threshold);
-    void loseSupplies(const Real48& threshold);
-    void killAllParty();
-    void removePartySlot(int idx);
-
-    Game* m_game = nullptr;
-    Rng m_rng;
-    RngReal m_rngReal;
-    std::vector<int> m_aliveOrder;
-    std::vector<int> m_keyQueue;
-    std::vector<Op> m_ops;
-    std::vector<std::string> m_pendingLines;
-
-    Obj m_objs[9];
-    bool m_vga = true;
-    int m_bgColor = 0x85;       // FillColor
-    int m_lineColor = 0xc7;     // LineColor
-    int m_rightBase = 0x64;     // P-0x66
-    int m_midB = 0x59;          // P-0x68
-    int m_midA = 0xbe;          // P-0x6a
-    int m_leftBase = 0x5f;      // P-0x6c
-    int m_curSteer = 0;         // Speed, P-0x6e
-    int m_targetSteer = -1;     // Direction, P-0x70
-    int m_f6 = -12;             // Timer, P-0xf6
-    int m_f4 = 1;               // FrameCounter, P-0xf4
-    bool m_fd = false;          // FlagFD (finished)
-    bool m_fe = false;          // FlagFE (landing window at frame 2015)
-    bool m_landingFlag = false; // Obstacles[8].Active (frame 2000)
-    bool m_fb = false;          // FlagFB (raft bottom > 0x82)
-    bool m_fc = false;          // FlagFC (raft top + 14 < 0x32)
-    bool m_done = false;
-    bool m_landed = false;
-    bool m_allDead = false;
-    int m_lostCount = 0; // DrownedCount, DS:0x177a
-  };
-
-  // Direct mapping of DS:0x3399 collision geometry (also parity-testable).
-  bool collisionGeometry(const Obj& raftObj, const Obj& obst, int& outFront, int& outState);
-
-} // namespace raft
-
-namespace fortstore = uarrival;
-
-// UI/front-end entry points implemented in uarrival.cpp
-void openFortStore();
-std::string tradeItemName(int item, int qty);
-std::string tradeItemPhrase(int item, int qty);
-bool doTrade();
-void talkToPeople();
-void changePace();
-void changeRations();
-void restPrompt();
-int dallesMenu();
-bool barlowPrompt();
-void showRaftDamage(const raft::Damage& d);
-void applyRaftOps(const std::vector<raft::Op>& ops);
-void showRaftInstructions();
-void handleDalles();
-void handleVictory();
-bool validEpitaphChar(char c);
-void handleDeath();

@@ -72,7 +72,7 @@ offset layout.
 
 The table is contiguous from `0x1400` to `0x189E` with no gaps or overlaps.
 All UGLOBALS stores are BSS; the initialized v2.0 DS prefix is
-`0x0000..0x13FF` (`src/pascal/ds.cpp`).
+`0x0000..0x13FF` (`src/ds.cpp`).
 
 The only alias-only row is:
 

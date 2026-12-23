@@ -3,8 +3,8 @@
 This directory is the structural C++ translation of `pascal/v2.0/*.pas`.
 Each Pascal unit becomes one C++ namespace and one `.h`/`.cpp` pair; the
 records, fields, variables, procedures and control flow keep their Pascal
-names.  This is deliberately different from the older behavioural
-`src/*.cpp` modules: those are being migrated to this tree.
+names.  The earlier behavioural translation has been removed; this is now the
+only C++ implementation.
 
 ## Foundation
 
@@ -18,7 +18,7 @@ names.  This is deliberately different from the older behavioural
 | `lib/` | Platform-neutral library code: asset loader/data, save formats, rendering API (`render.h`), sound API (`sound.h`), host API (`platform.h`), OPL emulator, helpers, Real48, minimal `Game`/PRNG |
 | `platform/sdl2/` | SDL2 implementation of the host/render/sound APIs: window, textures, input, joystick, audio, timers, entry point |
 | `platform/gl/` | GLFW/OpenGL/miniaudio implementation of the same APIs |
-| `platform/sdl2/main.cpp` | Entry point for the self-contained `oregontrail_pascal` executable |
+| `platform/sdl2/main.cpp` | Entry point for the self-contained `oregontrail` executable |
 | `TRANSLATION.md` | The rules used for every unit translation |
 
 ## Units
@@ -38,26 +38,29 @@ names.  This is deliberately different from the older behavioural
 | `uimage.pas` | `uimage` | translated |
 | `oregon.pas` | `oregon` | translated |
 
-This tree is self-contained: it includes only `src/pascal/` headers and the
-local `src/pascal/lib/` and `src/pascal/platform/` code; it does not reference
-any `src/*.cpp` or `src/*.h` file.  Game and library code depend only on the
+This tree is self-contained: it includes only headers and code under `src/`
+(`src/lib/` and `src/platform/`).  Game and library code depend only on the
 platform-neutral `lib/platform.h`, `lib/render.h`, and `lib/sound.h` APIs;
-SDL types and calls are confined to `platform/sdl2/`.
+SDL types and calls are confined to `platform/sdl2/`, and GLFW/OpenGL types
+to `platform/gl/`.
 
 CMake enforces this boundary:
 
 - `ot_pascal_core` — game + platform-neutral `lib/` code; no SDL include path
 - `ot_pascal_sdl2` — SDL2 backend (`platform/sdl2/`), the only target with SDL
 - `ot_pascal_gl` — GLFW/OpenGL/miniaudio backend (`platform/gl/`)
-- `oregontrail_pascal` — links core + SDL2 backend
+- `oregontrail` — links core + SDL2 backend
 - `oregontrail_gl` — links core + GLFW/OpenGL backend
 
-The old behavioural modules in `src/*.cpp` remain for the default SDL app and
-the parity tests.  Build the Pascal-mirroring executable with:
+Build:
 
 ```sh
-cmake --build build --target oregontrail_pascal
-./build/oregontrail_pascal
+cmake --build build --target oregontrail
+./build/oregontrail
+
+# or the GLFW/OpenGL backend
+cmake --build build --target oregontrail_gl
+./build/oregontrail_gl
 ```
 
 See `PORT_AUDIT.md` for the non-library port coverage audit and

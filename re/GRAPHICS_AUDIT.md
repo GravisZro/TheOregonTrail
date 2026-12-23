@@ -13,7 +13,7 @@ parity test or direct resource comparison backs it.
 
 | Area | Evidence | Status |
 |---|---|---|
-| Resource arrays | `src/assets_data.cpp` arrays compared byte-for-byte against all files in `original/v2.0/` (including `DIALOGS.REC`, `OTMCGA.PCL`, `PAL.256`) | Match |
+| Resource arrays | `src/lib/assets_data.cpp` arrays compared byte-for-byte against all files in `original/v2.0/` (including `DIALOGS.REC`, `OTMCGA.PCL`, `PAL.256`) | Match |
 | PCL image extraction | Original `OTMCGA.PCL` contains 29 PCX images; parser previously skipped metadata blocks that began with `0x0c` and lost every other image (`FAMILY`, `HUNTER`, `EVENTS`, `FLOAT`, `SCENERY`, `P1`…`P16`). Fixed to scan `0x0c 0x01 <name>` after RLE data | Fixed |
 | BIT8X8.GFT decoding | `tests/parity_test.cpp` executes original loader `0x150c0:0x0f32` in Unicorn and compares all 256 widths/8 glyph rows | Match (decoded data) |
 | Text metrics / wrapping | `e17` (`len*8`) and `0x1938` wrap parity-tested against original in Unicorn | Match for those helpers |

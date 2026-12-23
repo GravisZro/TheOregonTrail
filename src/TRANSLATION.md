@@ -1,7 +1,7 @@
 # Translating a Pascal unit to C++
 
 The C++ reconstruction mirrors `pascal/v2.0/*.pas` one-for-one.  Read
-`src/pascal/uhunt.h` / `src/pascal/uhunt.cpp` first; it is the reference
+`src/uhunt.h` / `src/uhunt.cpp` first; it is the reference
 translation.
 
 ## Rules
@@ -39,7 +39,7 @@ translation.
   - `Sound`/`NoSound`/`Delay` → `crt::Sound`/`crt::NoSound`/`crt::Delay`
 - If a bridge function is missing, add a `static` helper in your own `.cpp`
   and implement it with the existing `render::`/`assets`/`sound` API.  Do
-  **not** edit `src/pascal/bridge.h`, `bridge.cpp`, `pascal.h`, `ds.h`,
+  **not** edit `src/bridge.h`, `bridge.cpp`, `pascal.h`, `ds.h`,
   `upcx_globals.h`.
 - Pascal `Write`/`WriteLn`/`ReadLn` in library code can use `std::printf` /
   `std::getline` only if the unit is not game-facing; otherwise use the UUI
@@ -49,9 +49,9 @@ translation.
 
 ## Layout
 
-Create `src/pascal/<unit>.h` (types, globals, public procedures) and
-`src/pascal/<unit>.cpp` (implementation).  The `.h` includes
-`pascal/bridge.h`.  Do not add the files to `CMakeLists.txt`; the integrator
+Create `src/<unit>.h` (types, globals, public procedures) and
+`src/<unit>.cpp` (implementation).  The `.h` includes
+`bridge.h`.  Do not add the files to `CMakeLists.txt`; the integrator
 does that.
 
 ## Known bridge surface
