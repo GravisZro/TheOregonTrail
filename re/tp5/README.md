@@ -30,6 +30,73 @@ e_sp = 0x2000
 e_minalloc = 0x0562 paragraphs
 ```
 
+
+## MZ memory fields: where TPC writes them (2026-12-22)
+
+The EXE header is written at load-image offset **0x7FA8**.  The signature
+store is the easiest anchor:
+
+```text
+00007FD0  mov es,[0x490c]
+00007FD4  mov word [es:0x0],0x5a4d      ; "MZ"
+```
+
+The memory fields are computed with these instructions:
+
+```text
+00008021  mov ax,[0x4910]        ; load image size, bytes
+00008024  add ax,0x0f
+00008027  shr ax,4               ; image_paras = ceil(image/16)
+0000802B  add ax,[0x18fa]        ; + code base paragraphs
+0000802F  mov bx,[0x1922]        ; e_sp = {$M} stack bytes
+00008033  add bx,0x0f
+00008036  shr bx,4               ; stack_paras
+0000803A  add bx,[0x18fc]        ; e_ss
+0000803E  add bx,[0x4914]        ; code segment paragraphs
+00008042  sub bx,ax              ; delta
+00008044  mov ax,[0x1924]        ; {$M} heap-min, already paragraphs
+00008047  add ax,bx
+0000804E  mov [es:0xa],ax        ; e_minalloc
+00008052  mov ax,[0x1926]        ; {$M} heap-max, already paragraphs
+00008055  add ax,bx
+0000805C  mov [es:0xc],ax        ; e_maxalloc
+```
+
+For the single-segment programs checked here `[0x4914] == [0x18fa]`, so the
+observable rule is:
+
+```text
+delta       = ceil(e_sp/16) + e_ss - ceil(load_image_size/16)
+e_minalloc  = heap_min_paragraphs + delta
+e_maxalloc  = heap_max_paragraphs + delta
+```
+
+`re/tp5/check_header.py` recomputes both fields from a built EXE.
+
+Verification:
+
+| EXE | e_ss | image paras | stack paras | heap min/max | header | formula |
+|---|---:|---:|---:|---:|---|---|
+| TP5 empty program | `0x0074` | 79 | 2500 | 0 / 45000 | `09E9/14E6` | `09E9/14E6` |
+| rebuilt v2.0 | `0x25EB` | 9073 | 2500 | 0 / 45000 | `0C3E/173B` | `0C3E/173B` |
+| rebuilt v2.1 | `0x274A` | 9376 | 2500 | 40000 / 45000 | `1632/176B` | `1632/176B` |
+| original v2.0 unpacked | `0x25EB` | 9073 | 2500 | 0 / 45000 | `0000/173B` | `0C3E/173B` |
+
+Consequences:
+
+- `e_minalloc` is dominated by the stack plus the gap between the file image
+  and `e_ss` (the BSS region).  For rebuilt v2.0 that is
+  `0x27A + 0x9C4 = 0xC3E` paragraphs.
+- TP5 rejects negative stack/heap values, and the `add` path clamps overflow
+  to `0xFFFF`, not zero.  There is therefore no valid `{$M}` combination
+  that makes this linker write `e_minalloc = 0` for the v2.0 layout.
+- v2.1 matches the formula exactly with
+  `{$M 40000,40000,45000}`.
+- original v2.0 carries `e_minalloc = 0` while every other header field
+  (including `e_maxalloc`) matches the formula.  That value did not come
+  from this TPC header writer; it was changed after linking (header
+  optimizer, or a different writer), not by a source directive.
+
 ## Initial segment map (radare2)
 
 ```text

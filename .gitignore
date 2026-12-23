@@ -6,3 +6,5 @@ __pycache__/
 build-win64/
 other/
 *.user
+
+re/tp5/tpc_load.bin
