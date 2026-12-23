@@ -1,3 +1,0 @@
-/usr/bin/cmake -E rm -f CMakeFiles/oregontrail.dir/objects.a
-/usr/bin/x86_64-w64-mingw32-ar qc CMakeFiles/oregontrail.dir/objects.a @CMakeFiles/oregontrail.dir/objects1.rsp
-/usr/bin/x86_64-w64-mingw32-g++ -O3 -DNDEBUG -flto=auto -fno-fat-lto-objects -mwindows -static -static-libgcc -static-libstdc++ -Wl,--whole-archive CMakeFiles/oregontrail.dir/objects.a -Wl,--no-whole-archive -o oregontrail.exe -Wl,--out-implib,liboregontrail.dll.a -Wl,--major-image-version,0,--minor-image-version,0 @CMakeFiles/oregontrail.dir/linkLibs.rsp

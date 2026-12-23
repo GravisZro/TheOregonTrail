@@ -9,3 +9,5 @@ other/
 
 re/tp5/tpc_load.bin
 re/tp5/*.com
+
+build-win/
