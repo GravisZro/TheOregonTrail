@@ -47,7 +47,8 @@ Dependencies:
 CMake targets:
 
 - `ot_pascal_gl` — the GLFW/OpenGL backend object library
-- `oregontrail_gl` — executable linking `ot_pascal_core` + `ot_pascal_gl`
+- `oregontrail` — executable linking `ot_pascal_core` + `ot_pascal_gl`
+- `oregontrail_sdl2` — executable linking `ot_pascal_core` + `ot_pascal_sdl2`
 
 The neutral core is identical for both backends; only the platform target
 and executable change.

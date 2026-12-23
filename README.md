@@ -100,12 +100,12 @@ cmake --build build -j
 ./build/oregontrail
 ```
 
-The GLFW/OpenGL backend is built by default when its dependencies are
-available:
+`oregontrail` is the GLFW/OpenGL/miniaudio backend.  The SDL2 backend is
+built as `oregontrail_sdl2`:
 
 ```sh
-cmake --build build --target oregontrail_gl
-./build/oregontrail_gl
+cmake --build build --target oregontrail_sdl2
+./build/oregontrail_sdl2
 ```
 
 Dependencies: CMake ≥ 3.16, a C++17 compiler, SDL2 (`pkg-config sdl2`).

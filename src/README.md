@@ -49,8 +49,8 @@ CMake enforces this boundary:
 - `ot_pascal_core` — game + platform-neutral `lib/` code; no SDL include path
 - `ot_pascal_sdl2` — SDL2 backend (`platform/sdl2/`), the only target with SDL
 - `ot_pascal_gl` — GLFW/OpenGL/miniaudio backend (`platform/gl/`)
-- `oregontrail` — links core + SDL2 backend
-- `oregontrail_gl` — links core + GLFW/OpenGL backend
+- `oregontrail` — links core + GLFW/OpenGL/miniaudio backend
+- `oregontrail_sdl2` — links core + SDL2 backend
 
 Build:
 
@@ -58,9 +58,9 @@ Build:
 cmake --build build --target oregontrail
 ./build/oregontrail
 
-# or the GLFW/OpenGL backend
-cmake --build build --target oregontrail_gl
-./build/oregontrail_gl
+# or the SDL2 backend
+cmake --build build --target oregontrail_sdl2
+./build/oregontrail_sdl2
 ```
 
 See `PORT_AUDIT.md` for the non-library port coverage audit and

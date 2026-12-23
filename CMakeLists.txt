@@ -92,8 +92,8 @@ target_link_libraries(ot_pascal_sdl2 PUBLIC ${SDL2_LIBRARIES})
 target_link_directories(ot_pascal_sdl2 PUBLIC ${SDL2_LIBRARY_DIRS})
 target_compile_options(ot_pascal_sdl2 PUBLIC ${SDL2_CFLAGS_OTHER})
 
-add_executable(oregontrail src/platform/sdl2/main.cpp)
-target_link_libraries(oregontrail PRIVATE ot_pascal_core ot_pascal_sdl2)
+add_executable(oregontrail_sdl2 src/platform/sdl2/main.cpp)
+target_link_libraries(oregontrail_sdl2 PRIVATE ot_pascal_core ot_pascal_sdl2)
 
 # GLFW/OpenGL backend.  OpenGL and GLFW are shared system libraries;
 # miniaudio is compiled from the submodule as a static library.
@@ -123,8 +123,8 @@ if(OT_BUILD_GL)
     )
     target_link_libraries(ot_pascal_gl PUBLIC OpenGL::GL glfw miniaudio)
 
-    add_executable(oregontrail_gl src/platform/gl/main.cpp)
-    target_link_libraries(oregontrail_gl PRIVATE ot_pascal_core ot_pascal_gl)
+    add_executable(oregontrail src/platform/gl/main.cpp)
+    target_link_libraries(oregontrail PRIVATE ot_pascal_core ot_pascal_gl)
 endif()
 
 enable_testing()
