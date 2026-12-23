@@ -164,15 +164,33 @@ void PutImageRegion(int X, int Y, Pointer Image)
 // BGI PieSlice / FillPoly are not in bridge.h; these two helpers use the
 // underlying render primitives (the translated DrawTombstone calls them with
 // the same coordinates and colours as the Pascal source).
-void PieSliceShape(int X, int Y, int StartAngle, int EndAngle, int Radius, int Color)
+void FillPolyShape(int NumPoints, const Integer* Points, int Color);
+
+void PieSliceShape(int X, int Y, int StartAngle, int EndAngle, int Radius,
+                   int FillColor, int LineColor)
 {
+  if (EndAngle < StartAngle)
+    return;
+
+  std::vector<Integer> Points;
+  Points.reserve(static_cast<size_t>(EndAngle - StartAngle + 3) * 2);
+  Points.push_back(static_cast<Integer>(X));
+  Points.push_back(static_cast<Integer>(Y));
   for (int A = StartAngle; A <= EndAngle; ++A)
   {
     double Rad = A * 3.14159265358979323846 / 180.0;
-    int PX = X + static_cast<int>(std::cos(Rad) * Radius);
-    int PY = Y - static_cast<int>(std::sin(Rad) * Radius);
-    render::line(X, Y, PX, PY, Color);
+    Points.push_back(static_cast<Integer>(X + static_cast<int>(std::cos(Rad) * Radius)));
+    Points.push_back(static_cast<Integer>(Y - static_cast<int>(std::sin(Rad) * Radius)));
   }
+
+  const int NumPoints = static_cast<int>(Points.size() / 2);
+  FillPolyShape(NumPoints, Points.data(), FillColor);
+
+  // BGI draws the pie outline with the current line colour.
+  render::line(X, Y, Points[2], Points[3], LineColor);
+  render::line(X, Y, Points[Points.size() - 2], Points[Points.size() - 1], LineColor);
+  for (int I = 2; I + 3 < (int)Points.size(); I += 2)
+    render::line(Points[I], Points[I + 1], Points[I + 2], Points[I + 3], LineColor);
 }
 
 void FillPolyShape(int NumPoints, const Integer* Points, int Color)
@@ -204,6 +222,12 @@ void FillPolyShape(int NumPoints, const Integer* Points, int Color)
     }
     if (Left <= Right)
       render::fillRect(Left, Y, Right - Left + 1, 1, Color);
+  }
+  for (int I = 0; I < NumPoints; ++I)
+  {
+    int J = (I + 1) % NumPoints;
+    render::line(Points[I * 2], Points[I * 2 + 1],
+                 Points[J * 2], Points[J * 2 + 1], Color);
   }
 }
 
@@ -1652,11 +1676,11 @@ void DrawTombstone(TTombstone Rec)
   graph::Bar(0x64, 0x64, 0x118, 0xA5);
   graph::SetFillStyle(1, LineColor);
   graph::SetColor(LineColor);
-  PieSliceShape(0xB8, 0x64, 0x5A, 0xB4, 0x5A, LineColor);
+  PieSliceShape(0xB8, 0x64, 0x5A, 0xB4, 0x5A, LineColor, LineColor);
   FillPolyShape(4, TombstonePoly, LineColor);
   graph::SetFillStyle(1, 15);
   graph::SetColor(15);
-  PieSliceShape(0xBE, 0x64, 0, 0xB4, 0x5A, 15);
+  PieSliceShape(0xBE, 0x64, 0, 0xB4, 0x5A, 15, 15);
   graph::Line(0x64, 0x64, 0x64, 0xA5);
   FontResult = SetFontColors(0, 3);
   (void)FontResult;
