@@ -37,6 +37,7 @@ void ClearDevice();
 void SetColor(int Color);
 void SetFillStyle(int Style, int Color);
 void Bar(int X1, int Y1, int X2, int Y2);
+void FillPoly(int Count, const pascal::Integer* Points);
 void PutPixel(int X, int Y, int Color);
 void Line(int X1, int Y1, int X2, int Y2);
 void LineTo(int X, int Y);

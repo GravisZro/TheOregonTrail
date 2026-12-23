@@ -141,6 +141,50 @@ void Bar(int X1, int Y1, int X2, int Y2)
     return;
   render::fillRect(X1, Y1, X2 - X1 + 1, Y2 - Y1 + 1, gFillColor);
 }
+void FillPoly(int Count, const pascal::Integer* Points)
+{
+  if (Count < 3 || Points == nullptr)
+    return;
+
+  int MinY = Points[1];
+  int MaxY = Points[1];
+  for (int I = 1; I < Count; ++I)
+  {
+    MinY = std::min(MinY, static_cast<int>(Points[I * 2 + 1]));
+    MaxY = std::max(MaxY, static_cast<int>(Points[I * 2 + 1]));
+  }
+
+  // BGI FillPoly fills the polygon with the current fill colour, then
+  // outlines it with the current line colour.
+  for (int Y = MinY; Y <= MaxY; ++Y)
+  {
+    int Left = 0x7fffffff;
+    int Right = -0x7fffffff;
+    for (int I = 0; I < Count; ++I)
+    {
+      int J = (I + 1) % Count;
+      int Y1 = Points[I * 2 + 1];
+      int Y2 = Points[J * 2 + 1];
+      if ((Y1 <= Y && Y2 > Y) || (Y2 <= Y && Y1 > Y))
+      {
+        int X1 = Points[I * 2];
+        int X2 = Points[J * 2];
+        int X = X1 + (Y - Y1) * (X2 - X1) / (Y2 - Y1);
+        Left = std::min(Left, X);
+        Right = std::max(Right, X);
+      }
+    }
+    if (Left <= Right)
+      render::fillRect(Left, Y, Right - Left + 1, 1, gFillColor);
+  }
+
+  for (int I = 0; I < Count; ++I)
+  {
+    int J = (I + 1) % Count;
+    render::line(Points[I * 2], Points[I * 2 + 1],
+                 Points[J * 2], Points[J * 2 + 1], gLineColor);
+  }
+}
 void PutPixel(int X, int Y, int Color)
 {
   render::pixel(X, Y, Color);

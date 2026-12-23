@@ -83,13 +83,7 @@ void PutImage(int X, int Y, Pointer Source, int Op)
 
 void FillPoly(int Count, const Integer* Points)
 {
-  if (Count < 3)
-    return;
-  for (int I = 0; I < Count; ++I)
-  {
-    int J = (I + 1) % Count;
-    graph::Line(Points[I * 2], Points[I * 2 + 1], Points[J * 2], Points[J * 2 + 1]);
-  }
+  graph::FillPoly(Count, Points);
 }
 
 } // namespace
