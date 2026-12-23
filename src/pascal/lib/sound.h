@@ -20,13 +20,14 @@ public:
   void playJingle();
   void noteOn(int freqHz);
   void noteOff();
+  // Backend audio callback: fill len bytes of signed 16-bit mono samples.
+  void renderAudio(uint8_t* stream, int len);
 
 private:
   void* m_chip = nullptr;
-  uint32_t m_audioDevice = 0;
+  void* m_audioDevice = nullptr;
   bool m_enabled = true;
   static void audioCallback(void* userdata, uint8_t* stream, int len);
-  void callback(uint8_t* stream, int len);
   void writeReg(uint8_t reg, uint8_t val);
   void setFrequency(int freqHz);
 };

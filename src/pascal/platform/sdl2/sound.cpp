@@ -1,5 +1,6 @@
 #include "sound.h"
 #include <SDL.h>
+#include <cstdint>
 #include <cstring>
 #include <cmath>
 #include <algorithm>
@@ -35,7 +36,7 @@ bool OplSound::init()
   want.samples = 1024;
   want.callback = &OplSound::audioCallback;
   want.userdata = this;
-  m_audioDevice = SDL_OpenAudioDevice(nullptr, 0, &want, &have, 0);
+  m_audioDevice = (void*)(uintptr_t)SDL_OpenAudioDevice(nullptr, 0, &want, &have, 0);
   if (!m_audioDevice)
     return false;
   // Silence all operators, then set a simple 2-op sine voice on channel 0.
@@ -50,7 +51,7 @@ bool OplSound::init()
   writeReg(0x63, 0xf0);
   writeReg(0xA0, 0);
   writeReg(0xB0, 0);
-  SDL_PauseAudioDevice(m_audioDevice, 0);
+  SDL_PauseAudioDevice((SDL_AudioDeviceID)(uintptr_t)m_audioDevice, 0);
   return true;
 }
 
@@ -58,8 +59,8 @@ void OplSound::shutdown()
 {
   if (m_audioDevice)
   {
-    SDL_CloseAudioDevice(m_audioDevice);
-    m_audioDevice = 0;
+    SDL_CloseAudioDevice((SDL_AudioDeviceID)(uintptr_t)m_audioDevice);
+    m_audioDevice = nullptr;
   }
   if (m_chip)
   {
@@ -77,10 +78,10 @@ void OplSound::writeReg(uint8_t reg, uint8_t val)
 
 void OplSound::audioCallback(void* userdata, uint8_t* stream, int len)
 {
-  static_cast<OplSound*>(userdata)->callback(stream, len);
+  static_cast<OplSound*>(userdata)->renderAudio(stream, len);
 }
 
-void OplSound::callback(uint8_t* stream, int len)
+void OplSound::renderAudio(uint8_t* stream, int len)
 {
   int count = len / 2;
   if (!m_chip || !m_enabled)
@@ -115,10 +116,10 @@ void OplSound::noteOn(int freqHz)
   if (!m_enabled || !m_chip)
     return;
   if (m_audioDevice)
-    SDL_LockAudioDevice(m_audioDevice);
+    SDL_LockAudioDevice((SDL_AudioDeviceID)(uintptr_t)m_audioDevice);
   setFrequency(freqHz);
   if (m_audioDevice)
-    SDL_UnlockAudioDevice(m_audioDevice);
+    SDL_UnlockAudioDevice((SDL_AudioDeviceID)(uintptr_t)m_audioDevice);
 }
 
 void OplSound::noteOff()
@@ -126,10 +127,10 @@ void OplSound::noteOff()
   if (!m_chip)
     return;
   if (m_audioDevice)
-    SDL_LockAudioDevice(m_audioDevice);
+    SDL_LockAudioDevice((SDL_AudioDeviceID)(uintptr_t)m_audioDevice);
   writeReg(0xB0, 0x00);
   if (m_audioDevice)
-    SDL_UnlockAudioDevice(m_audioDevice);
+    SDL_UnlockAudioDevice((SDL_AudioDeviceID)(uintptr_t)m_audioDevice);
 }
 
 void OplSound::playTone(int freqHz, int ms)

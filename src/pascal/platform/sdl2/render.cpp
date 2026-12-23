@@ -154,6 +154,7 @@ bool init(const Palette* p, const BitmapFont* f)
   {
     if (headless)
       return;
+    platform::stopTimer();
     if (joystick)
     {
       SDL_JoystickClose(joystick);
