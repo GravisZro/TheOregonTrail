@@ -96,6 +96,29 @@ Consequences:
   (including `e_maxalloc`) matches the formula.  That value did not come
   from this TPC header writer; it was changed after linking (header
   optimizer, or a different writer), not by a source directive.
+### Brute-force check of the conversion routine
+
+`re/tp5/para_conv.asm` is a small DOS COM program containing the exact
+`0x02AA` conversion routine.  It scans `0x00000..0xFFFFF` and prints every
+input whose paragraph result is `0x63C0`:
+
+```text
+nasm -f bin -o paracnv.com re/tp5/para_conv.asm
+paracnv.com
+```
+
+Output:
+
+```text
+bytes=0x63BF1 -> paragraphs=0x63C0
+...
+bytes=0x63C00 -> paragraphs=0x63C0
+matches=0010
+```
+
+So the complete pre-image of `0x63C0` is `0x63BF1..0x63C00` (16 values).
+Inputs above `0xFFFF0` fail the linker's high-word check.
+
 ### Working backwards from a target of zero
 
 The store is:
