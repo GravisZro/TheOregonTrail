@@ -50,8 +50,8 @@ CMake enforces this boundary:
 - `ot_pascal_sdl2` — SDL2 backend (`platform/sdl2/`), the only target with SDL
 - `ot_pascal_gl` — GLFW/OpenGL/miniaudio backend (`platform/gl/`)
 - `oregontrail` — links core + GLFW/OpenGL/miniaudio backend (default)
-- `oregontrail_sdl2` — links core + SDL2 backend (enable with
-  `-DOT_BUILD_SDL2=ON`)
+- `oregontrail_sdl2` — links core + SDL2 backend (built on request; not
+  part of the default build)
 
 `ot_pascal_core`, `miniaudio`, the backend object libraries and both
 executables use interprocedural optimization (LTO) when supported; disable
@@ -63,8 +63,8 @@ Build:
 cmake --build build --target oregontrail
 ./build/oregontrail
 
-# enable SDL2 and build every configured backend
-cmake -S . -B build -DOT_BUILD_SDL2=ON
+# build the SDL2 backend on request, or every available backend
+cmake --build build --target oregontrail_sdl2
 cmake --build build --target all_backends
 ```
 

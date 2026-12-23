@@ -100,15 +100,21 @@ cmake --build build -j
 ./build/oregontrail
 ```
 
-By default only the GLFW/OpenGL/miniaudio backend is configured, so
-`cmake --build build` builds `oregontrail`.  Enable SDL2 and build both:
+By default only the GLFW/OpenGL/miniaudio backend is built, so
+`cmake --build build` builds `oregontrail`.  SDL2 is discovered when
+available, but `oregontrail_sdl2` is excluded from the default build:
 
 ```sh
-cmake -S . -B build -DOT_BUILD_SDL2=ON
-cmake --build build --target all_backends
-./build/oregontrail
+# build the SDL2 backend on request
+cmake --build build --target oregontrail_sdl2
 ./build/oregontrail_sdl2
+
+# or build every available backend
+cmake --build build --target all_backends
 ```
+
+If SDL2 is not installed, the `oregontrail_sdl2` target reports that at
+build time; configuring and building `oregontrail` still succeeds.
 
 CMake reserves the lowercase `all` target for the default build; the
 aggregate target is `all_backends`.
@@ -116,8 +122,8 @@ aggregate target is `all_backends`.
 Dependencies: CMake ≥ 3.16 and a C++17 compiler.  Platform backends are
 optional:
 
-- SDL2 (`pkg-config sdl2`) for `oregontrail_sdl2`; enable with
-  `-DOT_BUILD_SDL2=ON` (default OFF).
+- SDL2 (`pkg-config sdl2`) for `oregontrail_sdl2`; optional, discovered
+  automatically, and not part of the default build.
 - GLFW (`glfw3`), OpenGL, and the miniaudio submodule for `oregontrail`;
   disable with `-DOT_BUILD_GL=OFF`.
 

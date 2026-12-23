@@ -90,12 +90,15 @@ target_include_directories(ot_pascal_core PUBLIC
 )
 ot_enable_lto(ot_pascal_core)
 
-# SDL2 platform backend.  Optional: GL-only builds can disable it.
-option(OT_BUILD_SDL2 "Build the SDL2 platform backend" OFF)
-if(OT_BUILD_SDL2)
-    find_package(PkgConfig REQUIRED)
-    pkg_check_modules(SDL2 REQUIRED sdl2)
-
+# SDL2 platform backend.  SDL2 is optional: it is discovered when
+# available, but the executable is excluded from the default build and is
+# built only when explicitly requested.
+set(OT_SDL2_AVAILABLE FALSE)
+find_package(PkgConfig QUIET)
+if(PkgConfig_FOUND)
+    pkg_check_modules(SDL2 QUIET sdl2)
+endif()
+if(SDL2_FOUND)
     add_library(ot_pascal_sdl2 OBJECT
         src/platform/sdl2/platform.cpp
         src/platform/sdl2/render.cpp
@@ -116,7 +119,15 @@ if(OT_BUILD_SDL2)
 
     add_executable(oregontrail_sdl2 src/platform/sdl2/main.cpp)
     target_link_libraries(oregontrail_sdl2 PRIVATE ot_pascal_core ot_pascal_sdl2)
+    set_target_properties(oregontrail_sdl2 PROPERTIES EXCLUDE_FROM_ALL TRUE)
     ot_enable_lto(oregontrail_sdl2)
+    set(OT_SDL2_AVAILABLE TRUE)
+else()
+    add_custom_target(oregontrail_sdl2
+        COMMAND ${CMAKE_COMMAND} -E echo
+                "SDL2 backend not built: SDL2 was not found at configure time."
+        COMMAND ${CMAKE_COMMAND} -E false
+        VERBATIM)
 endif()
 
 # GLFW/OpenGL backend.  OpenGL and GLFW are shared system libraries;
@@ -161,7 +172,7 @@ set(OT_ALL_BACKEND_TARGETS)
 if(TARGET oregontrail)
     list(APPEND OT_ALL_BACKEND_TARGETS oregontrail)
 endif()
-if(TARGET oregontrail_sdl2)
+if(OT_SDL2_AVAILABLE)
     list(APPEND OT_ALL_BACKEND_TARGETS oregontrail_sdl2)
 endif()
 if(OT_ALL_BACKEND_TARGETS)
