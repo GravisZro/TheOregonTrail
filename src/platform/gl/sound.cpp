@@ -1,10 +1,15 @@
 #include "sound.h"
 
+#include <alsa/asoundlib.h>
+
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstring>
+#include <mutex>
+#include <thread>
+#include <vector>
 
-#include "miniaudio.h"
 #include "platform.h"
 
 extern "C"
@@ -14,21 +19,47 @@ extern "C"
 
 namespace
 {
-struct GlAudio
+struct AlsaAudio
 {
-  ma_device device;
-  ma_mutex lock;
+  snd_pcm_t* pcm = nullptr;
+  std::mutex lock;
+  std::thread thread;
+  std::atomic<bool> running{false};
   OplSound* owner = nullptr;
 };
 
-void maDataCallback(ma_device* device, void* output, const void*, ma_uint32 frameCount)
+void audioLoop(AlsaAudio* audio)
 {
-  auto* audio = static_cast<GlAudio*>(device->pUserData);
-  if (!audio || !audio->owner)
-    return;
-  ma_mutex_lock(&audio->lock);
-  audio->owner->renderAudio((uint8_t*)output, (int)(frameCount * sizeof(int16_t)));
-  ma_mutex_unlock(&audio->lock);
+  std::vector<int16_t> buffer(1024);
+  while (audio->running.load())
+  {
+    {
+      std::lock_guard<std::mutex> guard(audio->lock);
+      audio->owner->renderAudio((uint8_t*)buffer.data(), (int)(buffer.size() * sizeof(int16_t)));
+    }
+
+    size_t remaining = buffer.size();
+    const int16_t* p = buffer.data();
+    while (remaining > 0 && audio->running.load())
+    {
+      snd_pcm_sframes_t written = snd_pcm_writei(audio->pcm, p, remaining);
+      if (written == -EPIPE)
+      {
+        snd_pcm_prepare(audio->pcm);
+        continue;
+      }
+      if (written < 0)
+      {
+        if (snd_pcm_recover(audio->pcm, (int)written, 1) < 0)
+          return;
+        continue;
+      }
+      if (written == 0)
+        continue;
+      p += written;
+      remaining -= (size_t)written;
+    }
+  }
 }
 } // namespace
 
@@ -51,32 +82,40 @@ bool OplSound::init()
     nm_opl_reset(m_chip);
   }
 
-  auto* audio = new GlAudio();
+  auto* audio = new AlsaAudio();
   audio->owner = this;
-  if (ma_mutex_init(&audio->lock) != MA_SUCCESS)
+
+  if (snd_pcm_open(&audio->pcm, "default", SND_PCM_STREAM_PLAYBACK, 0) < 0)
   {
     delete audio;
     return false;
   }
 
-  ma_device_config config = ma_device_config_init(ma_device_type_playback);
-  config.playback.format = ma_format_s16;
-  config.playback.channels = 1;
-  config.sampleRate = nm_opl_sample_rate(m_chip);
-  config.dataCallback = maDataCallback;
-  config.pUserData = audio;
-
-  if (ma_device_init(nullptr, &config, &audio->device) != MA_SUCCESS)
+  snd_pcm_hw_params_t* params = nullptr;
+  if (snd_pcm_hw_params_malloc(&params) < 0)
   {
-    ma_mutex_uninit(&audio->lock);
+    snd_pcm_close(audio->pcm);
     delete audio;
     return false;
   }
 
-  if (ma_device_start(&audio->device) != MA_SUCCESS)
+  bool configured = true;
+  unsigned int rate = nm_opl_sample_rate(m_chip);
+  snd_pcm_uframes_t period = 1024;
+
+  configured = configured && snd_pcm_hw_params_any(audio->pcm, params) >= 0;
+  configured = configured && snd_pcm_hw_params_set_access(audio->pcm, params, SND_PCM_ACCESS_RW_INTERLEAVED) >= 0;
+  configured = configured && snd_pcm_hw_params_set_format(audio->pcm, params, SND_PCM_FORMAT_S16_LE) >= 0;
+  configured = configured && snd_pcm_hw_params_set_channels(audio->pcm, params, 1) >= 0;
+  configured = configured && snd_pcm_hw_params_set_rate_near(audio->pcm, params, &rate, nullptr) >= 0;
+  configured = configured && snd_pcm_hw_params_set_period_size_near(audio->pcm, params, &period, nullptr) >= 0;
+  configured = configured && snd_pcm_hw_params(audio->pcm, params) >= 0;
+
+  snd_pcm_hw_params_free(params);
+
+  if (!configured || snd_pcm_prepare(audio->pcm) < 0)
   {
-    ma_device_uninit(&audio->device);
-    ma_mutex_uninit(&audio->lock);
+    snd_pcm_close(audio->pcm);
     delete audio;
     return false;
   }
@@ -94,6 +133,9 @@ bool OplSound::init()
   writeReg(0x63, 0xf0);
   writeReg(0xA0, 0);
   writeReg(0xB0, 0);
+
+  audio->running.store(true);
+  audio->thread = std::thread(audioLoop, audio);
   return true;
 }
 
@@ -101,9 +143,14 @@ void OplSound::shutdown()
 {
   if (m_audioDevice)
   {
-    auto* audio = static_cast<GlAudio*>(m_audioDevice);
-    ma_device_uninit(&audio->device);
-    ma_mutex_uninit(&audio->lock);
+    auto* audio = static_cast<AlsaAudio*>(m_audioDevice);
+    audio->running.store(false);
+    if (audio->pcm)
+      snd_pcm_drop(audio->pcm);
+    if (audio->thread.joinable())
+      audio->thread.join();
+    if (audio->pcm)
+      snd_pcm_close(audio->pcm);
     delete audio;
     m_audioDevice = nullptr;
   }
@@ -155,24 +202,24 @@ void OplSound::noteOn(int freqHz)
 {
   if (!m_enabled || !m_chip)
     return;
-  auto* audio = static_cast<GlAudio*>(m_audioDevice);
+  auto* audio = static_cast<AlsaAudio*>(m_audioDevice);
   if (audio)
-    ma_mutex_lock(&audio->lock);
+    audio->lock.lock();
   setFrequency(freqHz);
   if (audio)
-    ma_mutex_unlock(&audio->lock);
+    audio->lock.unlock();
 }
 
 void OplSound::noteOff()
 {
   if (!m_chip)
     return;
-  auto* audio = static_cast<GlAudio*>(m_audioDevice);
+  auto* audio = static_cast<AlsaAudio*>(m_audioDevice);
   if (audio)
-    ma_mutex_lock(&audio->lock);
+    audio->lock.lock();
   writeReg(0xB0, 0x00);
   if (audio)
-    ma_mutex_unlock(&audio->lock);
+    audio->lock.unlock();
 }
 
 void OplSound::playTone(int freqHz, int ms)

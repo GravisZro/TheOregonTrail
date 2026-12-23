@@ -2,7 +2,7 @@
 
 This repository reconstructs the 1990 MECC release of *The Oregon Trail*
 (Version 2.0, `OREGON.EXE`) as a portable C++17 application with SDL2 and
-GLFW/OpenGL platform backends, built with CMake.  The original DOS executable is unpacked, disassembled and analysed in
+GLFW/OpenGL and ALSA platform backends, built with CMake.  The original DOS executable is unpacked, disassembled and analysed in
 `re/`; all resource files from `original/` are embedded as C arrays in
 `src/lib/assets_data.{h,cpp}` for the portable implementation.
 
@@ -80,9 +80,8 @@ GLFW/OpenGL platform backends, built with CMake.  The original DOS executable is
     (`platform.h`), OPL emulator and helpers.
   - `platform/sdl2/` — SDL2 host, render, input, joystick, audio and entry
     point.
-  - `platform/gl/` — GLFW/OpenGL/miniaudio host, render, input, joystick,
+  - `platform/gl/` — GLFW/OpenGL/ALSA host, render, input, joystick,
     audio and entry point.
-  - `platform/miniaudio/` — miniaudio submodule (statically linked).
 - `tests/` — `ufont_test.c` and `bgi_test.c`, which compile the original
   Pascal library C sources directly.
 - `tests/` — `ufont_test.c` and `bgi_test.c`, which compile the original
@@ -100,7 +99,7 @@ cmake --build build -j
 ./build/oregontrail
 ```
 
-By default only the GLFW/OpenGL/miniaudio backend is built, so
+By default only the GLFW/OpenGL/ALSA backend is built, so
 `cmake --build build` builds `oregontrail`.  SDL2 is discovered when
 available, but `oregontrail_sdl2` is excluded from the default build:
 
@@ -124,12 +123,11 @@ optional:
 
 - SDL2 (`pkg-config sdl2`) for `oregontrail_sdl2`; optional, discovered
   automatically, and not part of the default build.
-- GLFW (`glfw3`), OpenGL, and the miniaudio submodule for `oregontrail`;
+- GLFW (`glfw3`), OpenGL, and ALSA (`alsa`) for `oregontrail`;
   disable with `-DOT_BUILD_GL=OFF`.
 
 Link-time optimization is enabled by default for the static core, the
-miniaudio library, backend objects and executables (`-DOT_ENABLE_LTO=OFF`
-disables it).
+backend objects and executables (`-DOT_ENABLE_LTO=OFF` disables it).
 Python 3 with `capstone` is only needed to regenerate the annotated `re/`
 disassembly; Python 3 with `unicorn` is only needed to re-run `tools/unpack_lzexe.py`.
 

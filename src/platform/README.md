@@ -29,20 +29,20 @@ and is the only target that includes or links SDL.
 ## gl
 
 `platform/gl/` uses GLFW for input/windowing, OpenGL for presentation, and
-miniaudio for audio:
+ALSA for audio:
 
 | File | Purpose |
 |---|---|
 | `platform.cpp` | standard C++ clock/delay, text-input no-op, threaded periodic timer |
 | `render.cpp` | GLFW window/input/joystick and OpenGL textured-quad presentation |
-| `sound.cpp` | miniaudio playback device feeding the neutral OPL emulator |
+| `sound.cpp` | ALSA PCM playback thread feeding the neutral OPL emulator |
 | `main.cpp` | GLFW process entry point |
 
 Dependencies:
 
 - OpenGL: shared system library (`OpenGL::GL`)
 - GLFW: shared system library (`glfw`)
-- miniaudio: static library compiled from `platform/miniaudio/miniaudio.c`
+- ALSA: shared system library (`alsa`)
 
 CMake targets:
 
@@ -51,8 +51,7 @@ CMake targets:
 - `oregontrail_sdl2` — executable linking `ot_pascal_core` + `ot_pascal_sdl2`
 
 The neutral core is identical for both backends; only the platform target
-and executable change.  LTO is enabled by default for the core, miniaudio,
-backend objects and executables (`-DOT_ENABLE_LTO=OFF` disables it).
+and executable change.  LTO is enabled by default for the core, backend objects and executables (`-DOT_ENABLE_LTO=OFF` disables it).
 
 Either backend can be disabled at configure time:
 

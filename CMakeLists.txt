@@ -130,20 +130,14 @@ else()
         VERBATIM)
 endif()
 
-# GLFW/OpenGL backend.  OpenGL and GLFW are shared system libraries;
-# miniaudio is compiled from the submodule as a static library.
+# GLFW/OpenGL backend.  OpenGL, GLFW and ALSA are shared system libraries.
 option(OT_BUILD_GL "Build the GLFW/OpenGL platform backend" ON)
 if(OT_BUILD_GL)
     find_package(glfw3 REQUIRED)
     find_package(OpenGL REQUIRED)
     find_package(Threads REQUIRED)
-
-    add_library(miniaudio STATIC
-        src/platform/miniaudio/miniaudio.c
-    )
-    target_include_directories(miniaudio PUBLIC src/platform/miniaudio)
-    target_link_libraries(miniaudio PUBLIC Threads::Threads ${CMAKE_DL_LIBS} m)
-    ot_enable_lto(miniaudio)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(ALSA REQUIRED alsa)
 
     add_library(ot_pascal_gl OBJECT
         src/platform/gl/platform.cpp
@@ -155,9 +149,11 @@ if(OT_BUILD_GL)
         src/lib
         src/lib/opl3
         src/platform/gl
-        src/platform/miniaudio
+        ${ALSA_INCLUDE_DIRS}
     )
-    target_link_libraries(ot_pascal_gl PUBLIC OpenGL::GL glfw miniaudio)
+    target_link_libraries(ot_pascal_gl PUBLIC OpenGL::GL glfw ${ALSA_LIBRARIES} Threads::Threads)
+    target_link_directories(ot_pascal_gl PUBLIC ${ALSA_LIBRARY_DIRS})
+    target_compile_options(ot_pascal_gl PUBLIC ${ALSA_CFLAGS_OTHER})
     ot_enable_lto(ot_pascal_gl)
 
     add_executable(oregontrail src/platform/gl/main.cpp)
