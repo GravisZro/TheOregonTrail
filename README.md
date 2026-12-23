@@ -108,9 +108,13 @@ cmake --build build --target oregontrail_sdl2
 ./build/oregontrail_sdl2
 ```
 
-Dependencies: CMake ≥ 3.16, a C++17 compiler, SDL2 (`pkg-config sdl2`).
-The GL backend additionally needs GLFW (`glfw3`), OpenGL, and the miniaudio
-submodule; disable it with `-DOT_BUILD_GL=OFF`.
+Dependencies: CMake ≥ 3.16 and a C++17 compiler.  Platform backends are
+optional:
+
+- SDL2 (`pkg-config sdl2`) for `oregontrail_sdl2`; disable with
+  `-DOT_BUILD_SDL2=OFF`.
+- GLFW (`glfw3`), OpenGL, and the miniaudio submodule for `oregontrail`;
+  disable with `-DOT_BUILD_GL=OFF`.
 Python 3 with `capstone` is only needed to regenerate the annotated `re/`
 disassembly; Python 3 with `unicorn` is only needed to re-run `tools/unpack_lzexe.py`.
 

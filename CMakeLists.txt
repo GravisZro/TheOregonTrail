@@ -7,9 +7,6 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 
-find_package(PkgConfig REQUIRED)
-pkg_check_modules(SDL2 REQUIRED sdl2)
-
 enable_language(C)
 
 # Platform-neutral Pascal-mirroring game and library code.
@@ -75,25 +72,31 @@ target_include_directories(ot_pascal_core PUBLIC
     src/lib/opl3
 )
 
-# SDL2 platform backend: the only target with SDL headers and libraries.
-add_library(ot_pascal_sdl2 OBJECT
-    src/platform/sdl2/platform.cpp
-    src/platform/sdl2/render.cpp
-    src/platform/sdl2/sound.cpp
-)
-target_include_directories(ot_pascal_sdl2 PUBLIC
-    src
-    src/lib
-    src/lib/opl3
-    src/platform/sdl2
-    ${SDL2_INCLUDE_DIRS}
-)
-target_link_libraries(ot_pascal_sdl2 PUBLIC ${SDL2_LIBRARIES})
-target_link_directories(ot_pascal_sdl2 PUBLIC ${SDL2_LIBRARY_DIRS})
-target_compile_options(ot_pascal_sdl2 PUBLIC ${SDL2_CFLAGS_OTHER})
+# SDL2 platform backend.  Optional: GL-only builds can disable it.
+option(OT_BUILD_SDL2 "Build the SDL2 platform backend" ON)
+if(OT_BUILD_SDL2)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(SDL2 REQUIRED sdl2)
 
-add_executable(oregontrail_sdl2 src/platform/sdl2/main.cpp)
-target_link_libraries(oregontrail_sdl2 PRIVATE ot_pascal_core ot_pascal_sdl2)
+    add_library(ot_pascal_sdl2 OBJECT
+        src/platform/sdl2/platform.cpp
+        src/platform/sdl2/render.cpp
+        src/platform/sdl2/sound.cpp
+    )
+    target_include_directories(ot_pascal_sdl2 PUBLIC
+        src
+        src/lib
+        src/lib/opl3
+        src/platform/sdl2
+        ${SDL2_INCLUDE_DIRS}
+    )
+    target_link_libraries(ot_pascal_sdl2 PUBLIC ${SDL2_LIBRARIES})
+    target_link_directories(ot_pascal_sdl2 PUBLIC ${SDL2_LIBRARY_DIRS})
+    target_compile_options(ot_pascal_sdl2 PUBLIC ${SDL2_CFLAGS_OTHER})
+
+    add_executable(oregontrail_sdl2 src/platform/sdl2/main.cpp)
+    target_link_libraries(oregontrail_sdl2 PRIVATE ot_pascal_core ot_pascal_sdl2)
+endif()
 
 # GLFW/OpenGL backend.  OpenGL and GLFW are shared system libraries;
 # miniaudio is compiled from the submodule as a static library.

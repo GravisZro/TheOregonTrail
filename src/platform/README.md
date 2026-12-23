@@ -51,7 +51,12 @@ CMake targets:
 - `oregontrail_sdl2` — executable linking `ot_pascal_core` + `ot_pascal_sdl2`
 
 The neutral core is identical for both backends; only the platform target
-and executable change.
+and executable change.  Either backend can be disabled at configure time:
+
+```sh
+cmake -S . -B build -DOT_BUILD_SDL2=OFF   # GL-only
+cmake -S . -B build -DOT_BUILD_GL=OFF     # SDL2-only
+```
 
 ## Adding a backend
 
