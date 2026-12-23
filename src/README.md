@@ -49,8 +49,13 @@ CMake enforces this boundary:
 - `ot_pascal_core` — game + platform-neutral `lib/` code; no SDL include path
 - `ot_pascal_sdl2` — SDL2 backend (`platform/sdl2/`), the only target with SDL
 - `ot_pascal_gl` — GLFW/OpenGL/miniaudio backend (`platform/gl/`)
-- `oregontrail` — links core + GLFW/OpenGL/miniaudio backend
-- `oregontrail_sdl2` — links core + SDL2 backend
+- `oregontrail` — links core + GLFW/OpenGL/miniaudio backend (default)
+- `oregontrail_sdl2` — links core + SDL2 backend (enable with
+  `-DOT_BUILD_SDL2=ON`)
+
+`ot_pascal_core`, `miniaudio`, the backend object libraries and both
+executables use interprocedural optimization (LTO) when supported; disable
+it with `-DOT_ENABLE_LTO=OFF`.
 
 Build:
 
@@ -58,10 +63,13 @@ Build:
 cmake --build build --target oregontrail
 ./build/oregontrail
 
-# or the SDL2 backend
-cmake --build build --target oregontrail_sdl2
-./build/oregontrail_sdl2
+# enable SDL2 and build every configured backend
+cmake -S . -B build -DOT_BUILD_SDL2=ON
+cmake --build build --target all_backends
 ```
+
+CMake reserves the lowercase `all` target; `all_backends` is the explicit
+aggregate over every backend enabled at configure time.
 
 See `PORT_AUDIT.md` for the non-library port coverage audit and
 `LITERAL_AUDIT.md` for the constant/literal checks.

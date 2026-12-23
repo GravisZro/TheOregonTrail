@@ -51,11 +51,16 @@ CMake targets:
 - `oregontrail_sdl2` — executable linking `ot_pascal_core` + `ot_pascal_sdl2`
 
 The neutral core is identical for both backends; only the platform target
-and executable change.  Either backend can be disabled at configure time:
+and executable change.  LTO is enabled by default for the core, miniaudio,
+backend objects and executables (`-DOT_ENABLE_LTO=OFF` disables it).
+
+Either backend can be disabled at configure time:
 
 ```sh
-cmake -S . -B build -DOT_BUILD_SDL2=OFF   # GL-only
-cmake -S . -B build -DOT_BUILD_GL=OFF     # SDL2-only
+cmake -S . -B build                        # GL-only (default)
+cmake -S . -B build -DOT_BUILD_SDL2=ON     # GL + SDL2
+cmake -S . -B build -DOT_BUILD_GL=OFF -DOT_BUILD_SDL2=ON  # SDL2-only
+cmake --build build --target all_backends  # every configured backend
 ```
 
 ## Adding a backend

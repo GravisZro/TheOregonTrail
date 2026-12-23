@@ -9,6 +9,23 @@ endif()
 
 enable_language(C)
 
+# Link-time optimization for the statically linked core and backend objects.
+option(OT_ENABLE_LTO "Enable interprocedural optimization (LTO)" ON)
+set(OT_IPO_SUPPORTED FALSE)
+if(OT_ENABLE_LTO)
+    include(CheckIPOSupported)
+    check_ipo_supported(RESULT OT_IPO_SUPPORTED OUTPUT OT_IPO_ERROR LANGUAGES C CXX)
+    if(NOT OT_IPO_SUPPORTED)
+        message(WARNING "LTO requested but not supported: ${OT_IPO_ERROR}")
+    endif()
+endif()
+
+function(ot_enable_lto target)
+    if(OT_IPO_SUPPORTED)
+        set_property(TARGET ${target} PROPERTY INTERPROCEDURAL_OPTIMIZATION TRUE)
+    endif()
+endfunction()
+
 # Platform-neutral Pascal-mirroring game and library code.
 add_library(ot_pascal_core STATIC
     src/pascal.h
@@ -71,9 +88,10 @@ target_include_directories(ot_pascal_core PUBLIC
     src/lib
     src/lib/opl3
 )
+ot_enable_lto(ot_pascal_core)
 
 # SDL2 platform backend.  Optional: GL-only builds can disable it.
-option(OT_BUILD_SDL2 "Build the SDL2 platform backend" ON)
+option(OT_BUILD_SDL2 "Build the SDL2 platform backend" OFF)
 if(OT_BUILD_SDL2)
     find_package(PkgConfig REQUIRED)
     pkg_check_modules(SDL2 REQUIRED sdl2)
@@ -94,8 +112,11 @@ if(OT_BUILD_SDL2)
     target_link_directories(ot_pascal_sdl2 PUBLIC ${SDL2_LIBRARY_DIRS})
     target_compile_options(ot_pascal_sdl2 PUBLIC ${SDL2_CFLAGS_OTHER})
 
+    ot_enable_lto(ot_pascal_sdl2)
+
     add_executable(oregontrail_sdl2 src/platform/sdl2/main.cpp)
     target_link_libraries(oregontrail_sdl2 PRIVATE ot_pascal_core ot_pascal_sdl2)
+    ot_enable_lto(oregontrail_sdl2)
 endif()
 
 # GLFW/OpenGL backend.  OpenGL and GLFW are shared system libraries;
@@ -111,6 +132,7 @@ if(OT_BUILD_GL)
     )
     target_include_directories(miniaudio PUBLIC src/platform/miniaudio)
     target_link_libraries(miniaudio PUBLIC Threads::Threads ${CMAKE_DL_LIBS} m)
+    ot_enable_lto(miniaudio)
 
     add_library(ot_pascal_gl OBJECT
         src/platform/gl/platform.cpp
@@ -125,17 +147,37 @@ if(OT_BUILD_GL)
         src/platform/miniaudio
     )
     target_link_libraries(ot_pascal_gl PUBLIC OpenGL::GL glfw miniaudio)
+    ot_enable_lto(ot_pascal_gl)
 
     add_executable(oregontrail src/platform/gl/main.cpp)
     target_link_libraries(oregontrail PRIVATE ot_pascal_core ot_pascal_gl)
+    ot_enable_lto(oregontrail)
+endif()
+
+# CMake reserves the lowercase "all" target for the default build.  The
+# default build is GL-only; this aggregate builds every backend that was
+# enabled at configure time.
+set(OT_ALL_BACKEND_TARGETS)
+if(TARGET oregontrail)
+    list(APPEND OT_ALL_BACKEND_TARGETS oregontrail)
+endif()
+if(TARGET oregontrail_sdl2)
+    list(APPEND OT_ALL_BACKEND_TARGETS oregontrail_sdl2)
+endif()
+if(OT_ALL_BACKEND_TARGETS)
+    add_custom_target(all_backends DEPENDS ${OT_ALL_BACKEND_TARGETS})
 endif()
 
 enable_testing()
 add_executable(ot_ufont_test tests/ufont_test.c)
+set_target_properties(ot_ufont_test PROPERTIES EXCLUDE_FROM_ALL TRUE)
 target_include_directories(ot_ufont_test PRIVATE tests/ufont_stub)
 target_compile_options(ot_ufont_test PRIVATE -m32 -Dfar=)
 target_link_options(ot_ufont_test PRIVATE -m32)
 add_test(NAME ufont_unit_tests COMMAND $<TARGET_FILE:ot_ufont_test>)
 
 add_executable(ot_bgi_test tests/bgi_test.c)
+set_target_properties(ot_bgi_test PROPERTIES EXCLUDE_FROM_ALL TRUE)
 add_test(NAME bgi_unit_tests COMMAND $<TARGET_FILE:ot_bgi_test>)
+
+add_custom_target(tests DEPENDS ot_ufont_test ot_bgi_test)

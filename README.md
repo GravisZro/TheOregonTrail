@@ -100,27 +100,37 @@ cmake --build build -j
 ./build/oregontrail
 ```
 
-`oregontrail` is the GLFW/OpenGL/miniaudio backend.  The SDL2 backend is
-built as `oregontrail_sdl2`:
+By default only the GLFW/OpenGL/miniaudio backend is configured, so
+`cmake --build build` builds `oregontrail`.  Enable SDL2 and build both:
 
 ```sh
-cmake --build build --target oregontrail_sdl2
+cmake -S . -B build -DOT_BUILD_SDL2=ON
+cmake --build build --target all_backends
+./build/oregontrail
 ./build/oregontrail_sdl2
 ```
+
+CMake reserves the lowercase `all` target for the default build; the
+aggregate target is `all_backends`.
 
 Dependencies: CMake ≥ 3.16 and a C++17 compiler.  Platform backends are
 optional:
 
-- SDL2 (`pkg-config sdl2`) for `oregontrail_sdl2`; disable with
-  `-DOT_BUILD_SDL2=OFF`.
+- SDL2 (`pkg-config sdl2`) for `oregontrail_sdl2`; enable with
+  `-DOT_BUILD_SDL2=ON` (default OFF).
 - GLFW (`glfw3`), OpenGL, and the miniaudio submodule for `oregontrail`;
   disable with `-DOT_BUILD_GL=OFF`.
+
+Link-time optimization is enabled by default for the static core, the
+miniaudio library, backend objects and executables (`-DOT_ENABLE_LTO=OFF`
+disables it).
 Python 3 with `capstone` is only needed to regenerate the annotated `re/`
 disassembly; Python 3 with `unicorn` is only needed to re-run `tools/unpack_lzexe.py`.
 
 ## Tests
 
 ```sh
+cmake --build build --target tests
 cd build && ctest --output-on-failure
 ```
 
