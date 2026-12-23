@@ -96,6 +96,57 @@ Consequences:
   (including `e_maxalloc`) matches the formula.  That value did not come
   from this TPC header writer; it was changed after linking (header
   optimizer, or a different writer), not by a source directive.
+### Working backwards from a target of zero
+
+The store is:
+
+```text
+8044  mov ax,[0x1924]     ; heap-min paragraphs
+8047  add ax,bx
+8049  jnc 0x804e
+804b  mov ax,0xffff        ; carry path
+804e  mov [es:0xa],ax      ; e_minalloc
+```
+
+For `e_minalloc = 0`, the store must receive `AX=0` with `CF=0`, which for
+16-bit unsigned addition requires both operands to be zero:
+
+```text
+heap-min paragraphs = 0
+bx = 0
+```
+
+With `[0x4914] == [0x18fa]` this means:
+
+```text
+0 = ceil(e_sp/16) + e_ss - ceil(image_size/16)
+  = 0x09C4 + 0x25EB - image_paras
+image_paras = 0x2FAF
+```
+
+The load image would have to be `0x2FAF` paragraphs (195,312 bytes) instead
+of `0x2371` (145,168 bytes), i.e. include the BSS/stack hole in the file.
+No `{$M}` directive changes that.
+
+The mathematically required heap value is:
+
+```text
+heap-min = -0x0C3E = 0xF3C2 paragraphs = 62402 paragraphs = 998432 bytes
+```
+
+but `0xF3C2 + 0x0C3E = 0x10000` sets `CF`, and the linker replaces the
+result with `0xFFFF`.  This was checked with TPC:
+
+| `{$M ...}` heap min/max | result |
+|---|---|
+| `65535 / 65535` | `e_minalloc = 0x1C3E` |
+| `65536 / 65536` | `e_minalloc = 0x1C3E` |
+| `998432 / 998432` | rejected, `Error 17: Invalid compiler directive` |
+| `1048560 / 1048560` | rejected |
+| `1048575 / 1048575` | rejected |
+
+So neither a valid value nor an accepted overflow value produces zero.
+
 
 ## Initial segment map (radare2)
 
