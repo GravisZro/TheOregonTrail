@@ -204,4 +204,4 @@ var
   KeyScan: Char absolute UInit.KeyScan;
   GraphicsColourFlag: Byte absolute UInit.GraphicsColourFlag;
   DiskRetry: Integer absolute UInit.DiskRetry;
-  CurrentArchiveName: string absolute UInit.CurrentArchiveName;
+  CurrentArchiveName: string absolute UInit.ArchiveFileName;

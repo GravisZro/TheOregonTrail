@@ -47,7 +47,7 @@ type
 
 var
   { GraphicsColourFlag (DS:0x179A) is shared with UUI and declared there. }
-  ArchiveFileName: string absolute UInit.CurrentArchiveName;
+  ArchiveFileName: string absolute UInit.ArchiveFileName;
 
 
 { 0x14D00:0x00B5 }
