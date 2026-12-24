@@ -69,7 +69,7 @@ procedure PlayTone(StartFreq, EndFreq, Duration: Integer; KeepSound: Boolean);
 procedure PlayRandomTone(Base, Top, Count: Integer);
 procedure GetJoystickPosition(Channel: Byte; var A, B: Integer; var B1, B2: Byte);
 function DetectJoystick: Boolean;
-procedure FatalDiskError(Code: Byte);
+procedure FatalDiskError(ErrorCode: Byte);
 function HandleDiskError: Word;
 procedure PascalTextXY(X, Y: Word; S: string);
 procedure ClearRegion(X1, Y1, X2, Y2: Word);
@@ -228,7 +228,7 @@ var
   C: Char;
   Dots: Integer;
   LastDigit: Char;
-  Code: Integer;
+  ErrorCode: Integer;
   CalcReal: Real;
   TChar: Char;
   S3: string[3];
@@ -271,7 +271,7 @@ var
         PosI := PosI + 1;
         C := Tune[PosI];
       end;
-      Val(S, NoteLen, Code);
+      Val(S, NoteLen, ErrorCode);
       if NoteLen > $40 then
         NoteLen := $40;
     end;
@@ -401,7 +401,7 @@ begin
             LastDigit := Tune[PosI];
             PosI := PosI + 1;
           end;
-          Val(LastDigit, Octave, Code);
+          Val(LastDigit, Octave, ErrorCode);
           if Octave > 7 then
             Octave := 7;
         end;
@@ -443,7 +443,7 @@ begin
               PosI := PosI + 1;
               TChar := Tune[PosI];
             end;
-            Val(S3, Tempo, Code);
+            Val(S3, Tempo, ErrorCode);
             if (Tempo > $FF) or (Tempo < 0) then
               Tempo := $FF
             else if Tempo < $20 then
@@ -769,14 +769,14 @@ begin
   end;
 end;
 
-procedure FatalDiskError(Code: Byte);
+procedure FatalDiskError(ErrorCode: Byte);
 var
   Ch: Char;
   Tmp: string;
   S: string;
 begin
   DrawResultPanel($2E, $50, $112, $85);
-  case Code of
+  case ErrorCode of
     5:
       PascalText($3A, $5A, '   File access denied.');
     $96:
@@ -787,7 +787,7 @@ begin
       PascalText($3A, $5A, '  Unable to access file.');
   else
     begin
-      Str(Code, Tmp);
+      Str(ErrorCode, Tmp);
       S := '    Disk error: ' + Tmp;
       PascalText($3A, $5A, S);
     end;
@@ -801,19 +801,19 @@ end;
 
 function HandleDiskError: Word;
 var
-  Code: Integer;
+  ErrorCode: Integer;
 begin
   HandleDiskError := 1;
-  Code := IOResult;
-  if Code = 0 then
+  ErrorCode := IOResult;
+  if ErrorCode = 0 then
     Exit;
   HandleDiskError := 2;
-  if Code = 5 then
+  if ErrorCode = 5 then
   begin
     FatalDiskError(5);
     HandleDiskError := 3;
   end
-  else if Code = $A2 then
+  else if ErrorCode = $A2 then
   begin
     Delay(100);
     DiskRetry := DiskRetry + 1;
@@ -824,7 +824,7 @@ begin
     end;
   end
   else
-    FatalDiskError(Code);
+    FatalDiskError(ErrorCode);
 end;
 
 procedure PascalTextXY(X, Y: Word; S: string);
@@ -845,7 +845,7 @@ var
   Img: Pointer;
   S: string;
   Size: Word;
-  Code: Word;
+  ErrorCode: Word;
 begin
   Size := ImageSize(1, 190, 318, 199);
   GetMem(Img, Size);
@@ -918,9 +918,9 @@ end;
 function ParseChoice(S: string): Integer;
 var
   N: Word;
-  Code: Integer;
+  ErrorCode: Integer;
 begin
-  Val(S, N, Code);
+  Val(S, N, ErrorCode);
   ParseChoice := N;
 end;
 
@@ -1088,7 +1088,7 @@ end;
 procedure ReadGameRecords(var Recs: TSaveArray);
 var
   F: file of TSaveRecord;
-  Code: Word;
+  ErrorCode: Word;
   I: Word;
 begin
   Assign(F, 'games.rec');
@@ -1097,9 +1097,9 @@ begin
     {$I-}
     Reset(F);
     {$I+}
-    Code := HandleDiskError;
-  until (Code = 1) or (Code = 3);
-  if Code <> 3 then
+    ErrorCode := HandleDiskError;
+  until (ErrorCode = 1) or (ErrorCode = 3);
+  if ErrorCode <> 3 then
   begin
     for I := 0 to 39 do
       Read(F, Recs[I]);
@@ -1112,7 +1112,7 @@ end;
 procedure WriteGameRecords(Recs: TSaveArray);
 var
   F: file of TSaveRecord;
-  Code: Word;
+  ErrorCode: Word;
   I: Word;
 begin
   Assign(F, 'games.rec');
@@ -1121,9 +1121,9 @@ begin
     {$I-}
     Rewrite(F);
     {$I+}
-    Code := HandleDiskError;
-  until (Code = 1) or (Code = 3);
-  if Code <> 3 then
+    ErrorCode := HandleDiskError;
+  until (ErrorCode = 1) or (ErrorCode = 3);
+  if ErrorCode <> 3 then
   begin
     for I := 0 to 39 do
       Write(F, Recs[I]);
@@ -1228,7 +1228,7 @@ end;
 
 procedure ReadHighScores;
 var
-  Code: Word;
+  ErrorCode: Word;
   F: file of TScoreTable;
 begin
   Assign(F, 'hiscores.rec');
@@ -1237,24 +1237,24 @@ begin
     {$I-}
     Reset(F);
     {$I+}
-    Code := HandleDiskError;
-  until (Code = 1) or (Code = 3);
-  if Code = 1 then
+    ErrorCode := HandleDiskError;
+  until (ErrorCode = 1) or (ErrorCode = 3);
+  if ErrorCode = 1 then
   begin
     if Eof(F) then
-      Code := 3
+      ErrorCode := 3
     else
       Read(F, HighScores);
     Close(F);
   end;
-  if Code = 3 then
+  if ErrorCode = 3 then
     HighScores := DefaultHighScores;
 end;
 
 procedure WriteHighScores;
 var
   F: file of TScoreTable;
-  Code: Word;
+  ErrorCode: Word;
 begin
   if GameQuitFlag then
     Exit;
@@ -1264,9 +1264,9 @@ begin
     {$I-}
     Rewrite(F);
     {$I+}
-    Code := HandleDiskError;
-  until (Code = 1) or (Code = 3);
-  if Code = 1 then
+    ErrorCode := HandleDiskError;
+  until (ErrorCode = 1) or (ErrorCode = 3);
+  if ErrorCode = 1 then
   begin
     Write(F, HighScores);
     Close(F);
@@ -1279,7 +1279,7 @@ var
   I: Word;
   F: file of TTombstone;
   Data: array[0..1] of TTombstone;
-  Code: Word;
+  ErrorCode: Word;
 begin
   if CurrentLandmark < 8 then
     Idx := 0
@@ -1293,18 +1293,18 @@ begin
     {$I-}
     Reset(F);
     {$I+}
-    Code := HandleDiskError;
-  until (Code = 1) or (Code = 3);
-  if Code = 1 then
+    ErrorCode := HandleDiskError;
+  until (ErrorCode = 1) or (ErrorCode = 3);
+  if ErrorCode = 1 then
   begin
     if Eof(F) then
-      Code := 3
+      ErrorCode := 3
     else
       for I := 0 to 1 do
         Read(F, Data[I]);
     Close(F);
   end;
-  if Code = 3 then
+  if ErrorCode = 3 then
   begin
     for I := 0 to 1 do
       with Data[I] do
@@ -1326,9 +1326,9 @@ begin
       {$I-}
       Rewrite(F);
       {$I+}
-      Code := HandleDiskError;
-    until (Code = 1) or (Code = 3);
-    if Code = 1 then
+      ErrorCode := HandleDiskError;
+    until (ErrorCode = 1) or (ErrorCode = 3);
+    if ErrorCode = 1 then
     begin
       for I := 0 to 1 do
         Write(F, Data[I]);
@@ -1889,15 +1889,15 @@ end;
 procedure ShowLogoImage(FileName: string);
 var
   X, Y: Integer;
-  Code: Integer;
+  ErrorCode: Integer;
   ImageData: Pointer;
   Header: TPCXHeader;
 begin
-  Code := UPCX.GetImageHeader(FileName, @Header);
-  Code := UPCX.LoadImage(1, @ImageData, 8,
+  ErrorCode := UPCX.GetImageHeader(FileName, @Header);
+  ErrorCode := UPCX.LoadImage(1, @ImageData, 8,
     Header.XMax - Header.XMin + 1,
     Header.YMax - Header.YMin + 1);
-  Code := UPCX.DecodeImageEx(FileName, ImageData);
+  ErrorCode := UPCX.DecodeImageEx(FileName, ImageData);
   SetFillStyle(1, $F);
   Bar(0, 0, $13F, $C7);
   X := 0;
@@ -1909,16 +1909,16 @@ begin
     while Y < (Header.YMax - Header.YMin - 1) do
     begin
       if (Y mod 4) = 0 then
-        Code := UPCX.PutImage(ImageData, Header.XMax - X, Header.YMin + Y,
+        ErrorCode := UPCX.PutImage(ImageData, Header.XMax - X, Header.YMin + Y,
           0, Y + $4B, X, Y + $4B + 1, 0)
       else
-        Code := UPCX.PutImage(ImageData, Header.XMin, Header.YMin + Y,
+        ErrorCode := UPCX.PutImage(ImageData, Header.XMin, Header.YMin + Y,
           $13F - X, Y + $4B, $13F, Y + $4B + 1, 0);
       Y := Y + 2;
     end;
     X := X + 8;
   end;
-  Code := UPCX.FreeImage(ImageData);
+  ErrorCode := UPCX.FreeImage(ImageData);
 end;
 {$F-}
 
@@ -1985,7 +1985,7 @@ procedure ReadJoyCalFile;
 var
   F: file of TJoyCalRecord;
   Data: TJoyCalRecord;
-  Code: Word;
+  ErrorCode: Word;
 begin
   Assign(F, 'JOYCAL.REC');
   DiskRetry := 0;
@@ -1993,17 +1993,17 @@ begin
     {$I-}
     Reset(F);
     {$I+}
-    Code := HandleDiskError;
-  until (Code = 1) or (Code = 3);
-  if Code = 1 then
+    ErrorCode := HandleDiskError;
+  until (ErrorCode = 1) or (ErrorCode = 3);
+  if ErrorCode = 1 then
   begin
     if Eof(F) then
-      Code := 3
+      ErrorCode := 3
     else
       Read(F, Data);
     Close(F);
   end;
-  if Code = 1 then
+  if ErrorCode = 1 then
   begin
     JoyXMin := Data.XMin;
     JoyXMax := Data.XMax;

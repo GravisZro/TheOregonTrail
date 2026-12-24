@@ -27,7 +27,7 @@ var
 { 0x0d080:0x01f2 -- choose an occupation. }
 procedure ChooseOccupation;
 var
-  Code: Word;                   { bp-2 }
+  ErrorCode: Word;                   { bp-2 }
   Dummy: Word;
 begin
   UUI.InitScreen(LocGlobalsVar.SecondMargin, LocGlobalsVar.HeaderTop);
@@ -38,7 +38,7 @@ begin
     UUI.ReadChoice(1, 1, OccupationsChoices, Answer);
     UUI.HideCursor;
     if QuitRequested <> 0 then Exit;
-    Val(Answer, MenuChoice, Code);
+    Val(Answer, MenuChoice, ErrorCode);
     if MenuChoice < 4 then
     begin
       Occupation := Lo(MenuChoice);
