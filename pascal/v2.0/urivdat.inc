@@ -85,7 +85,7 @@ var
   ClothingCount: Byte absolute UInit.ClothingCount;
   Money: Real absolute UInit.Money;
   DrownedCount: Word absolute UInit.DrownedCount;
-  GraphicsColourFlag: Byte absolute UInit.GraphicsColourFlag;
+  GraphicsColorFlag: Byte absolute UInit.GraphicsColorFlag;
   TravelProgressFlag: Word absolute UInit.MilesSinceLandmark;
   TravelEventFlag: Byte absolute UInit.AtLandmarkFlag;
   LocationPrompt: string absolute UPCX.PcxChoicePrompt;

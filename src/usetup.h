@@ -19,7 +19,7 @@ using uui::QuitRequested;
 using uui::OxenCount;
 using uui::Money;
 using uui::MenuChoice;
-using uui::GraphicsColourFlag;
+using uui::GraphicsColorFlag;
 using uui::FoodPounds;
 using uui::CursorY;
 using uui::CursorX;

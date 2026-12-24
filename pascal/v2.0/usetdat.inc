@@ -159,4 +159,4 @@ var
   Byte1610: Byte absolute UInit.DeathPlaceByte;
   Real1611: Real absolute UInit.HealthTrend;
   InputChar: Byte absolute UInit.SoundKey;
-  GraphicsColourFlag: Byte absolute UInit.GraphicsColourFlag;
+  GraphicsColorFlag: Byte absolute UInit.GraphicsColorFlag;

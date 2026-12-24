@@ -196,7 +196,7 @@ var
   TradeRect3: TClipRect absolute UImage.TradeRect3;
   TradeRect4: TClipRect absolute UImage.TradeRect4;
   BasePrices: array[0..6] of Real absolute UUI.BasePrices;
-  GraphicsColourFlag: Byte absolute UInit.GraphicsColourFlag;
+  GraphicsColorFlag: Byte absolute UInit.GraphicsColorFlag;
   DiskRetry: Integer absolute UInit.DiskRetry;
   Answer: string absolute UInit.Answer;
   FortFlag: Word absolute UInit.FortFlag;

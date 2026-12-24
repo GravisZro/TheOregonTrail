@@ -153,7 +153,7 @@ var
   BasePrices: array[0..6] of Real absolute UPCX.PcxBasePrices;
   EmptyScore: TScoreRecord absolute UPCX.PcxEmptyScore;
   LocGlobalsVar: TLocGlobals absolute UPCX.PcxLocGlobals;
-  GraphicsColourFlag: Byte absolute UInit.GraphicsColourFlag;
+  GraphicsColorFlag: Byte absolute UInit.GraphicsColorFlag;
   ShowSuppliesFlag: Byte absolute UPCX.PcxArrivalSuppliesFlag;
   LocationPrompt: string absolute UPCX.PcxChoicePrompt;
   ScreenZero: Word absolute UPCX.PcxSecondMargin;

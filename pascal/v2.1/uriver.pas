@@ -306,7 +306,7 @@ var
   AnimImage: Pointer;
   FillColor, LineColor: Word;
 begin
-  if GraphicsColourFlag <> 0 then
+  if GraphicsColorFlag <> 0 then
   begin
     FillColor := $85;
     LineColor := $C7;

@@ -92,7 +92,7 @@ var
   JoyUp: Word absolute UInit.JoyUp;
   JoyDown: Word absolute UInit.JoyDown;
   CurrentHighScores: TScoreTable absolute UInit.HighScores;
-  GraphicsColourFlag: Byte absolute UInit.GraphicsColourFlag;
+  GraphicsColorFlag: Byte absolute UInit.GraphicsColorFlag;
   DiskRetry: Integer absolute UInit.DiskRetry;
 var
   PositionPrompt: string absolute PositionPromptInit;

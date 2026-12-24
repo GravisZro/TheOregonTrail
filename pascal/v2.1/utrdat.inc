@@ -202,6 +202,6 @@ var
   SongKey: Char absolute UInit.SongKey;
   KeyChar: Char absolute UInit.KeyChar;
   KeyScan: Char absolute UInit.KeyScan;
-  GraphicsColourFlag: Byte absolute UInit.GraphicsColourFlag;
+  GraphicsColorFlag: Byte absolute UInit.GraphicsColorFlag;
   DiskRetry: Integer absolute UInit.DiskRetry;
   CurrentArchiveName: string absolute UInit.ArchiveFileName;

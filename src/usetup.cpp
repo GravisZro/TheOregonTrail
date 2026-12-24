@@ -515,16 +515,16 @@ void StartNewTravel()
         Boolean SpaceFlag;  // { bp-1 }
         Word I;             // { bp-4 }
         Word SavedY;        // { bp-6 }
-        Word FillColour;    // { bp-8 }
+        Word FillColor;    // { bp-8 }
         do
         {
           SpaceFlag = false;
           uui::ClearRegion(StoreX, 0, 0x13F, 0xC7);
-          if (GraphicsColourFlag != 0)
-            FillColour = 0x28;
+          if (GraphicsColorFlag != 0)
+            FillColor = 0x28;
           else
-            FillColour = 2;
-          SetFillStyle(1, FillColour);
+            FillColor = 2;
+          SetFillStyle(1, FillColor);
           Bar(StoreX, 0, 0x13F, 2);
           Bar(StoreX, 0x2B, 0x13F, 0x2D);
           Bar(StoreX, 0x62, 0x13F, 0x64);

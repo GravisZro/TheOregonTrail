@@ -158,7 +158,7 @@ type
 
 
 var
-  LicenseArea: TLicenseArea absolute UInit.GraphicsColourFlag;
+  LicenseArea: TLicenseArea absolute UInit.GraphicsColorFlag;
   { The string just above SettingsName (DS:0x16DA), cleared at startup. }
   SettingsTail: TSettingsTail absolute UInit.SettingsName;
   DrawRectRec: UImage.TClipRect absolute DrawRectInit;
@@ -1344,7 +1344,7 @@ var
   Pad: Word;
   FontResult, FillColor, LineColor: Word;
 begin
-  if GraphicsColourFlag <> 0 then
+  if GraphicsColorFlag <> 0 then
   begin
     FillColor := $6A;
     LineColor := $15;
@@ -2029,7 +2029,7 @@ var
   PadB: Byte;
   S2: string[2];
 begin
-  if GraphicsColourFlag <> 0 then
+  if GraphicsColorFlag <> 0 then
   begin
     SetRGBPalette(0, 0, 0, 0);
     ShowLogoImage('LOGO.256');
@@ -2083,7 +2083,7 @@ begin
   SoundKey := $13;
   InputResult := 4;
   SoundFlag := 1;
-  GraphicsColourFlag := 1;
+  GraphicsColorFlag := 1;
   SettingsTail.Extra := '';
   UImage.InitialiseGraphics;
   ClearDevice;

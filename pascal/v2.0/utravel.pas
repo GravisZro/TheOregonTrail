@@ -56,7 +56,7 @@ var
     FileName := 'P' + FileName + '.PCC';
     if QuitRequested <> 0 then
       Exit;
-    if GraphicsColourFlag <> 0 then
+    if GraphicsColorFlag <> 0 then
       UImage.LoadAndShowImage(FileName, 0, 0)
     else
       UImage.LoadAndShowImage(FileName, $1E, 0);
@@ -207,7 +207,7 @@ var
     NumStr: string[18];
     Color1, Color2: Word;
   begin
-    if GraphicsColourFlag <> 0 then
+    if GraphicsColorFlag <> 0 then
     begin
       Color1 := $C4;
       Color2 := $6A;
@@ -233,7 +233,7 @@ var
         if StatusColor <> 2 then
         begin
           SetFillStyle(1, Color1);
-          if GraphicsColourFlag = 0 then
+          if GraphicsColorFlag = 0 then
             SetFillPattern(FillPatternData, Color1);
           Bar(0, BaseWord0 + 1, $13F, $72);
         end;
@@ -1202,7 +1202,7 @@ var
           if QuitRequested <> 0 then
             Exit;
           ClearDevice;
-          if GraphicsColourFlag <> 0 then
+          if GraphicsColorFlag <> 0 then
             UImage.LoadAndShowImage(P16File, 0, 0)
           else
             UImage.LoadAndShowImage(P16File, $1E, 0);

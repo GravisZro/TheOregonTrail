@@ -203,18 +203,18 @@ void InitialiseGraphics()
 
   if ((ParamCount() > 0) &&
       ((ParamStr(1) == "cga") || (ParamStr(1) == "CGA")))
-    GraphicsColourFlag = 0;
+    GraphicsColorFlag = 0;
 
-  if ((GraphicsColourFlag == 0) ||
+  if ((GraphicsColorFlag == 0) ||
       (DetectGraphicsDriver() == -11))
   {
-    GraphicsColourFlag = 0;
+    GraphicsColorFlag = 0;
     Driver = 1;
     Mode = 1;
   }
   else
   {
-    GraphicsColourFlag = 1;
+    GraphicsColorFlag = 1;
     // The driver-detection callback is unused by the host backend.
     Driver = InstallUserDriver("VGA256", nullptr);
     Driver = 0;
@@ -234,7 +234,7 @@ void InitialiseGraphics()
 
   Code = UpcxInitialize(0);
 
-  if (GraphicsColourFlag != 0)
+  if (GraphicsColorFlag != 0)
   {
     ArchiveFileName = asset_file::Archive;
     ImageHandle = 8;
@@ -250,7 +250,7 @@ void InitialiseGraphics()
   Code = UpcxOpenArchive(ImageHandle);
   Code = UFontInitialize(ImageHandle);
 
-  if (GraphicsColourFlag != 0)
+  if (GraphicsColorFlag != 0)
   {
     Code = UpcxLoadPalette(ImageHandle, asset_file::Palette, &PaletteName);
     Code = UpcxApplyPalette(&PaletteName);

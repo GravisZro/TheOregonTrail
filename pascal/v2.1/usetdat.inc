@@ -162,7 +162,7 @@ var
   Byte1610: Byte absolute UInit.NextLandmark;
   Real1611: Real absolute UInit.Real1611;
   InputChar: Byte absolute UInit.InputChar;
-  GraphicsColourFlag: Byte absolute UInit.GraphicsColourFlag;
+  GraphicsColorFlag: Byte absolute UInit.GraphicsColorFlag;
   SaveName: string absolute UInit.SaveName;
   SaveState: TSaveState absolute UInit.Pad_17FC;
   Thresholds: array[0..14] of Real absolute UInit.EventThreshold;

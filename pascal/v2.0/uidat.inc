@@ -116,7 +116,7 @@ var
   SoundKey: Byte;
   Pad_1797: array[0..0] of Byte;
   FontHandle: Integer;
-  GraphicsColourFlag: Byte;
+  GraphicsColorFlag: Byte;
   Pad_179B: array[0..0] of Byte;
   ArchiveFileName: string;
   ImageHandle: Word;

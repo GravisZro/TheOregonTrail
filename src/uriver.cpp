@@ -347,7 +347,7 @@ void RiverCrossing()
     Pointer AnimImage;
     Word FillColor, LineColor;
     (void)SpareWord;
-    if (GraphicsColourFlag != 0)
+    if (GraphicsColorFlag != 0)
     {
       FillColor = 0x85;
       LineColor = 0xC7;

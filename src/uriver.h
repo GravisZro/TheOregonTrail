@@ -19,7 +19,7 @@ using uui::RiverVariation;
 using uui::QuitRequested;
 using uui::Money;
 using uui::MenuChoice;
-using uui::GraphicsColourFlag;
+using uui::GraphicsColorFlag;
 using uui::DrownedCount;
 using uui::CursorY;
 using uui::CursorX;

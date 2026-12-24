@@ -394,9 +394,9 @@ v2.1 added an explicit VGA override (see its README: `OREGON CGA` / `OREGON VGA`
 if ParamCount > 0 then
 begin
   if (ParamStr(1) = 'cga') or (ParamStr(1) = 'CGA') then
-    GraphicsColourFlag := 0
+    GraphicsColorFlag := 0
   else if (ParamStr(1) = 'vga') or (ParamStr(1) = 'VGA') then
-    GraphicsColourFlag := 1;
+    GraphicsColorFlag := 1;
 end;
 ```
 

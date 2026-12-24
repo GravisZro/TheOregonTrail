@@ -131,7 +131,7 @@ linked by unit name with no explicit library path. Runtime fixes include the
 main program `{$M 40000,0,45000}` directive (the original `0x9C40` stack and
 `e_maxalloc` request), canonical shared data storage in `uglobals.pas`
 (including full 4-byte pointers and explicit save-state/event-threshold overlay
-helpers), sharing `UUI.GraphicsColourFlag` with `UIMAGE` so CGA fallback uses
+helpers), sharing `UUI.GraphicsColorFlag` with `UIMAGE` so CGA fallback uses
 `LOGO.004`/`OTCGA.PCL`, preserving both ornament/banner crop rectangles in
 `UUI`, and replacing hardcoded Graph far-call inline bytes in `UUI`/`UARRIVAL`
 with relocatable `FillPoly` calls (the inline polygon points had been

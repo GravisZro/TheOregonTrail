@@ -861,7 +861,7 @@ void HandleDalles()
       if (Y < 0x26)
       {
         Count = static_cast<Integer>(Round((0x26 - Y) * 0.5));
-        if (GraphicsColourFlag != 0)
+        if (GraphicsColorFlag != 0)
           Y = Y + 1;
         for (I = Count; I >= 1; --I)
           uimage::DrawImage(FloatImage, AnimRectsTail[Count], X, Y);
@@ -1302,7 +1302,7 @@ void HandleDalles()
     }
   };
 
-  if (GraphicsColourFlag != 0)
+  if (GraphicsColorFlag != 0)
   {
     FillColor = 0x85;
     LineColor = 0xC7;

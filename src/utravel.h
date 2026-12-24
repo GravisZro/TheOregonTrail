@@ -28,7 +28,7 @@ using uui::MilesSinceLandmark;
 using uui::MenuChoice;
 using uui::MapShownFlag;
 using uui::Health;
-using uui::GraphicsColourFlag;
+using uui::GraphicsColorFlag;
 using uui::FirstMenuFlag;
 using uui::EventThreshold;
 using uui::DistanceToNext;

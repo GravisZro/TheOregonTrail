@@ -229,7 +229,7 @@ inline TTombstone Tombstones[2];
   inline Word TextCursorY;
   inline Byte SoundKey;
   inline Integer FontHandle;
-  inline Byte GraphicsColourFlag;
+  inline Byte GraphicsColorFlag;
   inline Byte SickCount;
   inline Byte HealthAdj;
   inline Byte ClimateZone;

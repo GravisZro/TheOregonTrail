@@ -240,7 +240,7 @@ void TravelTheTrail()
           FileName = "P" + FileName + ".PCC";
           if (QuitRequested != 0)
             return;
-          if (GraphicsColourFlag != 0)
+          if (GraphicsColorFlag != 0)
             uimage::LoadAndShowImage(FileName, 0, 0);
           else
             uimage::LoadAndShowImage(FileName, 0x1E, 0);
@@ -412,7 +412,7 @@ void TravelTheTrail()
                   {
                     String<18> NumStr;
                     Word Color1, Color2;
-                    if (GraphicsColourFlag != 0)
+                    if (GraphicsColorFlag != 0)
                     {
                       Color1 = 0xC4;
                       Color2 = 0x6A;
@@ -438,7 +438,7 @@ void TravelTheTrail()
                         if (StatusColor != 2)
                         {
                           graph::SetFillStyle(1, Color1);
-                          if (GraphicsColourFlag == 0)
+                          if (GraphicsColorFlag == 0)
                             SetFillPattern(FillPatternData, Color1);
                           graph::Bar(0, BaseWord0 + 1, 0x13F, 0x72);
                         }
@@ -1538,7 +1538,7 @@ void TravelTheTrail()
                                                                             if (QuitRequested != 0)
                                                                               return;
                                                                             graph::ClearDevice();
-                                                                            if (GraphicsColourFlag != 0)
+                                                                            if (GraphicsColorFlag != 0)
                                                                               uimage::LoadAndShowImage(P16File, 0,
                                                                                                        0);
                                                                             else

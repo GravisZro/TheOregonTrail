@@ -1253,7 +1253,7 @@ var
   Pad: Word;
   FontResult, FillColor, LineColor: Word;
 begin
-  if GraphicsColourFlag <> 0 then
+  if GraphicsColorFlag <> 0 then
   begin
     FillColor := $6A;
     LineColor := $15;
@@ -1868,12 +1868,12 @@ begin
   SoundKey := $13;
   InputResult := 4;
   SoundFlag := 1;
-  GraphicsColourFlag := 1;
+  GraphicsColorFlag := 1;
   UImage.InitialiseGraphics;
   ClearDevice;
   LoadFont('BIT8X8.GFT');
   R := UFont.SetFontColors(3, 0);
-  if GraphicsColourFlag <> 0 then
+  if GraphicsColorFlag <> 0 then
   begin
     SetRGBPalette(0, 0, 0, 0);
     R := UPCX.DisplayImage('LOGO.256', 0, 0, 0);

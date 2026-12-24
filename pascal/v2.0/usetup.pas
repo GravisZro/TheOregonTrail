@@ -352,16 +352,16 @@ var
     SpaceFlag: Boolean;         { bp-1 }
     I: Word;                    { bp-4 }
     SavedY: Word;               { bp-6 }
-    FillColour: Word;           { bp-8 }
+    FillColor: Word;           { bp-8 }
   begin
     repeat
       SpaceFlag := False;
       UUI.ClearRegion(StoreX, 0, $13F, $C7);
-      if GraphicsColourFlag <> 0 then
-        FillColour := $28
+      if GraphicsColorFlag <> 0 then
+        FillColor := $28
       else
-        FillColour := 2;
-      SetFillStyle(1, FillColour);
+        FillColor := 2;
+      SetFillStyle(1, FillColor);
       Bar(StoreX, 0, $13F, 2);
       Bar(StoreX, $2B, $13F, $2D);
       Bar(StoreX, $62, $13F, $64);

@@ -1639,7 +1639,7 @@ void DrawTombstone(TTombstone Rec)
   Word FontResult, FillColor, LineColor;
   (void)Pad;
 
-  if (GraphicsColourFlag != 0)
+  if (GraphicsColorFlag != 0)
   {
     FillColor = 0x6A;
     LineColor = 0x15;
@@ -2317,13 +2317,13 @@ void InitializeProgram()
   SoundKey = 0x13;
   InputResult = 4;
   SoundFlag = 1;
-  GraphicsColourFlag = 1;
+  GraphicsColorFlag = 1;
   // UImage.InitialiseGraphics (the host backend owns the display)
   graph::ClearDevice();
   LoadFont("BIT8X8.GFT");
   R = SetFontColors(3, 0);
   (void)R;
-  if (GraphicsColourFlag != 0)
+  if (GraphicsColorFlag != 0)
   {
     // SetRGBPalette(0, 0, 0, 0);
     R = 0;

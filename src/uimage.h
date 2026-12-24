@@ -11,7 +11,7 @@ namespace uimage
 {
 using namespace pascal;
 using uui::ImageHandle;
-using uui::GraphicsColourFlag;
+using uui::GraphicsColorFlag;
 using uui::ArchiveFileName;
 
 // The Pascal TClipRect variant record is the shared TFrameRect type.
@@ -26,7 +26,7 @@ struct TPCXHeader
 };
 
 // --- Shared game state --------------------------------------------------
-// GraphicsColourFlag (DS:0x179A) is shared with UUI and declared there.
+// GraphicsColorFlag (DS:0x179A) is shared with UUI and declared there.
 
 // { 0x14C60:0x007D }
 void InitialiseGraphics();

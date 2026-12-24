@@ -42,7 +42,7 @@ type
   end;
 
 var
-  { GraphicsColourFlag (DS:0x179A) is shared with UUI and declared there. }
+  { GraphicsColorFlag (DS:0x179A) is shared with UUI and declared there. }
   ArchiveFileName: string absolute UInit.ArchiveFileName;
 
 
@@ -74,18 +74,18 @@ var
 begin
   if (ParamCount > 0) and
      ((ParamStr(1) = 'cga') or (ParamStr(1) = 'CGA')) then
-    GraphicsColourFlag := 0;
+    GraphicsColorFlag := 0;
 
-  if (GraphicsColourFlag = 0) or
+  if (GraphicsColorFlag = 0) or
      (DetectGraphicsDriver = -11) then
   begin
-    GraphicsColourFlag := 0;
+    GraphicsColorFlag := 0;
     Driver := 1;
     Mode := 1;
   end
   else
   begin
-    GraphicsColourFlag := 1;
+    GraphicsColorFlag := 1;
     Driver := InstallUserDriver('VGA256', @DetectGraphicsDriver);
     Driver := 0;
   end;
@@ -104,7 +104,7 @@ begin
 
   ImageErrorCode := UPCX.Initialize(0);
 
-  if GraphicsColourFlag <> 0 then
+  if GraphicsColorFlag <> 0 then
   begin
     ArchiveFileName := 'OTMCGA.PCL';
     ImageHandle := 8;
@@ -120,7 +120,7 @@ begin
   ImageErrorCode := UPCX.OpenArchive(ImageHandle);
   ImageErrorCode := UFont.Initialize(ImageHandle);
 
-  if GraphicsColourFlag <> 0 then
+  if GraphicsColorFlag <> 0 then
   begin
     ImageErrorCode := UPCX.LoadPalette(ImageHandle, 'PAL.256', @PaletteName);
     ImageErrorCode := UPCX.ApplyPalette(@PaletteName);

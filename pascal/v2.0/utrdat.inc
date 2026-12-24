@@ -212,7 +212,7 @@ var
   SongKey: Char absolute UInit.KeyResult;
   KeyChar: Char absolute UInit.KeyOne;
   KeyScan: Char absolute UInit.KeyTwo;
-  GraphicsColourFlag: Byte absolute UInit.GraphicsColourFlag;
+  GraphicsColorFlag: Byte absolute UInit.GraphicsColorFlag;
   LocationPrompt: string absolute UPCX.PcxChoicePrompt;
   PressSpacePrompt: string absolute UPCX.PcxPressSpace;
   CurrentArchiveName: string absolute UInit.ArchiveFileName;

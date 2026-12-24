@@ -20,7 +20,7 @@ using uui::MenuChoice;
 using uui::KeyResult;
 using uui::HighScores;
 using uui::Health;
-using uui::GraphicsColourFlag;
+using uui::GraphicsColorFlag;
 using uui::FortFlag;
 using uui::EventItem;
 using uui::EventFlag;

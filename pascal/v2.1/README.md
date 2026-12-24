@@ -53,7 +53,7 @@ As of 2026-12-20:
   check inside `if DosError = 0`; `UOPTIONS` passes `PascalText`'s X/Y in the
   original order and has `Exit` inside the `if IOResult > 0` block;
   `UTRAVEL`/`UARRIVAL`/`UOPTIONS` reset the word `DiskRetry` rather than a
-  local or `GraphicsColourFlag`; `SceneTable` is declared `array[1..17]` at
+  local or `GraphicsColorFlag`; `SceneTable` is declared `array[1..17]` at
   `0x0E`, so the 1-based lower bound folds the `-1` into the displacement and
   reproduces the original `[di+0x0C]` access without extra code. This removed
   the five `SceneTable` offset bytes. The remaining `UTRAVEL` byte was in the

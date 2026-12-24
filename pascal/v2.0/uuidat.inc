@@ -77,7 +77,7 @@ var
   TextCursorY: Word absolute UInit.TextCursorY;
   SoundKey: Byte absolute UInit.SoundKey;
   FontHandle: Integer absolute UInit.FontHandle;
-  GraphicsColourFlag: Byte absolute UInit.GraphicsColourFlag;
+  GraphicsColorFlag: Byte absolute UInit.GraphicsColorFlag;
   SickCount: Byte absolute UInit.SickCount;
   HealthAdj: Byte absolute UInit.HealthAdj;
   ClimateZone: Byte absolute UInit.ClimateZone;

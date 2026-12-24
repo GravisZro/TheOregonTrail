@@ -160,7 +160,7 @@ var
   TextCursorY: Word absolute UInit.TextCursorY;
   SoundKey: Byte absolute UInit.InputChar;
   FontHandle: Integer absolute UInit.FontHandle;
-  GraphicsColourFlag: Byte absolute UInit.GraphicsColourFlag;
+  GraphicsColorFlag: Byte absolute UInit.GraphicsColorFlag;
   DiskRetry: Integer absolute UInit.DiskRetry;
   SickCount: Byte absolute UInit.IllnessCount;
   HealthAdj: Byte absolute UInit.TrailDelay;

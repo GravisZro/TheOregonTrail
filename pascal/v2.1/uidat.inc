@@ -118,6 +118,6 @@ var
   FontHandle: array[0..1] of Byte;
   DiskRetry: array[0..0] of Byte;
   Pad_1A0F: array[0..0] of Byte;
-  GraphicsColourFlag: array[0..1] of Byte;
+  GraphicsColorFlag: array[0..1] of Byte;
   ArchiveFileName: array[0..255] of Byte;
   ImageHandle: array[0..1] of Byte;

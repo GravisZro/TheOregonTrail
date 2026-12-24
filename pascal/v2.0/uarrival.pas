@@ -715,7 +715,7 @@ var
         if Y < $26 then
         begin
           Count := Round(($26 - Y) * 0.5);
-          if GraphicsColourFlag <> 0 then
+          if GraphicsColorFlag <> 0 then
             Y := Y + 1;
           for I := Count downto 1 do
             UImage.DrawImage(FloatImage, AnimRectsTail[Count], X, Y);
@@ -1164,7 +1164,7 @@ var
   end;
 
 begin
-  if GraphicsColourFlag <> 0 then
+  if GraphicsColorFlag <> 0 then
   begin
     FillColor := $85;
     LineColor := $C7;

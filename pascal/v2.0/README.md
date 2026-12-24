@@ -78,7 +78,7 @@ The game logic is in the `.pas` files:
 | `usetup.pas` | `0x0d080` | New-game setup, occupations, names, month, Matt’s General Store. |
 | `uoptions.pas` | `0x0f340` | Management options, erase dialogs, joystick toggle/calibration. |
 | `uui.pas` | `0x10490` | Shared UI, text/input, PRNG, daily update, resource loss, save, high-score, and tombstone helpers. |
-| `uimage.pas` | `0x14c60` | Graphics bootstrap and image loading/display wrappers. Shares `UUI.GraphicsColourFlag` so CGA fallback uses `LOGO.004`/`OTCGA.PCL` consistently. |
+| `uimage.pas` | `0x14c60` | Graphics bootstrap and image loading/display wrappers. Shares `UUI.GraphicsColorFlag` so CGA fallback uses `LOGO.004`/`OTCGA.PCL` consistently. |
 | `build.bat` | build script | Builds `OREGON.EXE`; default uses prebuilt library `.TPU`/`.OBJ` artifacts, `/C` rebuilds with C libraries, `/ASM` rebuilds with byte-exact assembly libraries. |
 | `stub/uimage.pas` | build helper | Interface-only `UIMAGE` stub used for the two-pass `UUI`/`UIMAGE` bootstrap. It lives in a separate `stub` directory so it cannot be confused with the real `uimage.pas`; its interface must mirror the real unit exactly. |
 | `ufont.tpu`, `upcx.tpu`, `umem.tpu` | compiled library units | Prebuilt Turbo Pascal unit artifacts in the `pascal/v2.0/` root generated from the byte-exact assembly objects; used by the default build. |
