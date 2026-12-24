@@ -124,7 +124,10 @@ endif()
 
 function(ot_select_audio_backend)
     set(selected "")
-    if(NOT OT_AUDIO_BACKEND STREQUAL "auto")
+    if(ARGV0)
+        # A video backend can force its required audio backend.
+        set(selected "${ARGV0}")
+    elseif(NOT OT_AUDIO_BACKEND STREQUAL "auto")
         set(selected "${OT_AUDIO_BACKEND}")
     elseif(WIN32)
         # Keep the Windows 2000-compatible WinMM path by default; WASAPI and
@@ -223,6 +226,24 @@ function(ot_select_audio_backend)
     set(OT_AUDIO_SOURCE "${source}" PARENT_SCOPE)
 endfunction()
 
+# A video backend selects the matching input backend.  This keeps the
+# pairing explicit: GL -> GLFW, Core Graphics -> Core Graphics, X11 -> X11,
+# SDL2 -> SDL2.
+function(ot_input_source_for_video video out)
+    if(video STREQUAL "gl")
+        set(source "src/platform/input/glfw.cpp")
+    elseif(video STREQUAL "coregraphics")
+        set(source "src/platform/input/coregraphics.mm")
+    elseif(video STREQUAL "x11")
+        set(source "src/platform/input/x11.cpp")
+    elseif(video STREQUAL "sdl2")
+        set(source "src/platform/input/sdl2.cpp")
+    else()
+        message(FATAL_ERROR "Unknown video backend '${video}'")
+    endif()
+    set(${out} "${source}" PARENT_SCOPE)
+endfunction()
+
 # SDL2 platform backend.  SDL2 is optional: it is discovered when
 # available, but the executable is excluded from the default build and is
 # built only when explicitly requested.
@@ -235,10 +256,11 @@ if(NOT SDL2_FOUND)
     find_package(SDL2 QUIET)
 endif()
 if(SDL2_FOUND)
+    ot_input_source_for_video(sdl2 OT_INPUT_SOURCE)
     add_library(ot_sdl2 OBJECT
         src/platform/sdl2/platform.cpp
         src/platform/video/sdl2.cpp
-        src/platform/input/sdl2.cpp
+        ${OT_INPUT_SOURCE}
         src/platform/audio/sdl2.cpp
     )
     target_include_directories(ot_sdl2 PUBLIC
@@ -287,11 +309,12 @@ if(OT_BUILD_GL)
         find_package(PkgConfig QUIET)
 
         ot_select_audio_backend()
+        ot_input_source_for_video(gl OT_INPUT_SOURCE)
 
         add_library(ot_gl OBJECT
             src/platform/gl/platform.cpp
             src/platform/video/opengl.cpp
-            src/platform/input/glfw.cpp
+            ${OT_INPUT_SOURCE}
             src/platform/audio/opl_sound.cpp
             src/platform/audio/miniaudio_impl.c
         )
@@ -369,11 +392,12 @@ option(OT_BUILD_X11 "Build the native X11 platform backend" ON)
 find_package(X11 QUIET)
 if(OT_BUILD_X11 AND X11_FOUND)
     ot_select_audio_backend()
+    ot_input_source_for_video(x11 OT_INPUT_SOURCE)
 
     add_library(ot_x11 OBJECT
         src/platform/x11/platform.cpp
         src/platform/video/x11.cpp
-        src/platform/input/x11.cpp
+        ${OT_INPUT_SOURCE}
         src/platform/audio/opl_sound.cpp
         src/platform/audio/miniaudio_impl.c
     )
@@ -418,12 +442,18 @@ if(APPLE)
     option(OT_BUILD_COREGRAPHICS "Build the macOS Core Graphics backend" ON)
     if(OT_BUILD_COREGRAPHICS)
         find_package(Threads REQUIRED)
-        ot_select_audio_backend()
+        if(NOT OT_AUDIO_BACKEND STREQUAL "auto" AND
+           NOT OT_AUDIO_BACKEND STREQUAL "coreaudio")
+            message(WARNING
+                "Core Graphics requires Core Audio; the build will use Core Audio (OT_AUDIO_BACKEND=${OT_AUDIO_BACKEND} is ignored).")
+        endif()
+        ot_select_audio_backend(coreaudio)
+        ot_input_source_for_video(coregraphics OT_INPUT_SOURCE)
 
         add_library(ot_coregraphics OBJECT
             src/platform/macos/platform.cpp
             src/platform/video/coregraphics.mm
-            src/platform/input/coregraphics.mm
+            ${OT_INPUT_SOURCE}
             src/platform/audio/opl_sound.cpp
             src/platform/audio/miniaudio_impl.c
         )
