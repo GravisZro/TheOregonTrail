@@ -84,8 +84,8 @@ GLFW/OpenGL/ALSA and native Windows platform backends, built with CMake.  The or
     point.
   - `platform/audio/` — Linux audio backends (`alsa.cpp`, `pulseaudio.cpp`,
     `jack.cpp`) and the shared OPL sound implementation.
-  - `platform/win32/` — native Windows GDI graphics, user32 input, WinMM
-    audio and joystick support.
+  - `platform/win32/` — native Windows GDI graphics, user32 input and the
+    selected audio backend (WinMM by default).
 - `tests/` — `ufont_test.c` and `bgi_test.c`, which compile the original
   Pascal library C sources directly.
 - `tests/` — `ufont_test.c` and `bgi_test.c`, which compile the original
@@ -131,11 +131,16 @@ optional:
 - SDL2 (`pkg-config sdl2`) for `oregontrail_sdl2`; optional, discovered
   automatically, and not part of the default build.
 - GLFW (`glfw3`) and OpenGL for the Linux GL backend.
-- ALSA (`alsa`) as the default Linux audio backend, with PulseAudio
-  (`libpulse-simple`) and JACK (`jack`) as fallbacks.  The backend is
-  selected automatically at configure time.
-- Windows system libraries only (`user32`, `gdi32`, `winmm`) for the native
-  Windows backend; the backend targets the Windows 2000 API surface.
+- miniaudio is required at `miniaudio/miniaudio.h` (clone
+  `https://github.com/mackron/miniaudio.git` into `miniaudio/`; it is not
+  tracked in this repository).
+- Audio backend selection is automatic: ALSA, PulseAudio, JACK, OSS and
+  null on Linux; sndio/audio(4) on BSD; WASAPI/DSound/WinMM on Windows;
+  CoreAudio on macOS; AAudio/OpenSL on Android; WebAudio on Emscripten.
+  Override with `-DOT_AUDIO_BACKEND=<name>`.
+- Windows system libraries for the native Windows backend (`user32`,
+  `gdi32`, and the selected audio backend, WinMM by default); the backend
+  targets the Windows 2000 API surface.
   MinGW-w64 is supported for cross builds.
 
 Cross-build the Windows executable on Linux with:

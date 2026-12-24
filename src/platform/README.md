@@ -41,18 +41,35 @@ Audio is selected from `platform/audio/`:
 | File | Purpose |
 |---|---|
 | `opl_sound.cpp` | backend-neutral `OplSound` implementation over the OPL emulator |
-| `alsa.cpp` | ALSA PCM backend |
-| `pulseaudio.cpp` | PulseAudio simple-API backend |
-| `jack.cpp` | JACK backend |
+| `wasapi.c` | miniaudio WASAPI backend |
+| `dsound.c` | miniaudio DirectSound backend |
+| `winmm.c` | miniaudio WinMM backend |
+| `coreaudio.c` | miniaudio CoreAudio backend |
+| `sndio.c` | miniaudio sndio backend |
+| `audio4.c` | miniaudio audio(4) backend |
+| `oss.c` | miniaudio OSS backend |
+| `pulseaudio.c` | miniaudio PulseAudio backend |
+| `alsa.c` | miniaudio ALSA backend |
+| `jack.c` | miniaudio JACK backend |
+| `aaudio.c` | miniaudio AAudio backend |
+| `opensl.c` | miniaudio OpenSL backend |
+| `webaudio.c` | miniaudio WebAudio backend |
+| `custom.c` | miniaudio custom backend |
+| `null.c` | miniaudio null backend |
 
-CMake chooses ALSA by default, then PulseAudio, then JACK.  Override with
-`-DOT_AUDIO_BACKEND=alsa|pulseaudio|jack`.
+Each backend file compiles the miniaudio implementation with only that
+backend enabled.  CMake selects exactly one.  On Linux the order is ALSA,
+PulseAudio, JACK, OSS, then null; on BSD it prefers sndio/audio(4); on
+Windows WASAPI/DSound/WinMM; on macOS CoreAudio; on Android
+AAudio/OpenSL; on Emscripten WebAudio.  Override with
+`-DOT_AUDIO_BACKEND=<name>`.
 
 Dependencies:
 
 - OpenGL: shared system library (`OpenGL::GL`)
 - GLFW: shared system library (`glfw`)
-- the selected audio backend: `alsa`, `libpulse-simple`, or `jack`
+- miniaudio: required externally at `miniaudio/miniaudio.h` (the clone is
+  not tracked in this repository)
 
 CMake targets:
 
@@ -82,10 +99,12 @@ cmake --build build --target all_backends      # every available backend
 |---|---|
 | `platform.cpp` | `GetTickCount64`/`Sleep`, text-input no-op, threaded timer |
 | `render.cpp` | Win32 window, aspect-preserving resize, `WM_SIZE` redraw, `WM_KEYDOWN`/`WM_CHAR` input, GDI `StretchDIBits`, WinMM joystick |
-| `sound.cpp` | WinMM `waveOut` playback thread feeding the OPL emulator |
 | `main.cpp` | `WinMain` entry point |
 
-It links only Windows system DLLs: `user32`, `gdi32`, `winmm`.  The
+Audio comes from `platform/audio/` using the selected backend (WinMM by
+default for Windows 2000 compatibility; WASAPI/DSound can be selected with
+`-DOT_AUDIO_BACKEND`).  It links `user32`, `gdi32` and the selected audio
+libraries.  The
 graphics/input translation unit is compiled with `_WIN32_WINNT=0x0500`
 (Windows 2000) so only GDI/user32 APIs present on Windows 2000 are used.
 CMake sets `WIN32_EXECUTABLE` and, for MinGW, statically links the compiler

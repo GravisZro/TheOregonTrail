@@ -111,6 +111,75 @@ target_include_directories(ot_pascal_core PUBLIC
 )
 ot_enable_lto(ot_pascal_core)
 
+set(OT_AUDIO_BACKEND "auto" CACHE STRING
+    "Audio backend: auto or wasapi/dsound/winmm/coreaudio/sndio/audio4/oss/pulseaudio/alsa/jack/aaudio/opensl/webaudio/custom/null")
+set_property(CACHE OT_AUDIO_BACKEND PROPERTY STRINGS
+    auto wasapi dsound winmm coreaudio sndio audio4 oss pulseaudio alsa
+    jack aaudio opensl webaudio custom null)
+
+function(ot_select_audio_backend)
+    set(selected "")
+    if(NOT OT_AUDIO_BACKEND STREQUAL "auto")
+        set(selected "${OT_AUDIO_BACKEND}")
+    elseif(WIN32)
+        # Keep the Windows 2000-compatible WinMM path by default; WASAPI and
+        # DirectSound are available with -DOT_AUDIO_BACKEND=wasapi/dsound.
+        set(selected winmm)
+    elseif(APPLE)
+        set(selected coreaudio)
+    elseif(ANDROID)
+        set(selected aaudio)
+    elseif(EMSCRIPTEN)
+        set(selected webaudio)
+    elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        find_library(OT_ALSA_LIBRARY asound)
+        if(OT_ALSA_LIBRARY)
+            set(selected alsa)
+        else()
+            find_library(OT_PULSE_LIBRARY pulse)
+            if(OT_PULSE_LIBRARY)
+                set(selected pulseaudio)
+            else()
+                find_library(OT_JACK_LIBRARY jack)
+                if(OT_JACK_LIBRARY)
+                    set(selected jack)
+                elseif(EXISTS "/dev/dsp")
+                    set(selected oss)
+                else()
+                    set(selected null)
+                endif()
+            endif()
+        endif()
+    elseif(CMAKE_SYSTEM_NAME MATCHES "BSD")
+        find_library(OT_SNDIO_LIBRARY sndio)
+        if(OT_SNDIO_LIBRARY)
+            set(selected sndio)
+        elseif(EXISTS "/dev/audio")
+            set(selected audio4)
+        elseif(EXISTS "/dev/dsp")
+            set(selected oss)
+        else()
+            set(selected null)
+        endif()
+    else()
+        set(selected null)
+    endif()
+
+    if(NOT EXISTS "${CMAKE_SOURCE_DIR}/miniaudio/miniaudio.h")
+        message(FATAL_ERROR
+            "miniaudio is required for audio; clone it into ${CMAKE_SOURCE_DIR}/miniaudio")
+    endif()
+
+    set(source "src/platform/audio/${selected}.c")
+    if(NOT EXISTS "${CMAKE_SOURCE_DIR}/${source}")
+        message(FATAL_ERROR "Unknown audio backend '${selected}'")
+    endif()
+
+    message(STATUS "Audio backend: ${selected}")
+    set(OT_AUDIO_SELECTED "${selected}" PARENT_SCOPE)
+    set(OT_AUDIO_SOURCE "${source}" PARENT_SCOPE)
+endfunction()
+
 if(NOT WIN32)
 
 # SDL2 platform backend.  SDL2 is optional: it is discovered when
@@ -164,60 +233,30 @@ if(OT_BUILD_GL)
     find_package(Threads REQUIRED)
     find_package(PkgConfig REQUIRED)
 
-    set(OT_AUDIO_BACKEND "auto" CACHE STRING
-        "Linux audio backend: auto, alsa, pulseaudio, jack")
-    set_property(CACHE OT_AUDIO_BACKEND PROPERTY STRINGS
-        auto alsa pulseaudio jack)
-
-    set(OT_AUDIO_SELECTED "")
-    if(OT_AUDIO_BACKEND STREQUAL "auto")
-        pkg_check_modules(OT_ALSA QUIET alsa)
-        if(OT_ALSA_FOUND)
-            set(OT_AUDIO_SELECTED alsa)
-        else()
-            pkg_check_modules(OT_PULSE QUIET libpulse-simple)
-            if(OT_PULSE_FOUND)
-                set(OT_AUDIO_SELECTED pulseaudio)
-            else()
-                pkg_check_modules(OT_JACK QUIET jack)
-                if(OT_JACK_FOUND)
-                    set(OT_AUDIO_SELECTED jack)
-                endif()
-            endif()
-        endif()
-    else()
-        set(OT_AUDIO_SELECTED "${OT_AUDIO_BACKEND}")
-    endif()
-
-    if(OT_AUDIO_SELECTED STREQUAL "alsa")
-        pkg_check_modules(OT_AUDIO REQUIRED alsa)
-    elseif(OT_AUDIO_SELECTED STREQUAL "pulseaudio")
-        pkg_check_modules(OT_AUDIO REQUIRED libpulse-simple)
-    elseif(OT_AUDIO_SELECTED STREQUAL "jack")
-        pkg_check_modules(OT_AUDIO REQUIRED jack)
-    else()
-        message(FATAL_ERROR
-            "No Linux audio backend available; tried ALSA, PulseAudio and JACK")
-    endif()
-    message(STATUS "Linux audio backend: ${OT_AUDIO_SELECTED}")
+    ot_select_audio_backend()
 
     add_library(ot_pascal_gl OBJECT
         src/platform/gl/platform.cpp
         src/platform/gl/render.cpp
         src/platform/audio/opl_sound.cpp
-        src/platform/audio/${OT_AUDIO_SELECTED}.cpp
+        ${OT_AUDIO_SOURCE}
     )
+    if(WIN32 AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+        # MinGW's LTO intermediate for the miniaudio amalgamation is very
+        # large; keep it out of LTO on Windows.
+        set_source_files_properties(${OT_AUDIO_SOURCE}
+            PROPERTIES COMPILE_OPTIONS "-fno-lto")
+    endif()
     target_include_directories(ot_pascal_gl PUBLIC
         src
         src/lib
         src/lib/opl3
         src/platform/gl
         src/platform/audio
-        ${OT_AUDIO_INCLUDE_DIRS}
+        ${CMAKE_CURRENT_SOURCE_DIR}/miniaudio
     )
-    target_link_libraries(ot_pascal_gl PUBLIC OpenGL::GL glfw ${OT_AUDIO_LIBRARIES} Threads::Threads)
-    target_link_directories(ot_pascal_gl PUBLIC ${OT_AUDIO_LIBRARY_DIRS})
-    target_compile_options(ot_pascal_gl PUBLIC ${OT_AUDIO_CFLAGS_OTHER})
+    target_link_libraries(ot_pascal_gl PUBLIC
+        OpenGL::GL glfw Threads::Threads ${CMAKE_DL_LIBS} m)
     ot_enable_lto(ot_pascal_gl)
 
     add_executable(oregontrail src/platform/gl/main.cpp)
@@ -228,24 +267,40 @@ endif()
 
 else() # WIN32
 
-# Native Windows backend: GDI graphics, WinMM audio, user32 input.
+# Native Windows backend: GDI graphics, user32 input, selected audio backend.
 option(OT_BUILD_WIN32 "Build the native Windows platform backend" ON)
 if(OT_BUILD_WIN32)
+    ot_select_audio_backend()
+
     add_library(ot_pascal_win32 OBJECT
         src/platform/win32/platform.cpp
         src/platform/win32/render.cpp
-        src/platform/win32/sound.cpp
+        src/platform/audio/opl_sound.cpp
+        ${OT_AUDIO_SOURCE}
     )
+    if(WIN32 AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+        set_source_files_properties(${OT_AUDIO_SOURCE}
+            PROPERTIES COMPILE_OPTIONS "-fno-lto")
+    endif()
     target_include_directories(ot_pascal_win32 PUBLIC
         src
         src/lib
         src/lib/opl3
         src/platform/win32
+        src/platform/audio
+        ${CMAKE_SOURCE_DIR}/miniaudio
     )
     # Constrain the GDI/user32 declarations to the Windows 2000 API surface.
     set_source_files_properties(src/platform/win32/render.cpp
         PROPERTIES COMPILE_DEFINITIONS "_WIN32_WINNT=0x0500;WINVER=0x0500")
-    target_link_libraries(ot_pascal_win32 PUBLIC user32 gdi32 winmm)
+    target_link_libraries(ot_pascal_win32 PUBLIC user32 gdi32 m)
+    if(OT_AUDIO_SELECTED STREQUAL "winmm")
+        target_link_libraries(ot_pascal_win32 PUBLIC winmm)
+    elseif(OT_AUDIO_SELECTED STREQUAL "wasapi")
+        target_link_libraries(ot_pascal_win32 PUBLIC ole32 uuid avrt)
+    elseif(OT_AUDIO_SELECTED STREQUAL "dsound")
+        target_link_libraries(ot_pascal_win32 PUBLIC dsound ole32 uuid)
+    endif()
     ot_enable_lto(ot_pascal_win32)
 
     add_executable(oregontrail src/platform/win32/main.cpp)
