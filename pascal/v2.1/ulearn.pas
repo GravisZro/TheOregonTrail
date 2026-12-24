@@ -17,57 +17,57 @@ procedure LearnAboutTrail;
 var
   Spare1, Spare2: Word;
 begin
-  UUI.PascalText(LocGlobalsVar.ScreenMargin, BaseY + $12, IntroText);
+  UUI.PascalText(LocGlobalsVar.ScreenMargin, BaseY + 18, IntroText);
   UUI.WaitSpace;
   UUI.HideCursor;
   if QuitRequested <> 0 then
     Exit;
 
-  UUI.PascalText(LocGlobalsVar.ScreenMargin, BaseY + $1C, RiversText);
+  UUI.PascalText(LocGlobalsVar.ScreenMargin, BaseY + 28, RiversText);
   UUI.WaitSpace;
   UUI.HideCursor;
   if QuitRequested <> 0 then
     Exit;
 
-  UUI.PascalText(LocGlobalsVar.ScreenMargin, BaseY + $1C, SuppliesText);
+  UUI.PascalText(LocGlobalsVar.ScreenMargin, BaseY + 28, SuppliesText);
   UUI.WaitSpace;
   UUI.HideCursor;
   if QuitRequested <> 0 then
     Exit;
 
-  UUI.PascalText(LocGlobalsVar.ScreenMargin, BaseY + $1C, DallesText);
+  UUI.PascalText(LocGlobalsVar.ScreenMargin, BaseY + 28, DallesText);
   UUI.WaitSpace;
   UUI.HideCursor;
   if QuitRequested <> 0 then
     Exit;
 
-  UUI.PascalText(LocGlobalsVar.ScreenMargin, BaseY + $12, SurvivalText);
+  UUI.PascalText(LocGlobalsVar.ScreenMargin, BaseY + 18, SurvivalText);
   UUI.WaitSpace;
   UUI.HideCursor;
   if QuitRequested <> 0 then
     Exit;
 
-  UUI.CenteredText(ControlSKey, $A0, BaseY + $1E);
-  UUI.PascalText(LocGlobalsVar.ScreenMargin, BaseY + $30, ControlSText);
+  UUI.CenteredText(ControlSKey, 160, BaseY + 30);
+  UUI.PascalText(LocGlobalsVar.ScreenMargin, BaseY + 48, ControlSText);
   UUI.WaitSpace;
   UUI.HideCursor;
   if QuitRequested <> 0 then
     Exit;
 
-  UUI.CenteredText(EscKey, $A0, BaseY + $1E);
-  UUI.PascalText(LocGlobalsVar.ScreenMargin, BaseY + $30, EscText);
+  UUI.CenteredText(EscKey, 160, BaseY + 30);
+  UUI.PascalText(LocGlobalsVar.ScreenMargin, BaseY + 48, EscText);
   UUI.WaitSpace;
   UUI.HideCursor;
   if QuitRequested <> 0 then
     Exit;
 
-  UUI.CenteredText(TeamHeader, $A0, $46);
-  UUI.CenteredText(TeamIntro, $A0, $50);
-  UUI.CenteredText(EdGratz, $A0, $64);
-  UUI.CenteredText(CharolynKapplinger, $A0, $70);
-  UUI.CenteredText(MarkPaquette, $A0, $7C);
-  UUI.CenteredText(LarryPhenow, $A0, $88);
-  UUI.CenteredText(JulieRedland, $A0, $94);
+  UUI.CenteredText(TeamHeader, 160, 70);
+  UUI.CenteredText(TeamIntro, 160, 80);
+  UUI.CenteredText(EdGratz, 160, 100);
+  UUI.CenteredText(CharolynKapplinger, 160, 112);
+  UUI.CenteredText(MarkPaquette, 160, 124);
+  UUI.CenteredText(LarryPhenow, 160, 136);
+  UUI.CenteredText(JulieRedland, 160, 148);
   UUI.WaitSpace;
   UUI.HideCursor;
 end;

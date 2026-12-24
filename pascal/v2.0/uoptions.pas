@@ -24,11 +24,11 @@ var
     Buf: string[127];  { reserved local: original frame is 0x80 }
   begin
     ClearDevice;
-    UUI.CenteredText(EraseTopTenListTitle, $A0, 0);
+    UUI.CenteredText(EraseTopTenListTitle, 160, 0);
     SetColor(1);
-    Line(0, $16, $13F, $16);
-    UUI.PascalText($10, $43, EraseTopTenText);
-    GotoXY($1B, $0F);
+    Line(0, 22, 319, 22);
+    UUI.PascalText(16, 67, EraseTopTenText);
+    GotoXY(27, 15);
     UUI.ReadLine(Answer);
     if QuitRequested <> 0 then Exit;
     if Answer = NoAnswer then Exit;
@@ -49,20 +49,20 @@ var
     TombBuf[2] := 0;
     TombBuf[3] := 0;
     TombBuf[14] := 0;
-    UUI.CenteredText(EraseTombstoneTitle, $A0, 0);
+    UUI.CenteredText(EraseTombstoneTitle, 160, 0);
     SetColor(1);
-    Line(0, $16, $13F, $16);
-    UUI.PascalText(LocGlobalsVar.ScreenMargin - 2, $30,
-      UUI.WrapText($140 - LocGlobalsVar.ScreenMargin * 2, TombstoneWarning));
+    Line(0, 22, 319, 22);
+    UUI.PascalText(LocGlobalsVar.ScreenMargin - 2, 48,
+      UUI.WrapText(320 - LocGlobalsVar.ScreenMargin * 2, TombstoneWarning));
     UUI.PascalText(CursorX, CursorY, DoYouWantThis);
-    GotoXY($1D, $10);
+    GotoXY(29, 16);
     UUI.ReadLine(Answer);
-    UUI.ClearRegion(0, $17, $13F, $C7);
+    UUI.ClearRegion(0, 23, 319, 199);
     if QuitRequested <> 0 then Exit;
     if Answer = YesAnswer then
     begin
       if QuitRequested <> 0 then Exit;
-      UUI.PascalText(LocGlobalsVar.ScreenMargin, $5A, RemovingTombstones);
+      UUI.PascalText(LocGlobalsVar.ScreenMargin, 90, RemovingTombstones);
       Assign(TombFile, TombFileName);
       repeat
         {$I-}
@@ -86,20 +86,20 @@ var
     Slot: Integer;
     GameRecords: TSaveArray;
   begin
-    UUI.CenteredText(EraseSavedGamesTitle, $A0, 0);
+    UUI.CenteredText(EraseSavedGamesTitle, 160, 0);
     SetColor(1);
-    Line(0, $16, $13F, $16);
+    Line(0, 22, 319, 22);
     UUI.ReadGameRecords(GameRecords);
     if GameRecords[0].Valid = 0 then
     begin
-      UUI.CenteredText(NoSavedGamesText, $A0, $5A);
+      UUI.CenteredText(NoSavedGamesText, 160, 90);
       UUI.WaitSpace;
       Exit;
     end;
-    UUI.PascalText(LocGlobalsVar.ScreenMargin - 10, $4B, EraseSavedMenu + LocGlobalsVar.Prompt);
-    GotoXY($19, $10);
+    UUI.PascalText(LocGlobalsVar.ScreenMargin - 10, 75, EraseSavedMenu + LocGlobalsVar.Prompt);
+    GotoXY(25, 16);
     UUI.ReadChoice(1, 1, EraseSavedChoices, Answer);
-    UUI.ClearRegion(0, $17, $13F, $C7);
+    UUI.ClearRegion(0, 23, 319, 199);
     if QuitRequested <> 0 then Exit;
     Choice := UUI.ParseChoice(Answer);
     case Choice of
@@ -112,18 +112,18 @@ var
               GameRecords[Index] := GameRecords[Index + 1];
           GameRecords[39] := EmptyGameRecord;
           ClearDevice;
-          UUI.PascalText(LocGlobalsVar.ScreenMargin, $5A, OneMomentText);
+          UUI.PascalText(LocGlobalsVar.ScreenMargin, 90, OneMomentText);
           UUI.WriteGameRecords(GameRecords);
         end;
       2:
         begin
-          UUI.PascalText(LocGlobalsVar.ScreenMargin - 4, $4F, EraseAllText);
-          GotoXY($16, $0C);
+          UUI.PascalText(LocGlobalsVar.ScreenMargin - 4, 79, EraseAllText);
+          GotoXY(22, 12);
           UUI.ReadLine(Answer);
           if QuitRequested <> 0 then Exit;
           ClearDevice;
           if Answer = SavedNoAnswer then Exit;
-          UUI.PascalText(LocGlobalsVar.ScreenMargin, $5A, RemovingSavedGames);
+          UUI.PascalText(LocGlobalsVar.ScreenMargin, 90, RemovingSavedGames);
           for Index := 0 to 39 do
             GameRecords[Index] := EmptyGameRecord;
           UUI.WriteGameRecords(GameRecords);
@@ -168,33 +168,33 @@ var
     Flag1: Byte;
     Flag2: Byte;
   begin
-    UUI.CenteredText(CalibrateTitle, $A0, 0);
+    UUI.CenteredText(CalibrateTitle, 160, 0);
     SetColor(1);
-    Line(0, $16, $13F, $16);
-    UUI.PascalText(LocGlobalsVar.ScreenMargin - 2, $35,
-      UUI.WrapText($140 - LocGlobalsVar.ScreenMargin * 2, CalibrateIntro));
+    Line(0, 22, 319, 22);
+    UUI.PascalText(LocGlobalsVar.ScreenMargin - 2, 53,
+      UUI.WrapText(320 - LocGlobalsVar.ScreenMargin * 2, CalibrateIntro));
     UUI.PascalText(CursorX, CursorY, DoYouWantCalibrate);
-    GotoXY($1D, $0B);
+    GotoXY(29, 11);
     UUI.ReadLine(Answer);
-    UUI.ClearRegion(0, $17, $13F, $C7);
+    UUI.ClearRegion(0, 23, 319, 199);
     if QuitRequested <> 0 then Exit;
     if Answer = CalNoAnswer then Exit;
     if not UUI.DetectJoystick then
     begin
-      UUI.CenteredText(CantDetectJoystick, $A0, $5A);
+      UUI.CenteredText(CantDetectJoystick, 160, 90);
       UUI.WaitSpace;
     end
     else
     begin
-      UUI.PascalText(LocGlobalsVar.ScreenMargin - 2, $30,
-        UUI.WrapText($140 - LocGlobalsVar.ScreenMargin * 2, CalibrateExplain1));
+      UUI.PascalText(LocGlobalsVar.ScreenMargin - 2, 48,
+        UUI.WrapText(320 - LocGlobalsVar.ScreenMargin * 2, CalibrateExplain1));
       UUI.PascalText(CursorX, CursorY + 9,
-        UUI.WrapText($140 - LocGlobalsVar.ScreenMargin * 2, CalibrateExplain2));
+        UUI.WrapText(320 - LocGlobalsVar.ScreenMargin * 2, CalibrateExplain2));
       UUI.WaitSpace;
       if QuitRequested <> 0 then Exit;
-      UUI.ClearRegion(0, $17, $13F, $C7);
+      UUI.ClearRegion(0, 23, 319, 199);
 
-      UUI.PascalText(LocGlobalsVar.ScreenMargin - 2, $30, PositionPrompt + LeftText);
+      UUI.PascalText(LocGlobalsVar.ScreenMargin - 2, 48, PositionPrompt + LeftText);
       CursorSave := TextX;
       UUI.WaitSpace;
       if QuitRequested <> 0 then Exit;
@@ -202,21 +202,21 @@ var
       JoyLeft := JoyX;
       UUI.PascalText(CursorSave, TextY, OkText);
 
-      UUI.PascalText(LocGlobalsVar.ScreenMargin - 2, $3C, PositionPrompt + RightText);
+      UUI.PascalText(LocGlobalsVar.ScreenMargin - 2, 60, PositionPrompt + RightText);
       UUI.WaitSpace;
       if QuitRequested <> 0 then Exit;
       UUI.GetJoystickPosition(1, JoyX, JoyY, Flag1, Flag2);
       JoyRight := JoyX;
       UUI.PascalText(CursorSave, TextY, OkText);
 
-      UUI.PascalText(LocGlobalsVar.ScreenMargin - 2, $48, PositionPrompt + UpText);
+      UUI.PascalText(LocGlobalsVar.ScreenMargin - 2, 72, PositionPrompt + UpText);
       UUI.WaitSpace;
       if QuitRequested <> 0 then Exit;
       UUI.GetJoystickPosition(1, JoyX, JoyY, Flag1, Flag2);
       JoyUp := JoyY;
       UUI.PascalText(CursorSave, TextY, OkText);
 
-      UUI.PascalText(LocGlobalsVar.ScreenMargin - 2, $54, PositionPrompt + DownText);
+      UUI.PascalText(LocGlobalsVar.ScreenMargin - 2, 84, PositionPrompt + DownText);
       UUI.WaitSpace;
       if QuitRequested <> 0 then Exit;
       UUI.GetJoystickPosition(1, JoyX, JoyY, Flag1, Flag2);
@@ -224,8 +224,8 @@ var
       UUI.PascalText(CursorSave, TextY, OkText);
 
       SaveJoystickCalibration;
-      UUI.ClearRegion(0, $17, $13F, $C7);
-      UUI.CenteredText(JoystickReady, $A0, $5A);
+      UUI.ClearRegion(0, 23, 319, 199);
+      UUI.CenteredText(JoystickReady, 160, 90);
       UUI.WaitSpace;
     end;
   end;
@@ -249,8 +249,8 @@ var
       State1 := OnText;
       State2 := UseText;
     end;
-    UUI.ClearRegion(0, $17, $13F, $C7);
-    UUI.PascalText($0A, $4B,
+    UUI.ClearRegion(0, 23, 319, 199);
+    UUI.PascalText(10, 75,
       JoystickNow + State1 + ComputerWill + State2 + InputFrom +
       JoystickDuring + FloatingGames);
     UUI.WaitSpace;
@@ -259,18 +259,18 @@ var
 begin
   repeat
     ClearDevice;
-    UUI.CenteredText(OregonTrailTitle, $A0, 0);
-    UUI.CenteredText(VersionText, $A0, $0A);
+    UUI.CenteredText(OregonTrailTitle, 160, 0);
+    UUI.CenteredText(VersionText, 160, 10);
     SetColor(1);
-    Line(0, $16, $13F, $16);
-    UUI.CenteredText(ManagementTitle, $A0, $1B);
-    UUI.PascalText(LocGlobalsVar.ScreenMargin - 10, $35, ManagementMenu);
+    Line(0, 22, 319, 22);
+    UUI.CenteredText(ManagementTitle, 160, 27);
+    UUI.PascalText(LocGlobalsVar.ScreenMargin - 10, 53, ManagementMenu);
     if JoystickEnabled then
       UUI.PascalText(TextX, TextY, OnWord)
     else
       UUI.PascalText(TextX, TextY, OffWord);
     UUI.PascalText(LocGlobalsVar.ScreenMargin - 10, CursorY, ManagementFooter + LocGlobalsVar.Prompt);
-    GotoXY($19, $14);
+    GotoXY(25, 20);
     UUI.ReadChoice(1, 1, ManagementChoices, Answer);
     ClearDevice;
     if QuitRequested <> 0 then Exit;

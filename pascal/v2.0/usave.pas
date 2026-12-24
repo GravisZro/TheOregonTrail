@@ -49,10 +49,10 @@ var
 begin
   QuitRequested := 0;
   ClearDevice;
-  UUI.CenteredText(LeavingTitle, $A0, 0);
-  UUI.InitScreen($14, LocGlobalsVar.HeaderTop);
-  UUI.PascalText($0E, $60, SaveQuestion);
-  GotoXY($22, $0D);
+  UUI.CenteredText(LeavingTitle, 160, 0);
+  UUI.InitScreen(20, LocGlobalsVar.HeaderTop);
+  UUI.PascalText(14, 96, SaveQuestion);
+  GotoXY(34, 13);
   UUI.ReadLine(Answer);
   if QuitRequested <> 0 then
     Exit;
@@ -74,8 +74,8 @@ begin
   if Slot = -1 then
   begin
     UUI.HideCursor;
-    UUI.PascalText(LocGlobalsVar.ScreenMargin - 4, $43, NoSpaceWarning);
-    GotoXY($0B, $0F);
+    UUI.PascalText(LocGlobalsVar.ScreenMargin - 4, 67, NoSpaceWarning);
+    GotoXY(11, 15);
     UUI.ReadLine(Answer);
     if QuitRequested <> 0 then
       Exit;
@@ -97,8 +97,8 @@ begin
     Exit;
 
   ClearDevice;
-  UUI.InitScreen($14, LocGlobalsVar.HeaderTop);
-  UUI.CenteredText(GameSaved, $A0, $5A);
+  UUI.InitScreen(20, LocGlobalsVar.HeaderTop);
+  UUI.CenteredText(GameSaved, 160, 90);
   UUI.WaitSpace;
 end;
 

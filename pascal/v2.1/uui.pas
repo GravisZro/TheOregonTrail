@@ -749,11 +749,11 @@ begin
   B := 0;
   if Channel = 1 then
   begin
-    M1 := 1; M2 := 2; X1 := $10; X2 := $20;
+    M1 := 1; M2 := 2; X1 := 16; X2 := 32;
   end
   else
   begin
-    M1 := 4; M2 := 8; X1 := $40; X2 := $80;
+    M1 := 4; M2 := 8; X1 := 64; X2 := 128;
   end;
   Port[$201] := 0;
   for I := 1 to 200 do
@@ -788,24 +788,24 @@ var
   Tmp: string;
   S: string;
 begin
-  DrawResultPanel($2E, $50, $112, $85);
+  DrawResultPanel(46, 80, 274, 133);
   case ErrorCode of
     DosErrorAccessDenied:
-      PascalText($3A, $5A, '   File access denied.');
+      PascalText(58, 90, '   File access denied.');
     DosErrorWriteProtect:
-      PascalText($3A, $5A, '   Please remove write\protection from the disk.');
+      PascalText(58, 90, '   Please remove write\protection from the disk.');
     DosErrorNotReady:
-      PascalText($3A, $5A, ' Please insert the disk.');
+      PascalText(58, 90, ' Please insert the disk.');
     DosErrorUnableToAccess:
-      PascalText($3A, $5A, '  Unable to access file.');
+      PascalText(58, 90, '  Unable to access file.');
   else
     begin
       Str(ErrorCode, Tmp);
       S := '    Disk error: ' + Tmp;
-      PascalText($3A, $5A, S);
+      PascalText(58, 90, S);
     end;
   end;
-  PascalText($3A, $78, 'Press any key to continue.');
+  PascalText(58, 120, 'Press any key to continue.');
   Ch := ReadKey;
   if Ch = #27 then
     Halt(0);
@@ -864,8 +864,8 @@ begin
   GetMem(Img, Size);
   GetImage(1, 190, 318, 199, Img^);
   ClearRegion(1, 190, 318, 198);
-  GotoXY(1, $19);
-  PascalTextXY($37, $BF, PressSpace);
+  GotoXY(1, 25);
+  PascalTextXY(55, 191, PressSpace);
   ReadChoice(0, 0, ' ' + #13, S);
   Graph.PutImage(1, 190, Img^, 0);
   FreeMem(Img, Size);
@@ -1041,7 +1041,7 @@ begin
   end;
   Line(X1 + 4, Y1 + 1, X1 + 4, Y2 - 1);
   Line(X2 - 4, Y1 + 1, X2 - 4, Y2 - 1);
-  CursorX := X1 + $D;
+  CursorX := X1 + 13;
   CursorY := Y1 + 7;
 end;
 
@@ -1058,7 +1058,7 @@ end;
 
 procedure InitScreen(A, B: Word);
 begin
-  TextTop := A + $13;
+  TextTop := A + 19;
   TextBottom := B;
   UImage.DrawImage(BannerImage, DrawRectRec, 8, A);
   UImage.DrawImage(BannerImage, DrawRectRec, 8, B);
@@ -1066,7 +1066,7 @@ end;
 
 procedure HideCursor;
 begin
-  ClearRegion(0, TextTop, $13F, TextBottom);
+  ClearRegion(0, TextTop, 319, TextBottom);
 end;
 
 procedure DrawResultPanel(X1, Y1, X2, Y2: Word);
@@ -1171,9 +1171,9 @@ begin
   Name[0] := #0;
   MoreFiles := False;
   ClearDevice;
-  CenteredText(Prefix + 'Saved Games', $A0, 0);
+  CenteredText(Prefix + 'Saved Games', 160, 0);
   SetColor(1);
-  Line(0, $11, $13F, $11);
+  Line(0, 17, 319, 17);
   SetColor(15);
   CursorX := 8;
   repeat
@@ -1182,7 +1182,7 @@ begin
     if UMem.DosError > 0 then
       Exit;
     repeat
-      ClearRegion(0, $18, $13F, $C7);
+      ClearRegion(0, 24, 319, 199);
       Count := 0;
       while (Count < $24) and (UMem.DosError = 0) do
       begin
@@ -1198,8 +1198,8 @@ begin
       begin
         if I mod 12 = 1 then
         begin
-          CursorY := $18;
-          CursorX := (I div 12) * $70;
+          CursorY := 24;
+          CursorX := (I div 12) * 112;
         end;
         Str(I: 2, Entry);
         Entry := Entry + '. ' + Copy(Names[I], 1, Pos('.', Names[I]) - 1);
@@ -1213,7 +1213,7 @@ begin
         MinLen := 0;
       end;
       Prompt := Prompt + ': ';
-      PascalText(8, $B4, Prompt);
+      PascalText(8, 180, Prompt);
       if Count > 9 then
       begin
         Choices := '0-9';
@@ -1369,7 +1369,7 @@ begin
   end;
   Line2 := '';
   Line3 := '';
-  Line1 := WrapText($8C, Rec.Epitaph);
+  Line1 := WrapText(140, Rec.Epitaph);
   P := Pos('\', Line1);
   if P > 0 then
   begin
@@ -1389,9 +1389,9 @@ begin
   end;
   ClearDevice;
   SetFillStyle(1, FillColor);
-  Bar(0, $62, $13F, $BD);
+  Bar(0, 98, 319, 189);
   SetFillStyle(1, 15);
-  Bar($64, $64, $118, $A5);
+  Bar(100, 100, 280, 165);
   SetFillStyle(1, LineColor);
   SetColor(LineColor);
   PieSlice($B8, $64, $5A, $B4, $5A);
@@ -1399,13 +1399,13 @@ begin
   SetFillStyle(1, 15);
   SetColor(15);
   PieSlice($BE, $64, 0, $B4, $5A);
-  Line($64, $64, $64, $A5);
+  Line(100, 100, 100, 165);
   FontResult := UFont.SetFontColors(0, 3);
-  CenteredText('Here lies', $BC, $46);
-  CenteredText(Rec.Name, $BC, $51);
-  CenteredText(Line1, $BC, $69);
-  CenteredText(Line2, $BC, $72);
-  CenteredText(Line3, $BC, $7B);
+  CenteredText('Here lies', 188, 70);
+  CenteredText(Rec.Name, 188, 81);
+  CenteredText(Line1, 188, 105);
+  CenteredText(Line2, 188, 114);
+  CenteredText(Line3, 188, 123);
   FontResult := UFont.SetFontColors(3, 0);
 end;
 
@@ -1416,8 +1416,8 @@ var
   Score: Integer;
   Y: Word;
 begin
-  CenteredText(Title, $A0, 8);
-  PascalText(0, $1F, '  Name            Points    Rating\\');
+  CenteredText(Title, 160, 8);
+  PascalText(0, 31, '  Name            Points    Rating\\');
   Y := CursorY - Count - 1;
   CursorY := Y;
   for I := 1 to 10 do
@@ -1438,7 +1438,7 @@ begin
       $1770..$7530:
         Answer := Answer + '   Trail guide';
     end;
-    PascalText($90, CursorY, Answer);
+    PascalText(144, CursorY, Answer);
   end;
 end;
 
@@ -1446,7 +1446,7 @@ procedure DrawMainMenu;
 begin
   ClearDevice;
   UImage.DrawImage(BannerImage, BannerRectRec, 8, 0);
-  InitScreen($1E, $A5);
+  InitScreen(30, 165);
 end;
 
 function GetDateString: TStr18;
@@ -1674,15 +1674,15 @@ var
   S: string;
   Size: Word;
 begin
-  Size := ImageSize(1, $BE, $13E, $C6);
+  Size := ImageSize(1, 190, 318, 198);
   GetMem(Img, Size);
-  GetImage(1, $BE, $13E, $C6, Img^);
-  ClearRegion(1, $BE, $13E, $C6);
-  GotoXY(1, $19);
-  PascalTextXY($37, $C0, PressSpace);
+  GetImage(1, 190, 318, 198, Img^);
+  ClearRegion(1, 190, 318, 198);
+  GotoXY(1, 25);
+  PascalTextXY(55, 192, PressSpace);
   ReadChoice(0, 0, ' ' + #13, S);
   EnterFlag := Ord(S[1] = #13);
-  Graph.PutImage(1, $BE, Img^, 0);
+  Graph.PutImage(1, 190, Img^, 0);
   FreeMem(Img, Size);
 end;
 
@@ -1693,11 +1693,11 @@ var
   S: TStr8;
 begin
   LoadResourceRecord(R);
-  CenteredText('Your Supplies', $A0, 10);
-  PascalText($5A, $1E, 'oxen             ');
+  CenteredText('Your Supplies', 160, 10);
+  PascalText(90, 30, 'oxen             ');
   X := SaveX - 4;
   Y := SaveY;
-  ClearRegion(X, Y, $13F, Y + $41);
+  ClearRegion(X, Y, 319, Y + 65);
   for I := 1 to 6 do
     PascalText(CursorX, CursorY, ResourceNames[I]);
   if MoneyFlag <> 0 then
@@ -1718,9 +1718,9 @@ var
   W: Integer;
 begin
   W := StringWidth(S) + $1E;
-  DrawResultPanel(160 - Trunc(W / 2), Offset + $47,
-    160 + Trunc(W / 2), Offset + $5A);
-  CenteredText(S, $A0, CursorY);
+  DrawResultPanel(160 - Trunc(W / 2), Offset + 71,
+    160 + Trunc(W / 2), Offset + 90);
+  CenteredText(S, 160, CursorY);
 end;
 
 procedure SelectRandomPerson(var Index: Byte);
@@ -1912,12 +1912,12 @@ begin
     Header.YMax - Header.YMin + 1);
   ErrorCode := UPCX.DecodeImageEx(FileName, ImageData);
   SetFillStyle(1, $F);
-  Bar(0, 0, $13F, $C7);
+  Bar(0, 0, 319, 199);
   X := 0;
   while X <= $140 do
   begin
     if X > $13F then
-      X := $13F;
+      X := 319;
     Y := 0;
     while Y < (Header.YMax - Header.YMin - 1) do
     begin
@@ -2049,8 +2049,8 @@ begin
     Path := UMem.ResolveFilePath('OTMCGA.PCL', '');
     while Length(Path) = 0 do
     begin
-      DrawResultPanel($2E, $50, $112, $8F);
-      PascalText($3A, $5A,
+      DrawResultPanel(46, 80, 274, 143);
+      PascalText(58, 90,
         ' Please insert The Oregon\      Trail Disk 2.\\\Press any key to continue.');
       Ch := ReadKey;
       RestorePalette;
@@ -2066,18 +2066,18 @@ begin
   Lic2 := '';
   Pad := 0;
   FilterString(LicenseArea.Text3, Lic2);
-  CenteredText(Lic2, $A0, $1E);
+  CenteredText(Lic2, 160, 30);
   Str(LicenseArea.Version1, S1);
   Str(LicenseArea.Version2, S2);
   VerText := 'Version ' + S1 + '.' + S2;
-  CenteredText(VerText, $A0, $29);
+  CenteredText(VerText, 160, 41);
   FilterString(LicenseArea.Text1, Lic3);
-  CenteredText(Lic3, $A0, $B4);
+  CenteredText(Lic3, 160, 180);
   if LicenseArea.LicenseFlag = 1 then
   begin
     FilterString(LicenseArea.Text2, Lic1);
-    CenteredText('This product is licensed to:', $A0, $96);
-    CenteredText(Lic1, $A0, $A2);
+    CenteredText('This product is licensed to:', 160, 150);
+    CenteredText(Lic1, 160, 162);
   end;
   SetTextAttr(3, 0);
 end;

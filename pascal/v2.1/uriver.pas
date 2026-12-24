@@ -110,8 +110,8 @@ begin
   if RiverDepth < 1.5 then
   begin
     UUI.HideCursor;
-    UUI.CenteredText(TooShallow, $A0, $5A);
-    UUI.CenteredText(ToFloatAcross, $A0, $63);
+    UUI.CenteredText(TooShallow, 160, 90);
+    UUI.CenteredText(ToFloatAcross, 160, 99);
     UUI.WaitSpace;
     Exit;
   end;
@@ -144,19 +144,19 @@ begin
   if RiverDepth < 2.5 then
   begin
     UUI.HideCursor;
-    UUI.PascalText(LocGlobalsVar.ScreenMargin, $50,
-      UUI.WrapText($C8, FerryClosed));
+    UUI.PascalText(LocGlobalsVar.ScreenMargin, 80,
+      UUI.WrapText(200, FerryClosed));
     UUI.WaitSpace;
     Exit;
   end;
 
   WaitDays := UUI.RandomInt(5) + 2;
   Str(WaitDays, Answer);
-  MessageText := UUI.WrapText($EB,
+  MessageText := UUI.WrapText(235,
     FerryOffer1 + Answer + FerryDays + FerryWilling);
   UUI.HideCursor;
-  UUI.PascalText(LocGlobalsVar.ScreenMargin + 8, $4C, MessageText);
-  GotoXY($0C, $0F);
+  UUI.PascalText(LocGlobalsVar.ScreenMargin + 8, 76, MessageText);
+  GotoXY(12, 15);
   UUI.ReadLine(Answer);
   if QuitRequested <> 0 then
     Exit;
@@ -166,8 +166,8 @@ begin
     if Money < 5.0 then
     begin
       UUI.HideCursor;
-      UUI.PascalText(LocGlobalsVar.ScreenMargin, $46,
-        UUI.WrapText($DC, FerryNoMoney));
+      UUI.PascalText(LocGlobalsVar.ScreenMargin, 70,
+        UUI.WrapText(220, FerryNoMoney));
       UUI.WaitSpace;
       Exit;
     end;
@@ -184,8 +184,8 @@ begin
   begin
     Delay(500);
     UUI.AddDay(0);
-    UUI.ClearRegion(0, 9, $13F, $13);
-    UUI.CenteredText(UUI.GetDateString, $A0, 9);
+    UUI.ClearRegion(0, 9, 319, 19);
+    UUI.CenteredText(UUI.GetDateString, 160, 9);
     WaitIndex := WaitIndex + 1;
   end;
 
@@ -219,21 +219,21 @@ var
 begin
   NeededClothes := UUI.RandomInt(2) + 2;
   Str(NeededClothes, Answer);
-  MessageText := UUI.WrapText($EB,
+  MessageText := UUI.WrapText(235,
     GuideOffer1 + Answer + GuideSets);
   UUI.HideCursor;
-  UUI.PascalText(LocGlobalsVar.ScreenMargin + 4, $4A, MessageText);
+  UUI.PascalText(LocGlobalsVar.ScreenMargin + 4, 74, MessageText);
 
   if ClothingCount < NeededClothes then
   begin
     UUI.PascalText(CursorX, CursorY,
-      UUI.WrapText($EB, GuideDontHave + Answer + GuideSetsEnd));
+      UUI.WrapText(235, GuideDontHave + Answer + GuideSetsEnd));
     UUI.WaitSpace;
     Exit;
   end;
 
   UUI.PascalText(CursorX, CursorY, GuideAccept);
-  GotoXY($0D, $11);
+  GotoXY(13, 17);
   UUI.ReadLine(Answer);
   if QuitRequested <> 0 then
     Exit;
@@ -248,8 +248,8 @@ begin
     MessageText := MessageText + FloatWagonText;
 
   UUI.HideCursor;
-  UUI.PascalText(LocGlobalsVar.ScreenMargin, $46,
-    UUI.WrapText($EB, MessageText));
+  UUI.PascalText(LocGlobalsVar.ScreenMargin, 70,
+    UUI.WrapText(235, MessageText));
   UUI.WaitSpace;
   if QuitRequested <> 0 then
     Exit;
@@ -263,11 +263,11 @@ end;
 { 0x04420:0x1090 -- wait/camp near the river for a day. }
 procedure WaitAtRiver;
 begin
-  UUI.CenteredText(CampNearRiver, $A0, $64);
+  UUI.CenteredText(CampNearRiver, 160, 100);
   UUI.WaitSpace;
   UUI.AddDay(0);
-  UUI.ClearRegion(0, 9, $13F, $11);
-  UUI.CenteredText(UUI.GetDateString, $A0, 9);
+  UUI.ClearRegion(0, 9, 319, 17);
+  UUI.CenteredText(UUI.GetDateString, 160, 9);
   UpdateRiverConditions;
 end;
 
@@ -275,22 +275,22 @@ end;
 procedure ShowRiverInformation;
 begin
   UUI.HideCursor;
-  UUI.PascalText(LocGlobalsVar.ScreenMargin, $50,
-    UUI.WrapText($E4, FordInfo));
+  UUI.PascalText(LocGlobalsVar.ScreenMargin, 80,
+    UUI.WrapText(228, FordInfo));
   UUI.WaitSpace;
   if QuitRequested <> 0 then
     Exit;
 
   UUI.HideCursor;
-  UUI.PascalText(LocGlobalsVar.ScreenMargin, $50,
-    UUI.WrapText($E4, CaulkInfo));
+  UUI.PascalText(LocGlobalsVar.ScreenMargin, 80,
+    UUI.WrapText(228, CaulkInfo));
   UUI.WaitSpace;
   if QuitRequested <> 0 then
     Exit;
 
   UUI.HideCursor;
-  UUI.PascalText(LocGlobalsVar.ScreenMargin, $4B,
-    UUI.WrapText($E4, FerryInfo));
+  UUI.PascalText(LocGlobalsVar.ScreenMargin, 75,
+    UUI.WrapText(228, FerryInfo));
   UUI.WaitSpace;
 end;
 
@@ -320,18 +320,18 @@ begin
   UImage.LoadImage(FloatImageFile, AnimImage);
   ClearDevice;
 
-  X1 := $50;
-  Y1 := $19;
-  X2 := $F0;
-  Y2 := $96;
+  X1 := 80;
+  Y1 := 25;
+  X2 := 240;
+  Y2 := 150;
   UUI.DrawRiverShape(X1, Y1, X2, Y2, 3);
   X2 := X2 - 5;
   Y2 := Y2 - 4;
   SetFillStyle(1, FillColor);
   Bar(X1 + 5, Y1 + 4, X2, Y2);
-  X1 := X2 - $68;
+  X1 := X2 - 104;
   Y1 := Y2;
-  Y2 := Y2 - $34;
+  Y2 := Y2 - 52;
   SetColor(LineColor);
   CurX := X1;
   CurY := Y2;
@@ -345,14 +345,14 @@ begin
 
   case CrossingMode of
     #0:
-      UImage.DrawImage(AnimImage, AnimRects[0], $7E,
-        $6E - AnimRects[0].D);
+      UImage.DrawImage(AnimImage, AnimRects[0], 126,
+        110 - AnimRects[0].D);
     #1:
-      UImage.DrawImage(AnimImage, AnimRects[1], $7E,
-        $6E - AnimRects[1].D);
+      UImage.DrawImage(AnimImage, AnimRects[1], 126,
+        110 - AnimRects[1].D);
     #2:
-      UImage.DrawImage(AnimImage, AnimRects[2], $7C,
-        $6E - AnimRects[2].D);
+      UImage.DrawImage(AnimImage, AnimRects[2], 124,
+        110 - AnimRects[2].D);
   end;
 
   Delay(1000);
@@ -373,8 +373,8 @@ begin
 
   if Length(LossText) = 0 then
   begin
-    X1 := $55;
-    Y1 := $1D;
+    X1 := 85;
+    Y1 := 29;
     X2 := X1;
     Y2 := Y1;
     SetColor(LineColor);
@@ -394,17 +394,17 @@ begin
     if (CrossingMode = #2) or (CrossingMode = #1) then
     begin
       SetFillStyle(1, FillColor);
-      Bar($5A, $23, $E6, $8C);
-      UImage.DrawImage(AnimImage, AnimRects[3], $7E,
-        $6E - AnimRects[3].D);
+      Bar(90, 35, 230, 140);
+      UImage.DrawImage(AnimImage, AnimRects[3], 126,
+        110 - AnimRects[3].D);
       UUI.LossAnimation;
     end
     else
     begin
-      X1 := $6E;
-      Y1 := $5F;
-      X2 := $C8;
-      Y2 := $78;
+      X1 := 110;
+      Y1 := 95;
+      X2 := 200;
+      Y2 := 120;
       for I := 0 to $16 do
       begin
         Y1 := Y1 - 1;
@@ -418,15 +418,15 @@ begin
 
   Delay($2BC);
 
-  MessageText := UUI.WrapText($C8, MessageText);
+  MessageText := UUI.WrapText(200, MessageText);
   LineCount := UUI.CountLines(MessageText) + 1;
   if Length(LossText) > 0 then
     LineCount := LineCount + UUI.CountLines(LossText);
-  UUI.DrawResultPanel($32, $43 - LineCount, $10E,
-    LineCount * 8 + $4E);
+  UUI.DrawResultPanel(50, 67 - LineCount, 270,
+    LineCount * 8 + 78);
   UUI.PascalText(CursorX, CursorY, MessageText);
   if Length(LossText) > 0 then
-    UUI.PascalText(CursorX + $18, CursorY, LossText);
+    UUI.PascalText(CursorX + 24, CursorY, LossText);
   UUI.WaitSpace;
   UUI.RestorePalette;
   UImage.FreeImage(AnimImage);
@@ -438,10 +438,10 @@ end;
 
 begin
   ClearDevice;
-  UUI.InitScreen($16, LocGlobalsVar.HeaderTop);
+  UUI.InitScreen(22, LocGlobalsVar.HeaderTop);
   UUI.CenteredText(
-    UUI.GetLocationName(Lo(CurrentLandmark)), $A0, 0);
-  UUI.CenteredText(UUI.GetDateString, $A0, 9);
+    UUI.GetLocationName(Lo(CurrentLandmark)), 160, 0);
+  UUI.CenteredText(UUI.GetDateString, 160, 9);
 
   case CurrentLandmark of
     1: Weather := 0;
@@ -457,8 +457,8 @@ begin
 
   MessageText := MustCross1 + WidthStr + FeetAcross +
     DepthStr + FeetDeep;
-  UUI.PascalText(LocGlobalsVar.ScreenMargin, $50,
-    UUI.WrapText($E4, MessageText));
+  UUI.PascalText(LocGlobalsVar.ScreenMargin, 80,
+    UUI.WrapText(228, MessageText));
   UUI.WaitSpace;
   if QuitRequested <> 0 then
     Exit;
@@ -471,7 +471,7 @@ begin
   while not CrossingDone do
   begin
     UUI.HideCursor;
-    UUI.PascalText(4, $2D,
+    UUI.PascalText(4, 45,
       'Weather: ' + UUI.WeatherName +
       '\River width: ' + WidthStr + ' feet\' +
       'River depth: ' + DepthStr + ' feet\');
@@ -488,8 +488,8 @@ begin
     UUI.PascalText(4, CursorY, Chr(ChoiceChar) + WaitOption);
     ChoiceChar := Succ(ChoiceChar);
     UUI.PascalText(4, CursorY, Chr(ChoiceChar) + InfoOption);
-    UUI.PascalText(4, $98, LocGlobalsVar.Prompt);
-    GotoXY($16, $14);
+    UUI.PascalText(4, 152, LocGlobalsVar.Prompt);
+    GotoXY(22, 20);
     UUI.ReadChoice(1, 1,
       ChoicePrefix + Chr(ChoiceChar), Answer);
     UUI.HideCursor;

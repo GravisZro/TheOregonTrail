@@ -128,16 +128,16 @@ const
 
 
 const
-  BaseWord0: Integer = $0046;
-  BaseWord2: Integer = $00D4;
-  BaseWord4: Integer = $001F;
+  BaseWord0: Integer = 70;
+  BaseWord2: Integer = 212;
+  BaseWord4: Integer = 31;
   FillPatternData: FillPatternType = ($AA,$AA,$AA,$AA,$AA,$AA,$AA,$AA);
   SceneTable: array[1..17] of TSceneEntry = (
-    (A:$0A;B:$00),(A:$0A;B:$00),(A:$08;B:$06),
-    (A:$09;B:$09),(A:$06;B:$07),(A:$0C;B:$12),(A:$0D;B:$13),
-    (A:$03;B:$0A),(A:$0A;B:$00),(A:$0E;B:$10),(A:$07;B:$08),
-    (A:$0A;B:$00),(A:$05;B:$08),(A:$0F;B:$12),(A:$04;B:$08),
-    (A:$10;B:$0B),(A:$0B;B:$0E));
+    (A:10;B:0),(A:10;B:0),(A:8;B:6),
+    (A:9;B:9),(A:6;B:7),(A:12;B:18),(A:13;B:19),
+    (A:3;B:10),(A:10;B:0),(A:14;B:16),(A:7;B:8),
+    (A:10;B:0),(A:5;B:8),(A:15;B:18),(A:4;B:8),
+    (A:16;B:11),(A:11;B:14));
   ShowSuppliesFlag: Byte = 1;
 var
   GameTick662: Byte absolute UUI.PanelDefaultOn;

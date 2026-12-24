@@ -57,9 +57,9 @@ begin
   SavedFlag := 0;
   QuitRequested := 0;
   ClearDevice;
-  UUI.CenteredText(LeavingTitle, $A0, 0);
-  UUI.InitScreen($14, LocGlobalsVar.HeaderTop);
-  UUI.PascalText($0E, $5C, SaveQuestion);
+  UUI.CenteredText(LeavingTitle, 160, 0);
+  UUI.InitScreen(20, LocGlobalsVar.HeaderTop);
+  UUI.PascalText(14, 92, SaveQuestion);
   UUI.ReadLine(Answer);
   if QuitRequested <> 0 then
     Exit;
@@ -69,7 +69,7 @@ begin
   if UMem.DiskFree(0) < $400 then
   begin
     UUI.HideCursor;
-    UUI.PascalText(LocGlobalsVar.ScreenMargin - 4, $43, NoSpaceWarning);
+    UUI.PascalText(LocGlobalsVar.ScreenMargin - 4, 67, NoSpaceWarning);
     UUI.WaitSpace;
     Exit;
   end;
@@ -78,7 +78,7 @@ begin
     repeat
       NamePromptActive := 1;
       UUI.HideCursor;
-      UUI.PascalText($0E, $5C, NamePrompt);
+      UUI.PascalText(14, 92, NamePrompt);
       UUI.ReadInput(1, 8, ValidNameChars, GameName);
       if QuitRequested <> 0 then
         Exit;
@@ -88,8 +88,8 @@ begin
       begin
         Answer := ReplacePrefix + GameName + ReplaceSuffix;
         { The image really does use these coordinates here (0x0E, 0x78). }
-        GotoXY($0E, $78);
-        UUI.PascalText($0E, $78, Answer);
+        GotoXY(14, 120);
+        UUI.PascalText(14, 120, Answer);
         UUI.ReadLine(Answer);
         if QuitRequested <> 0 then
           Exit;
@@ -110,11 +110,11 @@ begin
     {$I+}
     UUI.HideCursor;
     if Total > 0 then
-      UUI.CenteredText(WriteError, $A0, $5A)
+      UUI.CenteredText(WriteError, 160, 90)
     else
     begin
       SavedFlag := 1;
-      UUI.CenteredText(GameSaved, $A0, $5A);
+      UUI.CenteredText(GameSaved, 160, 90);
     end;
     UUI.WaitSpace;
   until SavedFlag <> 0;

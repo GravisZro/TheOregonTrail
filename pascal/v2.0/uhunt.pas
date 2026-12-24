@@ -127,13 +127,13 @@ var
 { 0x06060:0x03BF -- draw the hunting instructions/help screen. }
   procedure ShowHuntingInstructions;
   begin
-    UUI.CenteredText('Hunting Instructions', $A0, 9);
-    UUI.PascalText($14, $21, 'Enter Key\\\\\\\\\\\\\Space Bar');
-    UUI.PascalText($78, $21,
+    UUI.CenteredText('Hunting Instructions', 160, 9);
+    UUI.PascalText(20, 33, 'Enter Key\\\\\\\\\\\\\Space Bar');
+    UUI.PascalText(120, 33,
       'To start or stop walking\\\To point the rifle\(nov' +
       'ice hunters)\\\\To point the rifle\(expert hunters)\\\\To fire the rifle');
-    UImage.DrawImage(TerrainImage, AnimalInitial[15], $1C, $59);
-    UImage.DrawImage(TerrainImage, AnimalInitial[16], $27, $3B);
+    UImage.DrawImage(TerrainImage, AnimalInitial[15], 28, 89);
+    UImage.DrawImage(TerrainImage, AnimalInitial[16], 39, 59);
     UUI.WaitSpace;
     if QuitRequested <> 0 then
       Exit;
@@ -703,13 +703,13 @@ begin
   end;
   ClearDevice;
   UImage.LoadImage('supplies.pcc', SuppliesImage);
-  UImage.DrawImage(SuppliesImage, SuppliesRect, $14, $B4 - SuppliesRect.H);
+  UImage.DrawImage(SuppliesImage, SuppliesRect, 20, 180 - SuppliesRect.H);
   UImage.FreeImage(SuppliesImage);
-  MessageText := UUI.WrapText($F0, MessageText);
-  UUI.PascalText(LocGlobalsVar.ScreenMargin, $32, MessageText);
+  MessageText := UUI.WrapText(240, MessageText);
+  UUI.PascalText(LocGlobalsVar.ScreenMargin, 50, MessageText);
   FoodTotal := FoodTotal + Meat;
-  GotoXY(1, $19);
-  UUI.PascalTextXY($37, $C0, PressSpaceText);
+  GotoXY(1, 25);
+  UUI.PascalTextXY(55, 192, PressSpaceText);
   Delay(500);
   UUI.ReadChoice(0, 0, ' ' + #13, Answer);
 end;

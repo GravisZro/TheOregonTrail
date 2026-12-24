@@ -24,7 +24,7 @@ var
   begin
     HalfWidth := Trunc(UUI.StringWidth(S1) / 2.0) + 4;
     SetFillStyle(1, 15);
-    Bar(X - HalfWidth, Y - 2, X + HalfWidth, Y + $13);
+    Bar(X - HalfWidth, Y - 2, X + HalfWidth, Y + 19);
     UUI.SetTextAttr(0, 3);
     UUI.CenteredText(S1, X, Y);
     UUI.CenteredText(S2, X, Y + 9);
@@ -33,14 +33,14 @@ var
 begin
   ClearDevice;
   SetColor(1);
-  Line(0, 0, $13F, 0);
-  Line(0, $14, $13F, $14);
-  UUI.CenteredText(TopTenTitle, $A0, 7);
+  Line(0, 0, 319, 0);
+  Line(0, 20, 319, 20);
+  UUI.CenteredText(TopTenTitle, 160, 7);
   UUI.ReadHighScores;
   UUI.DrawTopTenTable(EmptyTitle, UUI.HighScores, 9);
-  UUI.DrawRiverShape($1C, $98, $FE, $B5, 3);
+  UUI.DrawRiverShape(28, 152, 254, 181, 3);
   UUI.PascalText(CursorX, CursorY, PointsQuestion);
-  GotoXY($19, $16);
+  GotoXY(25, 22);
   UUI.ReadLine(Answer);
   if QuitRequested <> 0 then
     Exit;
@@ -49,35 +49,35 @@ begin
 
   ClearDevice;
   SetColor(1);
-  Line(0, 0, $13F, 0);
-  Line(0, $14, $13F, $14);
-  UUI.CenteredText(OnArrivingTitle, $A0, 7);
-  UUI.PascalText($14, $1E, PeoplePointsText);
+  Line(0, 0, 319, 0);
+  Line(0, 20, 319, 20);
+  UUI.CenteredText(OnArrivingTitle, 160, 7);
+  UUI.PascalText(20, 30, PeoplePointsText);
   Y := CursorY + 4;
-  DrawHeading(HealthOf, PartyWord, $4C, Y);
-  DrawHeading(PointsPer, PersonWord, $D2, Y);
-  UUI.PascalText($28, Y + $1E, HealthValues);
-  UUI.PascalText($C6, Y + $1E, HealthPoints);
+  DrawHeading(HealthOf, PartyWord, 76, Y);
+  DrawHeading(PointsPer, PersonWord, 210, Y);
+  UUI.PascalText(40, Y + 30, HealthValues);
+  UUI.PascalText(198, Y + 30, HealthPoints);
   UUI.WaitSpace;
-  UUI.ClearRegion(0, $1D, $13F, $C7);
+  UUI.ClearRegion(0, 29, 319, 199);
   if QuitRequested <> 0 then
     Exit;
 
-  UUI.PascalText($14, $1E, ResourcesText);
+  UUI.PascalText(20, 30, ResourcesText);
   Y := CursorY + 4;
-  DrawHeading(ResourcesOf, PartyWord, $4E, Y);
-  DrawHeading(PointsPer, ItemWord, $E6, Y);
-  UUI.PascalText($1C, Y + $1E, ResourceItems);
-  UUI.PascalText($DE, Y + $1E, ResourcePoints);
+  DrawHeading(ResourcesOf, PartyWord, 78, Y);
+  DrawHeading(PointsPer, ItemWord, 230, Y);
+  UUI.PascalText(28, Y + 30, ResourceItems);
+  UUI.PascalText(222, Y + 30, ResourcePoints);
   UUI.WaitSpace;
   if QuitRequested <> 0 then
     Exit;
-  UUI.ClearRegion(0, $13, $13F, $C7);
+  UUI.ClearRegion(0, 19, 319, 199);
 
   SetColor(0);
-  Line(0, 0, $13F, 0);
-  UUI.InitScreen($18, LocGlobalsVar.HeaderTop - 6);
-  UUI.PascalText(LocGlobalsVar.ScreenMargin, $40, OccupationText);
+  Line(0, 0, 319, 0);
+  UUI.InitScreen(24, LocGlobalsVar.HeaderTop - 6);
+  UUI.PascalText(LocGlobalsVar.ScreenMargin, 64, OccupationText);
   UUI.WaitSpace;
 end;
 

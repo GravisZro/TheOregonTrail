@@ -59,16 +59,16 @@ var
     if GraphicsColorFlag <> 0 then
       UImage.LoadAndShowImage(FileName, 0, 0)
     else
-      UImage.LoadAndShowImage(FileName, $1E, 0);
+      UImage.LoadAndShowImage(FileName, 30, 0);
     SetFillStyle(1, 3);
-    Bar($3C, $A6, $104, $BB);
+    Bar(60, 166, 260, 187);
     SetColor(0);
-    Line($3C, $BB, $3C, $A5);
-    Line($3C, $A5, $104, $A5);
-    Line($104, $A5, $104, $BB);
+    Line(60, 187, 60, 165);
+    Line(60, 165, 260, 165);
+    Line(260, 165, 260, 187);
     UUI.SetTextAttr(0, 3);
-    UUI.CenteredText(UUI.GetLocationName(Lo(CurrentLandmark)), $A0, $A9);
-    UUI.CenteredText(UUI.GetDateString, $A0, $B2);
+    UUI.CenteredText(UUI.GetLocationName(Lo(CurrentLandmark)), 160, 169);
+    UUI.CenteredText(UUI.GetDateString, 160, 178);
     UUI.SetTextAttr(3, 0);
     GotoXY(1, 1);
     Assign(SongFile, 'songs.txt');
@@ -82,9 +82,9 @@ var
         ReadLn(SongFile, SongLine);
       Close(SongFile);
     end;
-    UUI.ClearRegion(0, $BE, $13F, $C7);
-    GotoXY(1, $19);
-    UUI.PascalTextXY($37, $C0, PressSpacePrompt);
+    UUI.ClearRegion(0, 190, 319, 199);
+    GotoXY(1, 25);
+    UUI.PascalTextXY(55, 192, PressSpacePrompt);
     if Status <> UUI.DiskErrorFatal then
     begin
       repeat
@@ -103,14 +103,14 @@ var
     FirstMenuFlag := 1;
     if BetweenLandmarks = 0 then
     begin
-      UUI.DrawResultPanel($24, BaseWord0 + 1, $11A, BaseWord0 + $27);
+      UUI.DrawResultPanel(36, BaseWord0 + 1, 282, BaseWord0 + 39);
       UUI.PascalText(CursorX, CursorY,
-        UUI.WrapText($E4,
+        UUI.WrapText(228,
           YouAreNowAt + Landmarks[CurrentLandmark].Name + LookAroundText));
       if EditCursorX < $FA then
-        GotoXY(Trunc((EditCursorX + 6) / 8.0 + 1.5), $0D)
+        GotoXY(Trunc((EditCursorX + 6) / 8.0 + 1.5), 13)
       else
-        GotoXY(6, $0D);
+        GotoXY(6, 13);
       UUI.ReadLine(Reply);
       UUI.RestorePalette;
       if QuitRequested <> 0 then
@@ -176,7 +176,7 @@ var
       NextStr := NextStr + MileText
     else
       NextStr := NextStr + MilesText;
-    UUI.PascalText($1E, $46, UUI.WrapText($104,
+    UUI.PascalText(30, 70, UUI.WrapText(260,
       YourPartyNow + DistStr + PastText +
       Landmarks[CurrentLandmark].Name + NextLandmarkIs +
       Landmarks[NextLandmark].Name + CommaSpace + NextStr + AwayText));
@@ -189,14 +189,14 @@ var
   begin
     if Minute = GameTick662 then
     begin
-      UUI.ClearRegion(0, $73, $13F, $7F);
-      UUI.CenteredText(PressEnterPrompt, $A0, $75);
+      UUI.ClearRegion(0, 115, 319, 127);
+      UUI.CenteredText(PressEnterPrompt, 160, 117);
       PromptShown := 1;
     end
     else
     begin
       SetFillStyle(1, 3);
-      Bar(0, $73, $13F, $7F);
+      Bar(0, 115, 319, 127);
       PromptShown := 0;
     end;
   end;
@@ -224,7 +224,7 @@ var
         if StatusColor <> 0 then
         begin
           SetFillStyle(1, 3);
-          Bar(0, BaseWord0 + 1, $13F, $72);
+          Bar(0, BaseWord0 + 1, 319, 114);
         end;
         StatusColor := 0;
       end;
@@ -235,7 +235,7 @@ var
           SetFillStyle(1, Color1);
           if GraphicsColorFlag = 0 then
             SetFillPattern(FillPatternData, Color1);
-          Bar(0, BaseWord0 + 1, $13F, $72);
+          Bar(0, BaseWord0 + 1, 319, 114);
         end;
         StatusColor := 2;
       end;
@@ -244,17 +244,17 @@ var
         if StatusColor <> 1 then
         begin
           SetFillStyle(1, Color2);
-          Bar(0, BaseWord0 + 1, $13F, $72);
+          Bar(0, BaseWord0 + 1, 319, 114);
         end;
         StatusColor := 1;
       end;
     end;
     SetFillStyle(1, 3);
-    Bar($A8, $80, $13F, $BC);
+    Bar(168, 128, 319, 188);
     Delay(50);
     UUI.SetTextAttr(0, 3);
-    CursorY := $84;
-    UUI.PascalText($A8, CursorY, UUI.GetDateString);
+    CursorY := 132;
+    UUI.PascalText(168, CursorY, UUI.GetDateString);
     UUI.PascalText(CursorX, CursorY, UUI.WeatherName);
     UUI.PascalText(CursorX, CursorY, UUI.HealthName);
     Str(Food, NumStr);
@@ -274,7 +274,7 @@ var
     { 0x00320:0x0b47 }
     procedure CenterAtCursor(S: string);
     begin
-      CursorX := $A0 - UUI.StringWidth(S);
+      CursorX := 160 - UUI.StringWidth(S);
       UUI.PascalText(CursorX, CursorY, S);
     end;
 
@@ -286,13 +286,13 @@ var
       ImageIndex := 1
     else
       ImageIndex := 2;
-    UImage.DrawImage(SceneryImage, SceneRects[ImageIndex], 0, $10);
+    UImage.DrawImage(SceneryImage, SceneRects[ImageIndex], 0, 16);
     UImage.DrawImage(TravelOxImage, SmallRects[0], BaseWord2, BaseWord0 - BaseWord4);
     SetFillStyle(1, 3);
-    Bar(0, $73, $13F, $BC);
+    Bar(0, 115, 319, 188);
     DrawStatusLine;
     UUI.SetTextAttr(0, 3);
-    CursorY := $84;
+    CursorY := 132;
     CenterAtCursor(DateLabel);
     CenterAtCursor(WeatherLabel);
     CenterAtCursor(HealthLabel);
@@ -353,10 +353,10 @@ var
     procedure SnowBoundEvent;
     begin
       UImage.LoadImage(EventsPcc, EventImage);
-      UImage.DrawImage(EventImage, SmallRects[7], $91, BaseWord0 - $15);
+      UImage.DrawImage(EventImage, SmallRects[7], 145, BaseWord0 - 21);
       LoseDays(10, SnowBoundText);
       UImage.FreeImage(EventImage);
-      UUI.ClearRegion($91, BaseWord0 - $15, $B5, BaseWord0 - 4);
+      UUI.ClearRegion(145, BaseWord0 - 21, 181, BaseWord0 - 4);
     end;
 
     { 0x00320:0x0f05 }
@@ -381,9 +381,9 @@ var
     procedure GravesiteEvent;
     begin
       Tombstone.F2 := 0;
-      UUI.DrawResultPanel($14, BaseWord0 + 2, $12B, BaseWord0 + $1F);
+      UUI.DrawResultPanel(20, BaseWord0 + 2, 299, BaseWord0 + 31);
       UUI.PascalText(CursorX, CursorY, GravesitePrompt);
-      GotoXY($19, $0C);
+      GotoXY(25, 12);
       UUI.ReadLine(Answer);
       UUI.RestorePalette;
       if QuitRequested <> 0 then
@@ -471,7 +471,7 @@ var
         begin
           UpdateEnterPrompt(GameTick663);
           UImage.DrawImage(TravelOxImage, SmallRects[4], BaseWord2, BaseWord0 - SmallRects[4].D);
-          UUI.DrawResultPanel($1E, BaseWord0 + 1, $122, BaseWord0 + $0C + LostCount * 9);
+          UUI.DrawResultPanel(30, BaseWord0 + 1, 290, BaseWord0 + 12 + LostCount * 9);
           UUI.PascalText(CursorX, CursorY, Message);
           UUI.WaitEnter;
           UUI.RestorePalette;
@@ -550,25 +550,25 @@ var
           1: PartName := AxleText;
           2: PartName := TongueText;
         end;
-        UUI.DrawResultPanel(8, BaseWord0 + 2, $137, BaseWord0 + $28);
+        UUI.DrawResultPanel(8, BaseWord0 + 2, 311, BaseWord0 + 40);
         SavedX := CursorX;
         SavedY := CursorY;
         UUI.PascalText(CursorX, CursorY,
-          UUI.WrapText($118,
+          UUI.WrapText(280,
             BrokenWagonText + PartName + WouldYouText + TryRepairText));
-        GotoXY(((EditCursorX + 4) div 8) + 1, $0C);
+        GotoXY(((EditCursorX + 4) div 8) + 1, 12);
         UUI.ReadLine(Answer);
         if QuitRequested <> 0 then
         begin
           UUI.RestorePalette;
           Exit;
         end;
-        UUI.ClearRegion(SavedX, SavedY, $132, BaseWord0 + $22);
+        UUI.ClearRegion(SavedX, SavedY, 306, BaseWord0 + 34);
         Success := Random < 0.5;
         if (Answer = YesAnswer) and Success then
         begin
           UUI.PascalText(SavedX, SavedY,
-            UUI.WrapText($118, RepairedText + PartName + DotText));
+            UUI.WrapText(280, RepairedText + PartName + DotText));
           UpdateEnterPrompt(GameTick662);
           UUI.WaitEnter;
         end
@@ -579,7 +579,7 @@ var
           if Answer <> YesAnswer then
             Msg := DidNotText;
           UUI.PascalText(SavedX, SavedY,
-            UUI.WrapText($118,
+            UUI.WrapText(280,
               YouText + Msg + RepairBrokenWagonText + PartName + MustReplaceText));
           NoOxenFlag := 0;
           case Choice of
@@ -618,9 +618,9 @@ var
               UUI.RestorePalette;
               Exit;
             end;
-            UUI.ClearRegion(SavedX, SavedY, $132, SavedY + $1A);
+            UUI.ClearRegion(SavedX, SavedY, 306, SavedY + 26);
             UUI.PascalText(SavedX, SavedY,
-              UUI.WrapText($118,
+              UUI.WrapText(280,
                 SinceNoSpareText + PartName + MustTradeForOneText));
             UUI.WaitSpace;
           end;
@@ -631,7 +631,7 @@ var
         WaitDays(1);
         if NoOxenFlag = 0 then
         begin
-          UUI.ClearRegion(BaseWord2, BaseWord0 - $23, $13F, BaseWord0 - $1E);
+          UUI.ClearRegion(BaseWord2, BaseWord0 - 35, 319, BaseWord0 - 30);
           UImage.DrawImage(TravelOxImage, SmallRects[0], BaseWord2, BaseWord0 - SmallRects[0].D);
         end;
       end;
@@ -685,14 +685,14 @@ var
       if (CurrentLandmark < $B) and (WeatherSeverity > 4) then
       begin
         UImage.LoadImage(EventsPcc, EventImage);
-        UImage.DrawImage(EventImage, SmallRects[8], $94, 0);
+        UImage.DrawImage(EventImage, SmallRects[8], 148, 0);
         UImage.FreeImage(EventImage);
         UUI.DrawMessagePanel(HailStormText, 0);
         UUI.WaitEnter;
         UUI.RestorePalette;
         if QuitRequested <> 0 then
           Exit;
-        UUI.ClearRegion($94, 0, $BE, $11);
+        UUI.ClearRegion(148, 0, 190, 17);
       end;
     end;
 
@@ -711,8 +711,8 @@ var
         Text := Text + BlizzardText;
         ConditionFactor := ConditionFactor + 8.0;
         SetFillStyle(1, 3);
-        Bar(0, BaseWord0 + 1, $13F, $72);
-        UImage.DrawImage(EventImage, SmallRects[6], $94, 0);
+        Bar(0, BaseWord0 + 1, 319, 114);
+        UImage.DrawImage(EventImage, SmallRects[6], 148, 0);
       end
       else
       begin
@@ -720,12 +720,12 @@ var
         WeatherFactor := WeatherFactor + 1.0;
         for I := 1 to 4 do
         begin
-          UImage.DrawImage(EventImage, SmallRects[9], $94, 0);
+          UImage.DrawImage(EventImage, SmallRects[9], 148, 0);
           if SoundFlag <> 0 then
             Sound(UUI.RandomInt($8C) + 100);
-          UUI.ClearRegion($94, 0, $BE, $10);
+          UUI.ClearRegion(148, 0, 190, 16);
           Delay(20);
-          UImage.DrawImage(EventImage, SmallRects[9], $94, 0);
+          UImage.DrawImage(EventImage, SmallRects[9], 148, 0);
           if SoundFlag <> 0 then
             Sound(UUI.RandomInt($8C) + 100);
           Delay(20);
@@ -739,7 +739,7 @@ var
         NoSound;
       end;
       LoseDays(1, Text);
-      UUI.ClearRegion($94, 0, $BE, $10);
+      UUI.ClearRegion(148, 0, 190, 16);
       UImage.FreeImage(EventImage);
     end;
 
@@ -753,17 +753,17 @@ var
         Food := Food + 20
       else
         Food := $7D0;
-      ImageSizeVal := ImageSize(BaseWord2 - $2E, BaseWord0 - $12,
-        BaseWord2 - $11, BaseWord0 - 1);
+      ImageSizeVal := ImageSize(BaseWord2 - 46, BaseWord0 - 18,
+        BaseWord2 - 17, BaseWord0 - 1);
       GetMem(Img, ImageSizeVal);
-      GetImage(BaseWord2 - $2E, BaseWord0 - $12, BaseWord2 - $11, BaseWord0 - 1, Img^);
+      GetImage(BaseWord2 - 46, BaseWord0 - 18, BaseWord2 - 17, BaseWord0 - 1, Img^);
       UImage.LoadImage(EventsPcc, EventImage);
-      UImage.DrawImage(EventImage, SmallRects[5], BaseWord2 - $2E, BaseWord0 - $12);
+      UImage.DrawImage(EventImage, SmallRects[5], BaseWord2 - 46, BaseWord0 - 18);
       UImage.FreeImage(EventImage);
       UUI.DrawMessagePanel(FindWildFruitText, 0);
       UUI.WaitEnter;
       UUI.RestorePalette;
-      Graph.PutImage(BaseWord2 - $2E, BaseWord0 - $12, Img^, 0);
+      Graph.PutImage(BaseWord2 - 46, BaseWord0 - 18, Img^, 0);
       FreeMem(Img, ImageSizeVal);
       if QuitRequested <> 0 then
         Exit;
@@ -827,7 +827,7 @@ var
           SupplyRec[ItemKind] := 0.0;
         Msg2 := Msg2 + UUI.ResourceLossLine(ItemKind, ItemAmount) + DotText;
         UImage.LoadImage(EventsPcc, EventImage);
-        UImage.DrawImage(EventImage, SmallRects[10], BaseWord2 + $56, BaseWord0 - $16);
+        UImage.DrawImage(EventImage, SmallRects[10], BaseWord2 + 86, BaseWord0 - 22);
         UImage.FreeImage(EventImage);
         FoundFlag := 1;
       end;
@@ -844,14 +844,14 @@ var
       begin
         UUI.StoreResourceRecord(SupplyRec);
         UpdateEnterPrompt(GameTick663);
-        UUI.DrawResultPanel($1A, BaseWord0 + 1, $126,
-          BaseWord0 + $0B + ItemCount * 9);
+        UUI.DrawResultPanel(26, BaseWord0 + 1, 294,
+          BaseWord0 + 11 + ItemCount * 9);
         UUI.PascalText(CursorX - 4, CursorY, Msg2);
         UUI.WaitEnter;
         UUI.RestorePalette;
         if (QuitRequested <> 0) or (DialogStopped <> 0) then
           Exit;
-        UUI.ClearRegion(BaseWord2 + $51, BaseWord0 - $17, $13F, BaseWord0);
+        UUI.ClearRegion(BaseWord2 + 81, BaseWord0 - 23, 319, BaseWord0);
       end;
     end;
 
@@ -1014,12 +1014,12 @@ var
         Choice := 1
       else
         repeat
-          UUI.DrawResultPanel($0F, $43, $130, $96);
+          UUI.DrawResultPanel(15, 67, 304, 150);
           UUI.PascalText(CursorX, CursorY,
             TrailDividesText + Landmarks[Landmarks[CurrentLandmark].NextLandmark[1]].Name +
             HeadForText + Landmarks[Landmarks[CurrentLandmark].NextLandmark[2]].Name +
             SeeMapText + LocGlobalsVar.Prompt);
-          GotoXY($19, $11);
+          GotoXY(25, 17);
           UUI.ReadChoice(1, 1, Choices123, Answer);
           UUI.RestorePalette;
           if QuitRequested <> 0 then
@@ -1045,12 +1045,12 @@ var
       Paid: Boolean;
     begin
       ClearDevice;
-      UUI.InitScreen($14, LocGlobalsVar.HeaderTop);
+      UUI.InitScreen(20, LocGlobalsVar.HeaderTop);
       Paid := False;
       repeat
         UUI.HideCursor;
-        UUI.PascalText(LocGlobalsVar.ScreenMargin - $0A, $37, DallesText + LocGlobalsVar.Prompt);
-        GotoXY($19, $12);
+        UUI.PascalText(LocGlobalsVar.ScreenMargin - 10, 55, DallesText + LocGlobalsVar.Prompt);
+        GotoXY(25, 18);
         UUI.ReadChoice(1, 1, Choices12, Answer);
         if QuitRequested <> 0 then
           Exit;
@@ -1061,9 +1061,9 @@ var
           DallesRoute := 0;
           Toll := Trunc(Oxen + 0.5) * 0.5 + 5.0;
           UUI.HideCursor;
-          UUI.PascalText(LocGlobalsVar.ScreenMargin - $0A, $4E,
+          UUI.PascalText(LocGlobalsVar.ScreenMargin - 10, 78,
             BarlowPayPrefix + UUI.FormatMoney(Toll, False) + BarlowPaySuffix);
-          GotoXY($0A, $0D);
+          GotoXY(10, 13);
           UUI.ReadLine(Answer);
           if QuitRequested <> 0 then
             Exit;
@@ -1114,22 +1114,22 @@ var
         UImage.DrawImage(TravelOxImage, SmallRects[I mod 3],
           BaseWord2, BaseWord0 - BaseWord4);
         SetColor(0);
-        Line(BaseWord2 + $20, BaseWord0 - $1F,
-          BaseWord2 + $50, BaseWord0 - $1F);
+        Line(BaseWord2 + 32, BaseWord0 - 31,
+          BaseWord2 + 80, BaseWord0 - 31);
         if DustFlag then
           Delay(50);
         DustFlag := False;
         if (UUI.RandomInt(50) < StepThreshold) and (I < MilesToMove) then
         begin
           DustFlag := True;
-          ImageSizeVal := ImageSize(BaseWord2 + $20, BaseWord0 - $1E,
-            BaseWord2 + $50, BaseWord0);
+          ImageSizeVal := ImageSize(BaseWord2 + 32, BaseWord0 - 30,
+            BaseWord2 + 80, BaseWord0);
           GetMem(Bmp, ImageSizeVal);
-          GetImage(BaseWord2 + $20, BaseWord0 - $1E,
-            BaseWord2 + $50, BaseWord0, Bmp^);
-          Line(BaseWord2 + $20, BaseWord0,
-            BaseWord2 + $50, BaseWord0);
-          Graph.PutImage(BaseWord2 + $20, BaseWord0 - $1F, Bmp^, 0);
+          GetImage(BaseWord2 + 32, BaseWord0 - 30,
+            BaseWord2 + 80, BaseWord0, Bmp^);
+          Line(BaseWord2 + 32, BaseWord0,
+            BaseWord2 + 80, BaseWord0);
+          Graph.PutImage(BaseWord2 + 32, BaseWord0 - 31, Bmp^, 0);
           FreeMem(Bmp, ImageSizeVal);
         end;
         UUI.PollKeys(KeyChar, KeyScan);
@@ -1147,7 +1147,7 @@ var
         end;
         XPos := BaseWord2 - 8 - FrameWidth - DistanceToNext * 2 + I * 2;
         XPos := XPos + Ord(Odd(XPos)) +
-          Ord(SceneTable[NextLandmark].A = $0A);
+          Ord(SceneTable[NextLandmark].A = 10);
         if XPos >= 0 then
           UImage.DrawImage(SceneryImage,
             SceneRects[SceneTable[NextLandmark].A], XPos, YPos);
@@ -1166,8 +1166,8 @@ var
       begin
         NoOxenFlag := 1;
         MissingPart := AnOxText;
-        UUI.DrawResultPanel($24, $3F, $11A, $65);
-        UUI.PascalText(CursorX, CursorY, UUI.WrapText($E0, NoOxenJourneyText));
+        UUI.DrawResultPanel(36, 63, 282, 101);
+        UUI.PascalText(CursorX, CursorY, UUI.WrapText(224, NoOxenJourneyText));
         UUI.WaitSpace;
         UUI.RestorePalette;
         Exit;
@@ -1205,7 +1205,7 @@ var
           if GraphicsColorFlag <> 0 then
             UImage.LoadAndShowImage(P16File, 0, 0)
           else
-            UImage.LoadAndShowImage(P16File, $1E, 0);
+            UImage.LoadAndShowImage(P16File, 30, 0);
           NextLandmark := $11;
           UArrival.HandleDalles;
           Exit;
@@ -1218,8 +1218,8 @@ var
       Str(DistanceToNext, InfoText);
       InfoText := FromText + Landmarks[CurrentLandmark].Name + ItIsText +
         InfoText + MilesToText + Landmarks[NextLandmark].Name + RiverDot;
-      UUI.DrawResultPanel($24, BaseWord0 + 1, $11A, BaseWord0 + $27);
-      UUI.PascalText(CursorX, CursorY, UUI.WrapText($E0, InfoText));
+      UUI.DrawResultPanel(36, BaseWord0 + 1, 282, BaseWord0 + 39);
+      UUI.PascalText(CursorX, CursorY, UUI.WrapText(224, InfoText));
       UUI.WaitSpace;
       UUI.RestorePalette;
       if QuitRequested <> 0 then
@@ -1307,11 +1307,11 @@ var
   begin
     ClearDevice;
     UImage.LoadImage(SuppliesFile, Img);
-    UImage.DrawImage(Img, SceneRects[0], $0A, $1C);
-    UImage.DrawImage(Img, AllRects[3], $18, $4C);
-    UImage.DrawImage(Img, AllRects[0], $1E, $83);
-    UImage.DrawImage(Img, AllRects[1], $82, $72);
-    UImage.DrawImage(Img, AllRects[2], $D2, $81);
+    UImage.DrawImage(Img, SceneRects[0], 10, 28);
+    UImage.DrawImage(Img, AllRects[3], 24, 76);
+    UImage.DrawImage(Img, AllRects[0], 30, 131);
+    UImage.DrawImage(Img, AllRects[1], 130, 114);
+    UImage.DrawImage(Img, AllRects[2], 210, 129);
     UImage.FreeImage(Img);
     UUI.ShowSupplies(ShowSuppliesFlag);
     UUI.WaitSpace;
@@ -1320,8 +1320,8 @@ var
   { 0x00320:0x3b68 }
   procedure MustTradePrompt;
   begin
-    UUI.ClearRegion(0, $49, $13F, $C7);
-    UUI.PascalText(LocGlobalsVar.ScreenMargin, $69,
+    UUI.ClearRegion(0, 73, 319, 199);
+    UUI.PascalText(LocGlobalsVar.ScreenMargin, 105,
       MustTradePrefix + MissingPart + MustTradeSuffix);
     UUI.WaitSpace;
   end;
@@ -1345,19 +1345,19 @@ var
         ClearDevice;
         UUI.SetTextAttr(3, 0);
         if AtLandmarkFlag <> 0 then
-          UUI.CenteredText(UUI.GetLocationName(Lo(CurrentLandmark)), $A0, 0);
-        UUI.CenteredText(UUI.GetDateString, $A0, 9);
+          UUI.CenteredText(UUI.GetLocationName(Lo(CurrentLandmark)), 160, 0);
+        UUI.CenteredText(UUI.GetDateString, 160, 9);
         SetFillStyle(1, 3);
-        Bar(2, $1C, $136, $48);
+        Bar(2, 28, 310, 72);
         UUI.SetTextAttr(0, 3);
-        UUI.PascalText($0E, $20,
+        UUI.PascalText(14, 32,
           TravelWeatherLabel + UUI.WeatherName +
           TravelHealthLabel + UUI.HealthName +
           TravelPaceLabel + UUI.PaceName +
           TravelRationsLabel + UUI.RationName);
         UUI.SetTextAttr(3, 0);
-        UUI.PascalText(2, $4E, YouMayText);
-        UUI.PascalText($20, CursorY, TravelMenuItems);
+        UUI.PascalText(2, 78, YouMayText);
+        UUI.PascalText(32, CursorY, TravelMenuItems);
         Allowed := Choices18;
         if AtLandmarkFlag <> 0 then
         begin
@@ -1370,8 +1370,8 @@ var
         end
         else
           UUI.PascalText(CursorX, CursorY, HuntForFoodText);
-        UUI.PascalText(2, $C0, LocGlobalsVar.Prompt);
-        GotoXY($16, $19);
+        UUI.PascalText(2, 192, LocGlobalsVar.Prompt);
+        GotoXY(22, 25);
         UUI.ReadChoice(1, 1, Allowed, Answer);
         if QuitRequested <> 0 then
           Exit;

@@ -54,14 +54,14 @@ begin
 
     UUI.DrawMainMenu;
     UUI.SetTextMode(1);
-    UUI.PascalText(LocGlobalsVar.ScreenMargin, $3F, MainMenuText);
+    UUI.PascalText(LocGlobalsVar.ScreenMargin, 63, MainMenuText);
     if SoundEnabled then
       UUI.PascalTextXY(EndCursorX, EndCursorY, SoundOffText)
     else
       UUI.PascalTextXY(EndCursorX, EndCursorY, SoundOnText);
     UUI.PascalText(CursorX, CursorY, MenuFooter + LocGlobalsVar.Prompt);
 
-    GotoXY($1A, $13);
+    GotoXY(26, 19);
     Answer := '';
     UUI.ReadInput(1, 1, ChoiceChars, Answer);
     if Length(Answer) > 0 then
@@ -97,7 +97,7 @@ begin
               StatusText := TurnedOnText
             else
               StatusText := TurnedOffText;
-            UUI.PascalText(LocGlobalsVar.ScreenMargin, $50, SoundPrefix + StatusText);
+            UUI.PascalText(LocGlobalsVar.ScreenMargin, 80, SoundPrefix + StatusText);
             UUI.PascalText(CursorX, CursorY + 9, SoundHelp);
             UUI.WaitSpace;
             UUI.HideCursor;
