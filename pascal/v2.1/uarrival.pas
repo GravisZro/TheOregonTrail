@@ -722,25 +722,25 @@ var
         Y := Obstacles[0].B - 26 + WaveY[I] - AnimRects[I].D;
         UImage.DrawImage(FloatImage, AnimRects[I], X, Y);
       end;
-      if Y < $32 then
+      if Y < 50 then
       begin
         SetColor(LineColor);
-        for I := $35 - Y downto 0 do
+        for I := 53 - Y downto 0 do
           Line(A - 4, LeftBase - Trunc((A - 4) * 0.5) - I,
                C, LeftBase - Trunc(C * 0.5) - I - 1);
-        if Y < $26 then
+        if Y < 38 then
         begin
-          Count := Round(($26 - Y) * 0.5);
+          Count := Round((38 - Y) * 0.5);
           if GraphicsColorFlag <> 0 then
             Y := Y + 1;
           for I := Count downto 1 do
             UImage.DrawImage(FloatImage, AnimRectsTail[Count], X, Y);
         end;
       end;
-      if B + 9 > $84 then
+      if B + 9 > 132 then
       begin
         SetColor(LineColor);
-        for I := B + 9 - $84 downto 0 do
+        for I := B + 9 - 132 downto 0 do
           Line(A - 12, I + 199 - Trunc((A - 12 - RightBase) * 0.5),
                C + 8, I + 199 - Trunc((C + 8 - RightBase) * 0.5));
         Line(A - 10, I + 199 - Trunc((A - 12 - RightBase) * 0.5),
@@ -837,7 +837,7 @@ var
         Image := Frame3;
       with Obstacles[Index] do
       begin
-        if C > $13D then
+        if C > 317 then
         begin
           Active := 0;
           SetFillStyle(1, LineColor);
@@ -891,13 +891,13 @@ var
     HitFlag := 0;
     RelX := Obstacles[Index].A + 19 - Obstacles[0].A;
     RelY := Obstacles[0].B - Obstacles[Index].B + 8;
-    if (RelX < 0) or (RelX > $32) or (RelY < 0) or (RelY > $24) then
+    if (RelX < 0) or (RelX > 50) or (RelY < 0) or (RelY > 36) then
       Exit;
     HitType := 1;
-    Cond1 := RelY + 5 > Trunc((RelX - $13) / 2.0);
-    Cond2 := RelY * 2 + RelX > $B;
-    Cond3 := RelY - $B < Trunc(RelX / 2.0);
-    Cond4 := RelY - $A < $10 - Trunc((RelX - $1B) / 2.0);
+    Cond1 := RelY + 5 > Trunc((RelX - 19) / 2.0);
+    Cond2 := RelY * 2 + RelX > 11;
+    Cond3 := RelY - 11 < Trunc(RelX / 2.0);
+    Cond4 := RelY - 10 < 16 - Trunc((RelX - 27) / 2.0);
     if not (Cond1 and Cond2 and Cond3 and Cond4) then
       Exit;
     HitType := 2;
@@ -910,7 +910,7 @@ var
     with Obstacles[Index] do
     begin
       SetFillStyle(1, FillColor);
-      if C > $13F then
+      if C > 319 then
         C := 319;
       if D < 0 then
         D := 0;
@@ -969,7 +969,7 @@ var
           C := C + 2;
           D := D - 1;
           B := B - 1;
-          if (C > $13F) or (D < 0) then
+          if (C > 319) or (D < 0) then
             RemoveObstacle(I)
           else
           begin
@@ -1140,8 +1140,8 @@ var
       if Odd(Timer) or (Timer > 6) then
       begin
         MoveRaft(Speed + Direction);
-        FlagFB := Ord(Obstacles[0].B > $82);
-        FlagFC := Ord(Obstacles[0].D + $E < $32);
+        FlagFB := Ord(Obstacles[0].B > 130);
+        FlagFC := Ord(Obstacles[0].D + 14 < 50);
         if (FlagFC <> 0) or ((FlagFB <> 0) and (FlagFE = 0)) then
         begin
           BuildDamage(9);

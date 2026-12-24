@@ -1914,19 +1914,19 @@ begin
   SetFillStyle(1, $F);
   Bar(0, 0, 319, 199);
   X := 0;
-  while X <= $140 do
+  while X <= 320 do
   begin
-    if X > $13F then
+    if X > 319 then
       X := 319;
     Y := 0;
     while Y < (Header.YMax - Header.YMin - 1) do
     begin
       if (Y mod 4) = 0 then
         ErrorCode := UPCX.PutImage(ImageData, Header.XMax - X, Header.YMin + Y,
-          0, Y + $4B, X, Y + $4B + 1, 0)
+          0, Y + 75, X, Y + 75 + 1, 0)
       else
         ErrorCode := UPCX.PutImage(ImageData, Header.XMin, Header.YMin + Y,
-          $13F - X, Y + $4B, $13F, Y + $4B + 1, 0);
+          319 - X, Y + 75, 319, Y + 75 + 1, 0);
       Y := Y + 2;
     end;
     X := X + 8;
