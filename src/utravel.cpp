@@ -512,12 +512,12 @@ void TravelTheTrail()
                           Byte I;
                           UpdateEnterPrompt(GameTick663);
                           I = 1;
-                          crt::Delay(1000);
+                          render::animationDelay(1000);
                           while (I <= Days)
                           {
                             uui::AddDay(0);
                             DrawStatusLine();
-                            crt::Delay(650);
+                            render::animationDelay(650);
                             I = static_cast<Byte>(I + 1);
                           }
                         };
@@ -601,7 +601,7 @@ void TravelTheTrail()
                                           return;
                                         DrawStatusPanel();
                                         UpdateEnterPrompt(GameTick662);
-                                        crt::Delay(1000);
+                                        render::animationDelay(1000);
                                       }
                                     };
 
@@ -1431,7 +1431,7 @@ void TravelTheTrail()
                                                                         Line(BaseWord2 + 0x20, BaseWord0 - 0x1F,
                                                                              BaseWord2 + 0x50, BaseWord0 - 0x1F);
                                                                         if (DustFlag)
-                                                                          crt::Delay(50);
+                                                                          render::animationDelay(50);
                                                                         DustFlag = false;
                                                                         if ((uui::RandomInt(50) < StepThreshold) &&
                                                                             (I < MilesToMove))
@@ -1577,7 +1577,7 @@ void TravelTheTrail()
                                                                       UpdateEnterPrompt(GameTick662);
                                                                       do
                                                                       {
-                                                                        crt::Delay(300);
+                                                                        render::animationDelay(300);
                                                                         uui::PollKeys(KeyChar, KeyScan);
                                                                         if (QuitRequested != 0)
                                                                         {
@@ -1644,7 +1644,7 @@ void TravelTheTrail()
                                                                           RoughTrailFlag = 0;
                                                                           DrawStatusLine();
                                                                           if (DialogStopped == 0)
-                                                                            crt::Delay(500);
+                                                                            render::animationDelay(500);
                                                                           MapShownFlag = static_cast<Byte>(
                                                                               DistanceToNext == 0);
                                                                         }

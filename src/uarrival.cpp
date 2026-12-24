@@ -479,7 +479,7 @@ void TradeWithEmigrant()
       EventItem = "";
     }
   uui::ShowSupplies(ShowSuppliesFlag);
-  Delay(1000);
+  render::animationDelay(1000);
 }
 
 // ---------------------------------------------------------------------------
@@ -941,7 +941,7 @@ void HandleDalles()
     uui::RestorePalette();
     if (QuitRequested != 0)
       return;
-    Delay(0x1F4);
+    render::animationDelay(0x1F4);
     if (AbortFlag != 0)
     {
       uui::DrawResultPanel(0x3E, 0x50, 0x102, 0x6D);
@@ -950,7 +950,7 @@ void HandleDalles()
       uui::RestorePalette();
       if (QuitRequested != 0)
         return;
-      Delay(0x1F4);
+      render::animationDelay(0x1F4);
     }
   };
 

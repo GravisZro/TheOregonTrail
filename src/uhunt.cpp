@@ -1,5 +1,7 @@
 #include "uhunt.h"
 
+#include "lib/render.h"
+
 namespace uhunt
 {
 
@@ -691,7 +693,7 @@ void HuntForFood()
   FoodTotal = FoodTotal + Meat;
   GotoXY(1, 0x19);
   uui::PascalTextXY(0x37, 0xC0, PressSpaceText);
-  Delay(500);
+  render::animationDelay(500);
   uui::ReadChoice(0, 0, string(" \r"), Answer);
 }
 
