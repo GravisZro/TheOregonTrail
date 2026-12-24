@@ -248,12 +248,18 @@ endfunction()
 # available, but the executable is excluded from the default build and is
 # built only when explicitly requested.
 set(OT_SDL2_AVAILABLE FALSE)
-find_package(PkgConfig QUIET)
-if(PkgConfig_FOUND)
-    pkg_check_modules(SDL2 QUIET sdl2)
-endif()
-if(NOT SDL2_FOUND)
-    find_package(SDL2 QUIET)
+if(CMAKE_CROSSCOMPILING)
+    set(SDL2_FOUND FALSE)
+    message(STATUS
+        "SDL2 backend not built: cross-compiling without a target SDL2 package")
+else()
+    find_package(PkgConfig QUIET)
+    if(PkgConfig_FOUND)
+        pkg_check_modules(SDL2 QUIET sdl2)
+    endif()
+    if(NOT SDL2_FOUND)
+        find_package(SDL2 QUIET)
+    endif()
 endif()
 if(SDL2_FOUND)
     ot_input_source_for_video(sdl2 OT_INPUT_SOURCE)
@@ -263,6 +269,7 @@ if(SDL2_FOUND)
         ${OT_INPUT_SOURCE}
         src/platform/audio/sdl2.cpp
     )
+    set_target_properties(ot_sdl2 PROPERTIES EXCLUDE_FROM_ALL TRUE)
     target_include_directories(ot_sdl2 PUBLIC
         src
         src/lib
@@ -302,7 +309,13 @@ endif()
 option(OT_BUILD_GL "Build the GLFW/OpenGL platform backend" ON)
 set(OT_GL_AVAILABLE FALSE)
 if(OT_BUILD_GL)
-    find_package(glfw3 QUIET)
+    if(CMAKE_CROSSCOMPILING)
+        set(glfw3_FOUND FALSE)
+        message(STATUS
+            "GLFW backend not built: cross-compiling without a target GLFW package")
+    else()
+        find_package(glfw3 QUIET)
+    endif()
     if(glfw3_FOUND)
         find_package(OpenGL REQUIRED)
         find_package(Threads REQUIRED)
@@ -318,6 +331,7 @@ if(OT_BUILD_GL)
             src/platform/audio/opl_sound.cpp
             src/platform/audio/miniaudio_impl.c
         )
+        set_target_properties(ot_gl PROPERTIES EXCLUDE_FROM_ALL TRUE)
         if(WIN32 AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
             # MinGW's LTO intermediate for the miniaudio amalgamation is very
             # large; keep it out of LTO on Windows.
@@ -401,6 +415,7 @@ if(OT_BUILD_X11 AND X11_FOUND)
         src/platform/audio/opl_sound.cpp
         src/platform/audio/miniaudio_impl.c
     )
+    set_target_properties(ot_x11 PROPERTIES EXCLUDE_FROM_ALL TRUE)
     target_include_directories(ot_x11 PUBLIC
         src
         src/lib
@@ -457,6 +472,7 @@ if(APPLE)
             src/platform/audio/opl_sound.cpp
             src/platform/audio/miniaudio_impl.c
         )
+        set_target_properties(ot_coregraphics PROPERTIES EXCLUDE_FROM_ALL TRUE)
         set_source_files_properties(
             src/platform/video/coregraphics.mm
             src/platform/input/coregraphics.mm

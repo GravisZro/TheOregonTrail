@@ -127,6 +127,10 @@ cmake --build build --target all_backends
 If SDL2 is not installed, the `oregontrail_sdl2` target reports that at
 build time; configuring and building `oregontrail` still succeeds.
 
+When cross-compiling, host SDL2/GLFW packages are not used.  Configure a
+target SDL2/GLFW package explicitly, or build those backends natively on
+the target platform; the native platform target still builds.
+
 Platform-native targets are also provided:
 
 ```text
