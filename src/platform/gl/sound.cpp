@@ -19,6 +19,12 @@ extern "C"
 
 namespace
 {
+// Keep the ALSA buffer small.  Without an explicit buffer size the default
+// device can hand back a multi-second buffer; the audio thread then runs far
+// ahead of real time and short game tones are never heard when they happen.
+constexpr snd_pcm_uframes_t kPeriodFrames = 128;
+constexpr snd_pcm_uframes_t kBufferFrames = 512;
+
 struct AlsaAudio
 {
   snd_pcm_t* pcm = nullptr;
@@ -30,7 +36,7 @@ struct AlsaAudio
 
 void audioLoop(AlsaAudio* audio)
 {
-  std::vector<int16_t> buffer(1024);
+  std::vector<int16_t> buffer(kPeriodFrames);
   while (audio->running.load())
   {
     {
@@ -101,7 +107,8 @@ bool OplSound::init()
 
   bool configured = true;
   unsigned int rate = nm_opl_sample_rate(m_chip);
-  snd_pcm_uframes_t period = 1024;
+  snd_pcm_uframes_t period = kPeriodFrames;
+  snd_pcm_uframes_t buffer = kBufferFrames;
 
   configured = configured && snd_pcm_hw_params_any(audio->pcm, params) >= 0;
   configured = configured && snd_pcm_hw_params_set_access(audio->pcm, params, SND_PCM_ACCESS_RW_INTERLEAVED) >= 0;
@@ -109,6 +116,13 @@ bool OplSound::init()
   configured = configured && snd_pcm_hw_params_set_channels(audio->pcm, params, 1) >= 0;
   configured = configured && snd_pcm_hw_params_set_rate_near(audio->pcm, params, &rate, nullptr) >= 0;
   configured = configured && snd_pcm_hw_params_set_period_size_near(audio->pcm, params, &period, nullptr) >= 0;
+  if (snd_pcm_hw_params_set_buffer_size_near(audio->pcm, params, &buffer) < 0)
+  {
+    // Some devices reject an explicit frame count; ask for a short buffer
+    // time instead.  If that also fails, keep the device default.
+    unsigned int bufferTime = 20000; // microseconds
+    snd_pcm_hw_params_set_buffer_time_near(audio->pcm, params, &bufferTime, nullptr);
+  }
   configured = configured && snd_pcm_hw_params(audio->pcm, params) >= 0;
 
   snd_pcm_hw_params_free(params);

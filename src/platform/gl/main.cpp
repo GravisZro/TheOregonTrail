@@ -29,7 +29,8 @@ int main(int argc, char** argv)
     std::fprintf(stderr, "GLFW/OpenGL init failed: %s\n", error ? error : "unknown error");
     return 1;
   }
-  sound.init();
+  if (!sound.init())
+    std::fprintf(stderr, "Audio init failed; continuing without sound.\n");
   sound.setEnabled(true);
 
   oregon::main();
