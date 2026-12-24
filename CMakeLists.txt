@@ -216,6 +216,7 @@ if(SDL2_FOUND)
     add_library(ot_sdl2 OBJECT
         src/platform/sdl2/platform.cpp
         src/platform/video/sdl2.cpp
+        src/platform/input/sdl2.cpp
         src/platform/audio/sdl2.cpp
     )
     target_include_directories(ot_sdl2 PUBLIC
@@ -224,6 +225,7 @@ if(SDL2_FOUND)
         src/lib/opl3
         src/platform/sdl2
         src/platform/video
+        src/platform/input
         src/platform/audio
         ${SDL2_INCLUDE_DIRS}
     )
@@ -262,6 +264,7 @@ if(OT_BUILD_GL)
     add_library(ot_gl OBJECT
         src/platform/gl/platform.cpp
         src/platform/video/opengl.cpp
+        src/platform/input/glfw.cpp
         src/platform/audio/opl_sound.cpp
         src/platform/audio/miniaudio_impl.c
     )
@@ -277,6 +280,7 @@ if(OT_BUILD_GL)
         src/lib/opl3
         src/platform/gl
         src/platform/video
+        src/platform/input
         src/platform/audio
         ${CMAKE_BINARY_DIR}
         ${CMAKE_CURRENT_SOURCE_DIR}/miniaudio
@@ -307,6 +311,7 @@ if(OT_BUILD_X11 AND X11_FOUND)
     add_library(ot_x11 OBJECT
         src/platform/x11/platform.cpp
         src/platform/video/x11.cpp
+        src/platform/input/x11.cpp
         src/platform/audio/opl_sound.cpp
         src/platform/audio/miniaudio_impl.c
     )
@@ -316,6 +321,7 @@ if(OT_BUILD_X11 AND X11_FOUND)
         src/lib/opl3
         src/platform/x11
         src/platform/video
+        src/platform/input
         src/platform/audio
         ${CMAKE_BINARY_DIR}
         ${CMAKE_CURRENT_SOURCE_DIR}/miniaudio
@@ -354,10 +360,13 @@ if(APPLE)
         add_library(ot_coregraphics OBJECT
             src/platform/macos/platform.cpp
             src/platform/video/coregraphics.mm
+            src/platform/input/coregraphics.mm
             src/platform/audio/opl_sound.cpp
             src/platform/audio/miniaudio_impl.c
         )
-        set_source_files_properties(src/platform/video/coregraphics.mm
+        set_source_files_properties(
+            src/platform/video/coregraphics.mm
+            src/platform/input/coregraphics.mm
             PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
         target_include_directories(ot_coregraphics PUBLIC
             src
@@ -365,6 +374,7 @@ if(APPLE)
             src/lib/opl3
             src/platform/macos
             src/platform/video
+            src/platform/input
             src/platform/audio
             ${CMAKE_BINARY_DIR}
             ${CMAKE_SOURCE_DIR}/miniaudio

@@ -11,6 +11,22 @@ Everything that needs an operating-system or windowing library lives under
 `src/platform/<name>/`.  A backend implements those APIs and provides
 the process entry point.
 
+## input
+
+`platform/input/` contains the input backends:
+
+| File | Purpose |
+|---|---|
+| `glfw.cpp` | GLFW key/char callbacks, joystick and event pump |
+| `sdl2.cpp` | SDL2 event pump, text input and joystick |
+| `x11.cpp` | Xlib key mapping, event pump and expose handling |
+| `coregraphics.mm` | AppKit `NSEvent` mapping and event pump |
+
+The renderers pass their native window/display to `input::init()` and
+delegate `waitKey`, `pollKey`, `flushInputEvents` and the joystick calls to
+the selected input backend.  The native Windows/GDI renderer keeps its
+user32 input code.
+
 ## video
 
 `platform/video/` contains the renderers.  Each implements the

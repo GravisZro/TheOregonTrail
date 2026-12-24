@@ -8,13 +8,13 @@
 #include <vector>
 
 #include "helpers.h"
+#include "input_backend.h"
 #include "platform.h"
 
 namespace render
 {
-  static void macKeyDown(NSEvent* event);
   static void macDraw(CGContextRef ctx, CGRect bounds);
-  static void macRequestQuit();
+  static void presentFrame();
 }
 
 @interface OTTrailView : NSView
@@ -31,7 +31,7 @@ namespace render
 }
 - (void)keyDown:(NSEvent*)event
 {
-  render::macKeyDown(event);
+  input::handleNativeEvent(event);
 }
 - (void)keyUp:(NSEvent*)event
 {
@@ -51,7 +51,7 @@ namespace render
 - (void)windowWillClose:(NSNotification*)notification
 {
   (void)notification;
-  render::macRequestQuit();
+  input::requestQuit();
 }
 @end
 
@@ -67,16 +67,6 @@ namespace render
   static constexpr int kWindowH = SCR_H * 3;
   static std::vector<uint8_t> pixels;
 
-  static std::deque<int> keyQueue;
-  static std::deque<char> textQueue;
-  static int mapMacKey(unichar c, NSEventModifierFlags mods);
-  static void pumpEvents(bool wait);
-  static void drainEvents();
-
-  static bool joystickDetected = false;
-  static int joyXMin = 6, joyXMax = 15, joyYMin = 6, joyYMax = 15;
-  static int lastJoyX = 0, lastJoyY = 0;
-  static int lastJoyButton1 = 0, lastJoyButton2 = 0;
   uint8_t fb[SCR_W * SCR_H] {};
   static const Palette* pal = nullptr;
   static const BitmapFont* font = nullptr;
@@ -201,6 +191,9 @@ bool init(const Palette* p, const BitmapFont* f)
   [gWindow makeKeyAndOrderFront:nil];
   [NSApp activateIgnoringOtherApps:YES];
 
+  if (!input::init({nullptr, gWindow, gView, &quit, presentFrame}))
+    return false;
+
   appReady = true;
   return true;
 }
@@ -215,6 +208,7 @@ void shutdown()
 {
   if (headless)
     return;
+  input::shutdown();
   platform::stopTimer();
   if (gImage)
   {
@@ -913,155 +907,44 @@ static void macDraw(CGContextRef ctx, CGRect bounds)
 
   bool joystickPresent()
   {
-    return false;
+    return input::joystickPresent();
   }
 
   void joystickLoadCalibration(const std::array<uint8_t, 9>& data)
   {
-    joyXMin = data[0] | (data[1] << 8);
-    joyXMax = data[2] | (data[3] << 8);
-    joyYMin = data[4] | (data[5] << 8);
-    joyYMax = data[6] | (data[7] << 8);
+    input::joystickLoadCalibration(data);
   }
 
   void joystickStoreCalibration(std::array<uint8_t, 9>& data, bool enabled)
   {
-    data[0] = (uint8_t)(joyXMin & 0xff);
-    data[1] = (uint8_t)((joyXMin >> 8) & 0xff);
-    data[2] = (uint8_t)(joyXMax & 0xff);
-    data[3] = (uint8_t)((joyXMax >> 8) & 0xff);
-    data[4] = (uint8_t)(joyYMin & 0xff);
-    data[5] = (uint8_t)((joyYMin >> 8) & 0xff);
-    data[6] = (uint8_t)(joyYMax & 0xff);
-    data[7] = (uint8_t)((joyYMax >> 8) & 0xff);
-    data[8] = enabled ? 1 : 0;
+    input::joystickStoreCalibration(data, enabled);
   }
 
   void joystickSetCalibration(int xMin, int xMax, int yMin, int yMax)
   {
-    joyXMin = std::max(0, std::min(65535, xMin));
-    joyXMax = std::max(0, std::min(65535, xMax));
-    joyYMin = std::max(0, std::min(65535, yMin));
-    joyYMax = std::max(0, std::min(65535, yMax));
-    lastJoyX = lastJoyY = 0;
-    lastJoyButton1 = lastJoyButton2 = 0;
+    input::joystickSetCalibration(xMin, xMax, yMin, yMax);
   }
 
   void joystickGetCalibration(int& xMin, int& xMax, int& yMin, int& yMax)
   {
-    xMin = joyXMin;
-    xMax = joyXMax;
-    yMin = joyYMin;
-    yMax = joyYMax;
+    input::joystickGetCalibration(xMin, xMax, yMin, yMax);
   }
 
   void joystickGetPosition(int channel, int& x, int& y, int& b1, int& b2)
   {
-    (void)channel;
-    x = 0;
-    y = 0;
-    b1 = 0;
-    b2 = 0;
+    input::joystickGetPosition(channel, x, y, b1, b2);
   }
 
   int joystickPollKey(bool enabled)
   {
-    (void)enabled;
-    return 0;
-  }
-
-  static int mapMacKey(unichar c, NSEventModifierFlags mods)
-  {
-    switch (c)
-    {
-      case 0x1b: return platform::KeyEscape;
-      case '\r':
-      case '\n': return platform::KeyReturn;
-      case 0x7f: return platform::KeyBackspace;
-      case '\t': return platform::KeyTab;
-      case ' ': return platform::KeySpace;
-      case NSUpArrowFunctionKey: return platform::KeyUp;
-      case NSDownArrowFunctionKey: return platform::KeyDown;
-      case NSLeftArrowFunctionKey: return platform::KeyLeft;
-      case NSRightArrowFunctionKey: return platform::KeyRight;
-      case NSHomeFunctionKey: return platform::KeyHome;
-      case NSEndFunctionKey: return platform::KeyEnd;
-      case NSPageUpFunctionKey: return platform::KeyPageUp;
-      case NSPageDownFunctionKey: return platform::KeyPageDown;
-      case NSInsertFunctionKey: return platform::KeyInsert;
-      case NSDeleteFunctionKey: return platform::KeyDelete;
-      case NSF12FunctionKey: return platform::KeyF12;
-      default: break;
-    }
-    if ((mods & NSEventModifierFlagNumericPad) && c >= '0' && c <= '9')
-      return platform::KeyKp0 + (c - '0');
-    return platform::KeyNone;
-  }
-
-  static void macKeyDown(NSEvent* event)
-  {
-    NSString* chars = [event characters];
-    NSString* charsIgnoring = [event charactersIgnoringModifiers];
-    NSEventModifierFlags mods = [event modifierFlags];
-
-    unichar c = [charsIgnoring length] ? [charsIgnoring characterAtIndex:0] : 0;
-    int key = mapMacKey(c, mods);
-    if ([event keyCode] == 76) // keypad enter
-      key = platform::KeyReturn;
-    if (key != platform::KeyNone)
-      keyQueue.push_back(key);
-
-    for (NSUInteger i = 0; i < [chars length]; ++i)
-    {
-      unichar ch = [chars characterAtIndex:i];
-      if (ch >= 32 && ch < 127)
-        textQueue.push_back((char)ch);
-    }
-  }
-
-  static void macRequestQuit()
-  {
-    quit = true;
-  }
-
-  static void drainEvents()
-  {
-    while (true)
-    {
-      NSEvent* event = [NSApp nextEventMatchingMask:NSEventMaskAny
-                                          untilDate:[NSDate distantPast]
-                                             inMode:NSDefaultRunLoopMode
-                                            dequeue:YES];
-      if (!event)
-        break;
-      [NSApp sendEvent:event];
-    }
-  }
-
-  static void pumpEvents(bool wait)
-  {
-    if (!appReady)
-      return;
-    if (!wait)
-    {
-      drainEvents();
-      return;
-    }
-    NSEvent* event = [NSApp nextEventMatchingMask:NSEventMaskAny
-                                        untilDate:[NSDate distantFuture]
-                                           inMode:NSDefaultRunLoopMode
-                                          dequeue:YES];
-    if (event)
-      [NSApp sendEvent:event];
+    return input::joystickPollKey(enabled);
   }
 
   void flushInputEvents()
   {
-    if (headless || !appReady)
+    if (headless)
       return;
-    keyQueue.clear();
-    textQueue.clear();
-    drainEvents();
+    input::flushEvents();
   }
 
   int waitKey(bool* gotText, std::string* textOut)
@@ -1106,47 +989,7 @@ static void macDraw(CGContextRef ctx, CGRect bounds)
       return k;
     }
 
-    while (true)
-    {
-      if (quit)
-        return platform::KeyEscape;
-      if (!textQueue.empty())
-      {
-        char c = textQueue.front();
-        textQueue.pop_front();
-        if (textMode)
-        {
-          *gotText = true;
-          *textOut = std::string(1, c);
-          return 0;
-        }
-        return (unsigned char)c;
-      }
-      if (!keyQueue.empty())
-      {
-        int k = keyQueue.front();
-        keyQueue.pop_front();
-        if (textMode)
-        {
-          if (k == platform::KeyBackspace || k == platform::KeyReturn ||
-              k == platform::KeyEscape)
-          {
-            *gotText = false;
-            return k;
-          }
-          if (k == platform::KeyF12)
-          {
-            quit = true;
-            return platform::KeyEscape;
-          }
-          continue;
-        }
-        return k;
-      }
-      if (!appReady)
-        return platform::KeyEscape;
-      pumpEvents(true);
-    }
+    return input::waitKey(gotText, textOut);
   }
 
   int pollKeyNonBlocking()
@@ -1172,23 +1015,9 @@ static void macDraw(CGContextRef ctx, CGRect bounds)
       return 0;
     }
 
-    if (!appReady)
-      return 0;
-    drainEvents();
-    if (!textQueue.empty())
-    {
-      char c = textQueue.front();
-      textQueue.pop_front();
-      return (unsigned char)c;
-    }
-    if (!keyQueue.empty())
-    {
-      int k = keyQueue.front();
-      keyQueue.pop_front();
-      return k;
-    }
-    return 0;
+    return input::pollKey();
   }
+
 
 void clearAnimationFrames()
 {

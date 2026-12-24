@@ -5,20 +5,16 @@
 #include <algorithm>
 #include <cstring>
 #include "helpers.h"
+#include "input_backend.h"
 
 namespace render
 {
 
-  static void handleWindowEvent(const SDL_Event& e);
+  static void presentFrame();
 
   static SDL_Window* win = nullptr;
   static SDL_Renderer* ren = nullptr;
   static SDL_Texture* tex = nullptr;
-  static SDL_Joystick* joystick = nullptr;
-  static bool joystickDetected = false;
-  static int joyXMin = 6, joyXMax = 15, joyYMin = 6, joyYMax = 15;
-  static int lastJoyX = 0, lastJoyY = 0;
-  static int lastJoyButton1 = 0, lastJoyButton2 = 0;
   uint8_t fb[SCR_W * SCR_H] {};
   static uint32_t rgba[SCR_W * SCR_H] {};
   static const Palette* pal = nullptr;
@@ -127,13 +123,6 @@ bool init(const Palette* p, const BitmapFont* f)
     SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) != 0)
       return false;
-    if (SDL_InitSubSystem(SDL_INIT_JOYSTICK) == 0 && SDL_NumJoysticks() > 0)
-    {
-      joystick = SDL_JoystickOpen(0);
-      joystickDetected = joystick != nullptr;
-      if (joystickDetected)
-        SDL_JoystickEventState(SDL_ENABLE);
-    }
     if (SDL_CreateWindowAndRenderer(SCR_W * 3, SCR_H * 3, SDL_WINDOW_SHOWN, &win, &ren) != 0)
       return false;
     SDL_SetWindowTitle(win, "The Oregon Trail");
@@ -141,7 +130,9 @@ bool init(const Palette* p, const BitmapFont* f)
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
     tex = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, SCR_W, SCR_H);
     cgaTex = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, SCR_W * 3, SCR_H * 3);
-    return tex != nullptr && cgaTex != nullptr;
+    if (!tex || !cgaTex)
+      return false;
+    return input::init({nullptr, win, nullptr, &quit, presentFrame});
   }
 
   void setPalette(const Palette* p)
@@ -154,13 +145,8 @@ bool init(const Palette* p, const BitmapFont* f)
   {
     if (headless)
       return;
+    input::shutdown();
     platform::stopTimer();
-    if (joystick)
-    {
-      SDL_JoystickClose(joystick);
-      joystick = nullptr;
-      joystickDetected = false;
-    }
     if (cgaTex)
       SDL_DestroyTexture(cgaTex);
     if (tex)
@@ -749,26 +735,8 @@ bool init(const Palette* p, const BitmapFont* f)
       uint32_t target = (uint32_t)((uint64_t)i * (uint32_t)durationMs / (uint32_t)steps.size());
       while (!quit && !skipped && (uint32_t)(SDL_GetTicks() - start) < target)
       {
-        SDL_Event e;
-        while (SDL_PollEvent(&e))
-        {
-          if (e.type == SDL_QUIT)
-          {
-            quit = true;
-            break;
-          }
-          if (e.type == SDL_WINDOWEVENT)
-          {
-            handleWindowEvent(e);
-            continue;
-          }
-          if (e.type == SDL_KEYDOWN)
-          {
-            SDL_PushEvent(&e);
-            skipped = true;
-            break;
-          }
-        }
+        if (input::pollKey() != 0)
+          skipped = true;
         if (!quit && !skipped)
           SDL_Delay(1);
       }
@@ -781,30 +749,12 @@ bool init(const Palette* p, const BitmapFont* f)
     {
       while ((uint32_t)(SDL_GetTicks() - start) < (uint32_t)durationMs)
       {
-        SDL_Event e;
-        bool done = false;
-        while (SDL_PollEvent(&e))
+        if (input::pollKey() != 0)
         {
-          if (e.type == SDL_QUIT)
-          {
-            quit = true;
-            done = true;
-            break;
-          }
-          if (e.type == SDL_WINDOWEVENT)
-          {
-            handleWindowEvent(e);
-            continue;
-          }
-          if (e.type == SDL_KEYDOWN)
-          {
-            SDL_PushEvent(&e);
-            skipped = true;
-            done = true;
-            break;
-          }
+          skipped = true;
+          break;
         }
-        if (quit || skipped || done)
+        if (quit)
           break;
         SDL_Delay(1);
       }
@@ -854,171 +804,44 @@ bool init(const Palette* p, const BitmapFont* f)
 
   bool joystickPresent()
   {
-    return joystickDetected && joystick != nullptr;
+    return input::joystickPresent();
   }
 
   void joystickLoadCalibration(const std::array<uint8_t, 9>& data)
   {
-    joyXMin = data[0] | (data[1] << 8);
-    joyXMax = data[2] | (data[3] << 8);
-    joyYMin = data[4] | (data[5] << 8);
-    joyYMax = data[6] | (data[7] << 8);
+    input::joystickLoadCalibration(data);
   }
 
   void joystickStoreCalibration(std::array<uint8_t, 9>& data, bool enabled)
   {
-    data[0] = (uint8_t)(joyXMin & 0xff);
-    data[1] = (uint8_t)((joyXMin >> 8) & 0xff);
-    data[2] = (uint8_t)(joyXMax & 0xff);
-    data[3] = (uint8_t)((joyXMax >> 8) & 0xff);
-    data[4] = (uint8_t)(joyYMin & 0xff);
-    data[5] = (uint8_t)((joyYMin >> 8) & 0xff);
-    data[6] = (uint8_t)(joyYMax & 0xff);
-    data[7] = (uint8_t)((joyYMax >> 8) & 0xff);
-    data[8] = enabled ? 1 : 0;
+    input::joystickStoreCalibration(data, enabled);
   }
 
   void joystickSetCalibration(int xMin, int xMax, int yMin, int yMax)
   {
-    joyXMin = std::max(0, std::min(65535, xMin));
-    joyXMax = std::max(0, std::min(65535, xMax));
-    joyYMin = std::max(0, std::min(65535, yMin));
-    joyYMax = std::max(0, std::min(65535, yMax));
-    lastJoyX = lastJoyY = 0;
-    lastJoyButton1 = lastJoyButton2 = 0;
+    input::joystickSetCalibration(xMin, xMax, yMin, yMax);
   }
 
   void joystickGetCalibration(int& xMin, int& xMax, int& yMin, int& yMax)
   {
-    xMin = joyXMin;
-    xMax = joyXMax;
-    yMin = joyYMin;
-    yMax = joyYMax;
+    input::joystickGetCalibration(xMin, xMax, yMin, yMax);
   }
 
   void joystickGetPosition(int channel, int& x, int& y, int& b1, int& b2)
   {
-    x = 0;
-    y = 0;
-    b1 = 0;
-    b2 = 0;
-    if (channel != 1 || !joystick)
-      return;
-    SDL_JoystickUpdate();
-    int ax = SDL_JoystickGetAxis(joystick, 0);
-    int ay = SDL_JoystickGetAxis(joystick, 1);
-    // Map SDL's signed 16-bit axes to the original 0..200 pulse-count range:
-    // left/up = 0, right/down = 200.
-    x = (int)(((int64_t)ax + 32768) * 200 / 65535);
-    y = (int)(((int64_t)ay + 32768) * 200 / 65535);
-    b1 = SDL_JoystickGetButton(joystick, 0) ? 1 : 0;
-    b2 = SDL_JoystickGetButton(joystick, 1) ? 1 : 0;
+    input::joystickGetPosition(channel, x, y, b1, b2);
   }
 
   int joystickPollKey(bool enabled)
   {
-    if (!enabled || !joystickPresent())
-      return 0;
-    int x = 0, y = 0, b1 = 0, b2 = 0;
-    joystickGetPosition(1, x, y, b1, b2);
-    int nx, ny;
-    if (joyXMin <= joyXMax)
-      nx = (x <= joyXMin) ? 0 : (x < joyXMax ? 1 : 2);
-    else
-      nx = (x >= joyXMin) ? 0 : (x > joyXMax ? 1 : 2);
-    if (joyYMin <= joyYMax)
-      ny = (y <= joyYMin) ? 0 : (y < joyYMax ? 1 : 2);
-    else
-      ny = (y >= joyYMin) ? 0 : (y > joyYMax ? 1 : 2);
-    int key = 0;
-    if (nx < 200 && ny < 200)
-    {
-      if (nx != lastJoyX || ny != lastJoyY)
-        key = 0x37 - ny * 3 + nx;
-      lastJoyX = nx;
-      lastJoyY = ny;
-      if (b2 != 0 && lastJoyButton2 == 0)
-        key = 0x0d;
-      lastJoyButton2 = b2;
-      if (b1 != 0 && lastJoyButton1 == 0)
-        key = 0x20;
-      lastJoyButton1 = b1;
-    }
-    return key;
-  }
-
-  static int mapKeyCode(SDL_Keycode k)
-  {
-    switch (k)
-    {
-      case SDLK_ESCAPE: return platform::KeyEscape;
-      case SDLK_RETURN:
-      case SDLK_KP_ENTER: return platform::KeyReturn;
-      case SDLK_SPACE: return platform::KeySpace;
-      case SDLK_BACKSPACE: return platform::KeyBackspace;
-      case SDLK_TAB: return platform::KeyTab;
-      case SDLK_UP: return platform::KeyUp;
-      case SDLK_DOWN: return platform::KeyDown;
-      case SDLK_LEFT: return platform::KeyLeft;
-      case SDLK_RIGHT: return platform::KeyRight;
-      case SDLK_HOME: return platform::KeyHome;
-      case SDLK_END: return platform::KeyEnd;
-      case SDLK_PAGEUP: return platform::KeyPageUp;
-      case SDLK_PAGEDOWN: return platform::KeyPageDown;
-      case SDLK_INSERT: return platform::KeyInsert;
-      case SDLK_DELETE: return platform::KeyDelete;
-      case SDLK_KP_0: return platform::KeyKp0;
-      case SDLK_KP_1: return platform::KeyKp1;
-      case SDLK_KP_2: return platform::KeyKp2;
-      case SDLK_KP_3: return platform::KeyKp3;
-      case SDLK_KP_4: return platform::KeyKp4;
-      case SDLK_KP_5: return platform::KeyKp5;
-      case SDLK_KP_6: return platform::KeyKp6;
-      case SDLK_KP_7: return platform::KeyKp7;
-      case SDLK_KP_8: return platform::KeyKp8;
-      case SDLK_KP_9: return platform::KeyKp9;
-      case SDLK_F12: return platform::KeyF12;
-      default:
-        if (k >= 32 && k < 127)
-          return (int)k;
-        return platform::KeyNone;
-    }
-  }
-
-  static bool isEnterKey(SDL_Keycode k)
-  {
-    return k == SDLK_RETURN || k == SDLK_KP_ENTER;
-  }
-
-  static void handleWindowEvent(const SDL_Event& e)
-  {
-    if (headless)
-      return;
-    if (e.type == SDL_WINDOWEVENT)
-    {
-      if (e.window.event == SDL_WINDOWEVENT_CLOSE)
-      {
-        quit = true;
-        return;
-      }
-      if (e.window.event == SDL_WINDOWEVENT_EXPOSED || e.window.event == SDL_WINDOWEVENT_SHOWN ||
-          e.window.event == SDL_WINDOWEVENT_RESTORED || e.window.event == SDL_WINDOWEVENT_SIZE_CHANGED)
-      {
-        present();
-      }
-    }
+    return input::joystickPollKey(enabled);
   }
 
   void flushInputEvents()
   {
     if (headless)
       return;
-    SDL_PumpEvents();
-    SDL_FlushEvent(SDL_TEXTINPUT);
-    SDL_FlushEvent(SDL_KEYDOWN);
-    SDL_FlushEvent(SDL_KEYUP);
-    SDL_PumpEvents();
-    SDL_FlushEvent(SDL_TEXTINPUT);
+    input::flushEvents();
   }
 
   int waitKey(bool* gotText, std::string* textOut)
@@ -1062,126 +885,7 @@ bool init(const Palette* p, const BitmapFont* f)
       }
       return k;
     }
-    SDL_Event e;
-    while (true)
-    {
-      if (quit)
-        return platform::KeyEscape;
-      if (textMode)
-      {
-        // Text input mode: let SDL generate SDL_TEXTINPUT for printable
-        // characters and only act on editing/control keys here.
-        if (!SDL_WaitEvent(&e))
-          continue;
-        if (e.type == SDL_WINDOWEVENT)
-        {
-          handleWindowEvent(e);
-          continue;
-        }
-        if (e.type == SDL_QUIT)
-        {
-          quit = true;
-          return platform::KeyEscape;
-        }
-        if (e.type == SDL_TEXTINPUT)
-        {
-          std::string t = e.text.text;
-          bool newline = (t.find('\r') != std::string::npos || t.find('\n') != std::string::npos);
-          if (newline)
-          {
-            t.erase(std::remove_if(t.begin(), t.end(),
-                                   [](unsigned char c)
-                                   {
-                                     return c == '\r' || c == '\n';
-                                   }),
-                    t.end());
-            if (!t.empty())
-              *textOut += t;
-            *gotText = false;
-            return platform::KeyReturn;
-          }
-          if (!t.empty())
-          {
-            *textOut += t;
-            *gotText = true;
-            return 0;
-          }
-          continue;
-        }
-        if (e.type == SDL_KEYDOWN)
-        {
-          SDL_Keycode k = e.key.keysym.sym;
-          if (k == SDLK_F12)
-          {
-            quit = true;
-            return platform::KeyEscape;
-          }
-          if (k == SDLK_BACKSPACE)
-          {
-            *gotText = false;
-            return platform::KeyBackspace;
-          }
-          if (isEnterKey(k))
-          {
-            *gotText = false;
-            return platform::KeyReturn;
-          }
-          if (k == SDLK_ESCAPE)
-          {
-            *gotText = false;
-            return platform::KeyEscape;
-          }
-          {
-            int Digit = -1;
-            if (k == SDLK_KP_0)
-              Digit = 0;
-            else if (k >= SDLK_KP_1 && k <= SDLK_KP_9)
-              Digit = 1 + static_cast<int>(k - SDLK_KP_1);
-            if (Digit >= 0)
-            {
-              // With NumLock on SDL also emits SDL_TEXTINPUT for the same
-              // keypress; let that event deliver the digit instead of
-              // counting the keydown twice.
-              if (e.key.keysym.mod & KMOD_NUM)
-                continue;
-              *gotText = true;
-              *textOut = std::string(1, static_cast<char>('0' + Digit));
-              return 0;
-            }
-          }
-          // Ignore other keydowns so the matching SDL_TEXTINPUT
-          // event is not skipped or dropped.
-        }
-      }
-      else
-      {
-        if (SDL_WaitEvent(&e))
-        {
-          if (e.type == SDL_WINDOWEVENT)
-          {
-            handleWindowEvent(e);
-            continue;
-          }
-          if (e.type == SDL_QUIT)
-          {
-            quit = true;
-            return platform::KeyEscape;
-          }
-          if (e.type == SDL_KEYDOWN)
-          {
-            SDL_Keycode k = e.key.keysym.sym;
-            if (k == SDLK_F12)
-            {
-              quit = true;
-              return platform::KeyEscape;
-            }
-            if (isEnterKey(k))
-              return platform::KeyReturn;
-            return mapKeyCode(k);
-          }
-        }
-      }
-    }
+    return input::waitKey(gotText, textOut);
   }
 
   int pollKeyNonBlocking()
@@ -1206,23 +910,7 @@ bool init(const Palette* p, const BitmapFont* f)
       }
       return 0;
     }
-    SDL_Event e;
-    while (SDL_PollEvent(&e))
-    {
-      if (e.type == SDL_QUIT)
-      {
-        quit = true;
-        return platform::KeyEscape;
-      }
-      if (e.type == SDL_WINDOWEVENT)
-      {
-        handleWindowEvent(e);
-        continue;
-      }
-      if (e.type == SDL_KEYDOWN)
-        return mapKeyCode(e.key.keysym.sym);
-    }
-    return 0;
+    return input::pollKey();
   }
 
 
