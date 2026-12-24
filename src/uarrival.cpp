@@ -796,6 +796,7 @@ void RestPrompt()
     uui::AddDay(0);
     uui::ClearRegion(0, 9, 0x13F, 0x13);
     uui::CenteredText(uui::GetDateString(), 0xA0, 9);
+    render::present();
     I = I + 1;
   }
   uui::RestorePalette();
