@@ -75,11 +75,18 @@ extern "C"
 
   void nm_opl_reset(void* chip)
   {
+    nm_opl_reset_at_rate(chip, OplSampleRateHz);
+  }
+
+  void nm_opl_reset_at_rate(void* chip, uint32_t sampleRate)
+  {
     if (!chip)
       return;
     OplChip* c = static_cast<OplChip*>(chip);
     c->newm = 0; // DOSBox OplMode::Opl2
-    OPL3_Reset(&c->chip, OplSampleRateHz);
+    if (sampleRate == 0)
+      sampleRate = OplSampleRateHz;
+    OPL3_Reset(&c->chip, sampleRate);
     initialize_opl_tone_generators(c->chip);
   }
 

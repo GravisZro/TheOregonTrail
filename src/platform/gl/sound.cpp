@@ -2,9 +2,7 @@
 
 #include <alsa/asoundlib.h>
 
-#include <algorithm>
 #include <atomic>
-#include <cmath>
 #include <cstring>
 #include <mutex>
 #include <thread>
@@ -19,15 +17,15 @@ extern "C"
 
 namespace
 {
-// Keep the ALSA buffer small.  Without an explicit buffer size the default
-// device can hand back a multi-second buffer; the audio thread then runs far
-// ahead of real time and short game tones are never heard when they happen.
-constexpr snd_pcm_uframes_t kPeriodFrames = 128;
-constexpr snd_pcm_uframes_t kBufferFrames = 512;
-
+// Period/buffer and software-parameter setup follows miniaudio's ALSA
+// backend: a 5 ms period, four periods of buffering, avail_min at one period
+// and a start threshold of two periods.  The old code left the start
+// threshold at ALSA's default, which could start playback on an empty buffer
+// and produce periodic crackle.
 struct AlsaAudio
 {
   snd_pcm_t* pcm = nullptr;
+  snd_pcm_uframes_t periodFrames = 256;
   std::mutex lock;
   std::thread thread;
   std::atomic<bool> running{false};
@@ -36,12 +34,13 @@ struct AlsaAudio
 
 void audioLoop(AlsaAudio* audio)
 {
-  std::vector<int16_t> buffer(kPeriodFrames);
+  std::vector<int16_t> buffer(audio->periodFrames);
   while (audio->running.load())
   {
     {
       std::lock_guard<std::mutex> guard(audio->lock);
-      audio->owner->renderAudio((uint8_t*)buffer.data(), (int)(buffer.size() * sizeof(int16_t)));
+      audio->owner->renderAudio((uint8_t*)buffer.data(),
+                                (int)(buffer.size() * sizeof(int16_t)));
     }
 
     size_t remaining = buffer.size();
@@ -85,7 +84,6 @@ bool OplSound::init()
     m_chip = nm_opl_create();
     if (!m_chip)
       return false;
-    nm_opl_reset(m_chip);
   }
 
   auto* audio = new AlsaAudio();
@@ -106,35 +104,70 @@ bool OplSound::init()
   }
 
   bool configured = true;
-  unsigned int rate = nm_opl_sample_rate(m_chip);
-  snd_pcm_uframes_t period = kPeriodFrames;
-  snd_pcm_uframes_t buffer = kBufferFrames;
+  unsigned int rate = 48000;
+  snd_pcm_uframes_t period = 0;
+  snd_pcm_uframes_t buffer = 0;
 
   configured = configured && snd_pcm_hw_params_any(audio->pcm, params) >= 0;
   configured = configured && snd_pcm_hw_params_set_access(audio->pcm, params, SND_PCM_ACCESS_RW_INTERLEAVED) >= 0;
   configured = configured && snd_pcm_hw_params_set_format(audio->pcm, params, SND_PCM_FORMAT_S16_LE) >= 0;
   configured = configured && snd_pcm_hw_params_set_channels(audio->pcm, params, 1) >= 0;
   configured = configured && snd_pcm_hw_params_set_rate_near(audio->pcm, params, &rate, nullptr) >= 0;
+
+  period = static_cast<snd_pcm_uframes_t>((rate + 100) / 200); // 5 ms
+  if (period < 32)
+    period = 32;
+  buffer = period * 4;
+
   configured = configured && snd_pcm_hw_params_set_period_size_near(audio->pcm, params, &period, nullptr) >= 0;
   if (snd_pcm_hw_params_set_buffer_size_near(audio->pcm, params, &buffer) < 0)
   {
-    // Some devices reject an explicit frame count; ask for a short buffer
-    // time instead.  If that also fails, keep the device default.
-    unsigned int bufferTime = 20000; // microseconds
+    unsigned int bufferTime = static_cast<unsigned int>(period * 4 * 1000000ULL / rate);
     snd_pcm_hw_params_set_buffer_time_near(audio->pcm, params, &bufferTime, nullptr);
   }
   configured = configured && snd_pcm_hw_params(audio->pcm, params) >= 0;
 
+  if (configured)
+  {
+    snd_pcm_hw_params_get_period_size(params, &period, nullptr);
+    snd_pcm_hw_params_get_buffer_size(params, &buffer);
+    audio->periodFrames = period;
+  }
+
   snd_pcm_hw_params_free(params);
 
-  if (!configured || snd_pcm_prepare(audio->pcm) < 0)
+  if (!configured)
   {
     snd_pcm_close(audio->pcm);
     delete audio;
     return false;
   }
 
-  m_audioDevice = audio;
+  snd_pcm_sw_params_t* swParams = nullptr;
+  if (snd_pcm_sw_params_malloc(&swParams) < 0 ||
+      snd_pcm_sw_params_current(audio->pcm, swParams) < 0 ||
+      snd_pcm_sw_params_set_avail_min(audio->pcm, swParams, period) < 0 ||
+      snd_pcm_sw_params_set_start_threshold(audio->pcm, swParams, period * 2) < 0 ||
+      snd_pcm_sw_params_set_stop_threshold(audio->pcm, swParams, buffer) < 0 ||
+      snd_pcm_sw_params(audio->pcm, swParams) < 0)
+  {
+    if (swParams)
+      snd_pcm_sw_params_free(swParams);
+    snd_pcm_close(audio->pcm);
+    delete audio;
+    return false;
+  }
+  snd_pcm_sw_params_free(swParams);
+
+  if (snd_pcm_prepare(audio->pcm) < 0)
+  {
+    snd_pcm_close(audio->pcm);
+    delete audio;
+    return false;
+  }
+
+  // Generate OPL samples at the rate ALSA actually selected.
+  nm_opl_reset_at_rate(m_chip, rate);
 
   writeReg(0x01, 0x20);
   writeReg(0x20, 0x01);
@@ -148,6 +181,7 @@ bool OplSound::init()
   writeReg(0xA0, 0);
   writeReg(0xB0, 0);
 
+  m_audioDevice = audio;
   audio->running.store(true);
   audio->thread = std::thread(audioLoop, audio);
   return true;
