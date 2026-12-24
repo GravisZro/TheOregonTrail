@@ -51,8 +51,8 @@ procedure InitialiseGraphics;
 var
   Mode, Driver: Integer;     { bp-2, bp-4 }
   UnusedA, UnusedB: Word;    { bp-6, bp-8, reserved original locals }
-  ErrorCode: Integer;       { bp-0xA }
-  UpcxErrorCode: Integer;             { bp-0xC }
+  GraphErrorCode: Integer;       { bp-0xA }
+  ErrorCode: Integer;             { bp-0xC }
   UnusedBuf1: string;        { bp-0x10C, reserved original local }
   UnusedBuf2: string;        { bp-0x20C, reserved original local }
   PaletteName: string;       { bp-0x30C }
@@ -91,18 +91,18 @@ begin
   end;
 
   InitGraph(Driver, Mode, '');
-  ErrorCode := GraphResult;
-  if ErrorCode <> 0 then
+  GraphErrorCode := GraphResult;
+  if GraphErrorCode <> 0 then
   begin
-    if ErrorCode = -2 then
+    if GraphErrorCode = -2 then
       Halt(1)
-    else if ErrorCode = -3 then
+    else if GraphErrorCode = -3 then
       Halt(2)
-    else if ErrorCode = -5 then
+    else if GraphErrorCode = -5 then
       Halt($CB);
   end;
 
-  UpcxErrorCode := UPCX.Initialize(0);
+  ErrorCode := UPCX.Initialize(0);
 
   if GraphicsColourFlag <> 0 then
   begin
@@ -117,13 +117,13 @@ begin
     LogoName := 'LOGO.004';
   end;
 
-  UpcxErrorCode := UPCX.OpenArchive(ImageHandle);
-  UpcxErrorCode := UFont.Initialize(ImageHandle);
+  ErrorCode := UPCX.OpenArchive(ImageHandle);
+  ErrorCode := UFont.Initialize(ImageHandle);
 
   if GraphicsColourFlag <> 0 then
   begin
-    UpcxErrorCode := UPCX.LoadPalette(ImageHandle, 'PAL.256', @PaletteName);
-    UpcxErrorCode := UPCX.ApplyPalette(@PaletteName);
+    ErrorCode := UPCX.LoadPalette(ImageHandle, 'PAL.256', @PaletteName);
+    ErrorCode := UPCX.ApplyPalette(@PaletteName);
   end;
 end;
 
