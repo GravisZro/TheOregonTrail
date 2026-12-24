@@ -75,8 +75,8 @@ begin
 
   SetColor(0);
   Line(0, 0, $13F, 0);
-  UUI.InitScreen($18, HeaderTop - 6);
-  UUI.PascalText(ScreenMargin, $40, OccupationText);
+  UUI.InitScreen($18, LocGlobalsVar.HeaderTop - 6);
+  UUI.PascalText(LocGlobalsVar.ScreenMargin, $40, OccupationText);
   UUI.WaitSpace;
 end;
 

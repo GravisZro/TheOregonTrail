@@ -1,4 +1,15 @@
 type
+  TLocGlobals = packed record
+    X: Word;
+    Y: Word;
+    Prompt: string[21];
+    Pad: Word;
+    SecondMargin: Word;
+    HeaderTop: Word;
+    ScreenMargin: Word;
+  end;
+
+type
   TClipRect = UImage.TClipRect;
 
   TRiverInfo = record
@@ -69,11 +80,10 @@ const
   InfoOption = '. get more information';
   ChoicePrefix = '1-';
 var
+  LocGlobalsVar: TLocGlobals absolute UPCX.PcxLocGlobals;
   AnimRects: array[0..3] of TClipRect absolute UPCX.PcxRiverAnimRects;
   RiverInfo: array[0..3] of TRiverInfo absolute UPCX.PcxRiverInfo;
   { Shared data-segment variables used by this unit. }
-  ScreenMargin: Word absolute UPCX.PcxScreenMargin;
-  HeaderTop: Word absolute UPCX.PcxHeaderTop;
   QuitRequested: Byte absolute UInit.QuitRequested;
   Answer: string absolute UInit.Answer;
   MenuChoice: Word absolute UInit.MenuChoice;
@@ -88,4 +98,3 @@ var
   GraphicsColorFlag: Byte absolute UInit.GraphicsColorFlag;
   TravelProgressFlag: Word absolute UInit.MilesSinceLandmark;
   TravelEventFlag: Byte absolute UInit.AtLandmarkFlag;
-  LocationPrompt: string absolute UPCX.PcxChoicePrompt;

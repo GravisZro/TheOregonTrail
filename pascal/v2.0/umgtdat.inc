@@ -1,3 +1,14 @@
+type
+  TLocGlobals = packed record
+    X: Word;
+    Y: Word;
+    Prompt: string[21];
+    Pad: Word;
+    SecondMargin: Word;
+    HeaderTop: Word;
+    ScreenMargin: Word;
+  end;
+
 const
   TopTenTitle = 'The Oregon Top Ten';
   EmptyTitle = '';
@@ -25,12 +36,11 @@ const
     ' Oregon\as a carpenter, and triple\points for arriving as a farmer.';
 
 var
+  LocGlobalsVar: TLocGlobals absolute UPCX.PcxLocGlobals;
   QuitRequested: Byte absolute UInit.QuitRequested;
   Answer: string absolute UInit.Answer;
   CursorX: Word absolute UInit.CursorX;
   CursorY: Word absolute UInit.CursorY;
-  ScreenMargin: Word absolute UPCX.PcxScreenMargin;
-  HeaderTop: Word absolute UPCX.PcxHeaderTop;
 
 
 { 0x0C000:0x0433 -- display Top Ten and points explanation screens. }

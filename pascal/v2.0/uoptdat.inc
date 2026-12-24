@@ -1,4 +1,15 @@
 type
+  TLocGlobals = packed record
+    X: Word;
+    Y: Word;
+    Prompt: string[21];
+    Pad: Word;
+    SecondMargin: Word;
+    HeaderTop: Word;
+    ScreenMargin: Word;
+  end;
+
+type
   TTombRecord = array[0..$36] of Byte;
   TJoyCalRecord = record
     Left: Word;
@@ -70,10 +81,10 @@ const
   OriginalTopTenTitle = 'Original Top Ten list';
 
 var
+  LocGlobalsVar: TLocGlobals absolute UPCX.PcxLocGlobals;
   QuitRequested: Byte absolute UInit.QuitRequested;
   Answer: string absolute UInit.Answer;
   JoystickEnabled: Boolean absolute UInit.JoystickSaved;
-  ScreenMargin: Word absolute UPCX.PcxScreenMargin;
   CursorX: Word absolute UInit.CursorX;
   CursorY: Word absolute UInit.CursorY;
   TextX: Word absolute UInit.SaveX;
@@ -85,5 +96,4 @@ var
   DefaultHighScores: TScoreTable absolute UPCX.PcxDefaultHighScores;
   CurrentHighScores: TScoreTable absolute UInit.HighScores;
   EmptyGameRecord: TSaveRecord absolute UPCX.PcxEmptySaveRecord;
-  ChoicePrompt: string absolute UPCX.PcxChoicePrompt;
   PositionPrompt: string absolute UPCX.PcxPositionPrompt;

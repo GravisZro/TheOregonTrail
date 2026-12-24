@@ -80,6 +80,8 @@ type
   TGameName = TStr12;
 
 var
+  DefaultHighScores: TScoreTable absolute UUI.DefaultHighScores;
+  LocGlobalsVar: UUI.TLocGlobals absolute UUI.LocGlobals;
   QuitRequested: Byte absolute UInit.QuitRequested;
   Answer: string absolute UInit.Answer;
   JoystickEnabled: Boolean absolute UInit.JoystickEnabled;
