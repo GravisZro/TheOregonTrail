@@ -3,8 +3,7 @@
 This directory contains the reconstructed **Turbo Pascal 5.0** source for the
 original DOS modules of *The Oregon Trail* (1990 DOS v2.0).  The sources were
 reconstructed from the original disassembly, unpacked program image, and
-resource data.  They are kept separate from the C++/SDL interpretation of the
-game.
+resource data.  They are kept separate from the C++ port of the game.
 
 The executable is built from the game `.pas` units plus isolated statically
 linked libraries: Genus PCX Text (`UFONT`), Genus PCX Programmer's Toolkit

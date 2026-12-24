@@ -16,10 +16,14 @@ only C++ implementation.
 | `bridge.h`, `bridge.cpp` | Pascal-named library backends (`graph`, `crt`, `umem`) over the neutral `lib/` and `platform/` APIs |
 | `uimage.h`, `uimage.cpp` | Translated `UIMAGE` wrapper over the asset/render backend (library substitute) |
 | `lib/` | Platform-neutral library code: asset loader/data, save formats, rendering API (`render.h`), sound API (`sound.h`), host API (`platform.h`), OPL emulator, helpers, Real48, minimal `Game`/PRNG |
-| `platform/sdl2/` | SDL2 implementation of the host/render/sound APIs: window, textures, input, joystick, audio, timers, entry point |
-| `platform/gl/` | GLFW/OpenGL/ALSA implementation of the same APIs |
-| `platform/win32/` | Native Windows GDI/user32/WinMM implementation |
-| `platform/sdl2/main.cpp` | Entry point for the self-contained `oregontrail` executable |
+| `platform/video/` | Renderers: GLFW/OpenGL (`opengl.cpp`), SDL2 (`sdl2.cpp`), Win32 GDI (`gdi.cpp`), X11 (`x11.cpp`), Core Graphics (`coregraphics.mm`) |
+| `platform/input/` | Input backends: GLFW (`glfw.cpp`), SDL2 (`sdl2.cpp`), X11 (`x11.cpp`), Core Graphics/AppKit (`coregraphics.mm`) |
+| `platform/audio/` | Extracted miniaudio backend files, `opl_sound.cpp`, `miniaudio_impl.c`, and the SDL2 audio backend (`sdl2.cpp`) |
+| `platform/gl/` | GLFW/OpenGL host: platform services and entry point |
+| `platform/sdl2/` | SDL2 host: platform services and entry point |
+| `platform/x11/` | X11 host: platform services and entry point |
+| `platform/macos/` | macOS host: platform services and entry point |
+| `platform/win32/` | Native Windows GDI host, user32 input and entry point |
 | `TRANSLATION.md` | The rules used for every unit translation |
 
 ## Units
@@ -41,24 +45,61 @@ only C++ implementation.
 
 This tree is self-contained: it includes only headers and code under `src/`
 (`src/lib/` and `src/platform/`).  Game and library code depend only on the
-platform-neutral `lib/platform.h`, `lib/render.h`, and `lib/sound.h` APIs;
-SDL types and calls are confined to `platform/sdl2/`, and GLFW/OpenGL types
-to `platform/gl/`.
+platform-neutral `lib/platform.h`, `lib/render.h`, and `lib/sound.h` APIs.
 
-CMake enforces this boundary:
+Platform-specific code is confined to the matching directories:
 
-- `ot_core` — game + platform-neutral `lib/` code; no SDL include path
-- `ot_sdl2` — SDL2 backend (`platform/sdl2/`), the only target with SDL
-- `ot_gl` — GLFW/OpenGL/ALSA backend (`platform/gl/`)
-- `ot_win32` — native Windows GDI/user32/WinMM backend
-- `oregontrail` — links core + GLFW/OpenGL/ALSA backend (default)
-- `oregontrail_sdl2` — links core + SDL2 backend (built on request; not
-  part of the default build)
+- SDL2: `platform/sdl2/`, `platform/video/sdl2.cpp`,
+  `platform/input/sdl2.cpp`, `platform/audio/sdl2.cpp`.
+- GLFW/OpenGL: `platform/gl/`, `platform/video/opengl.cpp`,
+  `platform/input/glfw.cpp`.
+- X11: `platform/x11/`, `platform/video/x11.cpp`,
+  `platform/input/x11.cpp`.
+- macOS: `platform/macos/`, `platform/video/coregraphics.mm`,
+  `platform/input/coregraphics.mm`.
+- Win32: `platform/win32/`, `platform/video/gdi.cpp` (user32 input remains
+  in the GDI renderer).
 
-`ot_core`, the backend object libraries and both executables use
-interprocedural optimization (LTO) when supported; disable it with
-`-DOT_ENABLE_LTO=OFF`.  Both executables are packed with UPX after linking
-(`-DOT_ENABLE_UPX=OFF` disables packing).
+CMake pairs each video backend with its input backend:
+
+```text
+GL             -> GLFW
+Core Graphics  -> Core Graphics/AppKit
+X11            -> X11
+SDL2           -> SDL2
+```
+
+Core Graphics forces Core Audio.
+
+## CMake targets
+
+Object libraries:
+
+- `ot_core` — game + platform-neutral `lib/` code; no windowing or audio
+  include paths.
+- `ot_gl` — GLFW/OpenGL video and GLFW input.
+- `ot_sdl2` — SDL2 video, input and audio.
+- `ot_x11` — X11 video and input.
+- `ot_coregraphics` — macOS Core Graphics video/input.
+- `ot_win32` — native Windows GDI video, user32 input and selected audio.
+
+Executables:
+
+- `oregontrail` — default executable.  GLFW/OpenGL on Linux, macOS and BSD;
+  native Win32 on Windows.
+- `oregontrail_gl` — Windows GLFW/OpenGL executable (alias target on other
+  platforms).
+- `oregontrail_sdl2` — SDL2 executable on any platform with SDL2.
+- `oregontrail_x11` — native X11 executable.
+- `oregontrail_macos` — macOS Core Graphics + Core Audio.
+- `oregontrail_freebsd` — FreeBSD X11 + OSS.
+- `oregontrail_openbsd` — OpenBSD X11 + sndio (audio(4) fallback).
+- `oregontrail_netbsd` — NetBSD X11 + audio(4).
+
+`ot_core`, the backend object libraries and executables use interprocedural
+optimization (LTO) when supported; disable it with `-DOT_ENABLE_LTO=OFF`.
+Executables are packed with UPX after linking (`-DOT_ENABLE_UPX=OFF`
+disables packing).
 
 Build:
 
@@ -66,8 +107,9 @@ Build:
 cmake --build build --target oregontrail
 ./build/oregontrail
 
-# build the SDL2 backend on request, or every available backend
+# optional backends
 cmake --build build --target oregontrail_sdl2
+cmake --build build --target oregontrail_x11
 cmake --build build --target all_backends
 ```
 

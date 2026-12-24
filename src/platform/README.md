@@ -1,15 +1,16 @@
 # Platform backends
 
-`src/lib/` is platform-neutral.  Game units and shared library code
-must depend only on the neutral APIs there:
+`src/lib/` is platform-neutral.  Game units and shared library code must
+depend only on the neutral APIs there:
 
 - `lib/platform.h` — timing, text input, periodic timer, neutral key codes
 - `lib/render.h` — software framebuffer/render API
 - `lib/sound.h` — OPL sound API
 
 Everything that needs an operating-system or windowing library lives under
-`src/platform/<name>/`.  A backend implements those APIs and provides
-the process entry point.
+`src/platform/`.  Video, input and audio are split into independent
+directories, and each host directory provides the platform services and
+process entry point.
 
 ## input
 
@@ -29,28 +30,35 @@ user32 input code.
 
 ## video
 
-`platform/video/` contains the renderers.  Each implements the
-`render::` API from `lib/render.h`:
+`platform/video/` contains the renderers.  Each implements the `render::`
+API from `lib/render.h`:
 
 | File | Purpose |
 |---|---|
-| `opengl.cpp` | GLFW window/input/joystick and OpenGL textured-quad presentation |
-| `sdl2.cpp` | SDL2 window, texture, input, joystick and presentation |
-| `gdi.cpp` | Win32 window, aspect-preserving resize, `WM_SIZE` redraw, `WM_KEYDOWN`/`WM_CHAR` input and GDI `StretchDIBits` |
-| `x11.cpp` | native X11 window, input and `XPutImage` presentation |
-| `coregraphics.mm` | native macOS AppKit window, input and Core Graphics `CGImage` presentation |
+| `opengl.cpp` | GLFW window and OpenGL textured-quad presentation |
+| `sdl2.cpp` | SDL2 window, texture and presentation |
+| `gdi.cpp` | Win32 window, aspect-preserving resize, `WM_SIZE` redraw, `WM_KEYDOWN`/`WM_CHAR` input, GDI `StretchDIBits` and WinMM joystick |
+| `x11.cpp` | native X11 window and `XPutImage` presentation |
+| `coregraphics.mm` | native macOS AppKit window and Core Graphics `CGImage` presentation |
 
 ## x11
 
-`platform/x11/` is the native X11 backend:
+`platform/x11/` is the native X11 host:
 
 | File | Purpose |
 |---|---|
 | `platform.cpp` | standard C++ clock/delay, text-input no-op, threaded periodic timer |
 | `main.cpp` | X11 process entry point |
 
-The renderer is `platform/video/x11.cpp`.  The X11 executable is optional
-and is built on request when the X11 development libraries are available:
+The X11 video and input backends are:
+
+```text
+platform/video/x11.cpp
+platform/input/x11.cpp
+```
+
+The executable is optional and is built on request when the X11 development
+libraries are available:
 
 ```sh
 cmake --build build --target oregontrail_x11
@@ -58,16 +66,23 @@ cmake --build build --target oregontrail_x11
 
 ## macos
 
-`platform/macos/` is the native macOS Core Graphics backend:
+`platform/macos/` is the native macOS host:
 
 | File | Purpose |
 |---|---|
 | `platform.cpp` | standard C++ clock/delay, text-input no-op, threaded periodic timer |
 | `main.cpp` | macOS process entry point |
 
-The renderer is `platform/video/coregraphics.mm`: AppKit provides the
-window and input, and Core Graphics presents the 960x600 framebuffer via
-`CGImage`/`CGContextDrawImage`.  The executable is built on request:
+The macOS video and input backends are:
+
+```text
+platform/video/coregraphics.mm
+platform/input/coregraphics.mm
+```
+
+AppKit provides the window and keyboard events; Core Graphics presents the
+960x600 framebuffer via `CGImage`/`CGContextDrawImage`.  Core Graphics forces
+Core Audio.  The executable is built on request:
 
 ```sh
 cmake --build build --target oregontrail_macos
@@ -94,31 +109,44 @@ The BSD targets share the X11 video and input backends:
 | `platform.cpp` | SDL2 implementation of `platform::ticks/delay/text input/timer` |
 | `main.cpp` | SDL2 process entry point: initialise DS/assets, run `oregon::main()` |
 
-The SDL2 renderer is `platform/video/sdl2.cpp`.  SDL2 is portable and the
-`oregontrail_sdl2` target can be built on any platform with SDL2 available.
+The SDL2 backends are:
 
-The CMake target `ot_core` contains only game/library code and has no
-SDL/GLFW/OpenGL include path.  `ot_sdl2` contains the SDL2 directory
-and is the only target that includes or links SDL.
+```text
+platform/video/sdl2.cpp
+platform/input/sdl2.cpp
+platform/audio/sdl2.cpp
+```
+
+SDL2 is portable and `oregontrail_sdl2` can be built on any platform with
+SDL2 available.  `ot_sdl2` is the only target that includes or links SDL.
 
 ## gl
 
-`platform/gl/` uses GLFW for input/windowing and OpenGL for presentation:
+`platform/gl/` uses GLFW and OpenGL:
 
 | File | Purpose |
 |---|---|
 | `platform.cpp` | standard C++ clock/delay, text-input no-op, threaded periodic timer |
 | `main.cpp` | GLFW process entry point |
 
-The OpenGL renderer is `platform/video/opengl.cpp`.  GLFW/OpenGL are
-portable; on Windows the native Win32 backend is `oregontrail` and the
-GLFW/OpenGL executable is `oregontrail_gl`.
+The GLFW/OpenGL backends are:
+
+```text
+platform/video/opengl.cpp
+platform/input/glfw.cpp
+```
+
+GLFW/OpenGL are portable.  On Windows the native Win32 backend is
+`oregontrail` and the GLFW/OpenGL executable is `oregontrail_gl`; on other
+platforms `oregontrail` is the GLFW/OpenGL executable and `oregontrail_gl`
+is an alias target.
 
 Audio is selected from `platform/audio/`:
 
 | File | Purpose |
 |---|---|
 | `opl_sound.cpp` | backend-neutral `OplSound` implementation over the OPL emulator |
+| `miniaudio_impl.c` | compiles the generated selected-backend miniaudio core |
 | `wasapi.c` | miniaudio WASAPI backend |
 | `dsound.c` | miniaudio DirectSound backend |
 | `winmm.c` | miniaudio WinMM backend |
@@ -134,18 +162,27 @@ Audio is selected from `platform/audio/`:
 | `webaudio.c` | miniaudio WebAudio backend |
 | `custom.c` | miniaudio custom backend |
 | `null.c` | miniaudio null backend |
-| `sdl2.cpp` | SDL2 audio backend used by the `oregontrail_sdl2` target |
+| `sdl2.cpp` | SDL2 audio backend used by `oregontrail_sdl2` |
 
-Each backend file contains the corresponding miniaudio backend
-implementation extracted from `miniaudio.h`.  At configure time,
+Each miniaudio backend file contains the corresponding implementation
+extracted from `miniaudio.h`.  At configure time,
 `tools/extract_miniaudio_backends.py` generates
 `${CMAKE_BINARY_DIR}/miniaudio_core.h`, which includes the selected backend
 file in place of its original `MA_HAS_<BACKEND>` block.
-`platform/audio/miniaudio_impl.c` compiles that core header.  CMake selects
-exactly one backend.  On Linux the order is ALSA, PulseAudio, JACK, OSS,
-then null; on BSD it prefers sndio/audio(4); on Windows
-WinMM/WASAPI/DSound; on macOS CoreAudio; on Android AAudio/OpenSL; on
-Emscripten WebAudio.  Override with `-DOT_AUDIO_BACKEND=<name>`.
+`platform/audio/miniaudio_impl.c` compiles that core header.
+
+Selection order:
+
+- Linux: ALSA → PulseAudio → JACK → OSS → null
+- FreeBSD/DragonFly: OSS
+- OpenBSD: sndio → audio(4) → null
+- NetBSD: audio(4) → null
+- Windows: WinMM by default; WASAPI/DSound selectable
+- macOS: Core Audio (forced for Core Graphics)
+- Android: AAudio → OpenSL
+- Emscripten: WebAudio
+
+Override with `-DOT_AUDIO_BACKEND=<name>`.
 
 Dependencies:
 
@@ -153,46 +190,59 @@ Dependencies:
 - GLFW: shared system library (`glfw`)
 - miniaudio: required externally at `miniaudio/miniaudio.h` (the clone is
   not tracked in this repository)
+- SDL2: optional, for the SDL2 target
+- X11: for the X11 and BSD targets
+- macOS: Cocoa, CoreGraphics, AudioToolbox, AudioUnit, CoreAudio,
+  CoreFoundation
 
 CMake targets:
 
-- `ot_gl` — the GLFW/OpenGL backend object library
-- `oregontrail` — executable linking `ot_core` + `ot_gl`
-- `oregontrail_sdl2` — executable linking `ot_core` + `ot_sdl2`
+- `ot_core` — game + platform-neutral `lib/` code
+- `ot_gl` — GLFW/OpenGL video and GLFW input
+- `ot_sdl2` — SDL2 video, input and audio
+- `ot_x11` — X11 video and input
+- `ot_coregraphics` — Core Graphics video/input
+- `ot_win32` — native Windows GDI video, user32 input and selected audio
+- `oregontrail` — default executable
+- `oregontrail_gl` — Windows GLFW/OpenGL executable (alias elsewhere)
+- `oregontrail_sdl2` — SDL2 executable
+- `oregontrail_x11` — X11 executable
+- `oregontrail_macos` — macOS Core Graphics + Core Audio
+- `oregontrail_freebsd` — FreeBSD X11 + OSS
+- `oregontrail_openbsd` — OpenBSD X11 + sndio/audio(4)
+- `oregontrail_netbsd` — NetBSD X11 + audio(4)
 
-The neutral core is identical for both backends; only the platform target
-and executable change.  LTO is enabled by default for the core, backend
-objects and executables (`-DOT_ENABLE_LTO=OFF` disables it), and both
-executables are packed with UPX after linking (`-DOT_ENABLE_UPX=OFF`
-disables packing).
+LTO is enabled by default for the core, backend objects and executables
+(`-DOT_ENABLE_LTO=OFF` disables it).  Executables are packed with UPX after
+linking (`-DOT_ENABLE_UPX=OFF` disables packing).
 
-Either backend can be disabled at configure time:
+The GL and SDL2 backends can be disabled or built on request:
 
 ```sh
-cmake -S . -B build                         # GL-only default build
-cmake --build build --target oregontrail_sdl2  # SDL2 on request
-cmake --build build --target all_backends      # every available backend
+cmake -S . -B build -DOT_BUILD_GL=OFF
+cmake --build build --target oregontrail_sdl2
+cmake --build build --target all_backends
 ```
 
 ## win32
 
-`platform/win32/` is the native Windows backend:
+`platform/win32/` is the native Windows host:
 
 | File | Purpose |
 |---|---|
 | `platform.cpp` | `GetTickCount64`/`Sleep`, text-input no-op, threaded timer |
 | `main.cpp` | `WinMain` entry point |
 
-The GDI renderer is `platform/video/gdi.cpp`.
+The GDI renderer is `platform/video/gdi.cpp`; it also contains the user32
+keyboard input and WinMM joystick code.
 
 Audio comes from `platform/audio/` using the selected backend (WinMM by
 default for Windows 2000 compatibility; WASAPI/DSound can be selected with
-`-DOT_AUDIO_BACKEND`).  It links `user32`, `gdi32` and the selected audio
-libraries.  The
-graphics/input translation unit is compiled with `_WIN32_WINNT=0x0500`
-(Windows 2000) so only GDI/user32 APIs present on Windows 2000 are used.
-CMake sets `WIN32_EXECUTABLE` and, for MinGW, statically links the compiler
-runtime so the executable does not need MinGW DLLs beside it.
+`-DOT_AUDIO_BACKEND`).  The GDI translation unit is compiled with
+`_WIN32_WINNT=0x0500`/`WINVER=0x0500` so only GDI/user32 APIs present on
+Windows 2000 are used.  CMake sets `WIN32_EXECUTABLE` and, for MinGW,
+statically links the compiler runtime so the executable does not need MinGW
+DLLs beside it.
 
 Cross-compile from Linux:
 
@@ -202,10 +252,14 @@ cmake -S . -B build-win \
 cmake --build build-win --target oregontrail
 ```
 
-The toolchain file is `cmake/toolchains/mingw-w64-x86_64.cmake`.
+Host SDL2/GLFW packages are ignored while cross-compiling.  The toolchain
+file is `cmake/toolchains/mingw-w64-x86_64.cmake`.
 
 ## Adding a backend
 
-Create `platform/<name>/`, implement the three neutral headers, and provide a
-`main` that initialises the backend and calls `oregon::main()`.  Add a CMake target analogous to `ot_sdl2`/`ot_gl`; no game or
-`lib/` source should need to change.
+Add the renderer under `platform/video/`, the input backend under
+`platform/input/`, and the audio backend under `platform/audio/`.  A host
+directory provides `platform.cpp` and `main.cpp`.  CMake pairs the video
+backend with its input backend (`GL` → GLFW, `Core Graphics` → Core Graphics,
+`X11` → X11, `SDL2` → SDL2) and, for Core Graphics, forces Core Audio.  No
+game or `lib/` source should need to change.
