@@ -155,6 +155,27 @@ function(ot_select_audio_backend)
                 endif()
             endif()
         endif()
+    elseif(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD" OR
+           CMAKE_SYSTEM_NAME STREQUAL "DragonFly")
+        # FreeBSD uses OSS.
+        set(selected oss)
+    elseif(CMAKE_SYSTEM_NAME STREQUAL "OpenBSD")
+        # OpenBSD prefers sndio, with audio(4) as the fallback.
+        find_library(OT_SNDIO_LIBRARY sndio)
+        if(OT_SNDIO_LIBRARY)
+            set(selected sndio)
+        elseif(EXISTS "/dev/audio")
+            set(selected audio4)
+        else()
+            set(selected null)
+        endif()
+    elseif(CMAKE_SYSTEM_NAME STREQUAL "NetBSD")
+        # NetBSD uses audio(4).
+        if(EXISTS "/dev/audio")
+            set(selected audio4)
+        else()
+            set(selected null)
+        endif()
     elseif(CMAKE_SYSTEM_NAME MATCHES "BSD")
         find_library(OT_SNDIO_LIBRARY sndio)
         if(OT_SNDIO_LIBRARY)
@@ -348,8 +369,9 @@ else()
         VERBATIM)
 endif()
 
-# Native macOS Core Graphics backend.  Optional: built on request on macOS.
-set(OT_COREGRAPHICS_AVAILABLE FALSE)
+# Native macOS backend: Core Audio for sound and Core Graphics for video.
+# Optional: built on request on macOS.
+set(OT_MACOS_AVAILABLE FALSE)
 if(APPLE)
     enable_language(OBJCXX)
     option(OT_BUILD_COREGRAPHICS "Build the macOS Core Graphics backend" ON)
@@ -391,13 +413,19 @@ if(APPLE)
         )
         ot_enable_lto(ot_coregraphics)
 
-        add_executable(oregontrail_coregraphics src/platform/macos/main.cpp)
-        target_link_libraries(oregontrail_coregraphics PRIVATE ot_core ot_coregraphics)
-        set_target_properties(oregontrail_coregraphics PROPERTIES EXCLUDE_FROM_ALL TRUE)
-        ot_enable_lto(oregontrail_coregraphics)
-        ot_enable_upx(oregontrail_coregraphics)
-        set(OT_COREGRAPHICS_AVAILABLE TRUE)
+        add_executable(oregontrail_macos src/platform/macos/main.cpp)
+        target_link_libraries(oregontrail_macos PRIVATE ot_core ot_coregraphics)
+        set_target_properties(oregontrail_macos PROPERTIES EXCLUDE_FROM_ALL TRUE)
+        ot_enable_lto(oregontrail_macos)
+        ot_enable_upx(oregontrail_macos)
+        add_custom_target(oregontrail_coregraphics DEPENDS oregontrail_macos)
+        set(OT_MACOS_AVAILABLE TRUE)
     else()
+        add_custom_target(oregontrail_macos
+            COMMAND ${CMAKE_COMMAND} -E echo
+                    "Core Graphics backend disabled at configure time."
+            COMMAND ${CMAKE_COMMAND} -E false
+            VERBATIM)
         add_custom_target(oregontrail_coregraphics
             COMMAND ${CMAKE_COMMAND} -E echo
                     "Core Graphics backend disabled at configure time."
@@ -405,11 +433,66 @@ if(APPLE)
             VERBATIM)
     endif()
 else()
+    add_custom_target(oregontrail_macos
+        COMMAND ${CMAKE_COMMAND} -E echo
+                "Core Graphics backend is macOS-only."
+        COMMAND ${CMAKE_COMMAND} -E false
+        VERBATIM)
     add_custom_target(oregontrail_coregraphics
         COMMAND ${CMAKE_COMMAND} -E echo
                 "Core Graphics backend is macOS-only."
         COMMAND ${CMAKE_COMMAND} -E false
         VERBATIM)
+endif()
+
+# BSD native targets use the shared X11 video and input backends.  The
+# audio backend is selected per platform by ot_select_audio_backend().
+set(OT_PLATFORM_TARGET "")
+if(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD" OR CMAKE_SYSTEM_NAME STREQUAL "DragonFly")
+    if(TARGET ot_x11)
+        add_executable(oregontrail_freebsd src/platform/x11/main.cpp)
+        target_link_libraries(oregontrail_freebsd PRIVATE ot_core ot_x11)
+        set_target_properties(oregontrail_freebsd PROPERTIES EXCLUDE_FROM_ALL TRUE)
+        ot_enable_lto(oregontrail_freebsd)
+        ot_enable_upx(oregontrail_freebsd)
+        set(OT_PLATFORM_TARGET oregontrail_freebsd)
+    else()
+        add_custom_target(oregontrail_freebsd
+            COMMAND ${CMAKE_COMMAND} -E echo
+                    "X11 backend is required for the FreeBSD target."
+            COMMAND ${CMAKE_COMMAND} -E false
+            VERBATIM)
+    endif()
+elseif(CMAKE_SYSTEM_NAME STREQUAL "OpenBSD")
+    if(TARGET ot_x11)
+        add_executable(oregontrail_openbsd src/platform/x11/main.cpp)
+        target_link_libraries(oregontrail_openbsd PRIVATE ot_core ot_x11)
+        set_target_properties(oregontrail_openbsd PROPERTIES EXCLUDE_FROM_ALL TRUE)
+        ot_enable_lto(oregontrail_openbsd)
+        ot_enable_upx(oregontrail_openbsd)
+        set(OT_PLATFORM_TARGET oregontrail_openbsd)
+    else()
+        add_custom_target(oregontrail_openbsd
+            COMMAND ${CMAKE_COMMAND} -E echo
+                    "X11 backend is required for the OpenBSD target."
+            COMMAND ${CMAKE_COMMAND} -E false
+            VERBATIM)
+    endif()
+elseif(CMAKE_SYSTEM_NAME STREQUAL "NetBSD")
+    if(TARGET ot_x11)
+        add_executable(oregontrail_netbsd src/platform/x11/main.cpp)
+        target_link_libraries(oregontrail_netbsd PRIVATE ot_core ot_x11)
+        set_target_properties(oregontrail_netbsd PROPERTIES EXCLUDE_FROM_ALL TRUE)
+        ot_enable_lto(oregontrail_netbsd)
+        ot_enable_upx(oregontrail_netbsd)
+        set(OT_PLATFORM_TARGET oregontrail_netbsd)
+    else()
+        add_custom_target(oregontrail_netbsd
+            COMMAND ${CMAKE_COMMAND} -E echo
+                    "X11 backend is required for the NetBSD target."
+            COMMAND ${CMAKE_COMMAND} -E false
+            VERBATIM)
+    endif()
 endif()
 
 else() # WIN32
@@ -478,8 +561,11 @@ endif()
 if(OT_X11_AVAILABLE)
     list(APPEND OT_ALL_BACKEND_TARGETS oregontrail_x11)
 endif()
-if(OT_COREGRAPHICS_AVAILABLE)
-    list(APPEND OT_ALL_BACKEND_TARGETS oregontrail_coregraphics)
+if(OT_MACOS_AVAILABLE)
+    list(APPEND OT_ALL_BACKEND_TARGETS oregontrail_macos)
+endif()
+if(OT_PLATFORM_TARGET)
+    list(APPEND OT_ALL_BACKEND_TARGETS ${OT_PLATFORM_TARGET})
 endif()
 if(OT_ALL_BACKEND_TARGETS)
     add_custom_target(all_backends DEPENDS ${OT_ALL_BACKEND_TARGETS})

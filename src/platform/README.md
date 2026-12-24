@@ -70,8 +70,20 @@ window and input, and Core Graphics presents the 960x600 framebuffer via
 `CGImage`/`CGContextDrawImage`.  The executable is built on request:
 
 ```sh
-cmake --build build --target oregontrail_coregraphics
+cmake --build build --target oregontrail_macos
 ```
+
+`oregontrail_coregraphics` is retained as a compatibility target.
+
+## freebsd, openbsd, netbsd
+
+The BSD targets share the X11 video and input backends:
+
+| Target | Video/input | Audio |
+|---|---|---|
+| `oregontrail_freebsd` | `platform/video/x11.cpp`, `platform/input/x11.cpp` | OSS |
+| `oregontrail_openbsd` | `platform/video/x11.cpp`, `platform/input/x11.cpp` | sndio, with audio(4) fallback |
+| `oregontrail_netbsd` | `platform/video/x11.cpp`, `platform/input/x11.cpp` | audio(4) |
 
 ## sdl2
 

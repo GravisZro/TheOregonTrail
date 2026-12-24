@@ -124,6 +124,23 @@ cmake --build build --target all_backends
 If SDL2 is not installed, the `oregontrail_sdl2` target reports that at
 build time; configuring and building `oregontrail` still succeeds.
 
+Platform-native targets are also provided:
+
+```text
+oregontrail_macos      macOS: Core Graphics video + Core Audio
+oregontrail_freebsd    FreeBSD: shared X11 video/input + OSS audio
+oregontrail_openbsd    OpenBSD: shared X11 video/input + sndio (audio(4) fallback)
+oregontrail_netbsd     NetBSD: shared X11 video/input + audio(4)
+```
+
+On Linux and the BSDs the video and input code is the shared X11 backend.
+macOS uses the native Core Graphics backend.  Build a platform target with,
+for example:
+
+```sh
+cmake --build build --target oregontrail_macos
+```
+
 CMake reserves the lowercase `all` target for the default build; the
 aggregate target is `all_backends`.
 
