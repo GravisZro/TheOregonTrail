@@ -19,7 +19,6 @@ the process entry point.
 |---|---|
 | `platform.cpp` | SDL2 implementation of `platform::ticks/delay/text input/timer` |
 | `render.cpp` | SDL2 window, texture, input, joystick, and presentation backend |
-| `sound.cpp` | SDL2 audio device feeding the platform-neutral OPL emulator |
 | `main.cpp` | SDL2 process entry point: initialise DS/assets, run `oregon::main()` |
 
 The CMake target `ot_pascal_core` contains only game/library code and has no
@@ -56,6 +55,7 @@ Audio is selected from `platform/audio/`:
 | `webaudio.c` | miniaudio WebAudio backend |
 | `custom.c` | miniaudio custom backend |
 | `null.c` | miniaudio null backend |
+| `sdl2.cpp` | SDL2 audio backend used by the `oregontrail_sdl2` target |
 
 Each backend file compiles the miniaudio implementation with only that
 backend enabled.  CMake selects exactly one.  On Linux the order is ALSA,

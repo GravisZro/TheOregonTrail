@@ -194,13 +194,14 @@ if(SDL2_FOUND)
     add_library(ot_pascal_sdl2 OBJECT
         src/platform/sdl2/platform.cpp
         src/platform/sdl2/render.cpp
-        src/platform/sdl2/sound.cpp
+        src/platform/audio/sdl2.cpp
     )
     target_include_directories(ot_pascal_sdl2 PUBLIC
         src
         src/lib
         src/lib/opl3
         src/platform/sdl2
+        src/platform/audio
         ${SDL2_INCLUDE_DIRS}
     )
     target_link_libraries(ot_pascal_sdl2 PUBLIC ${SDL2_LIBRARIES})

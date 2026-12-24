@@ -78,12 +78,12 @@ GLFW/OpenGL/ALSA and native Windows platform backends, built with CMake.  The or
   - `lib/` — platform-neutral library code: assets, save formats, Real48,
     rendering API (`render.h`), sound API (`sound.h`), host API
     (`platform.h`), OPL emulator and helpers.
-  - `platform/sdl2/` — SDL2 host, render, input, joystick, audio and entry
+  - `platform/sdl2/` — SDL2 host, render, input, joystick and entry
     point.
   - `platform/gl/` — GLFW/OpenGL host, render, input, joystick and entry
     point.
-  - `platform/audio/` — Linux audio backends (`alsa.cpp`, `pulseaudio.cpp`,
-    `jack.cpp`) and the shared OPL sound implementation.
+  - `platform/audio/` — one miniaudio backend file per backend, the SDL2
+    audio backend, and the shared OPL sound implementation.
   - `platform/win32/` — native Windows GDI graphics, user32 input and the
     selected audio backend (WinMM by default).
 - `tests/` — `ufont_test.c` and `bgi_test.c`, which compile the original
