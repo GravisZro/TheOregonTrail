@@ -69,7 +69,7 @@ var
         Rewrite(TombFile);
         {$I+}
         Err := UUI.HandleDiskError;
-      until (Err = 1) or (Err = 3);
+      until (Err = UUI.DiskErrorRetry) or (Err = UUI.DiskErrorFatal);
       if Err <> 3 then
       begin
         Write(TombFile, TombBuf);
@@ -150,7 +150,7 @@ var
       Rewrite(JoyFile);
       {$I+}
       Err := UUI.HandleDiskError;
-    until (Err = 1) or (Err = 3);
+    until (Err = UUI.DiskErrorRetry) or (Err = UUI.DiskErrorFatal);
     if Err <> 3 then
     begin
       Write(JoyFile, Cal);

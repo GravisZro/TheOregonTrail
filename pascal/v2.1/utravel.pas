@@ -76,8 +76,8 @@ var
     repeat
       {$I-} Reset(SongFile); {$I+}
       Status := UUI.HandleDiskError;
-    until (Status = 1) or (Status = 3);
-    if Status <> 3 then
+    until (Status = UUI.DiskErrorRetry) or (Status = UUI.DiskErrorFatal);
+    if Status <> UUI.DiskErrorFatal then
     begin
       for I := 0 to CurrentLandmark do
         ReadLn(SongFile, SongLine);
@@ -86,7 +86,7 @@ var
     UUI.ClearRegion(0, $BE, $13F, $C7);
     GotoXY(1, $19);
     UUI.PascalTextXY($37, $C0, PressSpacePrompt);
-    if Status <> 3 then
+    if Status <> UUI.DiskErrorFatal then
     begin
       repeat
         UUI.PlayMusicAndWait(SongLine, CrSpaceKeys, SongKey);

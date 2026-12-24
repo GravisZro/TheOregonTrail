@@ -415,9 +415,9 @@ begin
   repeat
     Reset(DlgFile);
     IOResultCode := UUI.HandleDiskError;
-  until (IOResultCode = 1) or (IOResultCode = 3);
+  until (IOResultCode = UUI.DiskErrorRetry) or (IOResultCode = UUI.DiskErrorFatal);
   {$I+}
-  if IOResultCode = 3 then
+  if IOResultCode = UUI.DiskErrorFatal then
     Exit;
 
   DialogIndex := CurrentLandmark * 3 + TalkCounter;

@@ -7,6 +7,19 @@ interface
 
 
 uses UPCX, UInit;
+
+type
+  TDiskErrorStatus = 1..3;
+
+const
+  DiskErrorRetry = 1;
+  DiskErrorNonFatal = 2;
+  DiskErrorFatal = 3;
+  DosErrorAccessDenied = 5;
+  DosErrorWriteProtect = $96;
+  DosErrorNotReady = $98;
+  DosErrorUnableToAccess = $A2;
+
 type
   TSaveRecord = record
     Valid: Byte;
@@ -731,11 +744,11 @@ var
 begin
   DrawResultPanel($2E, $50, $112, $85);
   case ErrorCode of
-    5:
+    DosErrorAccessDenied:
       PascalText($3A, $5A, '   File access denied.');
-    $96:
+    DosErrorWriteProtect:
       PascalText($3A, $5A, '   Please remove write\protection from the disk.');
-    $98:
+    DosErrorNotReady:
       PascalText($3A, $5A, ' Please insert the disk.');
   else
     begin
@@ -753,25 +766,25 @@ function HandleDiskError: Word;
 var
   ErrorCode, Retry: Integer;
 begin
-  HandleDiskError := 1;
+  HandleDiskError := DiskErrorRetry;
   ErrorCode := IOResult;
   if ErrorCode = 0 then
     Exit;
   Retry := 0;
-  HandleDiskError := 2;
-  if ErrorCode = 5 then
+  HandleDiskError := DiskErrorNonFatal;
+  if ErrorCode = DosErrorAccessDenied then
   begin
-    FatalDiskError(5);
-    HandleDiskError := 3;
+    FatalDiskError(DosErrorAccessDenied);
+    HandleDiskError := DiskErrorFatal;
   end
-  else if ErrorCode = $A2 then
+  else if ErrorCode = DosErrorUnableToAccess then
   begin
     Delay(100);
     Retry := Retry + 1;
     if Retry >= 5 then
     begin
-      FatalDiskError($A2);
-      HandleDiskError := 3;
+      FatalDiskError(DosErrorUnableToAccess);
+      HandleDiskError := DiskErrorFatal;
     end;
   end
   else
@@ -1047,8 +1060,8 @@ begin
     Reset(F);
     {$I+}
     ErrorCode := HandleDiskError;
-  until (ErrorCode = 1) or (ErrorCode = 3);
-  if ErrorCode <> 3 then
+  until (ErrorCode = DiskErrorRetry) or (ErrorCode = DiskErrorFatal);
+  if ErrorCode <> DiskErrorFatal then
   begin
     for I := 0 to 39 do
       Read(F, Recs[I]);
@@ -1070,8 +1083,8 @@ begin
     Rewrite(F);
     {$I+}
     ErrorCode := HandleDiskError;
-  until (ErrorCode = 1) or (ErrorCode = 3);
-  if ErrorCode <> 3 then
+  until (ErrorCode = DiskErrorRetry) or (ErrorCode = DiskErrorFatal);
+  if ErrorCode <> DiskErrorFatal then
   begin
     for I := 0 to 39 do
       Write(F, Recs[I]);
@@ -1156,8 +1169,8 @@ begin
     Reset(F);
     {$I+}
     ErrorCode := HandleDiskError;
-  until (ErrorCode = 1) or (ErrorCode = 3);
-  if ErrorCode = 1 then
+  until (ErrorCode = DiskErrorRetry) or (ErrorCode = DiskErrorFatal);
+  if ErrorCode = DiskErrorRetry then
   begin
     Read(F, HighScores);
     Close(F);
@@ -1179,8 +1192,8 @@ begin
     Rewrite(F);
     {$I+}
     ErrorCode := HandleDiskError;
-  until (ErrorCode = 1) or (ErrorCode = 3);
-  if ErrorCode = 1 then
+  until (ErrorCode = DiskErrorRetry) or (ErrorCode = DiskErrorFatal);
+  if ErrorCode = DiskErrorRetry then
   begin
     Write(F, HighScores);
     Close(F);
@@ -1207,8 +1220,8 @@ begin
     Reset(F);
     {$I+}
     ErrorCode := HandleDiskError;
-  until (ErrorCode = 1) or (ErrorCode = 3);
-  if ErrorCode = 1 then
+  until (ErrorCode = DiskErrorRetry) or (ErrorCode = DiskErrorFatal);
+  if ErrorCode = DiskErrorRetry then
   begin
     for I := 0 to 1 do
       Read(F, Data[I]);
@@ -1236,8 +1249,8 @@ begin
       Rewrite(F);
       {$I+}
       ErrorCode := HandleDiskError;
-    until (ErrorCode = 1) or (ErrorCode = 3);
-    if ErrorCode = 1 then
+    until (ErrorCode = DiskErrorRetry) or (ErrorCode = DiskErrorFatal);
+    if ErrorCode = DiskErrorRetry then
     begin
       for I := 0 to 1 do
         Write(F, Data[I]);
@@ -1843,8 +1856,8 @@ begin
     Reset(F);
     {$I+}
     ErrorCode := HandleDiskError;
-  until (ErrorCode = 1) or (ErrorCode = 3);
-  if ErrorCode = 1 then
+  until (ErrorCode = DiskErrorRetry) or (ErrorCode = DiskErrorFatal);
+  if ErrorCode = DiskErrorRetry then
   begin
     Read(F, Data);
     Close(F);

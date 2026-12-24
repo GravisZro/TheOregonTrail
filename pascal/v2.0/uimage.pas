@@ -31,6 +31,14 @@ implementation
 
 uses Crt, Graph, UInit, UUI, UFont;
 
+const
+  GraphErrorNotDetected = -2;
+  GraphErrorFileNotFound = -3;
+  GraphErrorNoLoadMem = -5;
+  UpcxErrorFileNotFound = -1;
+  UpcxErrorDecodeFailed = -$1A;
+
+
 var
   ImageHandle: Word absolute UInit.ImageHandle;
 
@@ -94,11 +102,11 @@ begin
   GraphErrorCode := GraphResult;
   if GraphErrorCode <> 0 then
   begin
-    if GraphErrorCode = -2 then
+    if GraphErrorCode = GraphErrorNotDetected then
       Halt(1)
-    else if GraphErrorCode = -3 then
+    else if GraphErrorCode = GraphErrorFileNotFound then
       Halt(2)
-    else if GraphErrorCode = -5 then
+    else if GraphErrorCode = GraphErrorNoLoadMem then
       Halt($CB);
   end;
 
@@ -137,9 +145,9 @@ var
 begin
   repeat
     ErrorCode := UPCX.GetImageInfo(ArchiveFileName, FileName, @Header);
-    if ErrorCode = -1 then
-      UUI.FatalDiskError($98);
-  until ErrorCode <> -1;
+    if ErrorCode = UpcxErrorFileNotFound then
+      UUI.FatalDiskError(UUI.DosErrorNotReady);
+  until ErrorCode <> UpcxErrorFileNotFound;
 
   Width := Header.XMax - Header.XMin;
   Height := Header.YMax - Header.YMin;
@@ -162,9 +170,9 @@ var
 begin
   repeat
     ErrorCode := UPCX.GetImageInfo(ArchiveFileName, FileName, @Header);
-    if ErrorCode = -1 then
-      UUI.FatalDiskError($98);
-  until ErrorCode <> -1;
+    if ErrorCode = UpcxErrorFileNotFound then
+      UUI.FatalDiskError(UUI.DosErrorNotReady);
+  until ErrorCode <> UpcxErrorFileNotFound;
 
   Width := Header.XMax - Header.XMin;
   Height := Header.YMax - Header.YMin;
@@ -174,7 +182,7 @@ begin
   if ErrorCode = 0 then
     ErrorCode := UPCX.DecodeImage(ArchiveFileName, FileName,
       ImageData);
-  if ErrorCode = -$1A then
+  if ErrorCode = UpcxErrorDecodeFailed then
     Halt($CB);
 end;
 
