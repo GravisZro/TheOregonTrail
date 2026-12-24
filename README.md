@@ -106,7 +106,10 @@ cmake --build build -j
 ```
 
 On Linux the default build is GLFW/OpenGL with ALSA audio, so
-`cmake --build build` builds `oregontrail`.  If ALSA is unavailable the
+`cmake --build build` builds `oregontrail`.  GLFW/OpenGL and SDL2 are
+available on every platform: on Windows the native Win32 backend remains
+`oregontrail` and the GLFW/OpenGL executable is `oregontrail_gl`.
+If ALSA is unavailable the
 configure step falls back to PulseAudio and then JACK.  Select a backend
 explicitly with `-DOT_AUDIO_BACKEND=alsa|pulseaudio|jack`.  On Windows the
 default build uses the native Win32 backend.  SDL2 is discovered when

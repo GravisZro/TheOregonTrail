@@ -223,8 +223,6 @@ function(ot_select_audio_backend)
     set(OT_AUDIO_SOURCE "${source}" PARENT_SCOPE)
 endfunction()
 
-if(NOT WIN32)
-
 # SDL2 platform backend.  SDL2 is optional: it is discovered when
 # available, but the executable is excluded from the default build and is
 # built only when explicitly requested.
@@ -232,6 +230,9 @@ set(OT_SDL2_AVAILABLE FALSE)
 find_package(PkgConfig QUIET)
 if(PkgConfig_FOUND)
     pkg_check_modules(SDL2 QUIET sdl2)
+endif()
+if(NOT SDL2_FOUND)
+    find_package(SDL2 QUIET)
 endif()
 if(SDL2_FOUND)
     add_library(ot_sdl2 OBJECT
@@ -251,6 +252,9 @@ if(SDL2_FOUND)
         ${SDL2_INCLUDE_DIRS}
     )
     target_link_libraries(ot_sdl2 PUBLIC ${SDL2_LIBRARIES})
+    if(TARGET SDL2::SDL2)
+        target_link_libraries(ot_sdl2 PUBLIC SDL2::SDL2)
+    endif()
     target_link_directories(ot_sdl2 PUBLIC ${SDL2_LIBRARY_DIRS})
     target_compile_options(ot_sdl2 PUBLIC ${SDL2_CFLAGS_OTHER})
 
@@ -274,52 +278,89 @@ endif()
 # Linux audio backend is selected below: ALSA by default, with PulseAudio and
 # JACK as fallbacks.
 option(OT_BUILD_GL "Build the GLFW/OpenGL platform backend" ON)
+set(OT_GL_AVAILABLE FALSE)
 if(OT_BUILD_GL)
-    find_package(glfw3 REQUIRED)
-    find_package(OpenGL REQUIRED)
-    find_package(Threads REQUIRED)
-    find_package(PkgConfig REQUIRED)
+    find_package(glfw3 QUIET)
+    if(glfw3_FOUND)
+        find_package(OpenGL REQUIRED)
+        find_package(Threads REQUIRED)
+        find_package(PkgConfig QUIET)
 
-    ot_select_audio_backend()
+        ot_select_audio_backend()
 
-    add_library(ot_gl OBJECT
-        src/platform/gl/platform.cpp
-        src/platform/video/opengl.cpp
-        src/platform/input/glfw.cpp
-        src/platform/audio/opl_sound.cpp
-        src/platform/audio/miniaudio_impl.c
-    )
-    if(WIN32 AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
-        # MinGW's LTO intermediate for the miniaudio amalgamation is very
-        # large; keep it out of LTO on Windows.
-        set_source_files_properties(src/platform/audio/miniaudio_impl.c
-            PROPERTIES COMPILE_OPTIONS "-fno-lto")
-    endif()
-    target_include_directories(ot_gl PUBLIC
-        src
-        src/lib
-        src/lib/opl3
-        src/platform/gl
-        src/platform/video
-        src/platform/input
-        src/platform/audio
-        ${CMAKE_BINARY_DIR}
-        ${CMAKE_CURRENT_SOURCE_DIR}/miniaudio
-    )
-    target_link_libraries(ot_gl PUBLIC
-        OpenGL::GL glfw Threads::Threads ${CMAKE_DL_LIBS} m)
-    if(APPLE)
+        add_library(ot_gl OBJECT
+            src/platform/gl/platform.cpp
+            src/platform/video/opengl.cpp
+            src/platform/input/glfw.cpp
+            src/platform/audio/opl_sound.cpp
+            src/platform/audio/miniaudio_impl.c
+        )
+        if(WIN32 AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+            # MinGW's LTO intermediate for the miniaudio amalgamation is very
+            # large; keep it out of LTO on Windows.
+            set_source_files_properties(src/platform/audio/miniaudio_impl.c
+                PROPERTIES COMPILE_OPTIONS "-fno-lto")
+        endif()
+        target_include_directories(ot_gl PUBLIC
+            src
+            src/lib
+            src/lib/opl3
+            src/platform/gl
+            src/platform/video
+            src/platform/input
+            src/platform/audio
+            ${CMAKE_BINARY_DIR}
+            ${CMAKE_CURRENT_SOURCE_DIR}/miniaudio
+        )
         target_link_libraries(ot_gl PUBLIC
-            "-framework AudioToolbox" "-framework AudioUnit"
-            "-framework CoreAudio" "-framework CoreFoundation")
-    endif()
-    ot_enable_lto(ot_gl)
+            OpenGL::GL glfw Threads::Threads ${CMAKE_DL_LIBS} m)
+        if(WIN32)
+            target_link_libraries(ot_gl PUBLIC winmm)
+        endif()
+        if(APPLE)
+            target_link_libraries(ot_gl PUBLIC
+                "-framework AudioToolbox" "-framework AudioUnit"
+                "-framework CoreAudio" "-framework CoreFoundation")
+        endif()
+        ot_enable_lto(ot_gl)
 
-    add_executable(oregontrail src/platform/gl/main.cpp)
-    target_link_libraries(oregontrail PRIVATE ot_core ot_gl)
-    ot_enable_lto(oregontrail)
-    ot_enable_upx(oregontrail)
+        if(WIN32)
+            add_executable(oregontrail_gl src/platform/gl/main.cpp)
+            target_link_libraries(oregontrail_gl PRIVATE ot_core ot_gl)
+            set_target_properties(oregontrail_gl PROPERTIES EXCLUDE_FROM_ALL TRUE)
+            ot_enable_lto(oregontrail_gl)
+            ot_enable_upx(oregontrail_gl)
+        else()
+            add_executable(oregontrail src/platform/gl/main.cpp)
+            target_link_libraries(oregontrail PRIVATE ot_core ot_gl)
+            ot_enable_lto(oregontrail)
+            ot_enable_upx(oregontrail)
+            add_custom_target(oregontrail_gl DEPENDS oregontrail)
+        endif()
+        set(OT_GL_AVAILABLE TRUE)
+    else()
+        if(WIN32)
+            add_custom_target(oregontrail_gl
+                COMMAND ${CMAKE_COMMAND} -E echo
+                        "GLFW backend not built: GLFW was not found at configure time."
+                COMMAND ${CMAKE_COMMAND} -E false
+                VERBATIM)
+        else()
+            add_custom_target(oregontrail
+                COMMAND ${CMAKE_COMMAND} -E echo
+                        "GLFW backend not built: GLFW was not found at configure time."
+                COMMAND ${CMAKE_COMMAND} -E false
+                VERBATIM)
+            add_custom_target(oregontrail_gl
+                COMMAND ${CMAKE_COMMAND} -E echo
+                        "GLFW backend not built: GLFW was not found at configure time."
+                COMMAND ${CMAKE_COMMAND} -E false
+                VERBATIM)
+        endif()
+    endif()
 endif()
+
+if(NOT WIN32)
 
 # Native X11 backend.  Optional: built on request when the X11 development
 # libraries are available.
@@ -554,6 +595,9 @@ endif() # WIN32
 set(OT_ALL_BACKEND_TARGETS)
 if(TARGET oregontrail)
     list(APPEND OT_ALL_BACKEND_TARGETS oregontrail)
+endif()
+if(WIN32 AND OT_GL_AVAILABLE)
+    list(APPEND OT_ALL_BACKEND_TARGETS oregontrail_gl)
 endif()
 if(OT_SDL2_AVAILABLE)
     list(APPEND OT_ALL_BACKEND_TARGETS oregontrail_sdl2)

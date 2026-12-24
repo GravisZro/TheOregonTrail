@@ -94,7 +94,8 @@ The BSD targets share the X11 video and input backends:
 | `platform.cpp` | SDL2 implementation of `platform::ticks/delay/text input/timer` |
 | `main.cpp` | SDL2 process entry point: initialise DS/assets, run `oregon::main()` |
 
-The SDL2 renderer is `platform/video/sdl2.cpp`.
+The SDL2 renderer is `platform/video/sdl2.cpp`.  SDL2 is portable and the
+`oregontrail_sdl2` target can be built on any platform with SDL2 available.
 
 The CMake target `ot_core` contains only game/library code and has no
 SDL/GLFW/OpenGL include path.  `ot_sdl2` contains the SDL2 directory
@@ -109,7 +110,9 @@ and is the only target that includes or links SDL.
 | `platform.cpp` | standard C++ clock/delay, text-input no-op, threaded periodic timer |
 | `main.cpp` | GLFW process entry point |
 
-The OpenGL renderer is `platform/video/opengl.cpp`.
+The OpenGL renderer is `platform/video/opengl.cpp`.  GLFW/OpenGL are
+portable; on Windows the native Win32 backend is `oregontrail` and the
+GLFW/OpenGL executable is `oregontrail_gl`.
 
 Audio is selected from `platform/audio/`:
 
