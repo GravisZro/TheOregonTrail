@@ -1,3 +1,4 @@
+{$I ver.inc}
 unit USAVE;
 
 { Reconstructed from image module 0x0CDB0 (function at 0x00DF).
@@ -21,11 +22,21 @@ const
   ErasePrefix = 'Erase ';
   GameSaved = 'Your game has been saved.';
 
+type
+  TLocGlobals = packed record
+    X: Word;
+    Y: Word;
+    Prompt: string[21];
+    Pad: Word;
+    SecondMargin: Word;
+    HeaderTop: Word;
+    ScreenMargin: Word;
+  end;
+
 var
   QuitRequested: Byte absolute UInit.QuitRequested;
   Answer: string absolute UInit.Answer;
-  ScreenMargin: Word absolute UPCX.PcxScreenMargin;
-  HeaderTop: Word absolute UPCX.PcxHeaderTop;
+  LocGlobalsVar: TLocGlobals absolute UPCX.PcxLocGlobals;
   CurrentSaveRecord: TSaveRecord absolute UInit.Occupation;
 
 { 0x0CDB0:0x00DF }
@@ -39,7 +50,7 @@ begin
   QuitRequested := 0;
   ClearDevice;
   UUI.CenteredText(LeavingTitle, $A0, 0);
-  UUI.InitScreen($14, HeaderTop);
+  UUI.InitScreen($14, LocGlobalsVar.HeaderTop);
   UUI.PascalText($0E, $60, SaveQuestion);
   GotoXY($22, $0D);
   UUI.ReadLine(Answer);
@@ -63,7 +74,7 @@ begin
   if Slot = -1 then
   begin
     UUI.HideCursor;
-    UUI.PascalText(ScreenMargin - 4, $43, NoSpaceWarning);
+    UUI.PascalText(LocGlobalsVar.ScreenMargin - 4, $43, NoSpaceWarning);
     GotoXY($0B, $0F);
     UUI.ReadLine(Answer);
     if QuitRequested <> 0 then
@@ -86,7 +97,7 @@ begin
     Exit;
 
   ClearDevice;
-  UUI.InitScreen($14, HeaderTop);
+  UUI.InitScreen($14, LocGlobalsVar.HeaderTop);
   UUI.CenteredText(GameSaved, $A0, $5A);
   UUI.WaitSpace;
 end;

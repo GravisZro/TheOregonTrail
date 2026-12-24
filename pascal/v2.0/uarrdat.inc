@@ -166,9 +166,9 @@ var
   MenuChoice: Word absolute UInit.MenuChoice;
   CursorX: Integer absolute UInit.CursorX;
   CursorY: Integer absolute UInit.CursorY;
-  PrevCursorX: Integer absolute UInit.SaveX;
-  PrevCursorY: Integer absolute UInit.SaveY;
-  AbortFlag: Byte absolute UInit.PartyAbort;
+  PrevCursorX: Integer absolute UInit.EditCursorX;
+  PrevCursorY: Integer absolute UInit.PrevCursorY;
+  AbortFlag: Byte absolute UInit.AbortFlag;
   Occupation: Byte absolute UInit.Occupation;
   LeaderName: string[10] absolute UInit.PartyNames;
   Oxen: Real absolute UInit.OxenCount;

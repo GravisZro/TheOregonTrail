@@ -1,3 +1,4 @@
+{$I ver.inc}
 program OregonTrail;
 
 { Keep enough TP heap for image buffers while leaving DOS-conventional memory
@@ -27,21 +28,31 @@ const
     'You may turn the sound on or\off during the program by\' +
     'pressing Control-S.';
 
+type
+  TLocGlobals = packed record
+    X: Word;
+    Y: Word;
+    Prompt: string[21];
+    Pad: Word;
+    SecondMargin: Word;
+    HeaderTop: Word;
+    ScreenMargin: Word;
+  end;
+
 var
   { Shared data-segment state used by this module. }
-  LocationPrompt: string absolute UPCX.PcxChoicePrompt;
-  ScreenMargin: Word absolute UPCX.PcxScreenMargin;
+  LocGlobalsVar: TLocGlobals absolute UPCX.PcxLocGlobals;
   SoundEnabled: Boolean absolute UInit.SoundFlag;
   EscapeCount: Word absolute UInit.EscCount;
   Answer: string absolute UInit.Answer;
   QuitRequested: Byte absolute UInit.QuitRequested;
-  Choice: Word absolute UInit.Choice;
+  Choice: Word absolute UInit.SavedY;
   StatusText: string[12] absolute UInit.SettingsName;
   CursorX: Word absolute UInit.CursorX;
   CursorY: Word absolute UInit.CursorY;
-  EndCursorX: Word absolute UInit.SaveX;
-  EndCursorY: Word absolute UInit.SaveY;
-  WaitAbortFlag: Byte absolute UInit.PartyAbort;
+  EndCursorX: Word absolute UInit.EditCursorX;
+  EndCursorY: Word absolute UInit.PrevCursorY;
+  WaitAbortFlag: Byte absolute UInit.AbortFlag;
   Flag1587: Byte absolute UInit.WinFlag;
 
 begin
@@ -53,12 +64,12 @@ begin
 
     UUI.DrawMainMenu;
     UUI.SetTextMode(1);
-    UUI.PascalText(ScreenMargin, $3F, MainMenuText);
+    UUI.PascalText(LocGlobalsVar.ScreenMargin, $3F, MainMenuText);
     if SoundEnabled then
       UUI.PascalTextXY(EndCursorX, EndCursorY, SoundOffText)
     else
       UUI.PascalTextXY(EndCursorX, EndCursorY, SoundOnText);
-    UUI.PascalText(CursorX, CursorY, MenuFooter + LocationPrompt);
+    UUI.PascalText(CursorX, CursorY, MenuFooter + LocGlobalsVar.Prompt);
 
     GotoXY($1A, $13);
     UUI.ReadInput(1, 1, ChoiceChars, Answer);
@@ -95,7 +106,7 @@ begin
               StatusText := TurnedOnText
             else
               StatusText := TurnedOffText;
-            UUI.PascalText(ScreenMargin, $50, SoundPrefix + StatusText);
+            UUI.PascalText(LocGlobalsVar.ScreenMargin, $50, SoundPrefix + StatusText);
             UUI.PascalText(CursorX, CursorY + 9, SoundHelp);
             UUI.WaitSpace;
             UUI.HideCursor;

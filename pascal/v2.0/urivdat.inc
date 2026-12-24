@@ -91,7 +91,7 @@ var
   CursorY: Word absolute UInit.CursorY;
   CurrentLandmark: Word absolute UInit.CurrentLandmark;
   RiverVariation: Real absolute UInit.RiverVariation;
-  WaitAbortFlag: Byte absolute UInit.PartyAbort;
+  WaitAbortFlag: Byte absolute UInit.AbortFlag;
   ClothingCount: Byte absolute UInit.ClothingCount;
   Money: Real absolute UInit.Money;
   DrownedCount: Word absolute UInit.DrownedCount;

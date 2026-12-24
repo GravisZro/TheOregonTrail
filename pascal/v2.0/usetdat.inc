@@ -127,10 +127,10 @@ var
   MenuChoice: Integer absolute UInit.MenuChoice;
   CursorX: Word absolute UInit.CursorX;
   CursorY: Word absolute UInit.CursorY;
-  EndCursorX: Word absolute UInit.SaveX;
-  EndCursorY: Word absolute UInit.SaveY;
+  EndCursorX: Word absolute UInit.EditCursorX;
+  EndCursorY: Word absolute UInit.PrevCursorY;
   BaseY: Word absolute UInit.TextTop;
-  WaitAbortFlag: Byte absolute UInit.PartyAbort;
+  WaitAbortFlag: Byte absolute UInit.AbortFlag;
   Flag1587: Byte absolute UInit.WinFlag;
   Occupation: Byte absolute UInit.Occupation;
   CurrentDay: Byte absolute UInit.Day;

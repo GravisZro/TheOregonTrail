@@ -1,4 +1,4 @@
-{$S-}
+{$I ver.inc}
 program OregonTrail;
 
 { Keep enough TP heap for image buffers while leaving DOS-conventional memory
@@ -30,6 +30,7 @@ const
 
 var
   { Shared data-segment state used by this module. }
+  LocGlobalsVar: UUI.TLocGlobals absolute UUI.LocGlobals;
   SoundEnabled: Boolean absolute UInit.SoundFlag;
   EscapeCount: Word absolute UInit.EscCount;
   Answer: string absolute UInit.Answer;
@@ -53,12 +54,12 @@ begin
 
     UUI.DrawMainMenu;
     UUI.SetTextMode(1);
-    UUI.PascalText(UUI.LocGlobalsVar.ScreenMargin, $3F, MainMenuText);
+    UUI.PascalText(LocGlobalsVar.ScreenMargin, $3F, MainMenuText);
     if SoundEnabled then
       UUI.PascalTextXY(EndCursorX, EndCursorY, SoundOffText)
     else
       UUI.PascalTextXY(EndCursorX, EndCursorY, SoundOnText);
-    UUI.PascalText(CursorX, CursorY, MenuFooter + UUI.LocGlobalsVar.Prompt);
+    UUI.PascalText(CursorX, CursorY, MenuFooter + LocGlobalsVar.Prompt);
 
     GotoXY($1A, $13);
     Answer := '';
@@ -96,7 +97,7 @@ begin
               StatusText := TurnedOnText
             else
               StatusText := TurnedOffText;
-            UUI.PascalText(UUI.LocGlobalsVar.ScreenMargin, $50, SoundPrefix + StatusText);
+            UUI.PascalText(LocGlobalsVar.ScreenMargin, $50, SoundPrefix + StatusText);
             UUI.PascalText(CursorX, CursorY + 9, SoundHelp);
             UUI.WaitSpace;
             UUI.HideCursor;

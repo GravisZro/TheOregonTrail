@@ -87,8 +87,8 @@ var
   JoystickEnabled: Boolean absolute UInit.JoystickSaved;
   CursorX: Word absolute UInit.CursorX;
   CursorY: Word absolute UInit.CursorY;
-  TextX: Word absolute UInit.SaveX;
-  TextY: Word absolute UInit.SaveY;
+  TextX: Word absolute UInit.EditCursorX;
+  TextY: Word absolute UInit.PrevCursorY;
   JoyLeft: Word absolute UInit.JoyXMin;
   JoyRight: Word absolute UInit.JoyXMax;
   JoyUp: Word absolute UInit.JoyYMin;

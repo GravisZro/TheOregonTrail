@@ -40,11 +40,11 @@ var
   PanelActive: Byte absolute UInit.PanelActive;
   CursorX: Word absolute UInit.CursorX;
   CursorY: Word absolute UInit.CursorY;
-  SaveX: Word absolute UInit.SaveX;
-  SaveY: Word absolute UInit.SaveY;
+  SaveX: Word absolute UInit.EditCursorX;
+  SaveY: Word absolute UInit.PrevCursorY;
   TextTop: Word absolute UInit.TextTop;
   TextBottom: Word absolute UInit.TextBottom;
-  PartyAbort: Byte absolute UInit.PartyAbort;
+  PartyAbort: Byte absolute UInit.AbortFlag;
   PartyNames: array[0..4] of string[10] absolute UInit.PartyNames;
   Day: Byte absolute UInit.Day;
   Month: Byte absolute UInit.Month;

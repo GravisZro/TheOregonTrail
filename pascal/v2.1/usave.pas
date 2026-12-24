@@ -1,4 +1,4 @@
-{$S-}
+{$I ver.inc}
 unit USAVE;
 
 { Reconstructed from the v2.1 image module at 0x0CC40 (function at 0x00FD).
@@ -36,6 +36,7 @@ type
 
 var
   QuitRequested: Byte absolute UInit.QuitRequested;
+  LocGlobalsVar: UUI.TLocGlobals absolute UUI.LocGlobals;
   Answer: string absolute UInit.Answer;
   GameName: string absolute UInit.SaveName;
   { The image writes the save record from DS:0x17FC (one byte into the
@@ -57,7 +58,7 @@ begin
   QuitRequested := 0;
   ClearDevice;
   UUI.CenteredText(LeavingTitle, $A0, 0);
-  UUI.InitScreen($14, UUI.LocGlobalsVar.HeaderTop);
+  UUI.InitScreen($14, LocGlobalsVar.HeaderTop);
   UUI.PascalText($0E, $5C, SaveQuestion);
   UUI.ReadLine(Answer);
   if QuitRequested <> 0 then
@@ -68,7 +69,7 @@ begin
   if UMem.DiskFree(0) < $400 then
   begin
     UUI.HideCursor;
-    UUI.PascalText(UUI.LocGlobalsVar.ScreenMargin - 4, $43, NoSpaceWarning);
+    UUI.PascalText(LocGlobalsVar.ScreenMargin - 4, $43, NoSpaceWarning);
     UUI.WaitSpace;
     Exit;
   end;

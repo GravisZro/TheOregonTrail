@@ -35,7 +35,7 @@ var
   LastJoyY: Integer;
   BetweenLandmarks: Byte;
   Pad_1553: array[0..0] of Byte;
-  Choice: Word;
+  SavedY: Word;
   Pad_1556: array[0..1] of Byte;
   SettingsName: string[12];
   Pad_1565: array[0..0] of Byte;
@@ -50,11 +50,11 @@ var
   Pad_1579: array[0..0] of Byte;
   CursorX: Word;
   CursorY: Word;
-  SaveX: Word;
-  SaveY: Word;
+  EditCursorX: Word;
+  PrevCursorY: Word;
   TextTop: Word;
   TextBottom: Word;
-  PartyAbort: Byte;
+  AbortFlag: Byte;
   WinFlag: Byte;
   Occupation: Byte;
   PartyNames: array[0..4] of string[10];

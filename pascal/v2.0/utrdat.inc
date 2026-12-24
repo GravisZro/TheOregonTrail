@@ -168,9 +168,9 @@ var
   DisplayModeFlag: Byte absolute UInit.PanelActive;
   CursorX: Word absolute UInit.CursorX;
   CursorY: Word absolute UInit.CursorY;
-  EditCursorX: Integer absolute UInit.SaveX;
+  EditCursorX: Integer absolute UInit.EditCursorX;
   EditCursorY: Integer;
-  AbortFlag: Byte absolute UInit.PartyAbort;
+  AbortFlag: Byte absolute UInit.AbortFlag;
   WinFlag: Byte absolute UInit.WinFlag;
   PartyNames: array[0..4] of string[10] absolute UInit.PartyNames;
   Month: Byte absolute UInit.Month;
