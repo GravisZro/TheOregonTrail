@@ -154,30 +154,70 @@ else()
         VERBATIM)
 endif()
 
-# GLFW/OpenGL backend.  OpenGL, GLFW and ALSA are shared system libraries.
+# GLFW/OpenGL backend.  OpenGL and GLFW are shared system libraries.  The
+# Linux audio backend is selected below: ALSA by default, with PulseAudio and
+# JACK as fallbacks.
 option(OT_BUILD_GL "Build the GLFW/OpenGL platform backend" ON)
 if(OT_BUILD_GL)
     find_package(glfw3 REQUIRED)
     find_package(OpenGL REQUIRED)
     find_package(Threads REQUIRED)
     find_package(PkgConfig REQUIRED)
-    pkg_check_modules(ALSA REQUIRED alsa)
+
+    set(OT_AUDIO_BACKEND "auto" CACHE STRING
+        "Linux audio backend: auto, alsa, pulseaudio, jack")
+    set_property(CACHE OT_AUDIO_BACKEND PROPERTY STRINGS
+        auto alsa pulseaudio jack)
+
+    set(OT_AUDIO_SELECTED "")
+    if(OT_AUDIO_BACKEND STREQUAL "auto")
+        pkg_check_modules(OT_ALSA QUIET alsa)
+        if(OT_ALSA_FOUND)
+            set(OT_AUDIO_SELECTED alsa)
+        else()
+            pkg_check_modules(OT_PULSE QUIET libpulse-simple)
+            if(OT_PULSE_FOUND)
+                set(OT_AUDIO_SELECTED pulseaudio)
+            else()
+                pkg_check_modules(OT_JACK QUIET jack)
+                if(OT_JACK_FOUND)
+                    set(OT_AUDIO_SELECTED jack)
+                endif()
+            endif()
+        endif()
+    else()
+        set(OT_AUDIO_SELECTED "${OT_AUDIO_BACKEND}")
+    endif()
+
+    if(OT_AUDIO_SELECTED STREQUAL "alsa")
+        pkg_check_modules(OT_AUDIO REQUIRED alsa)
+    elseif(OT_AUDIO_SELECTED STREQUAL "pulseaudio")
+        pkg_check_modules(OT_AUDIO REQUIRED libpulse-simple)
+    elseif(OT_AUDIO_SELECTED STREQUAL "jack")
+        pkg_check_modules(OT_AUDIO REQUIRED jack)
+    else()
+        message(FATAL_ERROR
+            "No Linux audio backend available; tried ALSA, PulseAudio and JACK")
+    endif()
+    message(STATUS "Linux audio backend: ${OT_AUDIO_SELECTED}")
 
     add_library(ot_pascal_gl OBJECT
         src/platform/gl/platform.cpp
         src/platform/gl/render.cpp
-        src/platform/gl/sound.cpp
+        src/platform/audio/opl_sound.cpp
+        src/platform/audio/${OT_AUDIO_SELECTED}.cpp
     )
     target_include_directories(ot_pascal_gl PUBLIC
         src
         src/lib
         src/lib/opl3
         src/platform/gl
-        ${ALSA_INCLUDE_DIRS}
+        src/platform/audio
+        ${OT_AUDIO_INCLUDE_DIRS}
     )
-    target_link_libraries(ot_pascal_gl PUBLIC OpenGL::GL glfw ${ALSA_LIBRARIES} Threads::Threads)
-    target_link_directories(ot_pascal_gl PUBLIC ${ALSA_LIBRARY_DIRS})
-    target_compile_options(ot_pascal_gl PUBLIC ${ALSA_CFLAGS_OTHER})
+    target_link_libraries(ot_pascal_gl PUBLIC OpenGL::GL glfw ${OT_AUDIO_LIBRARIES} Threads::Threads)
+    target_link_directories(ot_pascal_gl PUBLIC ${OT_AUDIO_LIBRARY_DIRS})
+    target_compile_options(ot_pascal_gl PUBLIC ${OT_AUDIO_CFLAGS_OTHER})
     ot_enable_lto(ot_pascal_gl)
 
     add_executable(oregontrail src/platform/gl/main.cpp)

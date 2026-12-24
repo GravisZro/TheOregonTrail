@@ -28,21 +28,31 @@ and is the only target that includes or links SDL.
 
 ## gl
 
-`platform/gl/` uses GLFW for input/windowing, OpenGL for presentation, and
-ALSA for audio:
+`platform/gl/` uses GLFW for input/windowing and OpenGL for presentation:
 
 | File | Purpose |
 |---|---|
 | `platform.cpp` | standard C++ clock/delay, text-input no-op, threaded periodic timer |
 | `render.cpp` | GLFW window/input/joystick and OpenGL textured-quad presentation |
-| `sound.cpp` | ALSA PCM playback thread feeding the neutral OPL emulator |
 | `main.cpp` | GLFW process entry point |
+
+Audio is selected from `platform/audio/`:
+
+| File | Purpose |
+|---|---|
+| `opl_sound.cpp` | backend-neutral `OplSound` implementation over the OPL emulator |
+| `alsa.cpp` | ALSA PCM backend |
+| `pulseaudio.cpp` | PulseAudio simple-API backend |
+| `jack.cpp` | JACK backend |
+
+CMake chooses ALSA by default, then PulseAudio, then JACK.  Override with
+`-DOT_AUDIO_BACKEND=alsa|pulseaudio|jack`.
 
 Dependencies:
 
 - OpenGL: shared system library (`OpenGL::GL`)
 - GLFW: shared system library (`glfw`)
-- ALSA: shared system library (`alsa`)
+- the selected audio backend: `alsa`, `libpulse-simple`, or `jack`
 
 CMake targets:
 

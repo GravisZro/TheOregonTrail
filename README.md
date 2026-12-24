@@ -80,8 +80,10 @@ GLFW/OpenGL/ALSA and native Windows platform backends, built with CMake.  The or
     (`platform.h`), OPL emulator and helpers.
   - `platform/sdl2/` — SDL2 host, render, input, joystick, audio and entry
     point.
-  - `platform/gl/` — GLFW/OpenGL/ALSA host, render, input, joystick,
-    audio and entry point.
+  - `platform/gl/` — GLFW/OpenGL host, render, input, joystick and entry
+    point.
+  - `platform/audio/` — Linux audio backends (`alsa.cpp`, `pulseaudio.cpp`,
+    `jack.cpp`) and the shared OPL sound implementation.
   - `platform/win32/` — native Windows GDI graphics, user32 input, WinMM
     audio and joystick support.
 - `tests/` — `ufont_test.c` and `bgi_test.c`, which compile the original
@@ -101,9 +103,11 @@ cmake --build build -j
 ./build/oregontrail
 ```
 
-On Linux the default build is GLFW/OpenGL/ALSA, so `cmake --build build`
-builds `oregontrail`.  On Windows the default build uses the native Win32
-backend.  SDL2 is discovered when
+On Linux the default build is GLFW/OpenGL with ALSA audio, so
+`cmake --build build` builds `oregontrail`.  If ALSA is unavailable the
+configure step falls back to PulseAudio and then JACK.  Select a backend
+explicitly with `-DOT_AUDIO_BACKEND=alsa|pulseaudio|jack`.  On Windows the
+default build uses the native Win32 backend.  SDL2 is discovered when
 available, but `oregontrail_sdl2` is excluded from the default build:
 
 ```sh
@@ -126,7 +130,10 @@ optional:
 
 - SDL2 (`pkg-config sdl2`) for `oregontrail_sdl2`; optional, discovered
   automatically, and not part of the default build.
-- GLFW (`glfw3`), OpenGL, and ALSA (`alsa`) for the Linux GL backend.
+- GLFW (`glfw3`) and OpenGL for the Linux GL backend.
+- ALSA (`alsa`) as the default Linux audio backend, with PulseAudio
+  (`libpulse-simple`) and JACK (`jack`) as fallbacks.  The backend is
+  selected automatically at configure time.
 - Windows system libraries only (`user32`, `gdi32`, `winmm`) for the native
   Windows backend; the backend targets the Windows 2000 API surface.
   MinGW-w64 is supported for cross builds.
