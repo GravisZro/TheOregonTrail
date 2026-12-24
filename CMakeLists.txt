@@ -283,6 +283,11 @@ if(OT_BUILD_GL)
     )
     target_link_libraries(ot_gl PUBLIC
         OpenGL::GL glfw Threads::Threads ${CMAKE_DL_LIBS} m)
+    if(APPLE)
+        target_link_libraries(ot_gl PUBLIC
+            "-framework AudioToolbox" "-framework AudioUnit"
+            "-framework CoreAudio" "-framework CoreFoundation")
+    endif()
     ot_enable_lto(ot_gl)
 
     add_executable(oregontrail src/platform/gl/main.cpp)
@@ -316,6 +321,11 @@ if(OT_BUILD_X11 AND X11_FOUND)
         ${CMAKE_CURRENT_SOURCE_DIR}/miniaudio
     )
     target_link_libraries(ot_x11 PUBLIC X11::X11 Threads::Threads ${CMAKE_DL_LIBS} m)
+    if(APPLE)
+        target_link_libraries(ot_x11 PUBLIC
+            "-framework AudioToolbox" "-framework AudioUnit"
+            "-framework CoreAudio" "-framework CoreFoundation")
+    endif()
     ot_enable_lto(ot_x11)
 
     add_executable(oregontrail_x11 src/platform/x11/main.cpp)
@@ -328,6 +338,66 @@ else()
     add_custom_target(oregontrail_x11
         COMMAND ${CMAKE_COMMAND} -E echo
                 "X11 backend not built: X11 was not found at configure time."
+        COMMAND ${CMAKE_COMMAND} -E false
+        VERBATIM)
+endif()
+
+# Native macOS Core Graphics backend.  Optional: built on request on macOS.
+set(OT_COREGRAPHICS_AVAILABLE FALSE)
+if(APPLE)
+    enable_language(OBJCXX)
+    option(OT_BUILD_COREGRAPHICS "Build the macOS Core Graphics backend" ON)
+    if(OT_BUILD_COREGRAPHICS)
+        find_package(Threads REQUIRED)
+        ot_select_audio_backend()
+
+        add_library(ot_coregraphics OBJECT
+            src/platform/macos/platform.cpp
+            src/platform/video/coregraphics.mm
+            src/platform/audio/opl_sound.cpp
+            src/platform/audio/miniaudio_impl.c
+        )
+        set_source_files_properties(src/platform/video/coregraphics.mm
+            PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+        target_include_directories(ot_coregraphics PUBLIC
+            src
+            src/lib
+            src/lib/opl3
+            src/platform/macos
+            src/platform/video
+            src/platform/audio
+            ${CMAKE_BINARY_DIR}
+            ${CMAKE_SOURCE_DIR}/miniaudio
+        )
+        target_link_libraries(ot_coregraphics PUBLIC
+            "-framework Cocoa"
+            "-framework CoreGraphics"
+            "-framework AudioToolbox"
+            "-framework AudioUnit"
+            "-framework CoreAudio"
+            "-framework CoreFoundation"
+            Threads::Threads
+            m
+        )
+        ot_enable_lto(ot_coregraphics)
+
+        add_executable(oregontrail_coregraphics src/platform/macos/main.cpp)
+        target_link_libraries(oregontrail_coregraphics PRIVATE ot_core ot_coregraphics)
+        set_target_properties(oregontrail_coregraphics PROPERTIES EXCLUDE_FROM_ALL TRUE)
+        ot_enable_lto(oregontrail_coregraphics)
+        ot_enable_upx(oregontrail_coregraphics)
+        set(OT_COREGRAPHICS_AVAILABLE TRUE)
+    else()
+        add_custom_target(oregontrail_coregraphics
+            COMMAND ${CMAKE_COMMAND} -E echo
+                    "Core Graphics backend disabled at configure time."
+            COMMAND ${CMAKE_COMMAND} -E false
+            VERBATIM)
+    endif()
+else()
+    add_custom_target(oregontrail_coregraphics
+        COMMAND ${CMAKE_COMMAND} -E echo
+                "Core Graphics backend is macOS-only."
         COMMAND ${CMAKE_COMMAND} -E false
         VERBATIM)
 endif()
@@ -397,6 +467,9 @@ if(OT_SDL2_AVAILABLE)
 endif()
 if(OT_X11_AVAILABLE)
     list(APPEND OT_ALL_BACKEND_TARGETS oregontrail_x11)
+endif()
+if(OT_COREGRAPHICS_AVAILABLE)
+    list(APPEND OT_ALL_BACKEND_TARGETS oregontrail_coregraphics)
 endif()
 if(OT_ALL_BACKEND_TARGETS)
     add_custom_target(all_backends DEPENDS ${OT_ALL_BACKEND_TARGETS})

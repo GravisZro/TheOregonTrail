@@ -81,7 +81,8 @@ GLFW/OpenGL/ALSA and native Windows platform backends, built with CMake.  The or
   - `platform/sdl2/` — SDL2 host, input, joystick and entry point.
   - `platform/gl/` — GLFW/OpenGL host, input, joystick and entry point.
   - `platform/x11/` — native X11 host and entry point.
-  - `platform/video/` — renderers: OpenGL, SDL2, GDI and X11.
+  - `platform/macos/` — native macOS host and entry point.
+  - `platform/video/` — renderers: OpenGL, SDL2, GDI, X11 and Core Graphics.
   - `platform/audio/` — one miniaudio backend file per backend, the SDL2
     audio backend, and the shared OPL sound implementation.
   - `platform/win32/` — native Windows GDI host, user32 input and the

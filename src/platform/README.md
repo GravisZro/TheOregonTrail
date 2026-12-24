@@ -22,6 +22,7 @@ the process entry point.
 | `sdl2.cpp` | SDL2 window, texture, input, joystick and presentation |
 | `gdi.cpp` | Win32 window, aspect-preserving resize, `WM_SIZE` redraw, `WM_KEYDOWN`/`WM_CHAR` input and GDI `StretchDIBits` |
 | `x11.cpp` | native X11 window, input and `XPutImage` presentation |
+| `coregraphics.mm` | native macOS AppKit window, input and Core Graphics `CGImage` presentation |
 
 ## x11
 
@@ -37,6 +38,23 @@ and is built on request when the X11 development libraries are available:
 
 ```sh
 cmake --build build --target oregontrail_x11
+```
+
+## macos
+
+`platform/macos/` is the native macOS Core Graphics backend:
+
+| File | Purpose |
+|---|---|
+| `platform.cpp` | standard C++ clock/delay, text-input no-op, threaded periodic timer |
+| `main.cpp` | macOS process entry point |
+
+The renderer is `platform/video/coregraphics.mm`: AppKit provides the
+window and input, and Core Graphics presents the 960x600 framebuffer via
+`CGImage`/`CGContextDrawImage`.  The executable is built on request:
+
+```sh
+cmake --build build --target oregontrail_coregraphics
 ```
 
 ## sdl2
