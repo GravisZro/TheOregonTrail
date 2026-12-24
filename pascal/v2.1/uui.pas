@@ -18,6 +18,11 @@ const
   DosErrorWriteProtect = $96;
   DosErrorNotReady = $98;
   DosErrorUnableToAccess = $A2;
+  ScreenWidth = 320;
+  ScreenHeight = 200;
+  ScreenRight = 319;
+  ScreenBottom = 199;
+  ScreenCenterX = 160;
 
 type
   TSaveRecord = record
@@ -850,7 +855,7 @@ procedure ClearRegion(X1, Y1, X2, Y2: Word);
 begin
   SetViewport(X1, Y1, X2, Y2, True);
   ClearViewport;
-  SetViewport(0, 0, 319, 199, True);
+  SetViewport(0, 0, ScreenRight, ScreenBottom, True);
 end;
 
 procedure WaitSpace;
@@ -860,9 +865,9 @@ var
   Size: Word;
   ErrorCode: Word;
 begin
-  Size := ImageSize(1, 190, 318, 199);
+  Size := ImageSize(1, 190, 318, ScreenBottom);
   GetMem(Img, Size);
-  GetImage(1, 190, 318, 199, Img^);
+  GetImage(1, 190, 318, ScreenBottom, Img^);
   ClearRegion(1, 190, 318, 198);
   GotoXY(1, 25);
   PascalTextXY(55, 191, PressSpace);
@@ -1066,7 +1071,7 @@ end;
 
 procedure HideCursor;
 begin
-  ClearRegion(0, TextTop, 319, TextBottom);
+  ClearRegion(0, TextTop, ScreenRight, TextBottom);
 end;
 
 procedure DrawResultPanel(X1, Y1, X2, Y2: Word);
@@ -1171,9 +1176,9 @@ begin
   Name[0] := #0;
   MoreFiles := False;
   ClearDevice;
-  CenteredText(Prefix + 'Saved Games', 160, 0);
+  CenteredText(Prefix + 'Saved Games', ScreenCenterX, 0);
   SetColor(1);
-  Line(0, 17, 319, 17);
+  Line(0, 17, ScreenRight, 17);
   SetColor(15);
   CursorX := 8;
   repeat
@@ -1182,7 +1187,7 @@ begin
     if UMem.DosError > 0 then
       Exit;
     repeat
-      ClearRegion(0, 24, 319, 199);
+      ClearRegion(0, 24, ScreenRight, ScreenBottom);
       Count := 0;
       while (Count < $24) and (UMem.DosError = 0) do
       begin
@@ -1389,7 +1394,7 @@ begin
   end;
   ClearDevice;
   SetFillStyle(1, FillColor);
-  Bar(0, 98, 319, 189);
+  Bar(0, 98, ScreenRight, 189);
   SetFillStyle(1, 15);
   Bar(100, 100, 280, 165);
   SetFillStyle(1, LineColor);
@@ -1416,7 +1421,7 @@ var
   Score: Integer;
   Y: Word;
 begin
-  CenteredText(Title, 160, 8);
+  CenteredText(Title, ScreenCenterX, 8);
   PascalText(0, 31, '  Name            Points    Rating\\');
   Y := CursorY - Count - 1;
   CursorY := Y;
@@ -1693,11 +1698,11 @@ var
   S: TStr8;
 begin
   LoadResourceRecord(R);
-  CenteredText('Your Supplies', 160, 10);
+  CenteredText('Your Supplies', ScreenCenterX, 10);
   PascalText(90, 30, 'oxen             ');
   X := SaveX - 4;
   Y := SaveY;
-  ClearRegion(X, Y, 319, Y + 65);
+  ClearRegion(X, Y, ScreenRight, Y + 65);
   for I := 1 to 6 do
     PascalText(CursorX, CursorY, ResourceNames[I]);
   if MoneyFlag <> 0 then
@@ -1720,7 +1725,7 @@ begin
   W := StringWidth(S) + $1E;
   DrawResultPanel(160 - Trunc(W / 2), Offset + 71,
     160 + Trunc(W / 2), Offset + 90);
-  CenteredText(S, 160, CursorY);
+  CenteredText(S, ScreenCenterX, CursorY);
 end;
 
 procedure SelectRandomPerson(var Index: Byte);
@@ -1912,12 +1917,12 @@ begin
     Header.YMax - Header.YMin + 1);
   ErrorCode := UPCX.DecodeImageEx(FileName, ImageData);
   SetFillStyle(1, $F);
-  Bar(0, 0, 319, 199);
+  Bar(0, 0, ScreenRight, ScreenBottom);
   X := 0;
-  while X <= 320 do
+  while X <= ScreenWidth do
   begin
-    if X > 319 then
-      X := 319;
+    if X > ScreenRight then
+      X := ScreenRight;
     Y := 0;
     while Y < (Header.YMax - Header.YMin - 1) do
     begin
@@ -1926,7 +1931,7 @@ begin
           0, Y + 75, X, Y + 75 + 1, 0)
       else
         ErrorCode := UPCX.PutImage(ImageData, Header.XMin, Header.YMin + Y,
-          319 - X, Y + 75, 319, Y + 75 + 1, 0);
+          ScreenRight - X, Y + 75, ScreenRight, Y + 75 + 1, 0);
       Y := Y + 2;
     end;
     X := X + 8;
@@ -2066,18 +2071,18 @@ begin
   Lic2 := '';
   Pad := 0;
   FilterString(LicenseArea.Text3, Lic2);
-  CenteredText(Lic2, 160, 30);
+  CenteredText(Lic2, ScreenCenterX, 30);
   Str(LicenseArea.Version1, S1);
   Str(LicenseArea.Version2, S2);
   VerText := 'Version ' + S1 + '.' + S2;
-  CenteredText(VerText, 160, 41);
+  CenteredText(VerText, ScreenCenterX, 41);
   FilterString(LicenseArea.Text1, Lic3);
-  CenteredText(Lic3, 160, 180);
+  CenteredText(Lic3, ScreenCenterX, 180);
   if LicenseArea.LicenseFlag = 1 then
   begin
     FilterString(LicenseArea.Text2, Lic1);
-    CenteredText('This product is licensed to:', 160, 150);
-    CenteredText(Lic1, 160, 162);
+    CenteredText('This product is licensed to:', ScreenCenterX, 150);
+    CenteredText(Lic1, ScreenCenterX, 162);
   end;
   SetTextAttr(3, 0);
 end;

@@ -110,8 +110,8 @@ begin
   if RiverDepth < 1.5 then
   begin
     UUI.HideCursor;
-    UUI.CenteredText(TooShallow, 160, 90);
-    UUI.CenteredText(ToFloatAcross, 160, 99);
+    UUI.CenteredText(TooShallow, UUI.ScreenCenterX, 90);
+    UUI.CenteredText(ToFloatAcross, UUI.ScreenCenterX, 99);
     UUI.WaitSpace;
     Exit;
   end;
@@ -184,8 +184,8 @@ begin
   begin
     Delay(500);
     UUI.AddDay(0);
-    UUI.ClearRegion(0, 9, 319, 19);
-    UUI.CenteredText(UUI.GetDateString, 160, 9);
+    UUI.ClearRegion(0, 9, UUI.ScreenRight, 19);
+    UUI.CenteredText(UUI.GetDateString, UUI.ScreenCenterX, 9);
     WaitIndex := WaitIndex + 1;
   end;
 
@@ -263,11 +263,11 @@ end;
 { 0x04420:0x1090 -- wait/camp near the river for a day. }
 procedure WaitAtRiver;
 begin
-  UUI.CenteredText(CampNearRiver, 160, 100);
+  UUI.CenteredText(CampNearRiver, UUI.ScreenCenterX, 100);
   UUI.WaitSpace;
   UUI.AddDay(0);
-  UUI.ClearRegion(0, 9, 319, 17);
-  UUI.CenteredText(UUI.GetDateString, 160, 9);
+  UUI.ClearRegion(0, 9, UUI.ScreenRight, 17);
+  UUI.CenteredText(UUI.GetDateString, UUI.ScreenCenterX, 9);
   UpdateRiverConditions;
 end;
 
@@ -440,8 +440,8 @@ begin
   ClearDevice;
   UUI.InitScreen(22, LocGlobalsVar.HeaderTop);
   UUI.CenteredText(
-    UUI.GetLocationName(Lo(CurrentLandmark)), 160, 0);
-  UUI.CenteredText(UUI.GetDateString, 160, 9);
+    UUI.GetLocationName(Lo(CurrentLandmark)), UUI.ScreenCenterX, 0);
+  UUI.CenteredText(UUI.GetDateString, UUI.ScreenCenterX, 9);
 
   case CurrentLandmark of
     1: Weather := 0;

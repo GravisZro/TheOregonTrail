@@ -49,7 +49,7 @@ var
 begin
   QuitRequested := 0;
   ClearDevice;
-  UUI.CenteredText(LeavingTitle, 160, 0);
+  UUI.CenteredText(LeavingTitle, UUI.ScreenCenterX, 0);
   UUI.InitScreen(20, LocGlobalsVar.HeaderTop);
   UUI.PascalText(14, 96, SaveQuestion);
   GotoXY(34, 13);
@@ -98,7 +98,7 @@ begin
 
   ClearDevice;
   UUI.InitScreen(20, LocGlobalsVar.HeaderTop);
-  UUI.CenteredText(GameSaved, 160, 90);
+  UUI.CenteredText(GameSaved, UUI.ScreenCenterX, 90);
   UUI.WaitSpace;
 end;
 

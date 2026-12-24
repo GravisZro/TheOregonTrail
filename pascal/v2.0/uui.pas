@@ -18,6 +18,11 @@ const
   DosErrorWriteProtect = $96;
   DosErrorNotReady = $98;
   DosErrorUnableToAccess = $A2;
+  ScreenWidth = 320;
+  ScreenHeight = 200;
+  ScreenRight = 319;
+  ScreenBottom = 199;
+  ScreenCenterX = 160;
 
 type
   TSaveRecord = record
@@ -800,7 +805,7 @@ procedure ClearRegion(X1, Y1, X2, Y2: Word);
 begin
   SetViewport(X1, Y1, X2, Y2, True);
   ClearViewport;
-  SetViewport(0, 0, 319, 199, True);
+  SetViewport(0, 0, ScreenRight, ScreenBottom, True);
 end;
 
 procedure WaitSpace;
@@ -810,9 +815,9 @@ var
   Size: Word;
   ErrorCode: Word;
 begin
-  Size := ImageSize(1, 190, 318, 199);
+  Size := ImageSize(1, 190, 318, ScreenBottom);
   GetMem(Img, Size);
-  GetImage(1, 190, 318, 199, Img^);
+  GetImage(1, 190, 318, ScreenBottom, Img^);
   ClearRegion(1, 190, 318, 198);
   GotoXY(1, 25);
   PascalTextXY(55, 191, PressSpace);
@@ -1015,7 +1020,7 @@ end;
 
 procedure HideCursor;
 begin
-  ClearRegion(0, TextTop, 319, TextBottom);
+  ClearRegion(0, TextTop, ScreenRight, TextBottom);
 end;
 
 procedure DrawResultPanel(X1, Y1, X2, Y2: Word);
@@ -1113,7 +1118,7 @@ begin
       Locs[I] := GetLocationName(TempRec.Location);
     end;
   ClearDevice;
-  CenteredText(Prefix + 'Saved Games', 160, 0);
+  CenteredText(Prefix + 'Saved Games', ScreenCenterX, 0);
   PascalText(36, 18, 'Leader');
   SetColor(1);
   Line(36, 28, SaveX, 28);
@@ -1127,7 +1132,7 @@ begin
   StartIdx := 0;
   while StartIdx <= Last do
   begin
-    ClearRegion(0, 35, 319, 199);
+    ClearRegion(0, 35, ScreenRight, ScreenBottom);
     CursorX := 8;
     CursorY := 35;
     if StartIdx + 11 < Last then
@@ -1297,7 +1302,7 @@ begin
   end;
   ClearDevice;
   SetFillStyle(1, FillColor);
-  Bar(0, 98, 319, 189);
+  Bar(0, 98, ScreenRight, 189);
   SetFillStyle(1, 15);
   Bar(100, 100, 280, 165);
   SetFillStyle(1, LineColor);
@@ -1324,7 +1329,7 @@ var
   Score: Integer;
   Y: Word;
 begin
-  CenteredText(Title, 160, 8);
+  CenteredText(Title, ScreenCenterX, 8);
   PascalText(0, 31, '  Name            Points    Rating\\');
   Y := CursorY - Count - 1;
   CursorY := Y;
@@ -1601,11 +1606,11 @@ var
   S: TStr8;
 begin
   LoadResourceRecord(R);
-  CenteredText('Your Supplies', 160, 10);
+  CenteredText('Your Supplies', ScreenCenterX, 10);
   PascalText(90, 30, 'oxen             ');
   X := SaveX - 4;
   Y := SaveY;
-  ClearRegion(X, Y, 319, Y + 65);
+  ClearRegion(X, Y, ScreenRight, Y + 65);
   for I := 1 to 6 do
     PascalText(CursorX, CursorY, ResourceNames[I]);
   if MoneyFlag <> 0 then
@@ -1628,7 +1633,7 @@ begin
   W := StringWidth(S) + $1E;
   DrawResultPanel(160 - Trunc(W / 2), Offset + 71,
     160 + Trunc(W / 2), Offset + 90);
-  CenteredText(S, 160, CursorY);
+  CenteredText(S, ScreenCenterX, CursorY);
 end;
 
 procedure SelectRandomPerson(var Index: Byte);

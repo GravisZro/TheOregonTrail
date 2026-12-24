@@ -106,11 +106,11 @@ begin
   until ValidName = 0;
   if QuitRequested <> 0 then Exit;
   FamilyNames[0] := Answer;
-  UUI.ClearRegion(0, 119, 319, 199);
+  UUI.ClearRegion(0, 119, UUI.ScreenRight, UUI.ScreenBottom);
   UUI.PascalText(0, 119, PartyPrompt);
   UUI.PascalText(1, 144, NumberedLines);
   UUI.PascalText(25, 144, FamilyNames[0] + BackslashOnly);
-  UUI.CenteredText(EnterNamesHint, 160, 190);
+  UUI.CenteredText(EnterNamesHint, UUI.ScreenCenterX, 190);
   NameIndex := 0;
   repeat
     NameIndex := NameIndex + 1;
@@ -132,13 +132,13 @@ begin
     end;
   end;
   repeat
-    UUI.ClearRegion(0, 189, 319, 199);
+    UUI.ClearRegion(0, 189, UUI.ScreenRight, UUI.ScreenBottom);
     UUI.PascalText(0, 192, AreNamesCorrect);
     UUI.ReadLine(Response);
     if QuitRequested <> 0 then Exit;
     if Response = NoAnswer then
     begin
-      UUI.ClearRegion(0, 192, 319, 199);
+      UUI.ClearRegion(0, 192, UUI.ScreenRight, UUI.ScreenBottom);
       UUI.PascalText(0, 192, ChangeWhichName);
       UUI.ReadChoice(1, 1, NameChoices, Answer);
       if QuitRequested <> 0 then Exit;
@@ -217,12 +217,12 @@ var
     UUI.PascalText(StoreX + 8, 80, MattList1Text);
     UUI.WaitSpace;
     if QuitRequested <> 0 then Exit;
-    UUI.ClearRegion(StoreX, 66, 319, 191);
+    UUI.ClearRegion(StoreX, 66, UUI.ScreenRight, 191);
     UUI.PascalText(StoreX + 8, 64, MattList2Text);
     UUI.WaitSpace;
     if QuitRequested <> 0 then Exit;
-    UUI.ClearRegion(StoreX, 47, 319, 191);
-    UUI.ClearRegion(0, 0, 319, 47);
+    UUI.ClearRegion(StoreX, 47, UUI.ScreenRight, 191);
+    UUI.ClearRegion(0, 0, UUI.ScreenRight, 47);
   end;
 
   { 0x0d080:0x0e90 -- display the running bill at the store counter. }
@@ -259,10 +259,10 @@ var
       Pounds := UUI.ParseChoice(Answer);
       if Pounds > 2000 then
       begin
-        UUI.ClearRegion(StoreX + 10, 38, 319, SavedY);
+        UUI.ClearRegion(StoreX + 10, 38, UUI.ScreenRight, SavedY);
         UUI.PascalText(StoreX + 10, 59, FoodLimitText);
         UUI.WaitSpace;
-        UUI.ClearRegion(StoreX + 10, 35, 319, SavedY);
+        UUI.ClearRegion(StoreX + 10, 35, UUI.ScreenRight, SavedY);
         if QuitRequested <> 0 then Exit;
         ShowBill;
       end;
@@ -313,14 +313,14 @@ var
         SpareCount := UUI.ParseChoice(Answer);
         if SpareCount > 3 then
         begin
-          UUI.ClearRegion(SavedX, SavedY, 319, SavedY + 17);
+          UUI.ClearRegion(SavedX, SavedY, UUI.ScreenRight, SavedY + 17);
           UUI.PascalText(SavedX, SavedY,
             SparePartLimitText + PartName + PeriodText);
           UUI.WaitSpace;
           if QuitRequested <> 0 then Exit;
           ShowBill;
         end;
-        UUI.ClearRegion(SavedX, SavedY, 319, SavedY + 17);
+        UUI.ClearRegion(SavedX, SavedY, UUI.ScreenRight, SavedY + 17);
       until SpareCount <= 3;
     end;
 
@@ -356,15 +356,15 @@ var
   begin
     repeat
       SpaceFlag := False;
-      UUI.ClearRegion(StoreX, 0, 319, 199);
+      UUI.ClearRegion(StoreX, 0, UUI.ScreenRight, UUI.ScreenBottom);
       if GraphicsColorFlag <> 0 then
         FillColor := $28
       else
         FillColor := 2;
       SetFillStyle(1, FillColor);
-      Bar(StoreX, 0, 319, 2);
-      Bar(StoreX, 43, 319, 45);
-      Bar(StoreX, 98, 319, 100);
+      Bar(StoreX, 0, UUI.ScreenRight, 2);
+      Bar(StoreX, 43, UUI.ScreenRight, 45);
+      Bar(StoreX, 98, UUI.ScreenRight, 100);
       UUI.PascalText(StoreX + 24, 6, StoreTitleText);
       UUI.PascalText(StoreX + 100, CursorY, UUI.GetDateString + BackslashOnly);
       SavedY := CursorY;
@@ -397,7 +397,7 @@ var
       begin
         if Costs[1] = 0.0 then
         begin
-          UUI.ClearRegion(StoreX, 130, 319, 199);
+          UUI.ClearRegion(StoreX, 130, UUI.ScreenRight, UUI.ScreenBottom);
           UUI.PascalText(StoreX + 10, 130, NeedOxenWarning);
           UUI.WaitSpace;
           if QuitRequested <> 0 then Exit;
@@ -405,7 +405,7 @@ var
         if TotalBill > Money then
         begin
           ItemPrompt := 'change?';
-          UUI.ClearRegion(StoreX, 130, 319, 199);
+          UUI.ClearRegion(StoreX, 130, UUI.ScreenRight, UUI.ScreenBottom);
           UUI.PascalText(StoreX + 10, 130,
             TooExpensiveText + UUI.FormatMoney(TotalBill, False) +
             TooExpensiveMidText + TooExpensiveHaveText +
@@ -416,8 +416,8 @@ var
       end;
       if not SpaceFlag then
       begin
-        UUI.ClearRegion(StoreX, 25, 319, 199);
-        Bar(StoreX, 25, 319, 27);
+        UUI.ClearRegion(StoreX, 25, UUI.ScreenRight, UUI.ScreenBottom);
+        Bar(StoreX, 25, UUI.ScreenRight, 27);
         ShowBill;
         MenuChoice := UUI.ParseChoice(Answer);
         case MenuChoice of
@@ -451,7 +451,7 @@ begin
   OpenStore;
   UImage.FreeImage(SuppliesImage);
   if QuitRequested <> 0 then Exit;
-  UUI.ClearRegion(StoreX, 0, 319, 199);
+  UUI.ClearRegion(StoreX, 0, UUI.ScreenRight, UUI.ScreenBottom);
   UUI.PascalText(StoreX + 10, 64, ReadyText);
   UUI.WaitSpace;
 end;

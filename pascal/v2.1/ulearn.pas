@@ -47,27 +47,27 @@ begin
   if QuitRequested <> 0 then
     Exit;
 
-  UUI.CenteredText(ControlSKey, 160, BaseY + 30);
+  UUI.CenteredText(ControlSKey, UUI.ScreenCenterX, BaseY + 30);
   UUI.PascalText(LocGlobalsVar.ScreenMargin, BaseY + 48, ControlSText);
   UUI.WaitSpace;
   UUI.HideCursor;
   if QuitRequested <> 0 then
     Exit;
 
-  UUI.CenteredText(EscKey, 160, BaseY + 30);
+  UUI.CenteredText(EscKey, UUI.ScreenCenterX, BaseY + 30);
   UUI.PascalText(LocGlobalsVar.ScreenMargin, BaseY + 48, EscText);
   UUI.WaitSpace;
   UUI.HideCursor;
   if QuitRequested <> 0 then
     Exit;
 
-  UUI.CenteredText(TeamHeader, 160, 70);
-  UUI.CenteredText(TeamIntro, 160, 80);
-  UUI.CenteredText(EdGratz, 160, 100);
-  UUI.CenteredText(CharolynKapplinger, 160, 112);
-  UUI.CenteredText(MarkPaquette, 160, 124);
-  UUI.CenteredText(LarryPhenow, 160, 136);
-  UUI.CenteredText(JulieRedland, 160, 148);
+  UUI.CenteredText(TeamHeader, UUI.ScreenCenterX, 70);
+  UUI.CenteredText(TeamIntro, UUI.ScreenCenterX, 80);
+  UUI.CenteredText(EdGratz, UUI.ScreenCenterX, 100);
+  UUI.CenteredText(CharolynKapplinger, UUI.ScreenCenterX, 112);
+  UUI.CenteredText(MarkPaquette, UUI.ScreenCenterX, 124);
+  UUI.CenteredText(LarryPhenow, UUI.ScreenCenterX, 136);
+  UUI.CenteredText(JulieRedland, UUI.ScreenCenterX, 148);
   UUI.WaitSpace;
   UUI.HideCursor;
 end;

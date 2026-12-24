@@ -57,7 +57,7 @@ begin
   SavedFlag := 0;
   QuitRequested := 0;
   ClearDevice;
-  UUI.CenteredText(LeavingTitle, 160, 0);
+  UUI.CenteredText(LeavingTitle, UUI.ScreenCenterX, 0);
   UUI.InitScreen(20, LocGlobalsVar.HeaderTop);
   UUI.PascalText(14, 92, SaveQuestion);
   UUI.ReadLine(Answer);
@@ -110,11 +110,11 @@ begin
     {$I+}
     UUI.HideCursor;
     if Total > 0 then
-      UUI.CenteredText(WriteError, 160, 90)
+      UUI.CenteredText(WriteError, UUI.ScreenCenterX, 90)
     else
     begin
       SavedFlag := 1;
-      UUI.CenteredText(GameSaved, 160, 90);
+      UUI.CenteredText(GameSaved, UUI.ScreenCenterX, 90);
     end;
     UUI.WaitSpace;
   until SavedFlag <> 0;

@@ -127,7 +127,7 @@ var
 { 0x06060:0x03BF -- draw the hunting instructions/help screen. }
   procedure ShowHuntingInstructions;
   begin
-    UUI.CenteredText('Hunting Instructions', 160, 9);
+    UUI.CenteredText('Hunting Instructions', UUI.ScreenCenterX, 9);
     UUI.PascalText(20, 33, 'Enter Key\\\\\\\\\\\\\Space Bar');
     UUI.PascalText(120, 33,
       'To start or stop walking\\\To point the rifle\(nov' +
@@ -173,7 +173,7 @@ var
           X := UUI.RandomInt(318 - W);
           X := X + Ord(Odd(X));
           X := X + (X mod 4);
-          Y := UUI.RandomInt(199 - H);
+          Y := UUI.RandomInt(UUI.ScreenBottom - H);
         until CheckCollision(PosIndex, Hit) = 0;
         if PosIndex = 0 then
           UImage.DrawImage(HunterImage, HunterFrames[FrameIndex], X, Y)
@@ -330,7 +330,7 @@ var
     Bullet.X := Bullet.X + BulletDX;
     Bullet.Y := Bullet.Y + BulletDY;
     if (Bullet.X < 0) or (Bullet.X > 318) or
-       (Bullet.Y < 1) or (Bullet.Y > 199) then
+       (Bullet.Y < 1) or (Bullet.Y > UUI.ScreenBottom) then
       BulletActive := 0
     else
     begin
@@ -531,7 +531,7 @@ var
           Direction := 2;
         end;
         VY := UUI.RandomInt(5) - 2;
-        Y := UUI.RandomInt(199 - H);
+        Y := UUI.RandomInt(UUI.ScreenBottom - H);
         if CheckCollision(PosIndex, Hit) = 0 then
           Ok := True;
       until Ok;
