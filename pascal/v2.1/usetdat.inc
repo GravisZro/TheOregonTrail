@@ -132,7 +132,7 @@ var
   CursorY: Word absolute UInit.CursorY;
   EndCursorX: Word absolute UInit.EditCursorX;
   EndCursorY: Word absolute UInit.PrevCursorY;
-  BaseY: Word absolute UInit.BaseY;
+  BaseY: Word absolute UInit.TextTop;
   WaitAbortFlag: Byte absolute UInit.AbortFlag;
   Flag1587: Byte absolute UInit.WinFlag;
   Occupation: Byte absolute UInit.Occupation;

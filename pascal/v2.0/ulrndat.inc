@@ -1,3 +1,14 @@
+type
+  TLocGlobals = packed record
+    X: Word;
+    Y: Word;
+    Prompt: string[21];
+    Pad: Word;
+    SecondMargin: Word;
+    HeaderTop: Word;
+    ScreenMargin: Word;
+  end;
+
 const
   IntroText = 'Try taking a journey by\covered wagon across 2000\miles of plains, rivers, and\mounta' +
     'ins.  Try!  On the\plains, will you slosh your\oxen through mud and\water-filled ruts' +
@@ -27,7 +38,7 @@ const
 
 var
   QuitRequested: Byte absolute UInit.QuitRequested;
-  ScreenMargin: Word absolute UPCX.PcxScreenMargin;
+  LocGlobalsVar: TLocGlobals absolute UPCX.PcxLocGlobals;
   BaseY: Word absolute UInit.TextTop;
 
 { 0x0C6B0:0x051B }

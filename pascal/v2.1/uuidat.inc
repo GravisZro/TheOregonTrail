@@ -125,7 +125,7 @@ var
   CursorY: Word absolute UInit.CursorY;
   SaveX: Word absolute UInit.EditCursorX;
   SaveY: Word absolute UInit.PrevCursorY;
-  TextTop: Word absolute UInit.BaseY;
+  TextTop: Word absolute UInit.TextTop;
   TextBottom: Word absolute UInit.TextBottom;
   PartyAbort: Byte absolute UInit.AbortFlag;
   PartyNames: array[0..4] of string[10] absolute UInit.PartyNames;

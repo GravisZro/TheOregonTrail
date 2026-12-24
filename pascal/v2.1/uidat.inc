@@ -52,7 +52,7 @@ var
   CursorY: array[0..1] of Byte;
   EditCursorX: array[0..1] of Byte;
   PrevCursorY: array[0..1] of Byte;
-  BaseY: array[0..1] of Byte;
+  TextTop: array[0..1] of Byte;
   TextBottom: array[0..1] of Byte;
   AbortFlag: array[0..0] of Byte;
   WinFlag: array[0..0] of Byte;
