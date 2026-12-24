@@ -1,6 +1,16 @@
 type
   TClipRect = UImage.TClipRect;
 
+  TLocGlobals = packed record
+    X: Word;
+    Y: Word;
+    Prompt: string[21];
+    Pad: Word;
+    SecondMargin: Word;
+    HeaderTop: Word;
+    ScreenMargin: Word;
+  end;
+
   TObstacle = record
     A, B, C, D: Integer;
     Kind: Integer;
@@ -142,6 +152,7 @@ var
   ItemSuffix: array[0..6] of string[2] absolute UPCX.PcxItemSuffix;
   BasePrices: array[0..6] of Real absolute UPCX.PcxBasePrices;
   EmptyScore: TScoreRecord absolute UPCX.PcxEmptyScore;
+  LocGlobalsVar: TLocGlobals absolute UPCX.PcxLocGlobals;
   GraphicsColourFlag: Byte absolute UInit.GraphicsColourFlag;
   ShowSuppliesFlag: Byte absolute UPCX.PcxArrivalSuppliesFlag;
   LocationPrompt: string absolute UPCX.PcxChoicePrompt;

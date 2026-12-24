@@ -190,6 +190,12 @@ const
 
 
 var
+  LocGlobalsVar: UUI.TLocGlobals absolute UUI.LocGlobals;
+  TradeRect1: TClipRect absolute UImage.TradeRect1;
+  TradeRect2: TClipRect absolute UImage.TradeRect2;
+  TradeRect3: TClipRect absolute UImage.TradeRect3;
+  TradeRect4: TClipRect absolute UImage.TradeRect4;
+  BasePrices: array[0..6] of Real absolute UUI.BasePrices;
   GraphicsColourFlag: Byte absolute UInit.GraphicsColourFlag;
   DiskRetry: Integer absolute UInit.DiskRetry;
   Answer: string absolute UInit.Answer;

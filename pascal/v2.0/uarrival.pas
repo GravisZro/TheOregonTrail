@@ -427,9 +427,9 @@ begin
   Close(DlgFile);
 
   ClearDevice;
-  InitScreen(ScreenZero, HeaderTop);
-  WrapWidth := $140 - 2 * ScreenMargin;
-  UUI.PascalText(ScreenMargin, $2D,
+  InitScreen(LocGlobalsVar.SecondMargin, LocGlobalsVar.HeaderTop);
+  WrapWidth := $140 - 2 * LocGlobalsVar.ScreenMargin;
+  UUI.PascalText(LocGlobalsVar.ScreenMargin, $2D,
     UUI.WrapText(WrapWidth, DialogBuf.Speaker + S_TellsYou) + S_Backslash);
   UUI.PascalText(CursorX, CursorY,
     UUI.WrapText(WrapWidth, S_Quote + DialogBuf.Message + S_Quote));
@@ -577,12 +577,12 @@ var
 begin
   repeat
     ClearDevice;
-    UUI.InitScreen(ScreenZero, HeaderTop);
+    UUI.InitScreen(LocGlobalsVar.SecondMargin, LocGlobalsVar.HeaderTop);
     UUI.CenteredText(S_ChangePace, $A0, $1B);
     UUI.CenteredText(S_Currently + UUI.PaceName + S_QuoteClose, $A0, $24);
-    UUI.PascalText(ScreenMargin, $37, S_PaceMenu);
+    UUI.PascalText(LocGlobalsVar.ScreenMargin, $37, S_PaceMenu);
     UUI.PascalText(PrevCursorX, PrevCursorY, S_PaceFind);
-    UUI.PascalText(ScreenMargin, CursorY, LocationPrompt);
+    UUI.PascalText(LocGlobalsVar.ScreenMargin, CursorY, LocGlobalsVar.Prompt);
     GotoXY($1A, $12);
     UUI.ReadChoice(0, 1, S_Choices14, Answer);
     ClearDevice;
@@ -618,17 +618,17 @@ var
   SavedX: Word;
 begin
   ClearDevice;
-  UUI.InitScreen(ScreenZero, $B6);
+  UUI.InitScreen(LocGlobalsVar.SecondMargin, $B6);
   UUI.CenteredText(S_ChangeRations, $A0, $18);
   UUI.CenteredText(S_Currently + UUI.RationName + S_QuoteClose, $A0, $21);
-  UUI.PascalText(ScreenMargin, $33, S_RationMenu);
+  UUI.PascalText(LocGlobalsVar.ScreenMargin, $33, S_RationMenu);
   SavedX := PrevCursorX;
   UUI.PascalText(SavedX, PrevCursorY, S_Filling);
-  UUI.PascalText(ScreenMargin, CursorY, S_TwoDot);
+  UUI.PascalText(LocGlobalsVar.ScreenMargin, CursorY, S_TwoDot);
   UUI.PascalText(SavedX, PrevCursorY, S_Meager);
-  UUI.PascalText(ScreenMargin, CursorY, S_ThreeDot);
+  UUI.PascalText(LocGlobalsVar.ScreenMargin, CursorY, S_ThreeDot);
   UUI.PascalText(SavedX, PrevCursorY, S_BareBones);
-  UUI.PascalText(ScreenMargin, CursorY, LocationPrompt);
+  UUI.PascalText(LocGlobalsVar.ScreenMargin, CursorY, LocGlobalsVar.Prompt);
   GotoXY($1A, $16);
   UUI.ReadChoice(0, 1, S_Choices13, Answer);
   ClearDevice;
