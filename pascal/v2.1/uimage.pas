@@ -54,7 +54,7 @@ var
 procedure InitialiseGraphics;
 var
   Mode, Driver: Integer;     { bp-2, bp-4 }
-  Code: Integer;             { bp-6 }
+  ResultCode: Integer;             { bp-6; reused for GraphResult and UPCX/UFont }
   UnusedBuf1: string;        { bp-0x106, reserved original local }
   UnusedBuf2: string;        { bp-0x206, reserved original local }
   PaletteName: string;       { bp-0x306 }
@@ -66,7 +66,7 @@ var
   var
     Info: TAdapterInfo;      { bp-6 }
   begin
-    Code := UPCX.InitDisplaySystemRaw(@Info);
+    ResultCode := UPCX.InitDisplaySystemRaw(@Info);
     if (Lo(Info.Driver) in [4, 5]) or
        (Lo(Info.Mode) in [4, 5]) then
       DetectGraphicsDriver := 0
@@ -99,18 +99,18 @@ begin
   end;
 
   InitGraph(Driver, Mode, '');
-  Code := GraphResult;
-  if Code <> 0 then
+  ResultCode := GraphResult;
+  if ResultCode <> 0 then
   begin
-    if Code = -2 then
+    if ResultCode = -2 then
       Halt(1)
-    else if Code = -3 then
+    else if ResultCode = -3 then
       Halt(2)
-    else if Code = -5 then
+    else if ResultCode = -5 then
       Halt($CB);
   end;
 
-  Code := UPCX.Initialize(0);
+  ResultCode := UPCX.Initialize(0);
 
   if GraphicsColourFlag <> 0 then
   begin
@@ -125,13 +125,13 @@ begin
     LogoName := 'LOGO.004';
   end;
 
-  Code := UPCX.OpenArchive(ImageHandle);
-  Code := UFont.Initialize(ImageHandle);
+  ResultCode := UPCX.OpenArchive(ImageHandle);
+  ResultCode := UFont.Initialize(ImageHandle);
 
   if GraphicsColourFlag <> 0 then
   begin
-    Code := UPCX.LoadPalette(ImageHandle, 'PAL.256', @PaletteName);
-    Code := UPCX.ApplyPalette(@PaletteName);
+    ResultCode := UPCX.LoadPalette(ImageHandle, 'PAL.256', @PaletteName);
+    ResultCode := UPCX.ApplyPalette(@PaletteName);
   end;
 end;
 
