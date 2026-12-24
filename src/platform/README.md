@@ -21,8 +21,8 @@ the process entry point.
 | `render.cpp` | SDL2 window, texture, input, joystick, and presentation backend |
 | `main.cpp` | SDL2 process entry point: initialise DS/assets, run `oregon::main()` |
 
-The CMake target `ot_pascal_core` contains only game/library code and has no
-SDL/GLFW/OpenGL include path.  `ot_pascal_sdl2` contains the SDL2 directory
+The CMake target `ot_core` contains only game/library code and has no
+SDL/GLFW/OpenGL include path.  `ot_sdl2` contains the SDL2 directory
 and is the only target that includes or links SDL.
 
 ## gl
@@ -73,9 +73,9 @@ Dependencies:
 
 CMake targets:
 
-- `ot_pascal_gl` — the GLFW/OpenGL backend object library
-- `oregontrail` — executable linking `ot_pascal_core` + `ot_pascal_gl`
-- `oregontrail_sdl2` — executable linking `ot_pascal_core` + `ot_pascal_sdl2`
+- `ot_gl` — the GLFW/OpenGL backend object library
+- `oregontrail` — executable linking `ot_core` + `ot_gl`
+- `oregontrail_sdl2` — executable linking `ot_core` + `ot_sdl2`
 
 The neutral core is identical for both backends; only the platform target
 and executable change.  LTO is enabled by default for the core, backend
@@ -123,5 +123,5 @@ The toolchain file is `cmake/toolchains/mingw-w64-x86_64.cmake`.
 ## Adding a backend
 
 Create `platform/<name>/`, implement the three neutral headers, and provide a
-`main` that initialises the backend and calls `oregon::main()`.  Add a CMake target analogous to `ot_pascal_sdl2`/`ot_pascal_gl`; no game or
+`main` that initialises the backend and calls `oregon::main()`.  Add a CMake target analogous to `ot_sdl2`/`ot_gl`; no game or
 `lib/` source should need to change.

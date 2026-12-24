@@ -48,7 +48,7 @@ function(ot_enable_upx target)
 endfunction()
 
 # Platform-neutral Pascal-mirroring game and library code.
-add_library(ot_pascal_core STATIC
+add_library(ot_core STATIC
     src/pascal.h
     src/ds.h
     src/ds.cpp
@@ -104,12 +104,12 @@ add_library(ot_pascal_core STATIC
     src/lib/opl3/opl3.h
     src/lib/opl3/wf_rom.h
 )
-target_include_directories(ot_pascal_core PUBLIC
+target_include_directories(ot_core PUBLIC
     src
     src/lib
     src/lib/opl3
 )
-ot_enable_lto(ot_pascal_core)
+ot_enable_lto(ot_core)
 
 set(OT_AUDIO_BACKEND "auto" CACHE STRING
     "Audio backend: auto or wasapi/dsound/winmm/coreaudio/sndio/audio4/oss/pulseaudio/alsa/jack/aaudio/opensl/webaudio/custom/null")
@@ -191,12 +191,12 @@ if(PkgConfig_FOUND)
     pkg_check_modules(SDL2 QUIET sdl2)
 endif()
 if(SDL2_FOUND)
-    add_library(ot_pascal_sdl2 OBJECT
+    add_library(ot_sdl2 OBJECT
         src/platform/sdl2/platform.cpp
         src/platform/sdl2/render.cpp
         src/platform/audio/sdl2.cpp
     )
-    target_include_directories(ot_pascal_sdl2 PUBLIC
+    target_include_directories(ot_sdl2 PUBLIC
         src
         src/lib
         src/lib/opl3
@@ -204,14 +204,14 @@ if(SDL2_FOUND)
         src/platform/audio
         ${SDL2_INCLUDE_DIRS}
     )
-    target_link_libraries(ot_pascal_sdl2 PUBLIC ${SDL2_LIBRARIES})
-    target_link_directories(ot_pascal_sdl2 PUBLIC ${SDL2_LIBRARY_DIRS})
-    target_compile_options(ot_pascal_sdl2 PUBLIC ${SDL2_CFLAGS_OTHER})
+    target_link_libraries(ot_sdl2 PUBLIC ${SDL2_LIBRARIES})
+    target_link_directories(ot_sdl2 PUBLIC ${SDL2_LIBRARY_DIRS})
+    target_compile_options(ot_sdl2 PUBLIC ${SDL2_CFLAGS_OTHER})
 
-    ot_enable_lto(ot_pascal_sdl2)
+    ot_enable_lto(ot_sdl2)
 
     add_executable(oregontrail_sdl2 src/platform/sdl2/main.cpp)
-    target_link_libraries(oregontrail_sdl2 PRIVATE ot_pascal_core ot_pascal_sdl2)
+    target_link_libraries(oregontrail_sdl2 PRIVATE ot_core ot_sdl2)
     set_target_properties(oregontrail_sdl2 PROPERTIES EXCLUDE_FROM_ALL TRUE)
     ot_enable_lto(oregontrail_sdl2)
     ot_enable_upx(oregontrail_sdl2)
@@ -236,7 +236,7 @@ if(OT_BUILD_GL)
 
     ot_select_audio_backend()
 
-    add_library(ot_pascal_gl OBJECT
+    add_library(ot_gl OBJECT
         src/platform/gl/platform.cpp
         src/platform/gl/render.cpp
         src/platform/audio/opl_sound.cpp
@@ -248,7 +248,7 @@ if(OT_BUILD_GL)
         set_source_files_properties(${OT_AUDIO_SOURCE}
             PROPERTIES COMPILE_OPTIONS "-fno-lto")
     endif()
-    target_include_directories(ot_pascal_gl PUBLIC
+    target_include_directories(ot_gl PUBLIC
         src
         src/lib
         src/lib/opl3
@@ -256,12 +256,12 @@ if(OT_BUILD_GL)
         src/platform/audio
         ${CMAKE_CURRENT_SOURCE_DIR}/miniaudio
     )
-    target_link_libraries(ot_pascal_gl PUBLIC
+    target_link_libraries(ot_gl PUBLIC
         OpenGL::GL glfw Threads::Threads ${CMAKE_DL_LIBS} m)
-    ot_enable_lto(ot_pascal_gl)
+    ot_enable_lto(ot_gl)
 
     add_executable(oregontrail src/platform/gl/main.cpp)
-    target_link_libraries(oregontrail PRIVATE ot_pascal_core ot_pascal_gl)
+    target_link_libraries(oregontrail PRIVATE ot_core ot_gl)
     ot_enable_lto(oregontrail)
     ot_enable_upx(oregontrail)
 endif()
@@ -273,7 +273,7 @@ option(OT_BUILD_WIN32 "Build the native Windows platform backend" ON)
 if(OT_BUILD_WIN32)
     ot_select_audio_backend()
 
-    add_library(ot_pascal_win32 OBJECT
+    add_library(ot_win32 OBJECT
         src/platform/win32/platform.cpp
         src/platform/win32/render.cpp
         src/platform/audio/opl_sound.cpp
@@ -283,7 +283,7 @@ if(OT_BUILD_WIN32)
         set_source_files_properties(${OT_AUDIO_SOURCE}
             PROPERTIES COMPILE_OPTIONS "-fno-lto")
     endif()
-    target_include_directories(ot_pascal_win32 PUBLIC
+    target_include_directories(ot_win32 PUBLIC
         src
         src/lib
         src/lib/opl3
@@ -294,18 +294,18 @@ if(OT_BUILD_WIN32)
     # Constrain the GDI/user32 declarations to the Windows 2000 API surface.
     set_source_files_properties(src/platform/win32/render.cpp
         PROPERTIES COMPILE_DEFINITIONS "_WIN32_WINNT=0x0500;WINVER=0x0500")
-    target_link_libraries(ot_pascal_win32 PUBLIC user32 gdi32 m)
+    target_link_libraries(ot_win32 PUBLIC user32 gdi32 m)
     if(OT_AUDIO_SELECTED STREQUAL "winmm")
-        target_link_libraries(ot_pascal_win32 PUBLIC winmm)
+        target_link_libraries(ot_win32 PUBLIC winmm)
     elseif(OT_AUDIO_SELECTED STREQUAL "wasapi")
-        target_link_libraries(ot_pascal_win32 PUBLIC ole32 uuid avrt)
+        target_link_libraries(ot_win32 PUBLIC ole32 uuid avrt)
     elseif(OT_AUDIO_SELECTED STREQUAL "dsound")
-        target_link_libraries(ot_pascal_win32 PUBLIC dsound ole32 uuid)
+        target_link_libraries(ot_win32 PUBLIC dsound ole32 uuid)
     endif()
-    ot_enable_lto(ot_pascal_win32)
+    ot_enable_lto(ot_win32)
 
     add_executable(oregontrail src/platform/win32/main.cpp)
-    target_link_libraries(oregontrail PRIVATE ot_pascal_core ot_pascal_win32)
+    target_link_libraries(oregontrail PRIVATE ot_core ot_win32)
     set_target_properties(oregontrail PROPERTIES WIN32_EXECUTABLE TRUE)
     if(MINGW)
         # Avoid requiring MinGW runtime DLLs beside the native executable.

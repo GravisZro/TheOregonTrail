@@ -47,15 +47,15 @@ to `platform/gl/`.
 
 CMake enforces this boundary:
 
-- `ot_pascal_core` — game + platform-neutral `lib/` code; no SDL include path
-- `ot_pascal_sdl2` — SDL2 backend (`platform/sdl2/`), the only target with SDL
-- `ot_pascal_gl` — GLFW/OpenGL/ALSA backend (`platform/gl/`)
-- `ot_pascal_win32` — native Windows GDI/user32/WinMM backend
+- `ot_core` — game + platform-neutral `lib/` code; no SDL include path
+- `ot_sdl2` — SDL2 backend (`platform/sdl2/`), the only target with SDL
+- `ot_gl` — GLFW/OpenGL/ALSA backend (`platform/gl/`)
+- `ot_win32` — native Windows GDI/user32/WinMM backend
 - `oregontrail` — links core + GLFW/OpenGL/ALSA backend (default)
 - `oregontrail_sdl2` — links core + SDL2 backend (built on request; not
   part of the default build)
 
-`ot_pascal_core`, the backend object libraries and both executables use
+`ot_core`, the backend object libraries and both executables use
 interprocedural optimization (LTO) when supported; disable it with
 `-DOT_ENABLE_LTO=OFF`.  Both executables are packed with UPX after linking
 (`-DOT_ENABLE_UPX=OFF` disables packing).
