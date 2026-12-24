@@ -1,3 +1,4 @@
+{$I ver.inc}
 unit UHunt;
 
 { Reconstructed from image module 0x06060 (0x06060..0x07cdf).
@@ -9,74 +10,9 @@ procedure HuntForFood;
 
 implementation
 
-uses UPCX, Crt, Graph, UUI, UImage, UMem, UInit;
+uses Crt, Graph, UPCX, UInit, UUI, UImage, UMem;
 
-type
-  TPosition = record
-    Kind: Byte;
-    X, Y, W, H: Integer;
-  end;
-
-  TTarget = record
-    PosIndex: Byte;
-    FrameBase: Integer;
-    FrameOff: Byte;
-    Direction: ShortInt;
-    VX, VY: Integer;
-    Value: Integer;
-  end;
-
-  TVelocity = record
-    DX, DY: Integer;
-  end;
-
-  TFrameRect = UImage.TClipRect;
-
-  TPoint = record
-    X, Y: Integer;
-  end;
-
-  TSpawnRec = record
-    A: Byte;
-    B: Byte;
-    C: Integer;
-    D: Integer;
-  end;
-
-  TRegionChoice = record
-    Bytes: array[0..5] of Byte;
-  end;
-
-var
-  FacingLeft: Byte absolute UPCX.G_0342;
-  FacingRight: Byte absolute UPCX.G_0343;
-  DirectionVelocity: array[-4..3] of TVelocity absolute UPCX.G_0344;
-  HunterFrames: array[-12..11] of TFrameRect absolute UPCX.G_007A;
-  AnimalInitial: array[0..16] of TFrameRect absolute UPCX.G_013A;
-  AnimalFrames: array[0..47] of TFrameRect absolute UPCX.G_01C2;
-  BulletOffsets: array[-4..3] of TPoint absolute UPCX.G_0382;
-  SpawnTable: array[0..5] of TSpawnRec absolute UPCX.G_03A2;
-  RegionChoices: array[0..4] of TRegionChoice absolute UPCX.G_0364;
-  SuppliesRect: TFrameRect absolute UPCX.G_0DC0;
-  PressSpaceText: string[27] absolute UPCX.G_0664;
-  { Shared data-segment variables used by this unit. }
-  ScreenMargin: Word absolute UPCX.G_06A0;
-  Answer: string absolute UInit.Answer;
-  SoundFlag: Byte absolute UInit.SoundFlag;
-  QuitRequested: Byte absolute UInit.QuitRequested;
-  CurrentLandmark: Integer absolute UInit.CurrentLandmark;
-  Region: Byte absolute UInit.ClimateZone;
-  FoodTotal: Integer absolute UInit.FoodPounds;
-  Ammo: Integer absolute UInit.Bullets;
-  TimerTicks: LongInt absolute UInit.TimerCounter;
-  SoundPtrA: Pointer absolute UInit.TimerVector;
-  SoundPtrB: Pointer absolute UInit.OldTimerVector;
-  Flag154B: Byte absolute UInit.LastButton1;
-  Flag154C: Byte absolute UInit.LastButton2;
-  HunterImage: Pointer absolute UInit.HunterImage;
-  TerrainImage: Pointer absolute UInit.TerrainImage;
-  AnimalsImage: Pointer absolute UInit.AnimalsImage;
-  SuppliesImage: Pointer absolute UInit.SuppliesImage;
+{$I uhntdat.inc}
 
 procedure HuntForFood;
 var
@@ -770,7 +706,7 @@ begin
   UImage.DrawImage(SuppliesImage, SuppliesRect, $14, $B4 - SuppliesRect.H);
   UImage.FreeImage(SuppliesImage);
   MessageText := UUI.WrapText($F0, MessageText);
-  UUI.PascalText(ScreenMargin, $32, MessageText);
+  UUI.PascalText(LocGlobalsVar.ScreenMargin, $32, MessageText);
   FoodTotal := FoodTotal + Meat;
   GotoXY(1, $19);
   UUI.PascalTextXY($37, $C0, PressSpaceText);

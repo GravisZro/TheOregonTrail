@@ -1,4 +1,4 @@
-{$S-}
+{$I ver.inc}
 unit UTravel;
 
 { Reconstructed from image module 0x00320 (0x00320..0x04420).
@@ -11,212 +11,7 @@ implementation
 
 uses Crt, Graph, UInit, UUI, UImage, UMem, URiver, UHunt, UArrival, UFont, UPCX;
 
-type
-  TClipRect = UImage.TClipRect;
-
-  TLandmark = UUI.TLandmarkRec;
-
-  TSupplyRecord = TResourceRecord;
-
-  TSceneEntry = record
-    A, B: Byte;
-  end;
-
-const
-  FortText = 'Fort';
-  YouAreNowAt = 'You are now at ';
-  LookAroundText = '.  Would you like to look around? ';
-  YesAnswer = 'Y';
-  NoAnswer = 'N';
-  JustText = 'just';
-  MilesText = ' miles';
-  MileText = ' mile';
-  YourPartyNow = 'Your party is now ';
-  PastText = ' past ';
-  NextLandmarkIs = '.  The next landmark is ';
-  CommaSpace = ', ';
-  AwayText = ' away.';
-  PressEnterPrompt = 'Press ENTER to size up the situation';
-  DateLabel = 'Date:';
-  WeatherLabel = 'Weather:';
-  HealthLabel = 'Health:';
-  FoodLabel = 'Food:';
-  NextLandmarkLabel = 'Next landmark:';
-  MilesTraveledLabel = 'Miles traveled:';
-  PoundsText = ' pounds';
-  LoseText = '.  Lose ';
-  DayText = ' day';
-  DaysText = 's.';
-  DotText = '.';
-  EventsPcc = 'events.pcc';
-  SnowBoundText = 'Snow bound';
-  SnakebiteSuffix = ' has a snakebite.';
-  GravesitePrompt = 'You pass a gravesite.  Would you\like to look closer? ';
-  IndiansFoodText = 'Indians help find food.';
-  RoughTrailText = 'Rough trail';
-  ImpassableTrailText = 'Impassable trail';
-  LoseTrailText = 'Lose trail';
-  WrongTrailText = 'Wrong trail';
-  FireInWagonText = 'A fire in the wagon results\in the loss of:';
-  ThreeSpacesBreak = '\   ';
-  OxWandersText = 'Ox wanders off';
-  IsLostText = ' is lost';
-  OneOfTheOxen = 'One of the oxen ';
-  HasDiedText = 'has died.';
-  IsInjuredText = 'is injured.';
-  AnOxText = 'an ox';
-  WheelText = 'wheel';
-  AxleText = 'axle';
-  TongueText = 'tongue';
-  BrokenWagonText = 'Broken wagon ';
-  WouldYouText = '.  Would you';
-  TryRepairText = ' like to try to repair it? ';
-  RepairedText = 'You were able to repair the wagon ';
-  WereUnableText = 'were unable to';
-  DidNotText = 'did not';
-  YouText = 'You ';
-  RepairBrokenWagonText = ' repair the broken wagon ';
-  MustReplaceText = '.  You must replace it with a spare part.';
-  AWheelText = 'a wheel';
-  AnAxleText = 'an axle';
-  ATongueText = 'a tongue';
-  SinceNoSpareText = 'Since you don''t have a spare ';
-  MustTradeForOneText = ', you must trade for one.';
-  HasBrokenText = ' has a broken ';
-  ArmText = 'arm.';
-  LegText = 'leg.';
-  HeavyFogText = 'Heavy fog';
-  HailStormText = 'Hail storm';
-  SevereText = 'Severe ';
-  BlizzardText = 'blizzard';
-  ThunderstormText = 'thunderstorm';
-  FindWildFruitText = 'Find wild fruit.';
-  AbandonedWagonText = 'You find an abandoned wagon';
-  ItIsEmptyText = ',\but it is empty.';
-  WithFollowingText = '\with the following:';
-  ThiefText = 'A thief comes during the night\and steals ';
-  BadWaterText = 'Bad Water';
-  VeryLittleWaterText = 'Very little water';
-  InadequateGrassText = 'Inadequate grass';
-  MapFileName = 'MAP.PCX';
-  TrailDividesText = 'The trail divides here.  You may:\\ 1. head for ';
-  HeadForText = '\ 2. head for ';
-  SeeMapText = '\ 3. see the map\\';
-  Choices123 = '1-3';
-  DallesText = 'The trail divides here.\You may:\\\  1. float down the Columbia River\\' +
-    '  2. take the Barlow Toll Road\\\';
-  Choices12 = '1-2';
-  Choice1 = '1';
-  BarlowPayPrefix = 'You must pay ';
-  BarlowPaySuffix = ' to travel the\Barlow road.  Are you willing to do\this?\';
-  NotEnoughCashText = 'You do not have enough cash.';
-  NoOxenJourneyText = 'You are unable to continue your journey.  You have no oxen to pull your wagon.';
-  RiverText = 'River';
-  P16File = 'P16.PCC';
-  FromText = 'From ';
-  ItIsText = ' it is ';
-  MilesToText = ' miles to ';
-  RiverDot = '.';
-  SuppliesFile = 'supplies.pcc';
-  MustTradePrefix = 'You must trade for ';
-  MustTradeSuffix = '\to be able to continue.';
-  TravelWeatherLabel = 'Weather: ';
-  TravelHealthLabel = '\Health: ';
-  TravelPaceLabel = '\Pace: ';
-  TravelRationsLabel = '\Rations: ';
-  YouMayText = 'You may:\';
-  TravelMenuItems = '1. Continue on trail\2. Check supplies\3. Look at map\4. Change pace\5. Change food rations' +
-    '\6. Stop to rest\7. Attempt to trade';
-  Choices18 = '1-8';
-  TalkToPeopleText = '8. Talk to people';
-  BuySuppliesText = '9. Buy supplies';
-  Choices19 = '1-9';
-  HuntForFoodText = '8. Hunt for food';
-  TravelOxFile = 'travelox.pcc';
-  SceneryFile = 'scenery.pcc';
-  CrSpaceKeys = #13' ';
-  SpaceCrKeys = ' '#13;
-  PressSpaceText = 'Press SPACE BAR to continue';
-  LocationPromptText = 'What is your choice? ';
-
-
-const
-  BaseWord0: Integer = $0046;
-  BaseWord2: Integer = $00D4;
-  BaseWord4: Integer = $001F;
-  FillPatternData: FillPatternType = ($AA,$AA,$AA,$AA,$AA,$AA,$AA,$AA);
-  SceneTable: array[1..17] of TSceneEntry = (
-    (A:$0A;B:$00),(A:$0A;B:$00),(A:$08;B:$06),
-    (A:$09;B:$09),(A:$06;B:$07),(A:$0C;B:$12),(A:$0D;B:$13),
-    (A:$03;B:$0A),(A:$0A;B:$00),(A:$0E;B:$10),(A:$07;B:$08),
-    (A:$0A;B:$00),(A:$05;B:$08),(A:$0F;B:$12),(A:$04;B:$08),
-    (A:$10;B:$0B),(A:$0B;B:$0E));
-  ShowSuppliesFlag: Byte = 1;
-var
-  GameTick662: Byte absolute UUI.PanelDefaultOn;
-  GameTick663: Byte absolute UUI.PanelDefaultOff;
-  Landmarks: array[0..17] of TLandmark absolute UUI.LocationNames;
-  { Local alias to UUI's existing DS:0x680..0x6A1 LocGlobals storage;
-    TP5 cannot take an absolute alias to a record field directly. }
-  LocGlobalsVar: UUI.TLocGlobals absolute UUI.LocGlobals;
-  SoundFlag: Byte absolute UInit.SoundFlag;
-  Answer: string absolute UInit.Answer;
-  QuitRequested: Byte absolute UInit.QuitRequested;
-  OldTimerVector: Pointer absolute UInit.OldTimerVector;
-  NewTimerVector: Pointer absolute UInit.NewTimerVector;
-  TimerState: Pointer absolute UInit.TimerState;
-  BetweenLandmarks: Byte absolute UInit.BetweenLandmarks;
-  MenuChoice: Word absolute UInit.MenuChoice;
-  DisplayModeFlag: Byte absolute UInit.DisplayModeFlag;
-  CursorX: Word absolute UInit.CursorX;
-  CursorY: Word absolute UInit.CursorY;
-  EditCursorX: Integer absolute UInit.EditCursorX;
-  EditCursorY: Integer;
-  AbortFlag: Byte absolute UInit.AbortFlag;
-  WinFlag: Byte absolute UInit.WinFlag;
-  PartyNames: array[0..4] of string[10] absolute UInit.PartyNames;
-  Month: Byte absolute UInit.Month;
-  Oxen: Real absolute UInit.Oxen;
-  Food: Integer absolute UInit.Food;
-  Clothing: Byte;
-  Bullets: Word;
-  SpareWheels: Byte absolute UInit.SpareWheels;
-  SpareAxles: Byte absolute UInit.SpareAxles;
-  SpareTongues: Byte absolute UInit.SpareTongues;
-  Money: Real absolute UInit.Money;
-  Health: Real absolute UInit.Health;
-  PartyIllness: array[0..4] of Byte absolute UInit.PartyIllness;
-  PartyIllnessDays: array[0..4] of Byte absolute UInit.PartyIllnessDays;
-  Pace: ShortInt absolute UInit.Pace;
-  CurrentLandmark: Integer absolute UInit.CurrentLandmark;
-  WeatherFactor: Real absolute UInit.WeatherFactor;
-  ConditionFactor: Real absolute UInit.ConditionFactor;
-  VisitedLandmarks: array[0..17] of Byte absolute UInit.VisitedLandmarks;
-  VisitedCount: Byte absolute UInit.VisitedCount;
-  TotalMiles: Integer absolute UInit.TotalMiles;
-  MilesSinceLandmark: Integer absolute UInit.MilesSinceLandmark;
-  DistanceToNext: Byte absolute UInit.DistanceToNext;
-  NextLandmark: Byte absolute UInit.NextLandmark;
-  FirstMenuFlag: Byte absolute UInit.FirstMenuFlag;
-  DialogStopped: Byte absolute UInit.DialogStopped;
-  EventThreshold: array[0..14] of Real absolute UInit.EventThreshold;
-  MapShownFlag: Byte absolute UInit.MapShownFlag;
-  AtLandmarkFlag: Byte absolute UInit.AtLandmarkFlag;
-  IllnessCount: Byte absolute UInit.IllnessCount;
-  TrailDelay: Byte absolute UInit.TrailDelay;
-  TerrainZone: Byte absolute UInit.TerrainZone;
-  WeatherIndex: Integer absolute UInit.WeatherIndex;
-  WeatherSeverity: Integer absolute UInit.WeatherSeverity;
-  EventRandom: Integer absolute UInit.EventRandom;
-  Tombstone: TTombstone absolute UInit.Tombstone;
-  NoOxenFlag: Byte absolute UInit.NoOxenFlag;
-  MissingPart: string[10] absolute UInit.MissingPart;
-  SongKey: Char absolute UInit.SongKey;
-  KeyChar: Char absolute UInit.KeyChar;
-  KeyScan: Char absolute UInit.KeyScan;
-  GraphicsColourFlag: Byte absolute UInit.GraphicsColourFlag;
-  DiskRetry: Integer absolute UInit.DiskRetry;
-  CurrentArchiveName: string absolute UInit.CurrentArchiveName;
+{$I utrdat.inc}
 
 procedure TravelTheTrail;
 var
@@ -290,7 +85,7 @@ var
     end;
     UUI.ClearRegion(0, $BE, $13F, $C7);
     GotoXY(1, $19);
-    UUI.PascalTextXY($37, $C0, UUI.PressSpace);
+    UUI.PascalTextXY($37, $C0, PressSpacePrompt);
     if Status <> 3 then
     begin
       repeat
@@ -1224,7 +1019,7 @@ var
           UUI.PascalText(CursorX, CursorY,
             TrailDividesText + Landmarks[Landmarks[CurrentLandmark].NextLandmark[1]].Name +
             HeadForText + Landmarks[Landmarks[CurrentLandmark].NextLandmark[2]].Name +
-            SeeMapText + UUI.LocGlobalsVar.Prompt);
+            SeeMapText + LocGlobalsVar.Prompt);
           GotoXY($19, $11);
           UUI.ReadChoice(1, 1, Choices123, Answer);
           UUI.RestorePalette;
@@ -1255,7 +1050,7 @@ var
       Paid := False;
       repeat
         UUI.HideCursor;
-        UUI.PascalText(UUI.LocGlobalsVar.ScreenMargin - $0A, $37, DallesText + UUI.LocGlobalsVar.Prompt);
+        UUI.PascalText(LocGlobalsVar.ScreenMargin - $0A, $37, DallesText + LocGlobalsVar.Prompt);
         GotoXY($19, $12);
         UUI.ReadChoice(1, 1, Choices12, Answer);
         if QuitRequested <> 0 then
@@ -1267,7 +1062,7 @@ var
           DallesRoute := 0;
           Toll := Trunc(Oxen + 0.5) * 0.5 + 5.0;
           UUI.HideCursor;
-          UUI.PascalText(UUI.LocGlobalsVar.ScreenMargin - $0A, $4E,
+          UUI.PascalText(LocGlobalsVar.ScreenMargin - $0A, $4E,
             BarlowPayPrefix + UUI.FormatMoney(Toll, False) + BarlowPaySuffix);
           GotoXY($0A, $0D);
           UUI.ReadLine(Answer);
@@ -1527,7 +1322,7 @@ var
   procedure MustTradePrompt;
   begin
     UUI.ClearRegion(0, $49, $13F, $C7);
-    UUI.PascalText(UUI.LocGlobalsVar.ScreenMargin, $69,
+    UUI.PascalText(LocGlobalsVar.ScreenMargin, $69,
       MustTradePrefix + MissingPart + MustTradeSuffix);
     UUI.WaitSpace;
   end;
@@ -1576,7 +1371,7 @@ var
         end
         else
           UUI.PascalText(CursorX, CursorY, HuntForFoodText);
-        UUI.PascalText(2, $C0, UUI.LocGlobalsVar.Prompt);
+        UUI.PascalText(2, $C0, LocGlobalsVar.Prompt);
         GotoXY($16, $19);
         UUI.ReadChoice(1, 1, Allowed, Answer);
         if QuitRequested <> 0 then

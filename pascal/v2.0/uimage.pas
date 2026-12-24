@@ -1,9 +1,13 @@
+{$I ver.inc}
 unit UIMAGE;
 
 { Reconstructed from image module 0x14C60 (0x14C60..0x150BF).
   Graphics driver detection/initialisation and PCX image loading/display. }
 
 interface
+
+uses UPCX;
+
 { Shared clip/frame rectangle.  The original modules refer to the
   four Integer fields as A/B/C/D in some units and X/Y/W/H in others;
   a variant part keeps both spellings on the same 8-byte layout. }
@@ -13,15 +17,22 @@ type
       0: (A, B, C, D: Integer);
       1: (X, Y, W, H: Integer);
   end;
+  TFrameRect = TClipRect;
+
 procedure InitialiseGraphics;
 procedure LoadAndShowImage(FileName: string; X, Y: Integer);
 procedure LoadImage(FileName: string; var ImageData: Pointer);
 procedure DrawImage(ImageData: Pointer; var ClipRect: TClipRect; X, Y: Integer);
 procedure FreeImage(ImageData: Pointer);
 
+{$I uimgdat.inc}
+
 implementation
 
-uses Crt, Graph, UUI, UPCX, UFont, UInit;
+uses Crt, Graph, UInit, UUI, UFont;
+
+var
+  ImageHandle: Word absolute UInit.ImageHandle;
 
 type
   TPCXHeader = record
@@ -32,7 +43,6 @@ type
 
 var
   { GraphicsColourFlag (DS:0x179A) is shared with UUI and declared there. }
-  ImageHandle: Word absolute UInit.ImageHandle;
   ArchiveFileName: string absolute UInit.ArchiveFileName;
 
 
