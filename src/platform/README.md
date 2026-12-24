@@ -11,6 +11,34 @@ Everything that needs an operating-system or windowing library lives under
 `src/platform/<name>/`.  A backend implements those APIs and provides
 the process entry point.
 
+## video
+
+`platform/video/` contains the renderers.  Each implements the
+`render::` API from `lib/render.h`:
+
+| File | Purpose |
+|---|---|
+| `opengl.cpp` | GLFW window/input/joystick and OpenGL textured-quad presentation |
+| `sdl2.cpp` | SDL2 window, texture, input, joystick and presentation |
+| `gdi.cpp` | Win32 window, aspect-preserving resize, `WM_SIZE` redraw, `WM_KEYDOWN`/`WM_CHAR` input and GDI `StretchDIBits` |
+| `x11.cpp` | native X11 window, input and `XPutImage` presentation |
+
+## x11
+
+`platform/x11/` is the native X11 backend:
+
+| File | Purpose |
+|---|---|
+| `platform.cpp` | standard C++ clock/delay, text-input no-op, threaded periodic timer |
+| `main.cpp` | X11 process entry point |
+
+The renderer is `platform/video/x11.cpp`.  The X11 executable is optional
+and is built on request when the X11 development libraries are available:
+
+```sh
+cmake --build build --target oregontrail_x11
+```
+
 ## sdl2
 
 `platform/sdl2/` uses SDL2:
@@ -18,8 +46,9 @@ the process entry point.
 | File | Purpose |
 |---|---|
 | `platform.cpp` | SDL2 implementation of `platform::ticks/delay/text input/timer` |
-| `render.cpp` | SDL2 window, texture, input, joystick, and presentation backend |
 | `main.cpp` | SDL2 process entry point: initialise DS/assets, run `oregon::main()` |
+
+The SDL2 renderer is `platform/video/sdl2.cpp`.
 
 The CMake target `ot_core` contains only game/library code and has no
 SDL/GLFW/OpenGL include path.  `ot_sdl2` contains the SDL2 directory
@@ -32,8 +61,9 @@ and is the only target that includes or links SDL.
 | File | Purpose |
 |---|---|
 | `platform.cpp` | standard C++ clock/delay, text-input no-op, threaded periodic timer |
-| `render.cpp` | GLFW window/input/joystick and OpenGL textured-quad presentation |
 | `main.cpp` | GLFW process entry point |
+
+The OpenGL renderer is `platform/video/opengl.cpp`.
 
 Audio is selected from `platform/audio/`:
 
@@ -57,12 +87,16 @@ Audio is selected from `platform/audio/`:
 | `null.c` | miniaudio null backend |
 | `sdl2.cpp` | SDL2 audio backend used by the `oregontrail_sdl2` target |
 
-Each backend file compiles the miniaudio implementation with only that
-backend enabled.  CMake selects exactly one.  On Linux the order is ALSA,
-PulseAudio, JACK, OSS, then null; on BSD it prefers sndio/audio(4); on
-Windows WASAPI/DSound/WinMM; on macOS CoreAudio; on Android
-AAudio/OpenSL; on Emscripten WebAudio.  Override with
-`-DOT_AUDIO_BACKEND=<name>`.
+Each backend file contains the corresponding miniaudio backend
+implementation extracted from `miniaudio.h`.  At configure time,
+`tools/extract_miniaudio_backends.py` generates
+`${CMAKE_BINARY_DIR}/miniaudio_core.h`, which includes the selected backend
+file in place of its original `MA_HAS_<BACKEND>` block.
+`platform/audio/miniaudio_impl.c` compiles that core header.  CMake selects
+exactly one backend.  On Linux the order is ALSA, PulseAudio, JACK, OSS,
+then null; on BSD it prefers sndio/audio(4); on Windows
+WinMM/WASAPI/DSound; on macOS CoreAudio; on Android AAudio/OpenSL; on
+Emscripten WebAudio.  Override with `-DOT_AUDIO_BACKEND=<name>`.
 
 Dependencies:
 
@@ -98,8 +132,9 @@ cmake --build build --target all_backends      # every available backend
 | File | Purpose |
 |---|---|
 | `platform.cpp` | `GetTickCount64`/`Sleep`, text-input no-op, threaded timer |
-| `render.cpp` | Win32 window, aspect-preserving resize, `WM_SIZE` redraw, `WM_KEYDOWN`/`WM_CHAR` input, GDI `StretchDIBits`, WinMM joystick |
 | `main.cpp` | `WinMain` entry point |
+
+The GDI renderer is `platform/video/gdi.cpp`.
 
 Audio comes from `platform/audio/` using the selected backend (WinMM by
 default for Windows 2000 compatibility; WASAPI/DSound can be selected with

@@ -117,6 +117,11 @@ set_property(CACHE OT_AUDIO_BACKEND PROPERTY STRINGS
     auto wasapi dsound winmm coreaudio sndio audio4 oss pulseaudio alsa
     jack aaudio opensl webaudio custom null)
 
+find_program(OT_PYTHON3 NAMES python3 python)
+if(NOT OT_PYTHON3)
+    message(FATAL_ERROR "python3 is required to prepare the miniaudio core")
+endif()
+
 function(ot_select_audio_backend)
     set(selected "")
     if(NOT OT_AUDIO_BACKEND STREQUAL "auto")
@@ -175,6 +180,23 @@ function(ot_select_audio_backend)
         message(FATAL_ERROR "Unknown audio backend '${selected}'")
     endif()
 
+    execute_process(
+        COMMAND ${OT_PYTHON3}
+                ${CMAKE_SOURCE_DIR}/tools/extract_miniaudio_backends.py
+                ${CMAKE_SOURCE_DIR}/miniaudio/miniaudio.h
+                ${CMAKE_SOURCE_DIR}/src/platform/audio
+                ${CMAKE_BINARY_DIR}/miniaudio_core.h
+        RESULT_VARIABLE OT_MINIAUDIO_RESULT)
+    if(NOT OT_MINIAUDIO_RESULT EQUAL 0)
+        message(FATAL_ERROR "Failed to prepare the miniaudio core header")
+    endif()
+
+    string(TOUPPER "${selected}" OT_AUDIO_MACRO)
+    set(OT_AUDIO_DEFINE "MA_ENABLE_${OT_AUDIO_MACRO}")
+    set(OT_AUDIO_DEFINE "${OT_AUDIO_DEFINE}" PARENT_SCOPE)
+    set_source_files_properties(src/platform/audio/miniaudio_impl.c PROPERTIES
+        COMPILE_DEFINITIONS "MA_ENABLE_ONLY_SPECIFIC_BACKENDS;${OT_AUDIO_DEFINE}")
+
     message(STATUS "Audio backend: ${selected}")
     set(OT_AUDIO_SELECTED "${selected}" PARENT_SCOPE)
     set(OT_AUDIO_SOURCE "${source}" PARENT_SCOPE)
@@ -193,7 +215,7 @@ endif()
 if(SDL2_FOUND)
     add_library(ot_sdl2 OBJECT
         src/platform/sdl2/platform.cpp
-        src/platform/sdl2/render.cpp
+        src/platform/video/sdl2.cpp
         src/platform/audio/sdl2.cpp
     )
     target_include_directories(ot_sdl2 PUBLIC
@@ -201,6 +223,7 @@ if(SDL2_FOUND)
         src/lib
         src/lib/opl3
         src/platform/sdl2
+        src/platform/video
         src/platform/audio
         ${SDL2_INCLUDE_DIRS}
     )
@@ -238,14 +261,14 @@ if(OT_BUILD_GL)
 
     add_library(ot_gl OBJECT
         src/platform/gl/platform.cpp
-        src/platform/gl/render.cpp
+        src/platform/video/opengl.cpp
         src/platform/audio/opl_sound.cpp
-        ${OT_AUDIO_SOURCE}
+        src/platform/audio/miniaudio_impl.c
     )
     if(WIN32 AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
         # MinGW's LTO intermediate for the miniaudio amalgamation is very
         # large; keep it out of LTO on Windows.
-        set_source_files_properties(${OT_AUDIO_SOURCE}
+        set_source_files_properties(src/platform/audio/miniaudio_impl.c
             PROPERTIES COMPILE_OPTIONS "-fno-lto")
     endif()
     target_include_directories(ot_gl PUBLIC
@@ -253,7 +276,9 @@ if(OT_BUILD_GL)
         src/lib
         src/lib/opl3
         src/platform/gl
+        src/platform/video
         src/platform/audio
+        ${CMAKE_BINARY_DIR}
         ${CMAKE_CURRENT_SOURCE_DIR}/miniaudio
     )
     target_link_libraries(ot_gl PUBLIC
@@ -266,6 +291,47 @@ if(OT_BUILD_GL)
     ot_enable_upx(oregontrail)
 endif()
 
+# Native X11 backend.  Optional: built on request when the X11 development
+# libraries are available.
+set(OT_X11_AVAILABLE FALSE)
+option(OT_BUILD_X11 "Build the native X11 platform backend" ON)
+find_package(X11 QUIET)
+if(OT_BUILD_X11 AND X11_FOUND)
+    ot_select_audio_backend()
+
+    add_library(ot_x11 OBJECT
+        src/platform/x11/platform.cpp
+        src/platform/video/x11.cpp
+        src/platform/audio/opl_sound.cpp
+        src/platform/audio/miniaudio_impl.c
+    )
+    target_include_directories(ot_x11 PUBLIC
+        src
+        src/lib
+        src/lib/opl3
+        src/platform/x11
+        src/platform/video
+        src/platform/audio
+        ${CMAKE_BINARY_DIR}
+        ${CMAKE_CURRENT_SOURCE_DIR}/miniaudio
+    )
+    target_link_libraries(ot_x11 PUBLIC X11::X11 Threads::Threads ${CMAKE_DL_LIBS} m)
+    ot_enable_lto(ot_x11)
+
+    add_executable(oregontrail_x11 src/platform/x11/main.cpp)
+    target_link_libraries(oregontrail_x11 PRIVATE ot_core ot_x11)
+    set_target_properties(oregontrail_x11 PROPERTIES EXCLUDE_FROM_ALL TRUE)
+    ot_enable_lto(oregontrail_x11)
+    ot_enable_upx(oregontrail_x11)
+    set(OT_X11_AVAILABLE TRUE)
+else()
+    add_custom_target(oregontrail_x11
+        COMMAND ${CMAKE_COMMAND} -E echo
+                "X11 backend not built: X11 was not found at configure time."
+        COMMAND ${CMAKE_COMMAND} -E false
+        VERBATIM)
+endif()
+
 else() # WIN32
 
 # Native Windows backend: GDI graphics, user32 input, selected audio backend.
@@ -275,12 +341,12 @@ if(OT_BUILD_WIN32)
 
     add_library(ot_win32 OBJECT
         src/platform/win32/platform.cpp
-        src/platform/win32/render.cpp
+        src/platform/video/gdi.cpp
         src/platform/audio/opl_sound.cpp
-        ${OT_AUDIO_SOURCE}
+        src/platform/audio/miniaudio_impl.c
     )
     if(WIN32 AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
-        set_source_files_properties(${OT_AUDIO_SOURCE}
+        set_source_files_properties(src/platform/audio/miniaudio_impl.c
             PROPERTIES COMPILE_OPTIONS "-fno-lto")
     endif()
     target_include_directories(ot_win32 PUBLIC
@@ -288,11 +354,13 @@ if(OT_BUILD_WIN32)
         src/lib
         src/lib/opl3
         src/platform/win32
+        src/platform/video
         src/platform/audio
+        ${CMAKE_BINARY_DIR}
         ${CMAKE_SOURCE_DIR}/miniaudio
     )
     # Constrain the GDI/user32 declarations to the Windows 2000 API surface.
-    set_source_files_properties(src/platform/win32/render.cpp
+    set_source_files_properties(src/platform/video/gdi.cpp
         PROPERTIES COMPILE_DEFINITIONS "_WIN32_WINNT=0x0500;WINVER=0x0500")
     target_link_libraries(ot_win32 PUBLIC user32 gdi32 m)
     if(OT_AUDIO_SELECTED STREQUAL "winmm")
@@ -326,6 +394,9 @@ if(TARGET oregontrail)
 endif()
 if(OT_SDL2_AVAILABLE)
     list(APPEND OT_ALL_BACKEND_TARGETS oregontrail_sdl2)
+endif()
+if(OT_X11_AVAILABLE)
+    list(APPEND OT_ALL_BACKEND_TARGETS oregontrail_x11)
 endif()
 if(OT_ALL_BACKEND_TARGETS)
     add_custom_target(all_backends DEPENDS ${OT_ALL_BACKEND_TARGETS})
