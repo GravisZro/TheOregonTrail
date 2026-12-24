@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=The Oregon Trail
+Comment=The 1990 MECC Oregon Trail reconstruction
+Exec=oregontrail
+Terminal=false
+Categories=Game;

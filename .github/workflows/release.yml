@@ -1,0 +1,339 @@
+name: Build release packages
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  debian:
+    name: Linux packages (Debian bookworm)
+    runs-on: ubuntu-latest
+    container: debian:bookworm-slim
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            build-essential ca-certificates cmake dpkg-dev git pkg-config \
+            libglfw3-dev libgl1-mesa-dev libasound2-dev libx11-dev libsdl2-dev
+      - uses: actions/checkout@v7
+      - name: Configure and build
+        run: |
+          cmake -S . -B build-deb \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DOT_ENABLE_UPX=OFF \
+            -DCMAKE_C_FLAGS="-march=x86-64 -mtune=generic" \
+            -DCMAKE_CXX_FLAGS="-march=x86-64 -mtune=generic"
+          cmake --build build-deb -j"$(nproc)" \
+            --target oregontrail oregontrail_x11 oregontrail_sdl2
+          for bin in oregontrail oregontrail_x11 oregontrail_sdl2; do
+            if readelf -n "build-deb/$bin" | grep -qE 'x86-64-v[2-9]'; then
+              echo "error: $bin requires a newer x86-64 ISA level" >&2
+              exit 1
+            fi
+          done
+      - name: Package Debian packages
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="0.0.0"
+          fi
+          ARCH="$(dpkg --print-architecture)"
+          mkdir -p dist
+          tools/package-deb.sh build-deb/oregontrail oregontrail "$VERSION" "$ARCH" \
+            "The Oregon Trail (GLFW/OpenGL)" dist libasound2
+          tools/package-deb.sh build-deb/oregontrail_x11 oregontrail-x11 "$VERSION" "$ARCH" \
+            "The Oregon Trail (X11)" dist libasound2
+          tools/package-deb.sh build-deb/oregontrail_sdl2 oregontrail-sdl2 "$VERSION" "$ARCH" \
+            "The Oregon Trail (SDL2)" dist
+      - name: Package Linux tarballs
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="0.0.0"
+          fi
+          for variant in gl x11 sdl2; do
+            case "$variant" in
+              gl) bin=oregontrail ;;
+              x11) bin=oregontrail_x11 ;;
+              sdl2) bin=oregontrail_sdl2 ;;
+            esac
+            stage="oregontrail-${VERSION}-linux-x86_64-${variant}"
+            rm -rf "$stage"
+            mkdir -p "$stage"
+            cp "build-deb/$bin" "$stage/oregontrail-$variant"
+            cp README.md LICENSE "$stage/"
+            tar -czf "dist/${stage}.tar.gz" "$stage"
+            rm -rf "$stage"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-packages
+          path: dist/*
+          if-no-files-found: error
+
+  windows:
+    name: Windows ${{ matrix.arch }} (GDI)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - msystem: MINGW64
+            arch: x86_64
+            packages: mingw-w64-x86_64-gcc mingw-w64-x86_64-cmake mingw-w64-x86_64-make
+          - msystem: MINGW32
+            arch: i686
+            packages: mingw-w64-i686-gcc mingw-w64-i686-cmake mingw-w64-i686-make
+    steps:
+      - uses: actions/checkout@v7
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: ${{ matrix.msystem }}
+          update: true
+          install: ${{ matrix.packages }}
+      - name: Configure and build
+        shell: msys2 {0}
+        run: |
+          cmake -S . -B build -G "MinGW Makefiles" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DOT_ENABLE_UPX=OFF
+          cmake --build build --target oregontrail -j"$(nproc)"
+      - name: Package zip
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $version = $env:GITHUB_REF_NAME -replace '^v',''
+          } else {
+            $version = '0.0.0'
+          }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path build/oregontrail.exe, README.md, LICENSE `
+            -DestinationPath "dist/oregontrail-$version-windows-${{ matrix.arch }}.zip" -Force
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-${{ matrix.arch }}
+          path: dist/*.zip
+          if-no-files-found: error
+
+  macos:
+    name: macOS universal (Core Graphics)
+    runs-on: macos-14
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Ensure CMake
+        run: command -v cmake >/dev/null || brew install cmake
+      - name: Configure and build
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DOT_ENABLE_UPX=OFF \
+            -DOT_ENABLE_LTO=OFF \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+          cmake --build build --target oregontrail_macos -j"$(sysctl -n hw.ncpu)"
+      - name: Package app and dmg
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="0.0.0"
+          fi
+          mkdir -p dist
+          APP="dist/OregonTrail.app"
+          rm -rf "$APP"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          cp build/oregontrail_macos "$APP/Contents/MacOS/oregontrail"
+          cp README.md LICENSE "$APP/Contents/Resources/"
+          sed "s/@VERSION@/${VERSION}/g" packaging/macos/Info.plist \
+            > "$APP/Contents/Info.plist"
+          codesign --force --deep --sign - "$APP" || true
+          ditto -c -k --keepParent "$APP" \
+            "dist/oregontrail-${VERSION}-macos-universal.zip"
+          hdiutil create -volname "The Oregon Trail" \
+            -srcfolder "$APP" -ov -format UDZO \
+            "dist/oregontrail-${VERSION}-macos-universal.dmg"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos
+          path: dist/*
+          if-no-files-found: error
+
+  freebsd:
+    name: FreeBSD x86_64 (X11/OSS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - name: Write version
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            echo "${{ github.ref_name }}" | sed 's/^v//' > version.txt
+          else
+            echo 0.0.0 > version.txt
+          fi
+      - uses: vmactions/freebsd-vm@v1
+        with:
+          usesh: true
+          prepare: |
+            env ASSUME_ALWAYS_YES=yes pkg install -y cmake git libX11 xorgproto
+          run: |
+            set -e
+            VERSION="$(cat version.txt)"
+            cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+              -DOT_ENABLE_UPX=OFF -DOT_ENABLE_LTO=OFF
+            cmake --build build --target oregontrail_freebsd -j"$(sysctl -n hw.ncpu)"
+            mkdir -p dist
+            cp build/oregontrail_freebsd dist/oregontrail
+            cp README.md LICENSE dist/
+            tar -czf "dist/oregontrail-${VERSION}-freebsd-x86_64.tar.gz" \
+              -C dist oregontrail README.md LICENSE
+      - uses: actions/upload-artifact@v7
+        with:
+          name: freebsd
+          path: dist/*.tar.gz
+          if-no-files-found: ignore
+
+  openbsd:
+    name: OpenBSD x86_64 (X11/sndio)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - name: Write version
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            echo "${{ github.ref_name }}" | sed 's/^v//' > version.txt
+          else
+            echo 0.0.0 > version.txt
+          fi
+      - uses: vmactions/openbsd-vm@v1
+        with:
+          usesh: true
+          prepare: |
+            pkg_add -I cmake git
+          run: |
+            set -e
+            VERSION="$(cat version.txt)"
+            cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+              -DOT_ENABLE_UPX=OFF -DOT_ENABLE_LTO=OFF
+            cmake --build build --target oregontrail_openbsd -j"$(sysctl -n hw.ncpu)"
+            mkdir -p dist
+            cp build/oregontrail_openbsd dist/oregontrail
+            cp README.md LICENSE dist/
+            tar -czf "dist/oregontrail-${VERSION}-openbsd-x86_64.tar.gz" \
+              -C dist oregontrail README.md LICENSE
+      - uses: actions/upload-artifact@v7
+        with:
+          name: openbsd
+          path: dist/*.tar.gz
+          if-no-files-found: ignore
+
+  netbsd:
+    name: NetBSD x86_64 (X11/audio(4))
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - name: Write version
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            echo "${{ github.ref_name }}" | sed 's/^v//' > version.txt
+          else
+            echo 0.0.0 > version.txt
+          fi
+      - uses: vmactions/netbsd-vm@v1
+        with:
+          usesh: true
+          prepare: |
+            if command -v pkgin >/dev/null 2>&1; then
+              pkgin -y install cmake git
+            else
+              pkg_add cmake git
+            fi
+          run: |
+            set -e
+            VERSION="$(cat version.txt)"
+            cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+              -DOT_ENABLE_UPX=OFF -DOT_ENABLE_LTO=OFF
+            cmake --build build --target oregontrail_netbsd -j"$(sysctl -n hw.ncpu)"
+            mkdir -p dist
+            cp build/oregontrail_netbsd dist/oregontrail
+            cp README.md LICENSE dist/
+            tar -czf "dist/oregontrail-${VERSION}-netbsd-x86_64.tar.gz" \
+              -C dist oregontrail README.md LICENSE
+      - uses: actions/upload-artifact@v7
+        with:
+          name: netbsd
+          path: dist/*.tar.gz
+          if-no-files-found: ignore
+
+  source:
+    name: Source tarball
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create source tarball
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="0.0.0"
+          fi
+          mkdir -p dist
+          git archive --format=tar.gz \
+            --prefix="oregontrail-${VERSION}/" \
+            -o "dist/oregontrail-${VERSION}-src.tar.gz" HEAD
+      - uses: actions/upload-artifact@v7
+        with:
+          name: source
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub release
+    needs: [debian, windows, macos, freebsd, openbsd, netbsd, source]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Upload release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --title "$TAG" --generate-notes
+          fi

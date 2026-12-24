@@ -57,11 +57,16 @@ backends:
     a TP5 `OREGON.MAP`, and `segment_v20_blocks.py` infers a candidate
     unit-block order.  See `re/v20_data_layout_status.md`.
   - `extract_miniaudio_backends.py` copies the miniaudio backend
-    implementations from the external `miniaudio/` clone into
-    `src/platform/audio/*.c` and generates the selected-backend core header
-    at configure time.
+    implementations from an external `miniaudio/` clone into
+    `src/platform/audio/*.c` and regenerates the checked-in, trimmed
+    `src/platform/audio/miniaudio_core.h`.
+  - `package-deb.sh` builds one Debian package and derives its shared-library
+    dependencies with `dpkg-shlibdeps`.
   - The renderers load the decoded original `BIT8X8.GFT` font directly; no
     generated/substitute artwork is used.
+- `packaging/` — Linux desktop entry and macOS application-bundle metadata.
+- `.github/workflows/release.yml` — release build matrix for Linux, Windows,
+  macOS, FreeBSD, OpenBSD, NetBSD and the source tarball.
 - `re/` — unpacked image, full NASM disassembly, annotated disassembly,
   function map, complete audit (`re/AUDIT.md`, `re/function_map.tsv`),
   function-level C++/Pascal audit (`re/CPP_PASCAL_FUNCTION_AUDIT.md`),
@@ -100,8 +105,9 @@ backends:
     `x11.cpp`, `coregraphics.mm`.
   - `platform/input/` — input backends: `glfw.cpp`, `sdl2.cpp`, `x11.cpp`,
     `coregraphics.mm`, plus `input_backend.h`.
-  - `platform/audio/` — extracted miniaudio backend files, `opl_sound.cpp`,
-    `miniaudio_impl.c`, and the SDL2 audio backend (`sdl2.cpp`).
+  - `platform/audio/` — extracted miniaudio backend files, the checked-in
+    trimmed `miniaudio_core.h`, `opl_sound.cpp`, `miniaudio_impl.c`, and the
+    SDL2 audio backend (`sdl2.cpp`).
   - `platform/gl/` — GLFW/OpenGL host, platform services and entry point.
   - `platform/sdl2/` — SDL2 host, platform services and entry point.
   - `platform/x11/` — native X11 host, platform services and entry point.
@@ -120,11 +126,10 @@ backends:
 Prerequisites:
 
 - CMake ≥ 3.16 and a C++17 compiler.
-- The `miniaudio` clone at `miniaudio/miniaudio.h` (it is not tracked in
-  this repository):
-  ```sh
-  git clone https://github.com/mackron/miniaudio.git miniaudio
-  ```
+- No external audio dependency is needed for a normal build: the miniaudio
+  core and backend implementations are checked in under
+  `src/platform/audio/`.  An external `miniaudio/` clone is only needed to
+  regenerate them (see [Regenerating derived files](#regenerating-derived-files)).
 - GLFW and OpenGL for the GLFW/OpenGL backend.
 - SDL2 for the optional SDL2 backend.
 - X11 development libraries for the X11 and BSD targets.
@@ -183,8 +188,10 @@ cmake --build build --target all_backends
 ```
 
 `all_backends` builds every backend that was enabled at configure time.
-The GL and SDL2 backends can be disabled with `-DOT_BUILD_GL=OFF` and by
-not building the SDL2 target.  The X11 and macOS targets are optional.
+The GL backend can be disabled with `-DOT_BUILD_GL=OFF`; the X11 backend
+with `-DOT_BUILD_X11=OFF`.  SDL2 is used when found and its target is
+built on request.  The macOS and BSD targets are only defined on their
+respective hosts.
 
 ### Audio selection
 
@@ -193,16 +200,20 @@ not building the SDL2 target.  The X11 and macOS targets are optional.
 - Linux: ALSA → PulseAudio → JACK → OSS → null
 - FreeBSD/DragonFly: OSS
 - OpenBSD: sndio → audio(4) → null
-- NetBSD: audio(4) → null
+- NetBSD: audio(4)
 - Windows: WinMM by default; WASAPI/DSound can be selected explicitly
 - macOS: Core Audio (forced for Core Graphics)
 - Android: AAudio → OpenSL
 - Emscripten: WebAudio
 
-The backend implementations live in `src/platform/audio/`.  They are
-extracted from the external `miniaudio` clone by
-`tools/extract_miniaudio_backends.py`; CMake generates a selected-backend
-core header in the build directory at configure time.
+The backend implementations and the generated miniaudio core live in
+`src/platform/audio/`.  They are checked in, so a normal build does not
+need an external `miniaudio` clone.  The checked-in core is trimmed to the
+low-level device I/O layer used by the game; decoders, encoders, the
+resource manager, node graph, engine and waveform/noise generation are not
+copied.  `tools/extract_miniaudio_backends.py` regenerates both the
+per-backend `.c` files and the trimmed `miniaudio_core.h` from an external
+clone when updating miniaudio.
 
 ### Cross-compiling
 
@@ -223,6 +234,39 @@ objects and executables (`-DOT_ENABLE_LTO=OFF` disables it).  Executables
 are packed with UPX after linking (`-DOT_ENABLE_UPX=OFF` disables it); the
 default Linux GL binary is about 1.3 MiB before packing and about 480 KiB
 after.
+
+## Packaging and releases
+
+`.github/workflows/release.yml` builds packages on `v*` tags and can also be
+started manually with **workflow_dispatch**.  The matrix produces:
+
+- Linux, built in `debian:bookworm-slim`: Debian packages for the GLFW/OpenGL
+  (`oregontrail`), X11 (`oregontrail-x11`) and SDL2 (`oregontrail-sdl2`)
+  backends, plus matching x86-64 tarballs.
+- Windows: native GDI `oregontrail.exe` for x86_64 and i686, statically
+  linked against the MinGW runtime.
+- macOS: universal (arm64 + x86_64) Core Graphics `.app`, `.zip` and `.dmg`.
+- FreeBSD, OpenBSD and NetBSD: native X11 builds using OSS, sndio and
+  audio(4), respectively.
+- A source tarball.
+
+The BSD jobs run in `vmactions` virtual machines and are marked
+`continue-on-error`; a VM outage does not block a release, and their
+artifacts are published when the build succeeds.
+
+Individual Debian packages can be built with:
+
+```sh
+tools/package-deb.sh <binary> <package> <version> <arch> <description> \
+  <output-dir> [extra-deps]
+```
+
+The script generates `Depends` from the binary's ELF dependencies with
+`dpkg-shlibdeps`; shared-library packages are not hard-coded.  Pass extra
+dependencies for libraries that are loaded with `dlopen`.  The Linux GL and
+X11 packages add `libasound2` because miniaudio loads ALSA at runtime.  The
+default `oregontrail` package also installs the desktop entry from
+`packaging/linux/`; the X11 and SDL2 variants are command-line alternatives.
 
 ## Tests
 
@@ -260,8 +304,14 @@ python3 tools/extract_lzexe.py --source original/v2.1/OREGON.EXE --output re/ore
 python3 tools/disassemble.py v21         # v2.1 disassembly (re/oregon_v21*.asm)
 python3 tools/generate_assets.py
 python3 tools/generate_game_data.py
-python3 tools/extract_miniaudio_backends.py miniaudio/miniaudio.h src/platform/audio /tmp/miniaudio_core.h --extract
+python3 tools/extract_miniaudio_backends.py miniaudio/miniaudio.h src/platform/audio src/platform/audio/miniaudio_core.h --extract
 ```
+
+The miniaudio command rewrites the per-backend `.c` files and the
+checked-in `miniaudio_core.h`; the core header uses relative includes, so it
+is relocatable.  It trims the core to the low-level device I/O layer by
+default; `--no-trim` keeps the full miniaudio core for inspection.  Run it
+only when updating the external `miniaudio` clone.
 
 `tools/extract_lzexe.py` drives the verified `tools/UNLZEXE.EXE` through
 headless DOSBox and applies the MZ relocation table for the standard load
@@ -272,3 +322,6 @@ disassemblies.
 ## License
 
 GNU General Public License version 2.  See `LICENSE`.
+
+The miniaudio code under `src/platform/audio/` is public domain or MIT-0;
+see the license statement in `src/platform/audio/miniaudio_core.h`.

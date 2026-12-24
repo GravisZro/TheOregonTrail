@@ -117,11 +117,6 @@ set_property(CACHE OT_AUDIO_BACKEND PROPERTY STRINGS
     auto wasapi dsound winmm coreaudio sndio audio4 oss pulseaudio alsa
     jack aaudio opensl webaudio custom null)
 
-find_program(OT_PYTHON3 NAMES python3 python)
-if(NOT OT_PYTHON3)
-    message(FATAL_ERROR "python3 is required to prepare the miniaudio core")
-endif()
-
 function(ot_select_audio_backend)
     set(selected "")
     if(ARGV0)
@@ -174,11 +169,7 @@ function(ot_select_audio_backend)
         endif()
     elseif(CMAKE_SYSTEM_NAME STREQUAL "NetBSD")
         # NetBSD uses audio(4).
-        if(EXISTS "/dev/audio")
-            set(selected audio4)
-        else()
-            set(selected null)
-        endif()
+        set(selected audio4)
     elseif(CMAKE_SYSTEM_NAME MATCHES "BSD")
         find_library(OT_SNDIO_LIBRARY sndio)
         if(OT_SNDIO_LIBRARY)
@@ -194,25 +185,9 @@ function(ot_select_audio_backend)
         set(selected null)
     endif()
 
-    if(NOT EXISTS "${CMAKE_SOURCE_DIR}/miniaudio/miniaudio.h")
-        message(FATAL_ERROR
-            "miniaudio is required for audio; clone it into ${CMAKE_SOURCE_DIR}/miniaudio")
-    endif()
-
     set(source "src/platform/audio/${selected}.c")
     if(NOT EXISTS "${CMAKE_SOURCE_DIR}/${source}")
         message(FATAL_ERROR "Unknown audio backend '${selected}'")
-    endif()
-
-    execute_process(
-        COMMAND ${OT_PYTHON3}
-                ${CMAKE_SOURCE_DIR}/tools/extract_miniaudio_backends.py
-                ${CMAKE_SOURCE_DIR}/miniaudio/miniaudio.h
-                ${CMAKE_SOURCE_DIR}/src/platform/audio
-                ${CMAKE_BINARY_DIR}/miniaudio_core.h
-        RESULT_VARIABLE OT_MINIAUDIO_RESULT)
-    if(NOT OT_MINIAUDIO_RESULT EQUAL 0)
-        message(FATAL_ERROR "Failed to prepare the miniaudio core header")
     endif()
 
     string(TOUPPER "${selected}" OT_AUDIO_MACRO)
@@ -347,7 +322,6 @@ if(OT_BUILD_GL)
             src/platform/input
             src/platform/audio
             ${CMAKE_BINARY_DIR}
-            ${CMAKE_CURRENT_SOURCE_DIR}/miniaudio
         )
         target_link_libraries(ot_gl PUBLIC
             OpenGL::GL glfw Threads::Threads ${CMAKE_DL_LIBS} m)
@@ -425,7 +399,6 @@ if(OT_BUILD_X11 AND X11_FOUND)
         src/platform/input
         src/platform/audio
         ${CMAKE_BINARY_DIR}
-        ${CMAKE_CURRENT_SOURCE_DIR}/miniaudio
     )
     target_link_libraries(ot_x11 PUBLIC X11::X11 Threads::Threads ${CMAKE_DL_LIBS} m)
     if(APPLE)
@@ -486,7 +459,6 @@ if(APPLE)
             src/platform/input
             src/platform/audio
             ${CMAKE_BINARY_DIR}
-            ${CMAKE_SOURCE_DIR}/miniaudio
         )
         target_link_libraries(ot_coregraphics PUBLIC
             "-framework Cocoa"
@@ -607,7 +579,6 @@ if(OT_BUILD_WIN32)
         src/platform/video
         src/platform/audio
         ${CMAKE_BINARY_DIR}
-        ${CMAKE_SOURCE_DIR}/miniaudio
     )
     # Constrain the GDI/user32 declarations to the Windows 2000 API surface.
     set_source_files_properties(src/platform/video/gdi.cpp

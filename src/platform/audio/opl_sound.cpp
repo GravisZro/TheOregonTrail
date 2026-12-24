@@ -3,7 +3,7 @@
 #include <cstring>
 #include <mutex>
 
-#include "miniaudio.h"
+#include "miniaudio_core.h"
 #include "platform.h"
 
 extern "C"

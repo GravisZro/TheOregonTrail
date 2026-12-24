@@ -146,7 +146,8 @@ Audio is selected from `platform/audio/`:
 | File | Purpose |
 |---|---|
 | `opl_sound.cpp` | backend-neutral `OplSound` implementation over the OPL emulator |
-| `miniaudio_impl.c` | compiles the generated selected-backend miniaudio core |
+| `miniaudio_impl.c` | compiles the checked-in selected-backend miniaudio core |
+| `miniaudio_core.h` | generated, trimmed miniaudio core; includes the selected backend file |
 | `wasapi.c` | miniaudio WASAPI backend |
 | `dsound.c` | miniaudio DirectSound backend |
 | `winmm.c` | miniaudio WinMM backend |
@@ -165,18 +166,21 @@ Audio is selected from `platform/audio/`:
 | `sdl2.cpp` | SDL2 audio backend used by `oregontrail_sdl2` |
 
 Each miniaudio backend file contains the corresponding implementation
-extracted from `miniaudio.h`.  At configure time,
-`tools/extract_miniaudio_backends.py` generates
-`${CMAKE_BINARY_DIR}/miniaudio_core.h`, which includes the selected backend
-file in place of its original `MA_HAS_<BACKEND>` block.
-`platform/audio/miniaudio_impl.c` compiles that core header.
+extracted from the upstream `miniaudio.h`.  The generated
+`miniaudio_core.h` is checked in; it includes each backend file in place of
+its original `MA_HAS_<BACKEND>` block, using a relative include.  The core
+is trimmed to the low-level device I/O layer: decoders, encoders, the
+resource manager, node graph, engine and waveform/noise generation are
+removed.  `platform/audio/miniaudio_impl.c` compiles that core header.  Run
+`tools/extract_miniaudio_backends.py` with `--extract` to regenerate both
+the backend files and the trimmed core header when updating miniaudio.
 
 Selection order:
 
 - Linux: ALSA → PulseAudio → JACK → OSS → null
 - FreeBSD/DragonFly: OSS
 - OpenBSD: sndio → audio(4) → null
-- NetBSD: audio(4) → null
+- NetBSD: audio(4)
 - Windows: WinMM by default; WASAPI/DSound selectable
 - macOS: Core Audio (forced for Core Graphics)
 - Android: AAudio → OpenSL
@@ -188,8 +192,8 @@ Dependencies:
 
 - OpenGL: shared system library (`OpenGL::GL`)
 - GLFW: shared system library (`glfw`)
-- miniaudio: required externally at `miniaudio/miniaudio.h` (the clone is
-  not tracked in this repository)
+- miniaudio: core and backend files are checked in under
+  `src/platform/audio/`; an external clone is only needed to regenerate them
 - SDL2: optional, for the SDL2 target
 - X11: for the X11 and BSD targets
 - macOS: Cocoa, CoreGraphics, AudioToolbox, AudioUnit, CoreAudio,

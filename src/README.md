@@ -18,7 +18,7 @@ only C++ implementation.
 | `lib/` | Platform-neutral library code: asset loader/data, save formats, rendering API (`render.h`), sound API (`sound.h`), host API (`platform.h`), OPL emulator, helpers, Real48, minimal `Game`/PRNG |
 | `platform/video/` | Renderers: GLFW/OpenGL (`opengl.cpp`), SDL2 (`sdl2.cpp`), Win32 GDI (`gdi.cpp`), X11 (`x11.cpp`), Core Graphics (`coregraphics.mm`) |
 | `platform/input/` | Input backends: GLFW (`glfw.cpp`), SDL2 (`sdl2.cpp`), X11 (`x11.cpp`), Core Graphics/AppKit (`coregraphics.mm`) |
-| `platform/audio/` | Extracted miniaudio backend files, `opl_sound.cpp`, `miniaudio_impl.c`, and the SDL2 audio backend (`sdl2.cpp`) |
+| `platform/audio/` | Extracted miniaudio backend files, the checked-in trimmed `miniaudio_core.h`, `opl_sound.cpp`, `miniaudio_impl.c`, and the SDL2 audio backend (`sdl2.cpp`) |
 | `platform/gl/` | GLFW/OpenGL host: platform services and entry point |
 | `platform/sdl2/` | SDL2 host: platform services and entry point |
 | `platform/x11/` | X11 host: platform services and entry point |
