@@ -184,7 +184,7 @@ begin
   begin
     Delay(500);
     UUI.AddDay(0);
-    UUI.ClearRegion(0, 9, UUI.ScreenRight, 19);
+    UUI.ClearRegion(0, 9, UUI.ScreenWidth - 1, 19);
     UUI.CenteredText(UUI.GetDateString, UUI.ScreenCenterX, 9);
     WaitIndex := WaitIndex + 1;
   end;
@@ -266,7 +266,7 @@ begin
   UUI.CenteredText(CampNearRiver, UUI.ScreenCenterX, 100);
   UUI.WaitSpace;
   UUI.AddDay(0);
-  UUI.ClearRegion(0, 9, UUI.ScreenRight, 17);
+  UUI.ClearRegion(0, 9, UUI.ScreenWidth - 1, 17);
   UUI.CenteredText(UUI.GetDateString, UUI.ScreenCenterX, 9);
   UpdateRiverConditions;
 end;

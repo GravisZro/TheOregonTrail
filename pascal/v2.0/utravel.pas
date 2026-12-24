@@ -82,7 +82,7 @@ var
         ReadLn(SongFile, SongLine);
       Close(SongFile);
     end;
-    UUI.ClearRegion(0, 190, UUI.ScreenRight, UUI.ScreenBottom);
+    UUI.ClearRegion(0, 190, UUI.ScreenWidth - 1, UUI.ScreenHeight - 1);
     GotoXY(1, 25);
     UUI.PascalTextXY(55, 192, PressSpacePrompt);
     if Status <> UUI.DiskErrorFatal then
@@ -189,14 +189,14 @@ var
   begin
     if Minute = GameTick662 then
     begin
-      UUI.ClearRegion(0, 115, UUI.ScreenRight, 127);
+      UUI.ClearRegion(0, 115, UUI.ScreenWidth - 1, 127);
       UUI.CenteredText(PressEnterPrompt, UUI.ScreenCenterX, 117);
       PromptShown := 1;
     end
     else
     begin
       SetFillStyle(1, 3);
-      Bar(0, 115, UUI.ScreenRight, 127);
+      Bar(0, 115, UUI.ScreenWidth - 1, 127);
       PromptShown := 0;
     end;
   end;
@@ -224,7 +224,7 @@ var
         if StatusColor <> 0 then
         begin
           SetFillStyle(1, 3);
-          Bar(0, BaseWord0 + 1, UUI.ScreenRight, 114);
+          Bar(0, BaseWord0 + 1, UUI.ScreenWidth - 1, 114);
         end;
         StatusColor := 0;
       end;
@@ -235,7 +235,7 @@ var
           SetFillStyle(1, Color1);
           if GraphicsColorFlag = 0 then
             SetFillPattern(FillPatternData, Color1);
-          Bar(0, BaseWord0 + 1, UUI.ScreenRight, 114);
+          Bar(0, BaseWord0 + 1, UUI.ScreenWidth - 1, 114);
         end;
         StatusColor := 2;
       end;
@@ -244,13 +244,13 @@ var
         if StatusColor <> 1 then
         begin
           SetFillStyle(1, Color2);
-          Bar(0, BaseWord0 + 1, UUI.ScreenRight, 114);
+          Bar(0, BaseWord0 + 1, UUI.ScreenWidth - 1, 114);
         end;
         StatusColor := 1;
       end;
     end;
     SetFillStyle(1, 3);
-    Bar(168, 128, UUI.ScreenRight, 188);
+    Bar(168, 128, UUI.ScreenWidth - 1, 188);
     Delay(50);
     UUI.SetTextAttr(0, 3);
     CursorY := 132;
@@ -289,7 +289,7 @@ var
     UImage.DrawImage(SceneryImage, SceneRects[ImageIndex], 0, 16);
     UImage.DrawImage(TravelOxImage, SmallRects[0], BaseWord2, BaseWord0 - BaseWord4);
     SetFillStyle(1, 3);
-    Bar(0, 115, UUI.ScreenRight, 188);
+    Bar(0, 115, UUI.ScreenWidth - 1, 188);
     DrawStatusLine;
     UUI.SetTextAttr(0, 3);
     CursorY := 132;
@@ -631,7 +631,7 @@ var
         WaitDays(1);
         if NoOxenFlag = 0 then
         begin
-          UUI.ClearRegion(BaseWord2, BaseWord0 - 35, UUI.ScreenRight, BaseWord0 - 30);
+          UUI.ClearRegion(BaseWord2, BaseWord0 - 35, UUI.ScreenWidth - 1, BaseWord0 - 30);
           UImage.DrawImage(TravelOxImage, SmallRects[0], BaseWord2, BaseWord0 - SmallRects[0].D);
         end;
       end;
@@ -711,7 +711,7 @@ var
         Text := Text + BlizzardText;
         ConditionFactor := ConditionFactor + 8.0;
         SetFillStyle(1, 3);
-        Bar(0, BaseWord0 + 1, UUI.ScreenRight, 114);
+        Bar(0, BaseWord0 + 1, UUI.ScreenWidth - 1, 114);
         UImage.DrawImage(EventImage, SmallRects[6], 148, 0);
       end
       else
@@ -851,7 +851,7 @@ var
         UUI.RestorePalette;
         if (QuitRequested <> 0) or (DialogStopped <> 0) then
           Exit;
-        UUI.ClearRegion(BaseWord2 + 81, BaseWord0 - 23, UUI.ScreenRight, BaseWord0);
+        UUI.ClearRegion(BaseWord2 + 81, BaseWord0 - 23, UUI.ScreenWidth - 1, BaseWord0);
       end;
     end;
 
@@ -1320,7 +1320,7 @@ var
   { 0x00320:0x3b68 }
   procedure MustTradePrompt;
   begin
-    UUI.ClearRegion(0, 73, UUI.ScreenRight, UUI.ScreenBottom);
+    UUI.ClearRegion(0, 73, UUI.ScreenWidth - 1, UUI.ScreenHeight - 1);
     UUI.PascalText(LocGlobalsVar.ScreenMargin, 105,
       MustTradePrefix + MissingPart + MustTradeSuffix);
     UUI.WaitSpace;

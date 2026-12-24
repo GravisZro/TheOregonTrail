@@ -174,7 +174,7 @@ var
           X := UUI.RandomInt(318 - W);
           X := X + Ord(Odd(X));
           X := X + (X mod 4);
-          Y := UUI.RandomInt(UUI.ScreenBottom - H);
+          Y := UUI.RandomInt(UUI.ScreenHeight - 1 - H);
         until CheckCollision(PosIndex, Hit) = 0;
         if PosIndex = 0 then
           UImage.DrawImage(HunterImage, HunterFrames[FrameIndex], X, Y)
@@ -332,7 +332,7 @@ var
     Bullet.X := Bullet.X + BulletDX;
     Bullet.Y := Bullet.Y + BulletDY;
     if (Bullet.X < 0) or (Bullet.X > 318) or
-       (Bullet.Y < 1) or (Bullet.Y > UUI.ScreenBottom) then
+       (Bullet.Y < 1) or (Bullet.Y > UUI.ScreenHeight - 1) then
       BulletActive := 0
     else
     begin
@@ -533,7 +533,7 @@ var
           Direction := 2;
         end;
         VY := UUI.RandomInt(5) - 2;
-        Y := UUI.RandomInt(UUI.ScreenBottom - H);
+        Y := UUI.RandomInt(UUI.ScreenHeight - 1 - H);
         if CheckCollision(PosIndex, Hit) = 0 then
           Ok := True;
       until Ok;
@@ -647,7 +647,7 @@ begin
   begin
     UUI.DrawResultPanel(32, 80, 282, 118);
     UUI.PascalText(42, 90, NoBulletsText);
-    UUI.ClearRegion(1, 190, 318, UUI.ScreenBottom);
+    UUI.ClearRegion(1, 190, 318, UUI.ScreenHeight - 1);
     UUI.WaitSpace;
     UUI.RestorePalette;
     Exit;

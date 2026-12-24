@@ -33,8 +33,8 @@ var
 begin
   ClearDevice;
   SetColor(1);
-  Line(0, 0, UUI.ScreenRight, 0);
-  Line(0, 20, UUI.ScreenRight, 20);
+  Line(0, 0, UUI.ScreenWidth - 1, 0);
+  Line(0, 20, UUI.ScreenWidth - 1, 20);
   UUI.CenteredText(TopTenTitle, UUI.ScreenCenterX, 7);
   UUI.DrawTopTenTable(EmptyTitle, UUI.HighScores, 9);
   UUI.DrawRiverShape(28, 152, 254, 181, 3);
@@ -48,8 +48,8 @@ begin
 
   ClearDevice;
   SetColor(1);
-  Line(0, 0, UUI.ScreenRight, 0);
-  Line(0, 20, UUI.ScreenRight, 20);
+  Line(0, 0, UUI.ScreenWidth - 1, 0);
+  Line(0, 20, UUI.ScreenWidth - 1, 20);
   UUI.CenteredText(OnArrivingTitle, UUI.ScreenCenterX, 7);
   UUI.PascalText(20, 30, PeoplePointsText);
   Y := CursorY + 4;
@@ -58,7 +58,7 @@ begin
   UUI.PascalText(40, Y + 30, HealthValues);
   UUI.PascalText(198, Y + 30, HealthPoints);
   UUI.WaitSpace;
-  UUI.ClearRegion(0, 29, UUI.ScreenRight, UUI.ScreenBottom);
+  UUI.ClearRegion(0, 29, UUI.ScreenWidth - 1, UUI.ScreenHeight - 1);
   if QuitRequested <> 0 then
     Exit;
 
@@ -71,10 +71,10 @@ begin
   UUI.WaitSpace;
   if QuitRequested <> 0 then
     Exit;
-  UUI.ClearRegion(0, 19, UUI.ScreenRight, UUI.ScreenBottom);
+  UUI.ClearRegion(0, 19, UUI.ScreenWidth - 1, UUI.ScreenHeight - 1);
 
   SetColor(0);
-  Line(0, 0, UUI.ScreenRight, 0);
+  Line(0, 0, UUI.ScreenWidth - 1, 0);
   UUI.InitScreen(24, LocGlobalsVar.HeaderTop - 6);
   UUI.PascalText(LocGlobalsVar.ScreenMargin, 64, OccupationText);
   UUI.WaitSpace;

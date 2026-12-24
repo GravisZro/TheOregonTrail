@@ -46,7 +46,7 @@ var
       ScoreLines := ScoreLines + TmpStr + S_Backslash;
       TotalScore := TotalScore + ScoreValues[K];
     end;
-    UUI.ClearRegion(260, 30, UUI.ScreenRight, SaveY + 8);
+    UUI.ClearRegion(260, 30, UUI.ScreenWidth - 1, SaveY + 8);
     UUI.PascalText(260, 36, ScoreLines);
     Str(TotalScore:5, TmpStr);
     UUI.PascalText(206, SaveY, S_Total);
@@ -177,7 +177,7 @@ begin
         Exit;
       HighScores[Rank].Name := Answer;
       HighScores[Rank].Score := TotalScore;
-      UUI.ClearRegion(0, 20, UUI.ScreenRight, UUI.ScreenBottom);
+      UUI.ClearRegion(0, 20, UUI.ScreenWidth - 1, UUI.ScreenHeight - 1);
       UUI.DrawTopTenTable('', HighScores, Rank);
       GotoXY(4, 21);
       UUI.PascalText(32, 168, S_MakeChanges);
@@ -188,7 +188,7 @@ begin
       begin
         HighScores[Rank].Name := '';
         HighScores[Rank].Score := $7FFF;
-        UUI.ClearRegion(0, 20, UUI.ScreenRight, UUI.ScreenBottom);
+        UUI.ClearRegion(0, 20, UUI.ScreenWidth - 1, UUI.ScreenHeight - 1);
         UUI.DrawTopTenTable('', HighScores, Rank);
       end;
     until Answer = S_N;
@@ -227,9 +227,9 @@ var
     Bitmap: Pointer;
     Size: Word;
   begin
-    Size := ImageSize(1, 190, 318, UUI.ScreenBottom);
+    Size := ImageSize(1, 190, 318, UUI.ScreenHeight - 1);
     GetMem(Bitmap, Size);
-    GetImage(1, 190, 318, UUI.ScreenBottom, Bitmap^);
+    GetImage(1, 190, 318, UUI.ScreenHeight - 1, Bitmap^);
     ClearRegion(1, 190, 318, 198);
     GotoXY(1, 25);
     UUI.PascalTextXY(55, 192, S_PressSpace);
@@ -251,7 +251,7 @@ begin
   PressSpaceBar;
   if QuitRequested <> 0 then
     Exit;
-  UUI.ClearRegion(0, 170, UUI.ScreenRight, UUI.ScreenBottom);
+  UUI.ClearRegion(0, 170, UUI.ScreenWidth - 1, UUI.ScreenHeight - 1);
   UUI.PascalText(0, 175, S_EpitaphQ);
   GotoXY(13, 24);
   UUI.ReadLine(Answer);
@@ -260,7 +260,7 @@ begin
   if Answer = S_Y then
   begin
     repeat
-      UUI.ClearRegion(0, 170, UUI.ScreenRight, UUI.ScreenBottom);
+      UUI.ClearRegion(0, 170, UUI.ScreenWidth - 1, UUI.ScreenHeight - 1);
       UUI.PascalText(0, 173, S_TombstoneQ);
       GotoXY(1, 25);
       UUI.ReadChoice(0, 39, S_TombChars, Answer);
@@ -272,7 +272,7 @@ begin
       else
       begin
         UUI.DrawTombstone(Tomb);
-        UUI.ClearRegion(0, 170, UUI.ScreenRight, UUI.ScreenBottom);
+        UUI.ClearRegion(0, 170, UUI.ScreenWidth - 1, UUI.ScreenHeight - 1);
         UUI.PascalText(0, 175, S_Changes);
         GotoXY(10, 24);
         UUI.ReadLine(Answer);
@@ -282,7 +282,7 @@ begin
     until Answer = S_N;
   end;
   UUI.ReadWriteTombstone(Tomb, True);
-  UUI.ClearRegion(0, 172, UUI.ScreenRight, UUI.ScreenBottom);
+  UUI.ClearRegion(0, 172, UUI.ScreenWidth - 1, UUI.ScreenHeight - 1);
   UUI.CenteredText(S_AllPeople, UUI.ScreenCenterX, 172);
   UUI.CenteredText(S_PartyDied, UUI.ScreenCenterX, 181);
   PressSpaceBar;
@@ -469,7 +469,7 @@ var
     ValidatePurchase := False;
     if Amount * Prices[ItemIndex] > Money then
     begin
-      UUI.ClearRegion(0, SavedY, UUI.ScreenRight, UUI.ScreenBottom);
+      UUI.ClearRegion(0, SavedY, UUI.ScreenWidth - 1, UUI.ScreenHeight - 1);
       UUI.PascalText(0, SavedY, S_CannotAfford + SuffixStr + S_Period);
       UUI.WaitSpace;
       Exit;
@@ -477,7 +477,7 @@ var
     if ItemIndex = 0 then
       if Supplies[0] + Amount > 20.0 then
       begin
-        UUI.ClearRegion(0, SavedY, UUI.ScreenRight, UUI.ScreenBottom);
+        UUI.ClearRegion(0, SavedY, UUI.ScreenWidth - 1, UUI.ScreenHeight - 1);
         UUI.PascalText(0, SavedY, S_MaxOxen);
         UUI.WaitSpace;
         Exit;
@@ -485,7 +485,7 @@ var
     if ItemIndex = 6 then
       if Supplies[6] + Amount > 2000.0 then
       begin
-        UUI.ClearRegion(0, SavedY, UUI.ScreenRight, UUI.ScreenBottom);
+        UUI.ClearRegion(0, SavedY, UUI.ScreenWidth - 1, UUI.ScreenHeight - 1);
         UUI.PascalText(0, SavedY, UUI.WrapText(270, S_MaxFood));
         UUI.WaitSpace;
         Exit;
@@ -493,7 +493,7 @@ var
     if (ItemIndex > 2) and (ItemIndex < 6) then
       if Supplies[ItemIndex] + Amount > 3.0 then
       begin
-        UUI.ClearRegion(0, SavedY, UUI.ScreenRight, UUI.ScreenBottom);
+        UUI.ClearRegion(0, SavedY, UUI.ScreenWidth - 1, UUI.ScreenHeight - 1);
         Answer := UUI.ResourceLossLine(ItemIndex, 3);
         Delete(Answer, 1, 2);
         UUI.PascalText(0, SavedY,
@@ -542,7 +542,7 @@ begin
 
   while True do
   begin
-    UUI.ClearRegion(0, 133, UUI.ScreenRight, UUI.ScreenBottom);
+    UUI.ClearRegion(0, 133, UUI.ScreenWidth - 1, UUI.ScreenHeight - 1);
     UUI.PascalText(0, 135, S_YouHave + UUI.FormatMoney(Money, False) + S_ToSpend);
     GotoXY(15, 19);
     UUI.ReadChoice(1, 1, S_Choices18, Answer);
@@ -672,7 +672,7 @@ begin
   begin
     Delay($2BC);
     UUI.AddDay(0);
-    UUI.ClearRegion(0, 9, UUI.ScreenRight, 19);
+    UUI.ClearRegion(0, 9, UUI.ScreenWidth - 1, 19);
     UUI.CenteredText(UUI.GetDateString, UUI.ScreenCenterX, 9);
     I := I + 1;
   end;
@@ -741,10 +741,10 @@ var
       begin
         SetColor(LineColor);
         for I := B + 9 - 132 downto 0 do
-          Line(A - 12, I + UUI.ScreenBottom - Trunc((A - 12 - RightBase) * 0.5),
-               C + 8, I + UUI.ScreenBottom - Trunc((C + 8 - RightBase) * 0.5));
-        Line(A - 10, I + UUI.ScreenBottom - Trunc((A - 12 - RightBase) * 0.5),
-             C + 6, I + UUI.ScreenBottom - Trunc((C + 8 - RightBase) * 0.5));
+          Line(A - 12, I + (UUI.ScreenHeight - 1) - Trunc((A - 12 - RightBase) * 0.5),
+               C + 8, I + (UUI.ScreenHeight - 1) - Trunc((C + 8 - RightBase) * 0.5));
+        Line(A - 10, I + (UUI.ScreenHeight - 1) - Trunc((A - 12 - RightBase) * 0.5),
+             C + 6, I + (UUI.ScreenHeight - 1) - Trunc((C + 8 - RightBase) * 0.5));
       end;
     end;
   end;
@@ -841,7 +841,7 @@ var
         begin
           Active := 0;
           SetFillStyle(1, LineColor);
-          Bar(A, D, UUI.ScreenRight, B);
+          Bar(A, D, UUI.ScreenWidth - 1, B);
         end
         else
         begin
@@ -865,7 +865,7 @@ var
         if Active = 0 then
         begin
           A := RightBase + 46;
-          B := UUI.ScreenBottom;
+          B := UUI.ScreenHeight - 1;
           C := A + 23;
           D := B - 22;
         end;
@@ -910,8 +910,8 @@ var
     with Obstacles[Index] do
     begin
       SetFillStyle(1, FillColor);
-      if C > UUI.ScreenRight then
-        C := UUI.ScreenRight;
+      if C > UUI.ScreenWidth - 1 then
+        C := UUI.ScreenWidth - 1;
       if D < 0 then
         D := 0;
       Bar(A, D, C, B);
@@ -947,7 +947,7 @@ var
               begin
                 A := UUI.RandomInt(RightBase - 20);
                 C := A + 20;
-                B := UUI.ScreenBottom;
+                B := UUI.ScreenHeight - 1;
                 D := B - 19;
               end;
           end;
@@ -969,7 +969,7 @@ var
           C := C + 2;
           D := D - 1;
           B := B - 1;
-          if (C > UUI.ScreenRight) or (D < 0) then
+          if (C > UUI.ScreenWidth - 1) or (D < 0) then
             RemoveObstacle(I)
           else
           begin
@@ -1038,7 +1038,7 @@ var
     Ch: Char;
   begin
     SetFillStyle(1, FillColor);
-    Bar(0, 0, UUI.ScreenRight, UUI.ScreenBottom);
+    Bar(0, 0, UUI.ScreenWidth - 1, UUI.ScreenHeight - 1);
     for I := 2 to 5 do
     begin
       Obstacles[I].D := 0;
@@ -1072,7 +1072,7 @@ var
     begin
       Kind := $D;
       A := RightBase + 62;
-      B := UUI.ScreenBottom;
+      B := UUI.ScreenHeight - 1;
       C := A + 33;
       D := B - 31;
       Active := 0;
@@ -1081,7 +1081,7 @@ var
     begin
       Kind := $C;
       A := RightBase + 46;
-      B := UUI.ScreenBottom;
+      B := UUI.ScreenHeight - 1;
       C := A + 25;
       D := B - 22;
       Active := 0;

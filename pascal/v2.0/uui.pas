@@ -20,8 +20,6 @@ const
   DosErrorUnableToAccess = $A2;
   ScreenWidth = 320;
   ScreenHeight = 200;
-  ScreenRight = 319;
-  ScreenBottom = 199;
   ScreenCenterX = 160;
 
 type
@@ -805,7 +803,7 @@ procedure ClearRegion(X1, Y1, X2, Y2: Word);
 begin
   SetViewport(X1, Y1, X2, Y2, True);
   ClearViewport;
-  SetViewport(0, 0, ScreenRight, ScreenBottom, True);
+  SetViewport(0, 0, ScreenWidth - 1, ScreenHeight - 1, True);
 end;
 
 procedure WaitSpace;
@@ -815,9 +813,9 @@ var
   Size: Word;
   ErrorCode: Word;
 begin
-  Size := ImageSize(1, 190, 318, ScreenBottom);
+  Size := ImageSize(1, 190, 318, ScreenHeight - 1);
   GetMem(Img, Size);
-  GetImage(1, 190, 318, ScreenBottom, Img^);
+  GetImage(1, 190, 318, ScreenHeight - 1, Img^);
   ClearRegion(1, 190, 318, 198);
   GotoXY(1, 25);
   PascalTextXY(55, 191, PressSpace);
@@ -1020,7 +1018,7 @@ end;
 
 procedure HideCursor;
 begin
-  ClearRegion(0, TextTop, ScreenRight, TextBottom);
+  ClearRegion(0, TextTop, ScreenWidth - 1, TextBottom);
 end;
 
 procedure DrawResultPanel(X1, Y1, X2, Y2: Word);
@@ -1132,7 +1130,7 @@ begin
   StartIdx := 0;
   while StartIdx <= Last do
   begin
-    ClearRegion(0, 35, ScreenRight, ScreenBottom);
+    ClearRegion(0, 35, ScreenWidth - 1, ScreenHeight - 1);
     CursorX := 8;
     CursorY := 35;
     if StartIdx + 11 < Last then
@@ -1302,7 +1300,7 @@ begin
   end;
   ClearDevice;
   SetFillStyle(1, FillColor);
-  Bar(0, 98, ScreenRight, 189);
+  Bar(0, 98, ScreenWidth - 1, 189);
   SetFillStyle(1, 15);
   Bar(100, 100, 280, 165);
   SetFillStyle(1, LineColor);
@@ -1610,7 +1608,7 @@ begin
   PascalText(90, 30, 'oxen             ');
   X := SaveX - 4;
   Y := SaveY;
-  ClearRegion(X, Y, ScreenRight, Y + 65);
+  ClearRegion(X, Y, ScreenWidth - 1, Y + 65);
   for I := 1 to 6 do
     PascalText(CursorX, CursorY, ResourceNames[I]);
   if MoneyFlag <> 0 then
