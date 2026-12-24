@@ -156,6 +156,9 @@ var
   GameTick662: Byte absolute UUI.PanelDefaultOn;
   GameTick663: Byte absolute UUI.PanelDefaultOff;
   Landmarks: array[0..17] of TLandmark absolute UUI.LocationNames;
+  { Local alias to UUI's existing DS:0x680..0x6A1 LocGlobals storage;
+    TP5 cannot take an absolute alias to a record field directly. }
+  LocGlobalsVar: UUI.TLocGlobals absolute UUI.LocGlobals;
   SoundFlag: Byte absolute UInit.SoundFlag;
   Answer: string absolute UInit.Answer;
   QuitRequested: Byte absolute UInit.QuitRequested;
@@ -368,7 +371,7 @@ var
     NextStr: string[10];
   begin
     ClearDevice;
-    UUI.InitScreen(UUI.LocGlobalsVar.SecondMargin, UUI.LocGlobalsVar.HeaderTop);
+    UUI.InitScreen(LocGlobalsVar.SecondMargin, LocGlobalsVar.HeaderTop);
     Str(MilesSinceLandmark, DistStr);
     if MilesSinceLandmark = 1 then
       DistStr := JustText
@@ -1248,7 +1251,7 @@ var
       Paid: Boolean;
     begin
       ClearDevice;
-      UUI.InitScreen($14, UUI.LocGlobalsVar.HeaderTop);
+      UUI.InitScreen($14, LocGlobalsVar.HeaderTop);
       Paid := False;
       repeat
         UUI.HideCursor;
