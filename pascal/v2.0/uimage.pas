@@ -52,7 +52,7 @@ var
   Mode, Driver: Integer;     { bp-2, bp-4 }
   UnusedA, UnusedB: Word;    { bp-6, bp-8, reserved original locals }
   GraphErrorCode: Integer;       { bp-0xA }
-  ErrorCode: Integer;             { bp-0xC }
+  ImageErrorCode: Integer;             { bp-0xC }
   UnusedBuf1: string;        { bp-0x10C, reserved original local }
   UnusedBuf2: string;        { bp-0x20C, reserved original local }
   PaletteName: string;       { bp-0x30C }
@@ -102,7 +102,7 @@ begin
       Halt($CB);
   end;
 
-  ErrorCode := UPCX.Initialize(0);
+  ImageErrorCode := UPCX.Initialize(0);
 
   if GraphicsColourFlag <> 0 then
   begin
@@ -117,13 +117,13 @@ begin
     LogoName := 'LOGO.004';
   end;
 
-  ErrorCode := UPCX.OpenArchive(ImageHandle);
-  ErrorCode := UFont.Initialize(ImageHandle);
+  ImageErrorCode := UPCX.OpenArchive(ImageHandle);
+  ImageErrorCode := UFont.Initialize(ImageHandle);
 
   if GraphicsColourFlag <> 0 then
   begin
-    ErrorCode := UPCX.LoadPalette(ImageHandle, 'PAL.256', @PaletteName);
-    ErrorCode := UPCX.ApplyPalette(@PaletteName);
+    ImageErrorCode := UPCX.LoadPalette(ImageHandle, 'PAL.256', @PaletteName);
+    ImageErrorCode := UPCX.ApplyPalette(@PaletteName);
   end;
 end;
 
