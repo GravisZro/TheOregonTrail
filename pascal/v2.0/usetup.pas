@@ -1,3 +1,4 @@
+{$I ver.inc}
 unit USetup;
 
 { Reconstructed from image module 0x0d080 (0x0d080..0x0f33f).
@@ -9,159 +10,9 @@ procedure StartNewTravel;
 
 implementation
 
-uses UPCX, Graph, UUI, UImage, UInit;
+uses Graph, UPCX, UMem, UInit, UUI, UImage;
 
-type
-  TClipRect = UImage.TClipRect;
-  TName18 = string[18];
-
-const
-  OccupationMenuText =
-    'Many kinds of people made the\trip to Oregon.\\You may:\\  1. Be a banker from Boston\' +
-    '  2. Be a carpenter from Ohio\  3. Be a farmer from Illinois\  4. ';
-  FindOutDifferencesText = 'Find out the differences\between these choices\';
-  OccupationsChoices = '1-4';
-  BankerDescription =
-    'Traveling to Oregon isn''t easy!\But if you''re a banker, you''ll\have more money for supplies\' +
-    'and services than a carpenter\or a farmer.\';
-  OccupationPointsText =
-    'However, the harder you have\to try, the more points you\deserve!  Therefore, the\' +
-    'farmer earns the greatest\number of points and the\banker earns the least.';
-  NameChars = 'A-Za-z ''.-';
-  FamilyImageFile = 'family.pcc';
-  WagonLeaderPrompt = 'What is the first name of the\wagon leader? ';
-  PartyPrompt = 'What are the first names of the\four other members in your party?\\';
-  NumberedLines = '1. \2. \3. \4. \5. ';
-  BackslashOnly = '\';
-  EnterNamesHint = '(Enter names or press Enter)';
-  AreNamesCorrect = 'Are these names correct? ';
-  NoAnswer = 'N';
-  ChangeWhichName = 'Change which name? ';
-  NameChoices = '1-5';
-  BlankName = '          ';
-  YesAnswer = 'Y';
-  MonthIntroText =
-    'It is 1848.  Your jumping off\place for Oregon is Independence,\Missouri.  You must decide which\' +
-    'month to leave Independence.\\';
-  MonthMenuText = '   1. March\   2. April\   3. May\   4. June\   5. July\   6. Ask for advice\\\';
-  MonthChoices = '1-6';
-  PublicMeetingText =
-    'You attend a public meeting held\for "folks with the California - \Oregon fever."  You''re told:\';
-  MonthAdviceText =
-    'If you leave too early, there\won''t be any grass for your\oxen to eat.  If you leave too\' +
-    'late, you may not get to Oregon\before winter comes.  If you\leave at just the right time,\' +
-    'there will be green grass and\the weather will still be cool.';
-  StoreIntroText =
-    'Before leaving Independence you should buy equipment and supplies.  You have ';
-  StoreIntroCashText = ' in cash, but you don''t have';
-  StoreIntroEndText = ' to spend it all now.';
-  StoreMessageText = 'You can buy whatever you need at Matt''s General Store.';
-  MattGreetingText =
-    'Hello, I''m Matt.  So you''re going\to Oregon!  I can fix you up with\what you need:';
-  MattList1Text = '- a team of oxen to pull\  your wagon\\- clothing for both\  summer and winter';
-  MattList2Text =
-    '- plenty of food for the\  trip\\- ammunition for your\  rifles\\- spare parts for your\  wagon';
-  BillSoFarText = 'Bill so far: ';
-  OxenPromptText =
-    'There are 2 oxen in a yoke;\I recommend at least 3 yoke.\I charge $40 a yoke.\\How many yoke do you\want? ';
-  OxenChoices = '1-9';
-  FoodPromptText =
-    'I recommend you take at\least 200 pounds of food\for each person in your\family.  I see that you have\' +
-    '5 people in all.  You''ll need\flour, sugar, bacon, and\coffee.  My price is 20\cents a pound.';
-  FoodQuestionText = '\How many pounds of food do\you want? ';
-  DigitChoices = '0-9';
-  FoodLimitText = 'Your wagon may only carry\2000 pounds of food.';
-  ClothingPromptText =
-    'You''ll need warm clothing in\the mountains.  I recommend\taking at least 2 sets of\' +
-    'clothes per person.  Each\set is $10.00.\\How many sets of clothes do\you want? ';
-  AmmoPromptText =
-    'I sell ammunition in boxes\of 20 bullets.  Each box\costs $2.00.\\How many boxes do you\want? ';
-  SparePartPrompt = 'How many wagon ';
-  QuestionMark = '? ';
-  SparePartLimitText = 'Your wagon may only carry 3\wagon ';
-  PeriodText = '.';
-  SparePartsIntroText =
-    'It''s a good idea to have a\few spare parts for your\wagon.  Here are the prices:\';
-  WagonWheelLabel = '  wagon wheel  ';
-  WagonAxleLabel = '  wagon axle\  wagon tongue\';
-  SparePartsPrices = '- $10 each\- $10 each\- $10 each\';
-  WheelsText = 'wheels';
-  AxlesText = 'axles';
-  TonguesText = 'tongues';
-  StoreTitleText = 'Matt''s General Store\Independence, Missouri\';
-  StoreMenuText = '1. Oxen\2. Food\3. Clothing\4. Ammunition\5. Spare parts';
-  TotalsSeparator = '\\\';
-  TotalsLabelsText = '      Total bill:\\\Amount you have:';
-  WhichItemText = '\Which item would you\like to ';
-  LeaveStoreText = '\\Press SPACE BAR to\leave store';
-  StoreChoices = '1-5';
-  NeedOxenWarning = 'Don''t forget, you''ll need\oxen to pull your wagon.';
-  ChangePrompt = 'change?';
-  TooExpensiveText = 'Okay, that comes to a total\of ';
-  TooExpensiveMidText = '.  But I see that';
-  TooExpensiveHaveText = '\you only have ';
-  TooExpensiveEndText = '.\We''d better go over the\list again.';
-  SuppliesImageFile = 'supplies.pcc';
-  BuyPromptText = 'buy?';
-  ReadyText =
-    'Well then, you''re ready\to start.  Good luck!\You have a long and\difficult journey ahead\of you.';
-  ContinueSavedPrompt = 'Would you like to continue\a saved game? ';
-  YesChoice = 'Y';
-  EmptyPrefix = '';
-
-var
-  SuggestedNames: array[0..9] of string[5] absolute UPCX.PcxSuggestedNames;
-  StoreX: Word absolute UPCX.PcxStoreX;
-  ImageRects: array[0..5] of TClipRect absolute UPCX.PcxImageRects;
-  EmptySaveRecord: TSaveRecord absolute UPCX.PcxEmptySaveRecord;
-  CurrentSaveRecord: TSaveRecord absolute UInit.Occupation;
-  { Shared data-segment state. }
-  FamilyNames: array[0..4] of string[10] absolute UInit.PartyNames;
-  LocationPrompt: string absolute UPCX.PcxChoicePrompt;
-  FrameLeft: Word absolute UPCX.PcxSecondMargin;
-  HeaderTop: Word absolute UPCX.PcxHeaderTop;
-  ScreenMargin: Word absolute UPCX.PcxScreenMargin;
-  Thresholds: array[0..14] of Real absolute UInit.EventThreshold;
-  KeyState: Word absolute UInit.InputResult;
-  Answer: string absolute UInit.Answer;
-  QuitRequested: Byte absolute UInit.QuitRequested;
-  SetupStarted: Byte absolute UInit.BetweenLandmarks;
-  MenuChoice: Integer absolute UInit.MenuChoice;
-  CursorX: Word absolute UInit.CursorX;
-  CursorY: Word absolute UInit.CursorY;
-  EndCursorX: Word absolute UInit.SaveX;
-  EndCursorY: Word absolute UInit.SaveY;
-  BaseY: Word absolute UInit.TextTop;
-  WaitAbortFlag: Byte absolute UInit.PartyAbort;
-  Flag1587: Byte absolute UInit.WinFlag;
-  Occupation: Byte absolute UInit.Occupation;
-  CurrentDay: Byte absolute UInit.Day;
-  StartingMonth: Byte absolute UInit.Month;
-  StartYear: Word absolute UInit.Year;
-  OxenCount: Real absolute UInit.OxenCount;
-  FoodPounds: Word absolute UInit.FoodPounds;
-  ClothingCount: Byte absolute UInit.ClothingCount;
-  Ammunition: Word absolute UInit.Bullets;
-  WheelParts: Byte absolute UInit.WagonWheels;
-  AxleParts: Byte absolute UInit.WagonAxles;
-  TongueParts: Byte absolute UInit.WagonTongues;
-  Money: Real absolute UInit.Money;
-  Real15D8: Real absolute UInit.Health;
-  Byte15DE: array[0..4] of Byte absolute UInit.PartyStatus;
-  Byte15E3: array[0..4] of Byte absolute UInit.PartyDays;
-  Byte15E8: Byte absolute UInit.Pace;
-  Byte15E9: Byte absolute UInit.Rations;
-  CurrentLandmark: Word absolute UInit.CurrentLandmark;
-  RiverVariation: Real absolute UInit.RiverVariation;
-  RiverSeasonBase: Real absolute UInit.RiverLevel;
-  Byte15F8: array[0..17] of Byte absolute UInit.VisitedLandmarks;
-  Byte160A: Byte absolute UInit.VisitedCount;
-  Word160B: Word absolute UInit.TotalMiles;
-  TravelProgressFlag: Word absolute UInit.MilesSinceLandmark;
-  Byte1610: Byte absolute UInit.DeathPlaceByte;
-  Real1611: Real absolute UInit.HealthTrend;
-  InputChar: Byte absolute UInit.SoundKey;
-  GraphicsColourFlag: Byte absolute UInit.GraphicsColourFlag;
+{$I usetdat.inc}
 
 procedure StartNewTravel;
 var
@@ -179,11 +30,11 @@ var
   Code: Word;                   { bp-2 }
   Dummy: Word;
 begin
-  UUI.InitScreen(FrameLeft, HeaderTop);
+  UUI.InitScreen(LocGlobalsVar.SecondMargin, LocGlobalsVar.HeaderTop);
   repeat
-    UUI.PascalText(ScreenMargin, BaseY + $12, OccupationMenuText);
+    UUI.PascalText(LocGlobalsVar.ScreenMargin, BaseY + $12, OccupationMenuText);
     UUI.PascalText(EndCursorX, EndCursorY, FindOutDifferencesText);
-    UUI.PascalText(ScreenMargin, CursorY, LocationPrompt);
+    UUI.PascalText(LocGlobalsVar.ScreenMargin, CursorY, LocGlobalsVar.Prompt);
     UUI.ReadChoice(1, 1, OccupationsChoices, Answer);
     UUI.HideCursor;
     if QuitRequested <> 0 then Exit;
@@ -200,7 +51,7 @@ begin
     end
     else
     begin
-      UUI.PascalText(ScreenMargin, $22, BankerDescription);
+      UUI.PascalText(LocGlobalsVar.ScreenMargin, $22, BankerDescription);
       UUI.PascalText(CursorX, CursorY, OccupationPointsText);
       UUI.WaitSpace;
       UUI.HideCursor;
@@ -246,7 +97,7 @@ begin
     Used[I] := 0;
   ValidName := 1;
   repeat
-    UUI.PascalText(ScreenMargin - 2, $77, WagonLeaderPrompt);
+    UUI.PascalText(LocGlobalsVar.ScreenMargin - 2, $77, WagonLeaderPrompt);
     UUI.ClearRegion(EndCursorX, EndCursorY, EndCursorX + $50, EndCursorY + 8);
     UUI.ReadChoice(1, 10, NameChars, Answer);
     for K := 1 to Length(Answer) do
@@ -311,9 +162,9 @@ end;
 procedure ChooseMonth;
 begin
   repeat
-    UUI.InitScreen(FrameLeft, $B5);
-    UUI.PascalText(ScreenMargin, $22, MonthIntroText);
-    UUI.PascalText(CursorX, CursorY, MonthMenuText + LocationPrompt);
+    UUI.InitScreen(LocGlobalsVar.SecondMargin, $B5);
+    UUI.PascalText(LocGlobalsVar.ScreenMargin, $22, MonthIntroText);
+    UUI.PascalText(CursorX, CursorY, MonthMenuText + LocGlobalsVar.Prompt);
     UUI.ReadChoice(1, 1, MonthChoices, Answer);
     if QuitRequested <> 0 then Exit;
     MenuChoice := UUI.ParseChoice(Answer);
@@ -322,8 +173,8 @@ begin
       StartingMonth := MenuChoice + 2
     else
     begin
-      UUI.InitScreen(FrameLeft, HeaderTop);
-      UUI.PascalText(ScreenMargin, $25, PublicMeetingText);
+      UUI.InitScreen(LocGlobalsVar.SecondMargin, LocGlobalsVar.HeaderTop);
+      UUI.PascalText(LocGlobalsVar.ScreenMargin, $25, PublicMeetingText);
       UUI.PascalText(CursorX, CursorY, MonthAdviceText);
       UUI.WaitSpace;
       if QuitRequested <> 0 then Exit;
@@ -348,7 +199,7 @@ var
   var
     IntroUnused: Word;          { bp-2 }
   begin
-    UUI.InitScreen($14, HeaderTop);
+    UUI.InitScreen($14, LocGlobalsVar.HeaderTop);
     UUI.PascalText($1E, $52,
       UUI.WrapText($104,
         StoreIntroText + UUI.FormatMoney(Money, False) +
@@ -362,7 +213,7 @@ var
     if QuitRequested <> 0 then Exit;
     ClearDevice;
     UImage.DrawImage(SuppliesImage, ImageRects[0], 0, $34);
-    UUI.PascalText(ScreenMargin, $14, MattGreetingText);
+    UUI.PascalText(LocGlobalsVar.ScreenMargin, $14, MattGreetingText);
     UUI.PascalText(StoreX + 8, $50, MattList1Text);
     UUI.WaitSpace;
     if QuitRequested <> 0 then Exit;

@@ -1,3 +1,4 @@
+{$I ver.inc}
 unit UUI;
 
 { Reconstructed from image module 0x10490 (0x10490..0x14c60). }
@@ -106,94 +107,7 @@ procedure ShowLogo;
 procedure ShutdownProgram;
 procedure InitializeProgram;
 
-var
-  ResourceNames: array[0..6] of string[18] absolute UPCX.PcxResourceNames;
-  RationNames: array[0..2] of string[10] absolute UPCX.PcxRationNames;
-  IllnessNames: array[3..8] of string[10] absolute UPCX.PcxIllnessNames;
-  HealthNames: array[0..3] of string[10] absolute UPCX.PcxHealthNames;
-  PaceNames: array[0..2] of string[10] absolute UPCX.PcxPaceNames;
-  WeatherNames: array[0..9] of string[10] absolute UPCX.PcxWeatherNames;
-  MonthNames: array[1..12] of string[10] absolute UPCX.PcxMonthNames;
-  DaysInMonth: array[1..12] of Byte absolute UPCX.PcxDaysInMonth;
-  TempTable: array[0..5, 1..24] of Byte absolute UPCX.PcxTempTable;
-  NoteFreq: array[0..11] of Word absolute UPCX.PcxNoteFreq;
-  LocationNames: array[0..17] of string[36] absolute UPCX.PcxLocationNames;
-  SoundFlag: Byte absolute UInit.SoundFlag;
-  JoystickSaved: Byte absolute UInit.JoystickSaved;
-  EscCount: Word absolute UInit.EscCount;
-  InputResult: Word absolute UInit.InputResult;
-  Answer: string absolute UInit.Answer;
-  SavedExitProc: Pointer absolute UInit.SavedExitProc;
-  GameQuitFlag: Boolean absolute UInit.QuitRequested;
-  OldTimerVector: Pointer absolute UInit.OldTimerVector;
-  TimerVector: Pointer absolute UInit.TimerVector;
-  DrawRect: array[0..3] of Integer absolute UPCX.PcxDrawRect;
-  BannerRect: array[0..3] of Integer absolute UPCX.PcxBannerRect;
-  TimerCounter: Pointer absolute UInit.TimerCounter;
-  JoyXMin: Integer absolute UInit.JoyXMin;
-  JoyXMax: Integer absolute UInit.JoyXMax;
-  JoyYMin: Integer absolute UInit.JoyYMin;
-  JoyYMax: Integer absolute UInit.JoyYMax;
-  JoystickCalibrated: Byte absolute UInit.JoystickCalibrated;
-  LastButton1: Byte absolute UInit.LastButton1;
-  LastButton2: Byte absolute UInit.LastButton2;
-  LastJoyX: Integer absolute UInit.LastJoyX;
-  LastJoyY: Integer absolute UInit.LastJoyY;
-  SettingsName: string[12] absolute UInit.SettingsName;
-  SavedImage: Pointer absolute UInit.SavedImage;
-  SavedImageSize: Word absolute UInit.SavedImageSize;
-  BannerImage: Pointer absolute UInit.BannerImage;
-  PanelX: Word absolute UInit.PanelX;
-  PanelY: Word absolute UInit.PanelY;
-  PanelActive: Byte absolute UInit.PanelActive;
-  CursorX: Word absolute UInit.CursorX;
-  CursorY: Word absolute UInit.CursorY;
-  SaveX: Word absolute UInit.SaveX;
-  SaveY: Word absolute UInit.SaveY;
-  TextTop: Word absolute UInit.TextTop;
-  TextBottom: Word absolute UInit.TextBottom;
-  PartyAbort: Byte absolute UInit.PartyAbort;
-  PartyNames: array[0..4] of string[10] absolute UInit.PartyNames;
-  Day: Byte absolute UInit.Day;
-  Month: Byte absolute UInit.Month;
-  Year: Integer absolute UInit.Year;
-  OxenCount: Real absolute UInit.OxenCount;
-  FoodPounds: Integer absolute UInit.FoodPounds;
-  ClothingCount: Byte absolute UInit.ClothingCount;
-  Bullets: Integer absolute UInit.Bullets;
-  WagonWheels: Byte absolute UInit.WagonWheels;
-  WagonAxles: Byte absolute UInit.WagonAxles;
-  WagonTongues: Byte absolute UInit.WagonTongues;
-  Money: Real absolute UInit.Money;
-  Health: Real absolute UInit.Health;
-  PartyStatus: array[0..4] of Byte absolute UInit.PartyStatus;
-  PartyDays: array[0..4] of Byte absolute UInit.PartyDays;
-  Pace: ShortInt absolute UInit.Pace;
-  Rations: ShortInt absolute UInit.Rations;
-  CurrentLandmark: Integer absolute UInit.CurrentLandmark;
-  RiverVariation: Real absolute UInit.RiverVariation;
-  RiverLevel: Real absolute UInit.RiverLevel;
-  HealthTrend: Real absolute UInit.HealthTrend;
-  EnterFlag: Byte absolute UInit.EnterFlag;
-  HighScores: TScoreTable absolute UInit.HighScores;
-  DefaultHighScores: TScoreTable absolute UPCX.PcxDefaultHighScores;
-  Tombstones: array[0..1] of TTombstone;
-  DrownedCount: Integer absolute UInit.DrownedCount;
-  KeyOne: Char absolute UInit.KeyOne;
-  KeyTwo: Char absolute UInit.KeyTwo;
-  TextCursorX: Word absolute UInit.TextCursorX;
-  TextCursorY: Word absolute UInit.TextCursorY;
-  SoundKey: Byte absolute UInit.SoundKey;
-  FontHandle: Integer absolute UInit.FontHandle;
-  GraphicsColourFlag: Byte absolute UInit.GraphicsColourFlag;
-  SickCount: Byte absolute UInit.SickCount;
-  HealthAdj: Byte absolute UInit.HealthAdj;
-  ClimateZone: Byte absolute UInit.ClimateZone;
-  WeatherIndex: Integer absolute UInit.WeatherIndex;
-  WeatherValue: Integer absolute UInit.WeatherValue;
-  WeatherChanged: Word absolute UInit.WeatherChanged;
-  WeatherFactor1: Real absolute UInit.WeatherFactor1;
-  WeatherFactor2: Real absolute UInit.WeatherFactor2;
+{$I uuidat.inc}
 
 implementation
 
