@@ -268,7 +268,7 @@ UARRIVAL     0x4318 vs image 0x433F
 SYSTEM       0x1AA4 vs image 0x1A88
 ```
 
-`UGLOBALS` BSS still lands around `G_1572 = 0x167A`, so the `+0x100` gap is
+`UInit` BSS still lands around `UInit.HunterImage = 0x167A`, so the `+0x100` gap is
 not a TP6-vs-TP5 artifact. TP 6.0 is ruled out; v2.1 remains a TP 5.0 build.
 (The gap was later traced to `USAVE.GameName` and fixed; see below.)
 
@@ -282,8 +282,8 @@ The remaining `+0x100` BSS gap was caused by `USAVE.GameName: string`, a
 BSS layout now matches the original:
 
 ```text
-G_1572 = 0x1572
-G_1693 = 0x1693
+UInit.HunterImage = 0x1572
+UInit.QuitRequested = 0x1693
 ```
 
 All modules still verify byte-identical modulo link/data addresses, and the

@@ -147,26 +147,26 @@ const
   S_FloatPcc = 'float.pcc';
 
 var
-  AnimRects: array[0..13] of TClipRect absolute UPCX.G_0522;
-  AnimRectsTail: array[0..4] of TClipRect absolute UPCX.G_0592;
-  WaveX: array[0..9] of Integer absolute UPCX.G_05BA;
-  WaveY: array[0..9] of Integer absolute UPCX.G_05CE;
-  PatternA: array[0..5] of Integer absolute UPCX.G_05EE;
-  PatternB: array[0..5] of Integer absolute UPCX.G_05E2;
-  TradeRect1: TClipRect absolute UPCX.G_0DD0;
-  TradeRect2: TClipRect absolute UPCX.G_0DC8;
-  TradeRect3: TClipRect absolute UPCX.G_0DB0;
-  TradeRect4: TClipRect absolute UPCX.G_0DC0;
-  ItemNames: array[0..6] of string[6] absolute UPCX.G_04DA;
-  ItemSuffix: array[0..6] of string[2] absolute UPCX.G_050C;
-  BasePrices: array[0..6] of Real absolute UPCX.G_06A2;
-  EmptyScore: TScoreRecord absolute UPCX.G_03C6;
+  AnimRects: array[0..13] of TClipRect absolute UPCX.PcxArrivalAnimRects;
+  AnimRectsTail: array[0..4] of TClipRect absolute UPCX.PcxAnimRectsTail;
+  WaveX: array[0..9] of Integer absolute UPCX.PcxWaveX;
+  WaveY: array[0..9] of Integer absolute UPCX.PcxWaveY;
+  PatternA: array[0..5] of Integer absolute UPCX.PcxPatternA;
+  PatternB: array[0..5] of Integer absolute UPCX.PcxPatternB;
+  TradeRect1: TClipRect absolute UPCX.PcxSceneRects;
+  TradeRect2: TClipRect absolute UPCX.PcxTradeRect2;
+  TradeRect3: TClipRect absolute UPCX.PcxAllRects;
+  TradeRect4: TClipRect absolute UPCX.PcxSuppliesRect;
+  ItemNames: array[0..6] of string[6] absolute UPCX.PcxItemNames;
+  ItemSuffix: array[0..6] of string[2] absolute UPCX.PcxItemSuffix;
+  BasePrices: array[0..6] of Real absolute UPCX.PcxBasePrices;
+  EmptyScore: TScoreRecord absolute UPCX.PcxEmptyScore;
   GraphicsColourFlag: Byte absolute UInit.GraphicsColourFlag;
-  ShowSuppliesFlag: Byte absolute UPCX.G_04D8;
-  LocationPrompt: string absolute UPCX.G_0684;
-  ScreenZero: Word absolute UPCX.G_069C;
-  HeaderTop: Word absolute UPCX.G_069E;
-  ScreenMargin: Word absolute UPCX.G_06A0;
+  ShowSuppliesFlag: Byte absolute UPCX.PcxArrivalSuppliesFlag;
+  LocationPrompt: string absolute UPCX.PcxChoicePrompt;
+  ScreenZero: Word absolute UPCX.PcxSecondMargin;
+  HeaderTop: Word absolute UPCX.PcxHeaderTop;
+  ScreenMargin: Word absolute UPCX.PcxScreenMargin;
   Answer: string absolute UInit.Answer;
   FortFlag: Word absolute UInit.FortFlag;
   QuitRequested: Byte absolute UInit.QuitRequested;
@@ -198,7 +198,7 @@ var
   EventFlag: Byte absolute UInit.EventFlag;
   EventItem: string[10] absolute UInit.EventItem;
   HighScores: TScoreTable absolute UInit.HighScores;
-  KeyWaitText: string absolute UPCX.G_03D8;
+  KeyWaitText: string absolute UPCX.PcxKeyWaitText;
   KeyResult: Char absolute UInit.KeyResult;
   TalkCounter: Integer absolute UInit.TalkCounter;
 

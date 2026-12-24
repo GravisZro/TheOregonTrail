@@ -41,8 +41,8 @@ var
   Answer: string absolute UInit.Answer;
   CursorX: Word absolute UInit.CursorX;
   CursorY: Word absolute UInit.CursorY;
-  ScreenMargin: Word absolute UPCX.G_06A0;
-  HeaderTop: Word absolute UPCX.G_069E;
+  ScreenMargin: Word absolute UPCX.PcxScreenMargin;
+  HeaderTop: Word absolute UPCX.PcxHeaderTop;
 
 
 { 0x0C000:0x0433 -- display Top Ten and points explanation screens. }

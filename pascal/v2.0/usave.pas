@@ -24,8 +24,8 @@ const
 var
   QuitRequested: Byte absolute UInit.QuitRequested;
   Answer: string absolute UInit.Answer;
-  ScreenMargin: Word absolute UPCX.G_06A0;
-  HeaderTop: Word absolute UPCX.G_069E;
+  ScreenMargin: Word absolute UPCX.PcxScreenMargin;
+  HeaderTop: Word absolute UPCX.PcxHeaderTop;
   CurrentSaveRecord: TSaveRecord absolute UInit.Occupation;
 
 { 0x0CDB0:0x00DF }

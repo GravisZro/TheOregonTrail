@@ -86,7 +86,7 @@ var
   QuitRequested: Byte absolute UInit.QuitRequested;
   Answer: string absolute UInit.Answer;
   JoystickEnabled: Boolean absolute UInit.JoystickSaved;
-  ScreenMargin: Word absolute UPCX.G_06A0;
+  ScreenMargin: Word absolute UPCX.PcxScreenMargin;
   CursorX: Word absolute UInit.CursorX;
   CursorY: Word absolute UInit.CursorY;
   TextX: Word absolute UInit.SaveX;
@@ -95,11 +95,11 @@ var
   JoyRight: Word absolute UInit.JoyXMax;
   JoyUp: Word absolute UInit.JoyYMin;
   JoyDown: Word absolute UInit.JoyYMax;
-  DefaultHighScores: TScoreTable absolute UPCX.G_0750;
+  DefaultHighScores: TScoreTable absolute UPCX.PcxDefaultHighScores;
   CurrentHighScores: TScoreTable absolute UInit.HighScores;
-  EmptyGameRecord: TSaveRecord absolute UPCX.G_0BC0;
-  ChoicePrompt: string absolute UPCX.G_0684;
-  PositionPrompt: string absolute UPCX.G_0638;
+  EmptyGameRecord: TSaveRecord absolute UPCX.PcxEmptySaveRecord;
+  ChoicePrompt: string absolute UPCX.PcxChoicePrompt;
+  PositionPrompt: string absolute UPCX.PcxPositionPrompt;
 
 procedure ManagementOptions;
 var

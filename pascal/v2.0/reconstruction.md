@@ -177,7 +177,7 @@ mapping.
 `uglobals.pas` no longer has `InitData`, `InitGlobals`, `StateBuffer`,
 `PackState`, `UnpackState`, or `SetThreshold`.
 
-- All `G_XXXX` globals below `DS:0x1400` are now typed constants emitted
+- All `Pcx*` globals below `DS:0x1400` are now typed constants emitted
   directly from the original initialized DS image, tiled at their target
   offsets.
 - Globals at/above `DS:0x1400` are packed BSS declarations, with the same
@@ -199,7 +199,7 @@ global-block-first absorption described below.
 ### Next data step: absorb unit constants into the global block
 
 Unlike v2.1, the v2.0 image's DS offset `0x0000` already contains the shared
-global block (`G_0000`..: `46 00 d4 00 1f 00 aa ...`). The v2.0 unit typed
+global block (`PcxBaseWord0`..: `46 00 d4 00 1f 00 aa ...`). The v2.0 unit typed
 constants therefore belong *after* that block, not before it.
 
 The current build emits the unit constants first, so the global block starts
@@ -253,12 +253,12 @@ The global constant tiling moved out of `UGLOBALS` and into
 `pcx_toolkit/upcx.pas`:
 
 - `{$A-}` keeps the split constant declarations at exact offsets.
-- The split slices are exported as `G_XXXX` constants in the UPCX interface.
-- `CDATA: array[0..$13FF] of Byte absolute G_0000` preserves the library's
+- The split slices are exported as `Pcx*` constants in the UPCX interface.
+- `CDATA: array[0..$13FF] of Byte absolute PcxBaseWord0` preserves the library's
   original `CDATA` view over the whole block.
 - `UGLOBALS` no longer emits initialized data; it only declares the mutable
   BSS globals at `DS:0x1400+`.
-- Game units alias initialized globals directly to `UPCX.G_XXXX`.
+- Game units alias initialized globals directly to `UPCX.Pcx*`.
 
 Result:
 
@@ -342,8 +342,8 @@ Moving `UGlobals` to the **end** of `oregon.pas`'s `uses` clause changes the
 unit link order so the `UGLOBALS` BSS block is allocated first:
 
 ```text
-G_1400: DS:0x4E66 -> DS:0x1400
-G_1520: DS:0x4F86 -> DS:0x1520
+UInit BSS: DS:0x4E66 -> DS:0x1400
+UInit BSS: DS:0x4F86 -> DS:0x1520
 ```
 
 This confirms the link/BSS addresses depend on source unit order, not just
@@ -383,7 +383,7 @@ difference dropped from 1473 to 92 bytes.
 
 The remaining 92 bytes were three source-level classes:
 
-1. **Misplaced `UPCX` constant aliases.**  The `G_XXXX` names had been
+1. **Misplaced `UPCX` constant aliases.**  The `Pcx*` names had been
    assigned from the v2.1 data map, not the v2.0 map.  The v2.0 constants
    are at `0x007A` (`HunterFrames`), `0x013A` (`AnimalInitial`),
    `0x01C2` (`AnimalFrames`), `0x0364` (`RegionChoices`), `0x0382`

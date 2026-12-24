@@ -38,9 +38,9 @@ var
   QuitRequested: Byte absolute UInit.QuitRequested;
   Answer: string absolute UInit.Answer;
   GameName: string absolute UInit.SaveName;
-  { The image writes the save record from DS:0x17FC (one byte before the
-    G_17FD state block).  G_17FB is the closest symbol UGLOBALS exposes, so
-    the record is overlaid with a one-byte lead-in to reach 0x17FC. }
+  { The image writes the save record from DS:0x17FC (one byte into the
+    UInit.WinFlag block).  UInit.WinFlag is the closest symbol, so the
+    record is overlaid with a one-byte lead-in to reach 0x17FC. }
   SaveBlock: TSaveBlock absolute UInit.WinFlag;
 
 { 0x0CC40:0x00FD }

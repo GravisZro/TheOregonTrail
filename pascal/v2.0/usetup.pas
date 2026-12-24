@@ -110,17 +110,17 @@ const
   EmptyPrefix = '';
 
 var
-  SuggestedNames: array[0..9] of string[5] absolute UPCX.G_05FA;
-  StoreX: Word absolute UPCX.G_0636;
-  ImageRects: array[0..5] of TClipRect absolute UPCX.G_0DA8;
-  EmptySaveRecord: TSaveRecord absolute UPCX.G_0BC0;
+  SuggestedNames: array[0..9] of string[5] absolute UPCX.PcxSuggestedNames;
+  StoreX: Word absolute UPCX.PcxStoreX;
+  ImageRects: array[0..5] of TClipRect absolute UPCX.PcxImageRects;
+  EmptySaveRecord: TSaveRecord absolute UPCX.PcxEmptySaveRecord;
   CurrentSaveRecord: TSaveRecord absolute UInit.Occupation;
   { Shared data-segment state. }
   FamilyNames: array[0..4] of string[10] absolute UInit.PartyNames;
-  LocationPrompt: string absolute UPCX.G_0684;
-  FrameLeft: Word absolute UPCX.G_069C;
-  HeaderTop: Word absolute UPCX.G_069E;
-  ScreenMargin: Word absolute UPCX.G_06A0;
+  LocationPrompt: string absolute UPCX.PcxChoicePrompt;
+  FrameLeft: Word absolute UPCX.PcxSecondMargin;
+  HeaderTop: Word absolute UPCX.PcxHeaderTop;
+  ScreenMargin: Word absolute UPCX.PcxScreenMargin;
   Thresholds: array[0..14] of Real absolute UInit.EventThreshold;
   KeyState: Word absolute UInit.InputResult;
   Answer: string absolute UInit.Answer;

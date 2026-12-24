@@ -43,7 +43,7 @@ function DrawString(var Text: string; XPos, YPos: Word): Integer;
 implementation
 
 var
-  VersionChars: array[0..4] of Char absolute UPCX.G_0EBA;
+  VersionChars: array[0..4] of Char absolute UPCX.PcxVersionChars;
   U: array[0..$C6D] of Byte;
 
 {$L ufont.obj}

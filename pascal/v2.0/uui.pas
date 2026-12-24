@@ -107,17 +107,17 @@ procedure ShutdownProgram;
 procedure InitializeProgram;
 
 var
-  ResourceNames: array[0..6] of string[18] absolute UPCX.G_0804;
-  RationNames: array[0..2] of string[10] absolute UPCX.G_0D44;
-  IllnessNames: array[3..8] of string[10] absolute UPCX.G_0D66;
-  HealthNames: array[0..3] of string[10] absolute UPCX.G_0CF6;
-  PaceNames: array[0..2] of string[10] absolute UPCX.G_0D22;
-  WeatherNames: array[0..9] of string[10] absolute UPCX.G_0C88;
-  MonthNames: array[1..12] of string[10] absolute UPCX.G_06CC;
-  DaysInMonth: array[1..12] of Byte absolute UPCX.G_088A;
-  TempTable: array[0..5, 1..24] of Byte absolute UPCX.G_0B30;
-  NoteFreq: array[0..11] of Word absolute UPCX.G_0C50;
-  LocationNames: array[0..17] of string[36] absolute UPCX.G_0896;
+  ResourceNames: array[0..6] of string[18] absolute UPCX.PcxResourceNames;
+  RationNames: array[0..2] of string[10] absolute UPCX.PcxRationNames;
+  IllnessNames: array[3..8] of string[10] absolute UPCX.PcxIllnessNames;
+  HealthNames: array[0..3] of string[10] absolute UPCX.PcxHealthNames;
+  PaceNames: array[0..2] of string[10] absolute UPCX.PcxPaceNames;
+  WeatherNames: array[0..9] of string[10] absolute UPCX.PcxWeatherNames;
+  MonthNames: array[1..12] of string[10] absolute UPCX.PcxMonthNames;
+  DaysInMonth: array[1..12] of Byte absolute UPCX.PcxDaysInMonth;
+  TempTable: array[0..5, 1..24] of Byte absolute UPCX.PcxTempTable;
+  NoteFreq: array[0..11] of Word absolute UPCX.PcxNoteFreq;
+  LocationNames: array[0..17] of string[36] absolute UPCX.PcxLocationNames;
   SoundFlag: Byte absolute UInit.SoundFlag;
   JoystickSaved: Byte absolute UInit.JoystickSaved;
   EscCount: Word absolute UInit.EscCount;
@@ -127,8 +127,8 @@ var
   GameQuitFlag: Boolean absolute UInit.QuitRequested;
   OldTimerVector: Pointer absolute UInit.OldTimerVector;
   TimerVector: Pointer absolute UInit.TimerVector;
-  DrawRect: array[0..3] of Integer absolute UPCX.G_0C68;
-  BannerRect: array[0..3] of Integer absolute UPCX.G_0C80;
+  DrawRect: array[0..3] of Integer absolute UPCX.PcxDrawRect;
+  BannerRect: array[0..3] of Integer absolute UPCX.PcxBannerRect;
   TimerCounter: Pointer absolute UInit.TimerCounter;
   JoyXMin: Integer absolute UInit.JoyXMin;
   JoyXMax: Integer absolute UInit.JoyXMax;
@@ -176,7 +176,7 @@ var
   HealthTrend: Real absolute UInit.HealthTrend;
   EnterFlag: Byte absolute UInit.EnterFlag;
   HighScores: TScoreTable absolute UInit.HighScores;
-  DefaultHighScores: TScoreTable absolute UPCX.G_0750;
+  DefaultHighScores: TScoreTable absolute UPCX.PcxDefaultHighScores;
   Tombstones: array[0..1] of TTombstone;
   DrownedCount: Integer absolute UInit.DrownedCount;
   KeyOne: Char absolute UInit.KeyOne;
@@ -200,12 +200,12 @@ implementation
 uses Crt, Graph, UFont, UImage, UMem;
 
 var
-  DrawRectRec: UImage.TClipRect absolute UPCX.G_0C68;
-  BannerRectRec: UImage.TClipRect absolute UPCX.G_0C80;
-  TombstonePoly: array[0..7] of Integer absolute UPCX.G_0C70;
-  PanelDefaultOn: Byte absolute UPCX.G_0662;
-  PanelDefaultOff: Byte absolute UPCX.G_0663;
-  PressSpace: string[27] absolute UPCX.G_0664;
+  DrawRectRec: UImage.TClipRect absolute UPCX.PcxDrawRect;
+  BannerRectRec: UImage.TClipRect absolute UPCX.PcxBannerRect;
+  TombstonePoly: array[0..7] of Integer absolute UPCX.PcxTombstonePoly;
+  PanelDefaultOn: Byte absolute UPCX.PcxPanelDefaultOn;
+  PanelDefaultOff: Byte absolute UPCX.PcxPanelDefaultOff;
+  PressSpace: string[27] absolute UPCX.PcxPressSpace;
 
 procedure QuitProgram;
 begin

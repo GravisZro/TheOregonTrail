@@ -45,20 +45,20 @@ type
   end;
 
 var
-  FacingLeft: Byte absolute UPCX.G_0342;
-  FacingRight: Byte absolute UPCX.G_0343;
-  DirectionVelocity: array[-4..3] of TVelocity absolute UPCX.G_0344;
-  HunterFrames: array[-12..11] of TFrameRect absolute UPCX.G_007A;
-  AnimalInitial: array[0..16] of TFrameRect absolute UPCX.G_013A;
-  AnimalFrames: array[0..47] of TFrameRect absolute UPCX.G_01C2;
-  BulletOffsets: array[-4..3] of TPoint absolute UPCX.G_0382;
-  SpawnTable: array[0..5] of TSpawnRec absolute UPCX.G_03A2;
-  RegionChoices: array[0..4] of TRegionChoice absolute UPCX.G_0364;
-  SuppliesRect: TFrameRect absolute UPCX.G_0DC0;
-  PressSpaceText: string[27] absolute UPCX.G_0664;
+  FacingLeft: Byte absolute UPCX.PcxFacingLeft;
+  FacingRight: Byte absolute UPCX.PcxFacingRight;
+  DirectionVelocity: array[-4..3] of TVelocity absolute UPCX.PcxDirectionVelocity;
+  HunterFrames: array[-12..11] of TFrameRect absolute UPCX.PcxHunterFrames;
+  AnimalInitial: array[0..16] of TFrameRect absolute UPCX.PcxAnimalInitial;
+  AnimalFrames: array[0..47] of TFrameRect absolute UPCX.PcxAnimalFrames;
+  BulletOffsets: array[-4..3] of TPoint absolute UPCX.PcxBulletOffsets;
+  SpawnTable: array[0..5] of TSpawnRec absolute UPCX.PcxSpawnTable;
+  RegionChoices: array[0..4] of TRegionChoice absolute UPCX.PcxRegionChoices;
+  SuppliesRect: TFrameRect absolute UPCX.PcxSuppliesRect;
+  PressSpaceText: string[27] absolute UPCX.PcxPressSpace;
   { Shared data-segment variables used by this unit. }
-  LocGlobalsVar: TLocGlobals absolute UPCX.G_0680;
-  ScreenMargin: Word absolute UPCX.G_06A0;
+  LocGlobalsVar: TLocGlobals absolute UPCX.PcxLocGlobals;
+  ScreenMargin: Word absolute UPCX.PcxScreenMargin;
   Answer: string absolute UInit.Answer;
   SoundFlag: Byte absolute UInit.SoundFlag;
   QuitRequested: Byte absolute UInit.QuitRequested;

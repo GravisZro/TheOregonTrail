@@ -144,19 +144,19 @@ const
   LocationPromptText = 'What is your choice? ';
 
 var
-  BaseWord0: Integer absolute UPCX.G_0000;
-  BaseWord2: Integer absolute UPCX.G_0002;
-  BaseWord4: Integer absolute UPCX.G_0004;
-  FillPatternData: FillPatternType absolute UPCX.G_0006;
-  SceneTable: array[0..17] of TSceneEntry absolute UPCX.G_000C;
-  ShowSuppliesFlag: Byte absolute UPCX.G_0030;
-  GameTick662: Byte absolute UPCX.G_0662;
-  GameTick663: Byte absolute UPCX.G_0663;
-  LocGlobalsVar: TLocGlobals absolute UPCX.G_0680;
-  SecondMargin: Word absolute UPCX.G_069C;
-  HeaderTop: Word absolute UPCX.G_069E;
-  ScreenMargin: Word absolute UPCX.G_06A0;
-  Landmarks: array[0..17] of TLandmark absolute UPCX.G_0896;
+  BaseWord0: Integer absolute UPCX.PcxBaseWord0;
+  BaseWord2: Integer absolute UPCX.PcxBaseWord2;
+  BaseWord4: Integer absolute UPCX.PcxBaseWord4;
+  FillPatternData: FillPatternType absolute UPCX.PcxFillPatternData;
+  SceneTable: array[0..17] of TSceneEntry absolute UPCX.PcxSceneTable;
+  ShowSuppliesFlag: Byte absolute UPCX.PcxTravelSuppliesFlag;
+  GameTick662: Byte absolute UPCX.PcxPanelDefaultOn;
+  GameTick663: Byte absolute UPCX.PcxPanelDefaultOff;
+  LocGlobalsVar: TLocGlobals absolute UPCX.PcxLocGlobals;
+  SecondMargin: Word absolute UPCX.PcxSecondMargin;
+  HeaderTop: Word absolute UPCX.PcxHeaderTop;
+  ScreenMargin: Word absolute UPCX.PcxScreenMargin;
+  Landmarks: array[0..17] of TLandmark absolute UPCX.PcxLocationNames;
   SoundFlag: Byte absolute UInit.SoundFlag;
   Answer: string absolute UInit.Answer;
   QuitRequested: Byte absolute UInit.QuitRequested;
@@ -213,6 +213,6 @@ var
   KeyChar: Char absolute UInit.KeyOne;
   KeyScan: Char absolute UInit.KeyTwo;
   GraphicsColourFlag: Byte absolute UInit.GraphicsColourFlag;
-  LocationPrompt: string absolute UPCX.G_0684;
-  PressSpacePrompt: string absolute UPCX.G_0664;
+  LocationPrompt: string absolute UPCX.PcxChoicePrompt;
+  PressSpacePrompt: string absolute UPCX.PcxPressSpace;
   CurrentArchiveName: string absolute UInit.ArchiveFileName;

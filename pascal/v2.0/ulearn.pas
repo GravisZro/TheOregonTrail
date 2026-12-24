@@ -39,7 +39,7 @@ const
 
 var
   QuitRequested: Byte absolute UInit.QuitRequested;
-  ScreenMargin: Word absolute UPCX.G_06A0;
+  ScreenMargin: Word absolute UPCX.PcxScreenMargin;
   BaseY: Word absolute UInit.TextTop;
 
 { 0x0C6B0:0x051B }

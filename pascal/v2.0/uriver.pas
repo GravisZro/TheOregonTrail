@@ -83,11 +83,11 @@ const
   InfoOption = '. get more information';
   ChoicePrefix = '1-';
 var
-  AnimRects: array[0..3] of TClipRect absolute UPCX.G_005A;
-  RiverInfo: array[0..3] of TRiverInfo absolute UPCX.G_0032;
+  AnimRects: array[0..3] of TClipRect absolute UPCX.PcxRiverAnimRects;
+  RiverInfo: array[0..3] of TRiverInfo absolute UPCX.PcxRiverInfo;
   { Shared data-segment variables used by this unit. }
-  ScreenMargin: Word absolute UPCX.G_06A0;
-  HeaderTop: Word absolute UPCX.G_069E;
+  ScreenMargin: Word absolute UPCX.PcxScreenMargin;
+  HeaderTop: Word absolute UPCX.PcxHeaderTop;
   QuitRequested: Byte absolute UInit.QuitRequested;
   Answer: string absolute UInit.Answer;
   MenuChoice: Word absolute UInit.MenuChoice;
@@ -102,7 +102,7 @@ var
   GraphicsColourFlag: Byte absolute UInit.GraphicsColourFlag;
   TravelProgressFlag: Word absolute UInit.MilesSinceLandmark;
   TravelEventFlag: Byte absolute UInit.AtLandmarkFlag;
-  LocationPrompt: string absolute UPCX.G_0684;
+  LocationPrompt: string absolute UPCX.PcxChoicePrompt;
 
 procedure RiverCrossing;
 var

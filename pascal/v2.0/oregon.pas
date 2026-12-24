@@ -29,8 +29,8 @@ const
 
 var
   { Shared data-segment state used by this module. }
-  LocationPrompt: string absolute UPCX.G_0684;
-  ScreenMargin: Word absolute UPCX.G_06A0;
+  LocationPrompt: string absolute UPCX.PcxChoicePrompt;
+  ScreenMargin: Word absolute UPCX.PcxScreenMargin;
   SoundEnabled: Boolean absolute UInit.SoundFlag;
   EscapeCount: Word absolute UInit.EscCount;
   Answer: string absolute UInit.Answer;

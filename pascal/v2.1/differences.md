@@ -330,7 +330,7 @@ table, month/weather names, scene rectangles, …); v2.1 also changed its layout
 so those offsets must be derived before the unit can be regenerated.
 
 Deriving them: the typed-constant tables are referenced by name in the units
-(`G_0896` landmarks, `G_06A0`, `G_069E`, …), and their v2.1 positions can be
+(`UUI.LocationNames` landmarks, `UUI.LocGlobalsVar.ScreenMargin`, `UUI.LocGlobalsVar.HeaderTop`, …), and their v2.1 positions can be
 found by searching the v2.1 image for the table contents (the landmark records
 and name tables are distinctive byte sequences).  That is the next concrete
 task; after it the generator will emit both the declarations and the matching
