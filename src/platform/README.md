@@ -35,7 +35,7 @@ API from `lib/render.h`:
 
 | File | Purpose |
 |---|---|
-| `opengl.cpp` | GLFW window and OpenGL textured-quad presentation |
+| `opengl.cpp` | GLFW window, aspect-preserving resize and OpenGL textured-quad presentation |
 | `sdl2.cpp` | SDL2 window, texture and presentation |
 | `gdi.cpp` | Win32 window, aspect-preserving resize, `WM_SIZE` redraw, `WM_KEYDOWN`/`WM_CHAR` input, GDI `StretchDIBits` and WinMM joystick |
 | `x11.cpp` | native X11 window and `XPutImage` presentation |

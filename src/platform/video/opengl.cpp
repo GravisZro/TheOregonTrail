@@ -128,6 +128,8 @@ bool init(const Palette* p, const BitmapFont* f)
     glfwTerminate();
     return false;
   }
+  // Keep the window at the game's display aspect while it is resized.
+  glfwSetWindowAspectRatio(win, SCR_W, SCR_H);
   glfwMakeContextCurrent(win);
   glfwSwapInterval(1);
   glfwSetWindowCloseCallback(win, [](GLFWwindow*) { quit = true; });
@@ -679,7 +681,14 @@ bool init(const Palette* p, const BitmapFont* f)
   {
     int fw = 0, fh = 0;
     glfwGetFramebufferSize(win, &fw, &fh);
-    glViewport(0, 0, fw, fh);
+    // Letterbox if the window manager ignores the aspect-ratio hint (for
+    // example when the window is maximized), so the game keeps its ratio.
+    int vw = fw, vh = fh;
+    if ((long long)fw * SCR_H > (long long)fh * SCR_W)
+      vw = (int)((long long)fh * SCR_W / SCR_H);
+    else
+      vh = (int)((long long)fw * SCR_H / SCR_W);
+    glViewport((fw - vw) / 2, (fh - vh) / 2, vw, vh);
     glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
     glEnable(GL_TEXTURE_2D);
