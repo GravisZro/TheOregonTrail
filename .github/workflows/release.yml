@@ -262,8 +262,17 @@ jobs:
           fi
       - uses: vmactions/netbsd-vm@v1
         with:
+          release: 11.1
           usesh: true
           prepare: |
+            set -e
+            REL="$(uname -r)"
+            REL="${REL%%_*}"
+            SETS="https://cdn.NetBSD.org/pub/NetBSD/NetBSD-${REL}/amd64/binary/sets"
+            for set in xbase xcomp; do
+              ftp -o "/tmp/${set}.tar.xz" "${SETS}/${set}.tar.xz"
+              tar -xf "/tmp/${set}.tar.xz" -C /
+            done
             if command -v pkgin >/dev/null 2>&1; then
               pkgin -y install cmake git SDL2 pkg-config
             else
