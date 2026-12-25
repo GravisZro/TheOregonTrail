@@ -1,5 +1,5 @@
 type
-  {$I tlocglob.inc}
+  {$I tpostext.inc}
 
 const
   TopTenTitle = 'The Oregon Top Ten';
@@ -28,7 +28,7 @@ const
     ' Oregon\as a carpenter, and triple\points for arriving as a farmer.';
 
 var
-  LocGlobalsVar: TLocGlobals absolute UPCX.PcxLocGlobals;
+  LocGlobalsVar: TPositionedText absolute UPCX.PcxLocGlobals;
   QuitRequested: Byte absolute UInit.QuitRequested;
   Answer: string absolute UInit.Answer;
   CursorX: Word absolute UInit.CursorX;

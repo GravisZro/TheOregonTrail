@@ -27,7 +27,7 @@ const
 
 var
   QuitRequested: Byte absolute UInit.QuitRequested;
-  LocGlobalsVar: UUI.TLocGlobals absolute UUI.LocGlobals;
+  LocGlobalsVar: UUI.TPositionedText absolute UUI.LocGlobals;
   BaseY: Word absolute UInit.TextTop;
 
 { 0x0C6B0:0x051B }

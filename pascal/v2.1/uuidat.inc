@@ -12,7 +12,7 @@ const
   );
 
 var
-  LocGlobalsVar: TLocGlobals absolute LocGlobals;
+  LocGlobalsVar: TPositionedText absolute LocGlobals;
 
 const
   BasePrices: array[0..6] of Real = (

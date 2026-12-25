@@ -10,7 +10,7 @@ type
     MapY: Word;
   end;
 
-  {$I tlocglob.inc}
+  {$I tpostext.inc}
 
   TSupplyRecord = TResourceRecord;
 
@@ -144,7 +144,7 @@ var
   ShowSuppliesFlag: Byte absolute UPCX.PcxTravelSuppliesFlag;
   GameTick662: Byte absolute UPCX.PcxPanelDefaultOn;
   GameTick663: Byte absolute UPCX.PcxPanelDefaultOff;
-  LocGlobalsVar: TLocGlobals absolute UPCX.PcxLocGlobals;
+  LocGlobalsVar: TPositionedText absolute UPCX.PcxLocGlobals;
   SecondMargin: Word absolute UPCX.PcxSecondMargin;
   HeaderTop: Word absolute UPCX.PcxHeaderTop;
   ScreenMargin: Word absolute UPCX.PcxScreenMargin;

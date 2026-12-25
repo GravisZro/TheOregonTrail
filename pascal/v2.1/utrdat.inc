@@ -145,7 +145,7 @@ var
   Landmarks: array[0..17] of TLandmark absolute UUI.LocationNames;
   { Local alias to UUI's existing DS:0x680..0x6A1 LocGlobals storage;
     TP5 cannot take an absolute alias to a record field directly. }
-  LocGlobalsVar: UUI.TLocGlobals absolute UUI.LocGlobals;
+  LocGlobalsVar: UUI.TPositionedText absolute UUI.LocGlobals;
   PressSpacePrompt: string[27] absolute UUI.PressSpace;
   SoundFlag: Byte absolute UInit.SoundFlag;
   Answer: string absolute UInit.Answer;

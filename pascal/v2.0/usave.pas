@@ -23,12 +23,12 @@ const
   GameSaved = 'Your game has been saved.';
 
 type
-  {$I tlocglob.inc}
+  {$I tpostext.inc}
 
 var
   QuitRequested: Byte absolute UInit.QuitRequested;
   Answer: string absolute UInit.Answer;
-  LocGlobalsVar: TLocGlobals absolute UPCX.PcxLocGlobals;
+  LocGlobalsVar: TPositionedText absolute UPCX.PcxLocGlobals;
   CurrentSaveRecord: TSaveRecord absolute UInit.Occupation;
 
 { 0x0CDB0:0x00DF }

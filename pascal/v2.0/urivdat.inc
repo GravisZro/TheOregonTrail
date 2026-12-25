@@ -1,5 +1,5 @@
 type
-  {$I tlocglob.inc}
+  {$I tpostext.inc}
 
 type
   TClipRect = UImage.TClipRect;
@@ -72,7 +72,7 @@ const
   InfoOption = '. get more information';
   ChoicePrefix = '1-';
 var
-  LocGlobalsVar: TLocGlobals absolute UPCX.PcxLocGlobals;
+  LocGlobalsVar: TPositionedText absolute UPCX.PcxLocGlobals;
   AnimRects: array[0..3] of TClipRect absolute UPCX.PcxRiverAnimRects;
   RiverInfo: array[0..3] of TRiverInfo absolute UPCX.PcxRiverInfo;
   { Shared data-segment variables used by this unit. }

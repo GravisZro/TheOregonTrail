@@ -1,5 +1,5 @@
 type
-  {$I tlocglob.inc}
+  {$I tpostext.inc}
 
 const
   IntroText = 'Try taking a journey by\covered wagon across 2000\miles of plains, rivers, and\mounta' +
@@ -30,7 +30,7 @@ const
 
 var
   QuitRequested: Byte absolute UInit.QuitRequested;
-  LocGlobalsVar: TLocGlobals absolute UPCX.PcxLocGlobals;
+  LocGlobalsVar: TPositionedText absolute UPCX.PcxLocGlobals;
   BaseY: Word absolute UInit.TextTop;
 
 { 0x0C6B0:0x051B }

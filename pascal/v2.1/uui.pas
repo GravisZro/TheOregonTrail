@@ -47,7 +47,7 @@ end;
     XMin, XMax, YMin, YMax: Word;
     Flag: Byte;
   end;
-  {$I tlocglob.inc}
+  {$I tpostext.inc}
   TLandmarkRec = packed record
     Name: string[27];
     Field0: Byte;

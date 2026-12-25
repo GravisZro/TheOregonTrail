@@ -36,7 +36,7 @@ type
 
 var
   QuitRequested: Byte absolute UInit.QuitRequested;
-  LocGlobalsVar: UUI.TLocGlobals absolute UUI.LocGlobals;
+  LocGlobalsVar: UUI.TPositionedText absolute UUI.LocGlobals;
   Answer: string absolute UInit.Answer;
   GameName: string absolute UInit.SaveName;
   { The image writes the save record from DS:0x17FC (one byte into the

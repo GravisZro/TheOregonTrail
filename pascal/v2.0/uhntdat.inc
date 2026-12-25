@@ -19,7 +19,7 @@ type
 
   TFrameRect = UImage.TClipRect;
 
-  {$I tlocglob.inc}
+  {$I tpostext.inc}
 
   TPoint = record
     X, Y: Integer;
@@ -49,7 +49,7 @@ var
   SuppliesRect: TFrameRect absolute UPCX.PcxSuppliesRect;
   PressSpaceText: string[27] absolute UPCX.PcxPressSpace;
   { Shared data-segment variables used by this unit. }
-  LocGlobalsVar: TLocGlobals absolute UPCX.PcxLocGlobals;
+  LocGlobalsVar: TPositionedText absolute UPCX.PcxLocGlobals;
   ScreenMargin: Word absolute UPCX.PcxScreenMargin;
   Answer: string absolute UInit.Answer;
   SoundFlag: Byte absolute UInit.SoundFlag;

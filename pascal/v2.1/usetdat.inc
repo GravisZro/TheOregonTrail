@@ -1,7 +1,7 @@
 type
   TClipRect = UImage.TClipRect;
 
-  {$I tlocglob.inc}
+  {$I tpostext.inc}
   TName18 = string[18];
   TSaveState = array[0..143] of Byte;
 
@@ -111,7 +111,7 @@ const
 
 
 var
-  LocGlobalsVar: UUI.TLocGlobals absolute UUI.LocGlobals;
+  LocGlobalsVar: UUI.TPositionedText absolute UUI.LocGlobals;
   ImageRects: array[0..5] of TClipRect absolute UImage.ImageRects;
   { Shared data-segment state. }
   FamilyNames: array[0..4] of string[10] absolute UInit.PartyNames;

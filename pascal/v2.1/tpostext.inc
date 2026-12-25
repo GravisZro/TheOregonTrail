@@ -1,4 +1,4 @@
-  TLocGlobals = packed record
+  TPositionedText = packed record
     X: Word;
     Y: Word;
     Prompt: string[21];

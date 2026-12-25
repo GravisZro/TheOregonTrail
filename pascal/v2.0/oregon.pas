@@ -29,11 +29,11 @@ const
     'pressing Control-S.';
 
 type
-  {$I tlocglob.inc}
+  {$I tpostext.inc}
 
 var
   { Shared data-segment state used by this module. }
-  LocGlobalsVar: TLocGlobals absolute UPCX.PcxLocGlobals;
+  LocGlobalsVar: TPositionedText absolute UPCX.PcxLocGlobals;
   SoundEnabled: Boolean absolute UInit.SoundFlag;
   EscapeCount: Word absolute UInit.EscCount;
   Answer: string absolute UInit.Answer;

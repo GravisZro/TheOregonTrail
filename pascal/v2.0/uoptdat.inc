@@ -1,5 +1,5 @@
 type
-  {$I tlocglob.inc}
+  {$I tpostext.inc}
 
 type
   TTombRecord = array[0..$36] of Byte;
@@ -73,7 +73,7 @@ const
   OriginalTopTenTitle = 'Original Top Ten list';
 
 var
-  LocGlobalsVar: TLocGlobals absolute UPCX.PcxLocGlobals;
+  LocGlobalsVar: TPositionedText absolute UPCX.PcxLocGlobals;
   QuitRequested: Byte absolute UInit.QuitRequested;
   Answer: string absolute UInit.Answer;
   JoystickEnabled: Boolean absolute UInit.JoystickSaved;

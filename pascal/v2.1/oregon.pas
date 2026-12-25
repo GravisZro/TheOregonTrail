@@ -30,7 +30,7 @@ const
 
 var
   { Shared data-segment state used by this module. }
-  LocGlobalsVar: UUI.TLocGlobals absolute UUI.LocGlobals;
+  LocGlobalsVar: UUI.TPositionedText absolute UUI.LocGlobals;
   SoundEnabled: Boolean absolute UInit.SoundFlag;
   EscapeCount: Word absolute UInit.EscCount;
   Answer: string absolute UInit.Answer;
