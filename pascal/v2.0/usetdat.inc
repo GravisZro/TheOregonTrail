@@ -1,15 +1,7 @@
 type
   TClipRect = UImage.TClipRect;
 
-  TLocGlobals = packed record
-    X: Word;
-    Y: Word;
-    Prompt: string[21];
-    Pad: Word;
-    SecondMargin: Word;
-    HeaderTop: Word;
-    ScreenMargin: Word;
-  end;
+  {$I tlocglob.inc}
   TName18 = string[18];
 
 const

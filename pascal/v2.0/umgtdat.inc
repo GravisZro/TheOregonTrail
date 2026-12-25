@@ -1,13 +1,5 @@
 type
-  TLocGlobals = packed record
-    X: Word;
-    Y: Word;
-    Prompt: string[21];
-    Pad: Word;
-    SecondMargin: Word;
-    HeaderTop: Word;
-    ScreenMargin: Word;
-  end;
+  {$I tlocglob.inc}
 
 const
   TopTenTitle = 'The Oregon Top Ten';

@@ -1,13 +1,5 @@
 type
-  TLocGlobals = packed record
-    X: Word;
-    Y: Word;
-    Prompt: string[21];
-    Pad: Word;
-    SecondMargin: Word;
-    HeaderTop: Word;
-    ScreenMargin: Word;
-  end;
+  {$I tlocglob.inc}
 
 type
   TTombRecord = array[0..$36] of Byte;

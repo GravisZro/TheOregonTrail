@@ -43,11 +43,7 @@ var
   ImageHandle: Word absolute UInit.ImageHandle;
 
 type
-  TPCXHeader = record
-    Reserved: array[0..3] of Byte;
-    XMin, YMin, XMax, YMax: Word;
-    Rest: array[0..115] of Byte;
-  end;
+  {$I tpcxhdr.inc}
 
 var
   { GraphicsColorFlag (DS:0x179A) is shared with UUI and declared there. }

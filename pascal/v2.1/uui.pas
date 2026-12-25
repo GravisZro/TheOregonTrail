@@ -31,11 +31,7 @@ type
     PadB: array[0..43] of Byte;
   end;
   TSaveArray = array[0..39] of TSaveRecord;
-  TTombstone = record
-    F0, F1, F2: Byte;
-    Name: string[10];
-    Epitaph: string[40];
-  end;
+  {$I ttomb.inc}
   TResourceRecord = array[0..6] of Real;
   TScoreRecord = record
     Name: string[15];
@@ -51,15 +47,7 @@ end;
     XMin, XMax, YMin, YMax: Word;
     Flag: Byte;
   end;
-  TLocGlobals = packed record
-    X: Word;
-    Y: Word;
-    Prompt: string[21];
-    Pad: Word;
-    SecondMargin: Word;
-    HeaderTop: Word;
-    ScreenMargin: Word;
-  end;
+  {$I tlocglob.inc}
   TLandmarkRec = packed record
     Name: string[27];
     Field0: Byte;
@@ -146,11 +134,7 @@ implementation
 uses Crt, Graph, UFont, UImage, UMem, ULicense;
 
 type
-  TPCXHeader = record
-    Reserved: array[0..3] of Byte;
-    XMin, YMin, XMax, YMax: Word;
-    Rest: array[0..115] of Byte;
-  end;
+  {$I tpcxhdr.inc}
 
   { Overlay of the licence data written by ULICENSE at DS:0x1A10.
     Version1/Version2 live at 0x1BA8/0x1BAA and the three licence text

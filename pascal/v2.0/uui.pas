@@ -31,11 +31,7 @@ type
     PadB: array[0..43] of Byte;
   end;
   TSaveArray = array[0..39] of TSaveRecord;
-  TTombstone = record
-    F0, F1, F2: Byte;
-    Name: string[10];
-    Epitaph: string[40];
-  end;
+  {$I ttomb.inc}
   TResourceRecord = array[0..6] of Real;
   TScoreRecord = record
     Name: string[15];

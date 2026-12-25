@@ -23,15 +23,7 @@ const
   GameSaved = 'Your game has been saved.';
 
 type
-  TLocGlobals = packed record
-    X: Word;
-    Y: Word;
-    Prompt: string[21];
-    Pad: Word;
-    SecondMargin: Word;
-    HeaderTop: Word;
-    ScreenMargin: Word;
-  end;
+  {$I tlocglob.inc}
 
 var
   QuitRequested: Byte absolute UInit.QuitRequested;
