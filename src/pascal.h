@@ -223,12 +223,13 @@ template <std::size_t N, std::size_t M>
 inline string operator+(const String<N>& a, const String<M>& b)
 {
   string r;
-  std::size_t n = a.data_[0];
-  std::size_t m = b.data_[0];
-  if (n > 255)
-    n = 255;
-  if (n + m > 255)
-    m = 255 - n;
+  // Clamp each length to its string capacity first.  Besides handling a
+  // corrupt length byte, this lets the compiler prove that the memcpy sizes
+  // stay inside the source objects (avoiding -Wstringop-overread).
+  std::size_t n = std::min<std::size_t>(a.data_[0], N);
+  std::size_t m = std::min<std::size_t>(b.data_[0], M);
+  n = std::min<std::size_t>(n, 255);
+  m = std::min<std::size_t>(m, 255 - n);
   r.data_[0] = static_cast<uint8_t>(n + m);
   std::memcpy(r.data_ + 1, a.data_ + 1, n);
   std::memcpy(r.data_ + 1 + n, b.data_ + 1, m);
