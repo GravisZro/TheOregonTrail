@@ -1,6 +1,7 @@
 // Native Windows entry point: GDI presentation, WinMM audio, user32 input.
 
 #define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
 #include <windows.h>
 #undef pascal
 
