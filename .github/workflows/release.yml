@@ -270,15 +270,16 @@ jobs:
           usesh: true
           prepare: |
             if command -v pkgin >/dev/null 2>&1; then
-              pkgin -y install cmake git
+              pkgin -y install cmake git libX11 xorgproto
             else
-              pkg_add cmake git
+              pkg_add cmake git libX11 xorgproto
             fi
           run: |
             set -e
             VERSION="$(cat version.txt)"
             cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
-              -DOT_ENABLE_UPX=OFF -DOT_ENABLE_LTO=OFF
+              -DOT_ENABLE_UPX=OFF -DOT_ENABLE_LTO=OFF \
+              -DCMAKE_PREFIX_PATH=/usr/pkg
             cmake --build build --target oregontrail_netbsd -j"$(sysctl -n hw.ncpu)"
             mkdir -p dist
             cp build/oregontrail_netbsd dist/oregontrail
