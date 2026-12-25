@@ -102,7 +102,7 @@ var
   SuggestedNames: array[0..9] of string[5] absolute UPCX.PcxSuggestedNames;
   StoreX: Word absolute UPCX.PcxStoreX;
   ImageRects: array[0..5] of TClipRect absolute UPCX.PcxImageRects;
-  LocGlobalsVar: TPositionedText absolute UPCX.PcxLocGlobals;
+  PositionedText: TPositionedText absolute UPCX.PcxLocGlobals;
   EmptySaveRecord: TSaveRecord absolute UPCX.PcxEmptySaveRecord;
   CurrentSaveRecord: TSaveRecord absolute UInit.Occupation;
   { Shared data-segment state. }

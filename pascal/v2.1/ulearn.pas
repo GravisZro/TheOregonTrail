@@ -17,45 +17,45 @@ procedure LearnAboutTrail;
 var
   Spare1, Spare2: Word;
 begin
-  UUI.PascalText(LocGlobalsVar.ScreenMargin, BaseY + 18, IntroText);
+  UUI.PascalText(PositionedText.ScreenMargin, BaseY + 18, IntroText);
   UUI.WaitSpace;
   UUI.HideCursor;
   if QuitRequested <> 0 then
     Exit;
 
-  UUI.PascalText(LocGlobalsVar.ScreenMargin, BaseY + 28, RiversText);
+  UUI.PascalText(PositionedText.ScreenMargin, BaseY + 28, RiversText);
   UUI.WaitSpace;
   UUI.HideCursor;
   if QuitRequested <> 0 then
     Exit;
 
-  UUI.PascalText(LocGlobalsVar.ScreenMargin, BaseY + 28, SuppliesText);
+  UUI.PascalText(PositionedText.ScreenMargin, BaseY + 28, SuppliesText);
   UUI.WaitSpace;
   UUI.HideCursor;
   if QuitRequested <> 0 then
     Exit;
 
-  UUI.PascalText(LocGlobalsVar.ScreenMargin, BaseY + 28, DallesText);
+  UUI.PascalText(PositionedText.ScreenMargin, BaseY + 28, DallesText);
   UUI.WaitSpace;
   UUI.HideCursor;
   if QuitRequested <> 0 then
     Exit;
 
-  UUI.PascalText(LocGlobalsVar.ScreenMargin, BaseY + 18, SurvivalText);
+  UUI.PascalText(PositionedText.ScreenMargin, BaseY + 18, SurvivalText);
   UUI.WaitSpace;
   UUI.HideCursor;
   if QuitRequested <> 0 then
     Exit;
 
   UUI.CenteredText(ControlSKey, UUI.ScreenCenterX, BaseY + 30);
-  UUI.PascalText(LocGlobalsVar.ScreenMargin, BaseY + 48, ControlSText);
+  UUI.PascalText(PositionedText.ScreenMargin, BaseY + 48, ControlSText);
   UUI.WaitSpace;
   UUI.HideCursor;
   if QuitRequested <> 0 then
     Exit;
 
   UUI.CenteredText(EscKey, UUI.ScreenCenterX, BaseY + 30);
-  UUI.PascalText(LocGlobalsVar.ScreenMargin, BaseY + 48, EscText);
+  UUI.PascalText(PositionedText.ScreenMargin, BaseY + 48, EscText);
   UUI.WaitSpace;
   UUI.HideCursor;
   if QuitRequested <> 0 then

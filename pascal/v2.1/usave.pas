@@ -36,7 +36,7 @@ type
 
 var
   QuitRequested: Byte absolute UInit.QuitRequested;
-  LocGlobalsVar: UUI.TPositionedText absolute UUI.LocGlobals;
+  PositionedText: UUI.TPositionedText absolute UUI.LocGlobals;
   Answer: string absolute UInit.Answer;
   GameName: string absolute UInit.SaveName;
   { The image writes the save record from DS:0x17FC (one byte into the
@@ -58,7 +58,7 @@ begin
   QuitRequested := 0;
   ClearDevice;
   UUI.CenteredText(LeavingTitle, UUI.ScreenCenterX, 0);
-  UUI.InitScreen(20, LocGlobalsVar.HeaderTop);
+  UUI.InitScreen(20, PositionedText.HeaderTop);
   UUI.PascalText(14, 92, SaveQuestion);
   UUI.ReadLine(Answer);
   if QuitRequested <> 0 then
@@ -69,7 +69,7 @@ begin
   if UMem.DiskFree(0) < $400 then
   begin
     UUI.HideCursor;
-    UUI.PascalText(LocGlobalsVar.ScreenMargin - 4, 67, NoSpaceWarning);
+    UUI.PascalText(PositionedText.ScreenMargin - 4, 67, NoSpaceWarning);
     UUI.WaitSpace;
     Exit;
   end;

@@ -111,7 +111,7 @@ const
 
 
 var
-  LocGlobalsVar: UUI.TPositionedText absolute UUI.LocGlobals;
+  PositionedText: UUI.TPositionedText absolute UUI.LocGlobals;
   ImageRects: array[0..5] of TClipRect absolute UImage.ImageRects;
   { Shared data-segment state. }
   FamilyNames: array[0..4] of string[10] absolute UInit.PartyNames;

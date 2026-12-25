@@ -81,7 +81,7 @@ type
 
 var
   DefaultHighScores: TScoreTable absolute UUI.DefaultHighScores;
-  LocGlobalsVar: UUI.TPositionedText absolute UUI.LocGlobals;
+  PositionedText: UUI.TPositionedText absolute UUI.LocGlobals;
   QuitRequested: Byte absolute UInit.QuitRequested;
   Answer: string absolute UInit.Answer;
   JoystickEnabled: Boolean absolute UInit.JoystickEnabled;

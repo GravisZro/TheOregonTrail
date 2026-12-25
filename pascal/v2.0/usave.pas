@@ -28,7 +28,7 @@ type
 var
   QuitRequested: Byte absolute UInit.QuitRequested;
   Answer: string absolute UInit.Answer;
-  LocGlobalsVar: TPositionedText absolute UPCX.PcxLocGlobals;
+  PositionedText: TPositionedText absolute UPCX.PcxLocGlobals;
   CurrentSaveRecord: TSaveRecord absolute UInit.Occupation;
 
 { 0x0CDB0:0x00DF }
@@ -42,7 +42,7 @@ begin
   QuitRequested := 0;
   ClearDevice;
   UUI.CenteredText(LeavingTitle, UUI.ScreenCenterX, 0);
-  UUI.InitScreen(20, LocGlobalsVar.HeaderTop);
+  UUI.InitScreen(20, PositionedText.HeaderTop);
   UUI.PascalText(14, 96, SaveQuestion);
   GotoXY(34, 13);
   UUI.ReadLine(Answer);
@@ -66,7 +66,7 @@ begin
   if Slot = -1 then
   begin
     UUI.HideCursor;
-    UUI.PascalText(LocGlobalsVar.ScreenMargin - 4, 67, NoSpaceWarning);
+    UUI.PascalText(PositionedText.ScreenMargin - 4, 67, NoSpaceWarning);
     GotoXY(11, 15);
     UUI.ReadLine(Answer);
     if QuitRequested <> 0 then
@@ -89,7 +89,7 @@ begin
     Exit;
 
   ClearDevice;
-  UUI.InitScreen(20, LocGlobalsVar.HeaderTop);
+  UUI.InitScreen(20, PositionedText.HeaderTop);
   UUI.CenteredText(GameSaved, UUI.ScreenCenterX, 90);
   UUI.WaitSpace;
 end;

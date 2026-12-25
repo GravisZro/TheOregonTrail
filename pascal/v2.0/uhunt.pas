@@ -706,7 +706,7 @@ begin
   UImage.DrawImage(SuppliesImage, SuppliesRect, 20, 180 - SuppliesRect.H);
   UImage.FreeImage(SuppliesImage);
   MessageText := UUI.WrapText(240, MessageText);
-  UUI.PascalText(LocGlobalsVar.ScreenMargin, 50, MessageText);
+  UUI.PascalText(PositionedText.ScreenMargin, 50, MessageText);
   FoodTotal := FoodTotal + Meat;
   GotoXY(1, 25);
   UUI.PascalTextXY(55, 192, PressSpaceText);

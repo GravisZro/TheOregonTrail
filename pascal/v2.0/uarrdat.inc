@@ -144,7 +144,7 @@ var
   ItemSuffix: array[0..6] of string[2] absolute UPCX.PcxItemSuffix;
   BasePrices: array[0..6] of Real absolute UPCX.PcxBasePrices;
   EmptyScore: TScoreRecord absolute UPCX.PcxEmptyScore;
-  LocGlobalsVar: TPositionedText absolute UPCX.PcxLocGlobals;
+  PositionedText: TPositionedText absolute UPCX.PcxLocGlobals;
   GraphicsColorFlag: Byte absolute UInit.GraphicsColorFlag;
   ShowSuppliesFlag: Byte absolute UPCX.PcxArrivalSuppliesFlag;
   LocationPrompt: string absolute UPCX.PcxChoicePrompt;

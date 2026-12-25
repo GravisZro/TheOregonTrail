@@ -30,7 +30,7 @@ const
 
 var
   QuitRequested: Byte absolute UInit.QuitRequested;
-  LocGlobalsVar: TPositionedText absolute UPCX.PcxLocGlobals;
+  PositionedText: TPositionedText absolute UPCX.PcxLocGlobals;
   BaseY: Word absolute UInit.TextTop;
 
 { 0x0C6B0:0x051B }

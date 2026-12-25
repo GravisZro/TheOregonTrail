@@ -86,7 +86,7 @@ const
   );
 
 var
-  LocGlobalsVar: UUI.TPositionedText absolute UUI.LocGlobals;
+  PositionedText: UUI.TPositionedText absolute UUI.LocGlobals;
   { Shared data-segment variables used by this unit. }
   QuitRequested: Byte absolute UInit.QuitRequested;
   Answer: string absolute UInit.Answer;

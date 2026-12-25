@@ -190,7 +190,7 @@ const
 
 
 var
-  LocGlobalsVar: UUI.TPositionedText absolute UUI.LocGlobals;
+  PositionedText: UUI.TPositionedText absolute UUI.LocGlobals;
   TradeRect1: TClipRect absolute UImage.TradeRect1;
   TradeRect2: TClipRect absolute UImage.TradeRect2;
   TradeRect3: TClipRect absolute UImage.TradeRect3;

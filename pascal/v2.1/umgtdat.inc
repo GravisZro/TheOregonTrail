@@ -25,7 +25,7 @@ const
     ' Oregon\as a carpenter, and triple\points for arriving as a farmer.';
 
 var
-  LocGlobalsVar: UUI.TPositionedText absolute UUI.LocGlobals;
+  PositionedText: UUI.TPositionedText absolute UUI.LocGlobals;
   QuitRequested: Byte absolute UInit.QuitRequested;
   Answer: string absolute UInit.Answer;
   CursorX: Word absolute UInit.CursorX;

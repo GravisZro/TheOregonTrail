@@ -180,7 +180,7 @@ const
 
 var
   { Shared data-segment variables used by this unit. }
-  LocGlobalsVar: UUI.TPositionedText absolute UUI.LocGlobals;
+  PositionedText: UUI.TPositionedText absolute UUI.LocGlobals;
   SuppliesRect: UImage.TFrameRect absolute UImage.SuppliesRect;
   PressSpaceText: string[27] absolute UUI.PressSpace;
   Answer: string absolute UInit.Answer;

@@ -73,7 +73,7 @@ const
   OriginalTopTenTitle = 'Original Top Ten list';
 
 var
-  LocGlobalsVar: TPositionedText absolute UPCX.PcxLocGlobals;
+  PositionedText: TPositionedText absolute UPCX.PcxLocGlobals;
   QuitRequested: Byte absolute UInit.QuitRequested;
   Answer: string absolute UInit.Answer;
   JoystickEnabled: Boolean absolute UInit.JoystickSaved;

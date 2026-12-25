@@ -165,7 +165,7 @@ var
     NextStr: string[10];
   begin
     ClearDevice;
-    UUI.InitScreen(LocGlobalsVar.SecondMargin, LocGlobalsVar.HeaderTop);
+    UUI.InitScreen(PositionedText.SecondMargin, PositionedText.HeaderTop);
     Str(MilesSinceLandmark, DistStr);
     if MilesSinceLandmark = 1 then
       DistStr := JustText
@@ -1018,7 +1018,7 @@ var
           UUI.PascalText(CursorX, CursorY,
             TrailDividesText + Landmarks[Landmarks[CurrentLandmark].NextLandmark[1]].Name +
             HeadForText + Landmarks[Landmarks[CurrentLandmark].NextLandmark[2]].Name +
-            SeeMapText + LocGlobalsVar.Prompt);
+            SeeMapText + PositionedText.Prompt);
           GotoXY(25, 17);
           UUI.ReadChoice(1, 1, Choices123, Answer);
           UUI.RestorePalette;
@@ -1045,11 +1045,11 @@ var
       Paid: Boolean;
     begin
       ClearDevice;
-      UUI.InitScreen(20, LocGlobalsVar.HeaderTop);
+      UUI.InitScreen(20, PositionedText.HeaderTop);
       Paid := False;
       repeat
         UUI.HideCursor;
-        UUI.PascalText(LocGlobalsVar.ScreenMargin - 10, 55, DallesText + LocGlobalsVar.Prompt);
+        UUI.PascalText(PositionedText.ScreenMargin - 10, 55, DallesText + PositionedText.Prompt);
         GotoXY(25, 18);
         UUI.ReadChoice(1, 1, Choices12, Answer);
         if QuitRequested <> 0 then
@@ -1061,7 +1061,7 @@ var
           DallesRoute := 0;
           Toll := Trunc(Oxen + 0.5) * 0.5 + 5.0;
           UUI.HideCursor;
-          UUI.PascalText(LocGlobalsVar.ScreenMargin - 10, 78,
+          UUI.PascalText(PositionedText.ScreenMargin - 10, 78,
             BarlowPayPrefix + UUI.FormatMoney(Toll, False) + BarlowPaySuffix);
           GotoXY(10, 13);
           UUI.ReadLine(Answer);
@@ -1321,7 +1321,7 @@ var
   procedure MustTradePrompt;
   begin
     UUI.ClearRegion(0, 73, UUI.ScreenWidth - 1, UUI.ScreenHeight - 1);
-    UUI.PascalText(LocGlobalsVar.ScreenMargin, 105,
+    UUI.PascalText(PositionedText.ScreenMargin, 105,
       MustTradePrefix + MissingPart + MustTradeSuffix);
     UUI.WaitSpace;
   end;
@@ -1370,7 +1370,7 @@ var
         end
         else
           UUI.PascalText(CursorX, CursorY, HuntForFoodText);
-        UUI.PascalText(2, 192, LocGlobalsVar.Prompt);
+        UUI.PascalText(2, 192, PositionedText.Prompt);
         GotoXY(22, 25);
         UUI.ReadChoice(1, 1, Allowed, Answer);
         if QuitRequested <> 0 then

@@ -72,7 +72,7 @@ const
   InfoOption = '. get more information';
   ChoicePrefix = '1-';
 var
-  LocGlobalsVar: TPositionedText absolute UPCX.PcxLocGlobals;
+  PositionedText: TPositionedText absolute UPCX.PcxLocGlobals;
   AnimRects: array[0..3] of TClipRect absolute UPCX.PcxRiverAnimRects;
   RiverInfo: array[0..3] of TRiverInfo absolute UPCX.PcxRiverInfo;
   { Shared data-segment variables used by this unit. }

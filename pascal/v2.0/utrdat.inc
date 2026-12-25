@@ -144,7 +144,7 @@ var
   ShowSuppliesFlag: Byte absolute UPCX.PcxTravelSuppliesFlag;
   GameTick662: Byte absolute UPCX.PcxPanelDefaultOn;
   GameTick663: Byte absolute UPCX.PcxPanelDefaultOff;
-  LocGlobalsVar: TPositionedText absolute UPCX.PcxLocGlobals;
+  PositionedText: TPositionedText absolute UPCX.PcxLocGlobals;
   SecondMargin: Word absolute UPCX.PcxSecondMargin;
   HeaderTop: Word absolute UPCX.PcxHeaderTop;
   ScreenMargin: Word absolute UPCX.PcxScreenMargin;

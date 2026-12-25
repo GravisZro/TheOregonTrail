@@ -49,7 +49,7 @@ var
   SuppliesRect: TFrameRect absolute UPCX.PcxSuppliesRect;
   PressSpaceText: string[27] absolute UPCX.PcxPressSpace;
   { Shared data-segment variables used by this unit. }
-  LocGlobalsVar: TPositionedText absolute UPCX.PcxLocGlobals;
+  PositionedText: TPositionedText absolute UPCX.PcxLocGlobals;
   ScreenMargin: Word absolute UPCX.PcxScreenMargin;
   Answer: string absolute UInit.Answer;
   SoundFlag: Byte absolute UInit.SoundFlag;
