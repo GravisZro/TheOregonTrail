@@ -28,7 +28,7 @@ backends:
 - [`tests/`](tests/README.md) — tests for the original library C sources.
 - [`packaging/`](packaging/README.md) — Linux desktop entry and macOS
   application-bundle metadata.
-- [`.github/`](.github/README.md) — release automation and packaging matrix.
+- [`.github/workflows/`](.github/workflows/README.md) — release automation and packaging matrix.
 
 > **Status:** this is a behavioral reconstruction, not yet an
 > instruction-for-instruction 1:1 port.  See `re/FIDELITY.md` for the exact
@@ -151,7 +151,7 @@ after.
 ## Packaging and releases
 
 Release packages are built by `.github/workflows/release.yml`; see
-[`.github/README.md`](.github/README.md) for the packaging matrix and
+[`.github/workflows/README.md`](.github/workflows/README.md) for the packaging matrix and
 [`tools/README.md`](tools/README.md) for the Debian package builder.
 
 ## Tests
