@@ -1,10 +1,24 @@
 # Pascal reconstruction builds
 
 This directory contains the reconstructed Turbo Pascal 5.0 sources for the two
-game releases:
+game releases.
 
-- `v2.0/`
-- `v2.1/`
+## Versions
+
+- `v2.0/` — v2.0 source units and main program.  The reconstructed sources
+  build a byte-identical `0x23710` load image (0 unmasked differing bytes,
+  sha256
+  `fa5b0814ac7a593d08b04bece1e19b69aea6188642770ee436d88d509d474cde`)
+  with no masking or post-link transform.  See `v2.0/README.md` and
+  `v2.0/reconstruction.md`.
+- `v2.1/` — v2.1 source tree.  Its initialized DATA prefix
+  (`0x0000..0x157F`) is byte-identical, every module span is exact, DATA
+  links at the original `0x23480`, and the stack is at `SS=0x274A`.
+  The unmasked flat image differs in only 12 bytes: the `ULicense.Init`
+  call is emitted after the main-program prologue instead of before it.
+  The earlier 22-byte `Move` residual was fixed with the same
+  record/string-assignment source change used for v2.0.  See
+  `v2.1/README.md` and `../re/v21_data_layout_status.md`.
 
 ## CMake targets
 

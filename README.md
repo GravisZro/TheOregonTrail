@@ -15,107 +15,20 @@ backends:
 
 ## Layout
 
-- `original/` — original DOS distribution files grouped by release
-  (`original/v2.0/`, `original/v2.1/`, `original/v3.0/`,
-  `original/win1.0/`; kept out of git by `.gitignore`, used to regenerate
-  assets and the unpacked image).
-- `tools/` — reproducible reverse-engineering helpers:
-  - `unpack_lzexe.py` runs the original LZEXE v0.91 decompressor stub in
-    Unicorn and writes `re/oregon_unpacked.bin` (flat loaded image,
-    0x23830 bytes).
-  - `disassemble.py` produces `re/oregon.asm` with NASM's `ndisasm` plus
-    `re/oregon_annotated.asm` and `re/functions.txt` for v2.0, and
-    `re/oregon_v21*.asm` / `re/oregon_v21_functions.txt` for v2.1
-    (`python3 tools/disassemble.py v21`).
-  - `extract_lzexe.py` drives the verified `UNLZEXE.EXE` (DOSBox) and writes
-    the flat relocated load image for any LZEXE v0.91 executable
-    (`re/oregon_v21_unpacked.bin` for v2.1).
-  - `compare_literals.py` extracts numeric/string literals from a Pascal
-    unit and its C++ translation (or every v2.0 pair with `--pairs`),
-    normalising `$A0`/`0xA0`, `#13`/`'\r'`, and C++ string escapes so
-    mis-copied values show up as differences.
-  - `compare_constants.py` compares named Pascal/C++ string constants
-    (`DallesText`, `BankerDescription`, ...) directly; `audit_literals.py`
-    filters the harmless literal differences and reports only unexplained
-    ones.  See `src/LITERAL_AUDIT.md`.
-  - `audit_port.py` checks that every non-library Pascal routine has a C++
-    counterpart, flags empty/stub bodies, local static shadows and missing
-    definitions.  See `src/PORT_AUDIT.md`.
-  - `generate_assets.py` converts every resource file in `original/v2.0/` to
-    C arrays (`src/lib/assets_data.cpp`).
-  - `generate_game_data.py` extracts the original landmark, month and
-    hunting tables from the unpacked image.
-  - `verify_module_bytes.py` compares each rebuilt v2.1 module against the
-    image and reports byte-identity modulo link/data addresses;
-    `true_code_diff.py` gives the per-instruction detail and
-    `instruction_set_diff.py` compares instruction sets.
-  - `reconstruct_v20_layout.py` (historical) built the v2.0 shared-data
-    layout table (`re/v20_unit_vars.tsv`) from the old `UGLOBALS`
-    order/sizes, the v2.0 aliases, the v2.1 owner/type table and the
-    v2.0↔v2.1 offset map; the current source now uses
-    `pascal/v2.0/uinit.pas`; `verify_v20_layout.py` checks the table against
-    a TP5 `OREGON.MAP`, and `segment_v20_blocks.py` infers a candidate
-    unit-block order.  See `re/v20_data_layout_status.md`.
-  - `extract_miniaudio_backends.py` copies the miniaudio backend
-    implementations from an external `miniaudio/` clone into
-    `src/platform/audio/*.c` and regenerates the checked-in, trimmed
-    `src/platform/audio/miniaudio_core.h`.
-  - `package-deb.sh` builds one Debian package and derives its shared-library
-    dependencies with `dpkg-shlibdeps`.
-  - The renderers load the decoded original `BIT8X8.GFT` font directly; no
-    generated/substitute artwork is used.
-- `packaging/` — Linux desktop entry and macOS application-bundle metadata.
-- `.github/workflows/release.yml` — release build matrix for Linux, Windows,
-  macOS, FreeBSD, OpenBSD, NetBSD and the source tarball.
-- `re/` — unpacked image, full NASM disassembly, annotated disassembly,
-  function map, complete audit (`re/AUDIT.md`, `re/function_map.tsv`),
-  function-level C++/Pascal audit (`re/CPP_PASCAL_FUNCTION_AUDIT.md`),
-  rendering audit (`re/GRAPHICS_AUDIT.md`, `re/RENDER_ORDER_AUDIT.md`),
-  reconstructed v2.0 shared-data layout (`re/v20_unit_vars.tsv`,
-  `re/v20_data_layout_status.md`) and reverse-engineering notes
-  (`re/NOTES.md`).
-- `pascal/` — reconstructed Turbo Pascal 5.0 sources:
-  - `pascal/v2.0/` — v2.0 source units and main program.  The reconstructed
-    sources build a byte-identical `0x23710` load image (0 unmasked differing
-    bytes, sha256
-    `fa5b0814ac7a593d08b04bece1e19b69aea6188642770ee436d88d509d474cde`)
-    with no masking or post-link transform.  See `pascal/v2.0/README.md` and
-    `pascal/v2.0/reconstruction.md`.
-  - `pascal/v2.1/` — v2.1 source tree.  Its initialized DATA prefix
-    (`0x0000..0x157F`) is byte-identical, every module span is exact, DATA
-    links at the original `0x23480`, and the stack is at `SS=0x274A`.
-    The unmasked flat image differs in only 12 bytes: the `ULicense.Init`
-    call is emitted after the main-program prologue instead of before it.
-    The earlier 22-byte `Move` residual was fixed with the same
-    record/string-assignment source change used for v2.0.  See
-    `pascal/v2.1/README.md` and `re/v21_data_layout_status.md`.
-- `src/` — C++ translation of the Pascal units, organised one module per
-  unit:
-  - `uui.{h,cpp}`, `usetup.{h,cpp}`, `utravel.{h,cpp}`, `uriver.{h,cpp}`,
-    `uarrival.{h,cpp}`, `uhunt.{h,cpp}`, `uoptions.cpp`, `umgmt.cpp`,
-    `ulearn.cpp`, `usave.cpp`, `uimage.cpp`, `oregon.cpp` — structural
-    translations of the corresponding `pascal/v2.0/*.pas` units.
-  - `pascal.h`, `ds.{h,cpp}`, `upcx_globals.h`, `bridge.{h,cpp}` — Pascal
-    scalar/string types, shared DS overlay, UPCX constants and library
-    bridge.
-  - `lib/` — platform-neutral library code: assets, save formats, Real48,
-    rendering API (`render.h`), sound API (`sound.h`), host API
-    (`platform.h`), OPL emulator and helpers.
-  - `platform/video/` — renderers: `opengl.cpp`, `sdl2.cpp`, `gdi.cpp`,
-    `x11.cpp`, `coregraphics.mm`.
-  - `platform/input/` — input backends: `glfw.cpp`, `sdl2.cpp`, `x11.cpp`,
-    `coregraphics.mm`, plus `input_backend.h`.
-  - `platform/audio/` — extracted miniaudio backend files, the checked-in
-    trimmed `miniaudio_core.h`, `opl_sound.cpp`, `miniaudio_impl.c`, and the
-    SDL2 audio backend (`sdl2.cpp`).
-  - `platform/gl/` — GLFW/OpenGL host, platform services and entry point.
-  - `platform/sdl2/` — SDL2 host, platform services and entry point.
-  - `platform/x11/` — native X11 host, platform services and entry point.
-  - `platform/macos/` — native macOS host, platform services and entry point.
-  - `platform/win32/` — native Windows GDI host, user32 input and entry
-    point.
-- `tests/` — `ufont_test.c` and `bgi_test.c`, which compile the original
-  Pascal library C sources directly.
+- `original/` — original DOS distribution files, kept out of git and used to
+  regenerate assets and the unpacked images.
+- [`tools/`](tools/README.md) — reverse-engineering, asset/data generation,
+  verification and packaging helpers.
+- [`re/`](re/README.md) — unpacked images, disassemblies, function maps and
+  audits.
+- [`pascal/`](pascal/README.md) — reconstructed Turbo Pascal 5.0 sources for
+  v2.0 and v2.1.
+- [`src/`](src/README.md) — C++17 translation, platform backends and library
+  substitutes.
+- [`tests/`](tests/README.md) — tests for the original library C sources.
+- [`packaging/`](packaging/README.md) — Linux desktop entry and macOS
+  application-bundle metadata.
+- [`.github/`](.github/README.md) — release automation and packaging matrix.
 
 > **Status:** this is a behavioral reconstruction, not yet an
 > instruction-for-instruction 1:1 port.  See `re/FIDELITY.md` for the exact
@@ -237,37 +150,9 @@ after.
 
 ## Packaging and releases
 
-`.github/workflows/release.yml` builds packages on `v*` tags and can also be
-started manually with **workflow_dispatch**.  The matrix produces:
-
-- Linux, built in `debian:bookworm-slim`: Debian packages for the GLFW/OpenGL
-  (`oregontrail`), X11 (`oregontrail-x11`) and SDL2 (`oregontrail-sdl2`)
-  backends, plus matching x86-64 tarballs.
-- Windows: native GDI `oregontrail.exe` for x86_64 and i686, statically
-  linked against the MinGW runtime.
-- macOS: universal (arm64 + x86_64) Core Graphics `.app`, `.zip` and `.dmg`.
-- FreeBSD and OpenBSD: native X11 builds using OSS and sndio.
-- NetBSD: SDL2 build; the native X11/audio(4) target remains available on
-  a full NetBSD install.
-- A source tarball.
-
-The BSD jobs run in `vmactions` virtual machines and are marked
-`continue-on-error`; a VM outage does not block a release, and their
-artifacts are published when the build succeeds.
-
-Individual Debian packages can be built with:
-
-```sh
-tools/package-deb.sh <binary> <package> <version> <arch> <description> \
-  <output-dir> [extra-deps]
-```
-
-The script generates `Depends` from the binary's ELF dependencies with
-`dpkg-shlibdeps`; shared-library packages are not hard-coded.  Pass extra
-dependencies for libraries that are loaded with `dlopen`.  The Linux GL and
-X11 packages add `libasound2` because miniaudio loads ALSA at runtime.  The
-default `oregontrail` package also installs the desktop entry from
-`packaging/linux/`; the X11 and SDL2 variants are command-line alternatives.
+Release packages are built by `.github/workflows/release.yml`; see
+[`.github/README.md`](.github/README.md) for the packaging matrix and
+[`tools/README.md`](tools/README.md) for the Debian package builder.
 
 ## Tests
 
@@ -276,12 +161,8 @@ cmake --build build --target tests
 cd build && ctest --output-on-failure
 ```
 
-The CTest suite currently covers the original library C sources:
-
-1. `ufont_unit_tests` — compiles `pascal/v2.0/pcx_text/ufont.c` directly and
-   exercises the font/raster helpers.
-2. `bgi_unit_tests` — compiles `pascal/v2.0/bgi/bgi.c` directly and exercises
-   the BGI-compatible graphics helpers.
+See [`tests/README.md`](tests/README.md) for the test coverage and the manual
+Win32 window demos.
 
 ## Controls
 
