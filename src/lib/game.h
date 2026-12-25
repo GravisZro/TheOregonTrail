@@ -32,7 +32,7 @@ struct Person
   bool alive = true;
 };
 
-struct Rect
+struct GameRect
 {
   int16_t x = 0, y = 0, w = 0, h = 0;
 };
@@ -44,7 +44,7 @@ int ot_random_int(uint32_t& seed, int n);              // 0x10490:0x8c / 0x20a40
 Real48 ot_random_real(uint32_t& seed);                 // 0x20a40:0xb50
 int ot_min(int a, int b);                              // 0x6060:0x7e8
 int ot_max(int a, int b);                              // 0x6060:0x815
-bool ot_rects_intersect(const Rect& a, const Rect& b); // 0x7ce0:0x2a16
+bool ot_rects_intersect(const GameRect& a, const GameRect& b); // 0x7ce0:0x2a16
 void ot_hunt_step(int8_t animalX, int targetX, int8_t g342, int8_t g343, int8_t* outFacing,
                   int16_t* outOffset); // 0x6060:0xeec
 

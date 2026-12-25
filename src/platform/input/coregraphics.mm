@@ -244,7 +244,7 @@ int joystickPollKey(bool enabled)
 
 void handleNativeEvent(void* event)
 {
-  handleKeyEvent(static_cast<NSEvent*>(event));
+  handleKeyEvent((__bridge NSEvent*)event);
 }
 
 void requestQuit()

@@ -31,7 +31,7 @@ namespace render
 }
 - (void)keyDown:(NSEvent*)event
 {
-  input::handleNativeEvent(event);
+  input::handleNativeEvent((__bridge void*)event);
 }
 - (void)keyUp:(NSEvent*)event
 {
@@ -191,7 +191,7 @@ bool init(const Palette* p, const BitmapFont* f)
   [gWindow makeKeyAndOrderFront:nil];
   [NSApp activateIgnoringOtherApps:YES];
 
-  if (!input::init({nullptr, gWindow, gView, &quit, presentFrame}))
+  if (!input::init({nullptr, (__bridge void*)gWindow, (__bridge void*)gView, &quit, presentFrame}))
     return false;
 
   appReady = true;
