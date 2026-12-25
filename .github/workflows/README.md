@@ -22,3 +22,6 @@ Debian packages are built with `tools/package-deb.sh`.  The script generates
 `Depends` from the binary's ELF dependencies with `dpkg-shlibdeps`; the Linux
 GL and X11 packages add `libasound2` because miniaudio loads ALSA at runtime.
 The default `oregontrail` package also installs `packaging/linux/`.
+
+The release body is rendered from `packaging/release-notes.md`; the workflow
+fills in the version and the asset links.

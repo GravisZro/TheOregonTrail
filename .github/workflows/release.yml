@@ -341,6 +341,15 @@ jobs:
         run: |
           set -euo pipefail
           TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#v}"
+          ASSET_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/download/${TAG}"
+          ALL_ASSETS_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/expanded_assets/${TAG}"
+          NOTES="$(mktemp)"
+          trap 'rm -f "$NOTES"' EXIT
+          sed -e "s|@VERSION@|${VERSION}|g" \
+              -e "s|@ASSET_URL@|${ASSET_URL}|g" \
+              -e "s|@ALL_ASSETS_URL@|${ALL_ASSETS_URL}|g" \
+              packaging/release-notes.md > "$NOTES"
           assets=()
           while IFS= read -r -d '' asset; do
             assets+=("$asset")
@@ -351,6 +360,8 @@ jobs:
           fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${assets[@]}" --clobber
+            gh release edit "$TAG" --notes-file "$NOTES"
           else
-            gh release create "$TAG" "${assets[@]}" --title "$TAG" --generate-notes
+            gh release create "$TAG" "${assets[@]}" --title "$TAG" \
+              --notes-file "$NOTES"
           fi
