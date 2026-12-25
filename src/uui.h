@@ -66,11 +66,19 @@ using TStr10 = String<10>;
 using TStr18 = String<18>;
 using TStr27 = String<27>;
 
+#if defined(_MSC_VER)
+#pragma pack(push, 1)
+struct TJoyCalRecord
+#else
 struct __attribute__((packed)) TJoyCalRecord
+#endif
 {
   Word XMin, XMax, YMin, YMax;
   Byte Flag;
 };
+#if defined(_MSC_VER)
+#pragma pack(pop)
+#endif
 
 // Small helper for the Pascal arrays whose lower bound is not zero.  It keeps
 // the same bytes as `T[First..Last]` and lets the translated code use the

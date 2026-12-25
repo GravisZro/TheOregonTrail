@@ -137,7 +137,14 @@ Real48 Real48::fromInt(int32_t v)
     return Real48 {};
   bool neg = v < 0;
   uint64_t a = neg ? (uint64_t)(-(int64_t)v) : (uint64_t)v;
+#if defined(_MSC_VER)
+  int msb = 0;
+  uint64_t tmp = a;
+  while (tmp >>= 1)
+    ++msb;
+#else
   int msb = 63 - __builtin_clzll(a);
+#endif
   // Move mantissa to bit 39.
   uint64_t mant;
   int exp = msb + 129;

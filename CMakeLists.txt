@@ -1,6 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
 project(oregontrail C CXX)
 
+if(MSVC)
+    set(CMAKE_C_STANDARD 11)
+    set(CMAKE_C_STANDARD_REQUIRED ON)
+endif()
+
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(NOT CMAKE_BUILD_TYPE)
@@ -324,7 +329,10 @@ if(OT_BUILD_GL)
             ${CMAKE_BINARY_DIR}
         )
         target_link_libraries(ot_gl PUBLIC
-            OpenGL::GL glfw Threads::Threads ${CMAKE_DL_LIBS} m)
+            OpenGL::GL glfw Threads::Threads ${CMAKE_DL_LIBS})
+        if(NOT MSVC)
+            target_link_libraries(ot_gl PUBLIC m)
+        endif()
         if(WIN32)
             target_link_libraries(ot_gl PUBLIC winmm)
         endif()
@@ -584,7 +592,10 @@ if(OT_BUILD_WIN32)
     # Constrain the GDI/user32 declarations to the Windows 2000 API surface.
     set_source_files_properties(src/platform/video/gdi.cpp
         PROPERTIES COMPILE_DEFINITIONS "_WIN32_WINNT=0x0500;WINVER=0x0500")
-    target_link_libraries(ot_win32 PUBLIC user32 gdi32 m)
+    target_link_libraries(ot_win32 PUBLIC user32 gdi32)
+    if(NOT MSVC)
+        target_link_libraries(ot_win32 PUBLIC m)
+    endif()
     if(OT_AUDIO_SELECTED STREQUAL "winmm")
         target_link_libraries(ot_win32 PUBLIC winmm)
     elseif(OT_AUDIO_SELECTED STREQUAL "wasapi")
