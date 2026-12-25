@@ -379,6 +379,7 @@ set(OT_X11_AVAILABLE FALSE)
 option(OT_BUILD_X11 "Build the native X11 platform backend" ON)
 find_package(X11 QUIET)
 if(OT_BUILD_X11 AND X11_FOUND)
+    find_package(Threads REQUIRED)
     ot_select_audio_backend()
     ot_input_source_for_video(x11 OT_INPUT_SOURCE)
 
