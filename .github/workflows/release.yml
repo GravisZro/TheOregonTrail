@@ -130,7 +130,7 @@ jobs:
           if-no-files-found: error
 
   macos:
-    name: macOS universal (Core Graphics)
+    name: macOS x86_64 (Core Graphics)
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
@@ -143,7 +143,7 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release \
             -DOT_ENABLE_UPX=OFF \
             -DOT_ENABLE_LTO=OFF \
-            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
+            -DCMAKE_OSX_ARCHITECTURES=x86_64 \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
           cmake --build build --target oregontrail_macos -j"$(sysctl -n hw.ncpu)"
       - name: Package app and dmg
@@ -164,10 +164,10 @@ jobs:
             > "$APP/Contents/Info.plist"
           codesign --force --deep --sign - "$APP" || true
           ditto -c -k --keepParent "$APP" \
-            "dist/oregontrail-${VERSION}-macos-universal.zip"
+            "dist/oregontrail-${VERSION}-macos-x86_64.zip"
           hdiutil create -volname "The Oregon Trail" \
             -srcfolder "$APP" -ov -format UDZO \
-            "dist/oregontrail-${VERSION}-macos-universal.dmg"
+            "dist/oregontrail-${VERSION}-macos-x86_64.dmg"
       - uses: actions/upload-artifact@v7
         with:
           name: macos
