@@ -101,5 +101,6 @@ Description: $description
 EOF
 
 mkdir -p "$outdir"
+# Keep release asset names stable; the package version is in the control file.
 dpkg-deb --root-owner-group --build "$root" \
-  "$outdir/${package}_${version}_${arch}.deb"
+  "$outdir/${package}_${arch}.deb"
