@@ -146,7 +146,8 @@ Link-time optimization is enabled by default for the static core, backend
 objects and executables (`-DOT_ENABLE_LTO=OFF` disables it).  Executables
 are packed with UPX after linking (`-DOT_ENABLE_UPX=OFF` disables it); the
 default Linux GL binary is about 1.3 MiB before packing and about 480 KiB
-after.
+after.  Compiler warnings are treated as errors by default
+(`-DOT_WERROR=OFF` disables this).
 
 ## Packaging and releases
 

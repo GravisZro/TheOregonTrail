@@ -12,6 +12,15 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 
+option(OT_WERROR "Treat compiler warnings as errors" ON)
+if(OT_WERROR)
+    if(MSVC)
+        add_compile_options("$<$<COMPILE_LANGUAGE:C,CXX,OBJCXX>:/WX>")
+    else()
+        add_compile_options("$<$<COMPILE_LANGUAGE:C,CXX,OBJCXX>:-Werror>")
+    endif()
+endif()
+
 enable_language(C)
 
 # Link-time optimization for the statically linked core and backend objects.
