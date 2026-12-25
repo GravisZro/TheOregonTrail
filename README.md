@@ -246,8 +246,9 @@ started manually with **workflow_dispatch**.  The matrix produces:
 - Windows: native GDI `oregontrail.exe` for x86_64 and i686, statically
   linked against the MinGW runtime.
 - macOS: universal (arm64 + x86_64) Core Graphics `.app`, `.zip` and `.dmg`.
-- FreeBSD, OpenBSD and NetBSD: native X11 builds using OSS, sndio and
-  audio(4), respectively.
+- FreeBSD and OpenBSD: native X11 builds using OSS and sndio.
+- NetBSD: SDL2 build; the native X11/audio(4) target remains available on
+  a full NetBSD install.
 - A source tarball.
 
 The BSD jobs run in `vmactions` virtual machines and are marked

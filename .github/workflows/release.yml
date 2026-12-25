@@ -247,7 +247,7 @@ jobs:
           if-no-files-found: ignore
 
   netbsd:
-    name: NetBSD x86_64 (X11/audio(4))
+    name: NetBSD x86_64 (SDL2)
     runs-on: ubuntu-latest
     timeout-minutes: 90
     continue-on-error: true
@@ -265,19 +265,20 @@ jobs:
           usesh: true
           prepare: |
             if command -v pkgin >/dev/null 2>&1; then
-              pkgin -y install cmake git libX11 xorgproto
+              pkgin -y install cmake git SDL2 pkg-config
             else
-              pkg_add cmake git libX11 xorgproto
+              pkg_add cmake git SDL2 pkg-config
             fi
           run: |
             set -e
             VERSION="$(cat version.txt)"
-            cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
-              -DOT_ENABLE_UPX=OFF -DOT_ENABLE_LTO=OFF \
-              -DCMAKE_PREFIX_PATH=/usr/pkg
-            cmake --build build --target oregontrail_netbsd -j"$(sysctl -n hw.ncpu)"
+            PKG_CONFIG_PATH=/usr/pkg/lib/pkgconfig \
+              cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+                -DOT_ENABLE_UPX=OFF -DOT_ENABLE_LTO=OFF \
+                -DCMAKE_PREFIX_PATH=/usr/pkg
+            cmake --build build --target oregontrail_sdl2 -j"$(sysctl -n hw.ncpu)"
             mkdir -p dist
-            cp build/oregontrail_netbsd dist/oregontrail
+            cp build/oregontrail_sdl2 dist/oregontrail
             cp README.md LICENSE dist/
             tar -czf "dist/oregontrail-${VERSION}-netbsd-x86_64.tar.gz" \
               -C dist oregontrail README.md LICENSE
